@@ -6,7 +6,7 @@ format:
     keep-md: true
     keep-tex: true
 editor_options: 
-  chunk_output_type: inline
+  chunk_output_type: console
 ---
 
 ```{r, setup, include=FALSE}
@@ -109,11 +109,8 @@ We clearly see that the slope of the association with age (i.e. the log-OR) is n
 
 
 ```{r, collapse = TRUE}
-wcgs <- read.csv("https://www.dropbox.com/s/uc29ddv337zcxk6/wcgs.csv?dl=1")
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/RM1/refs/heads/main/Data/wcgs.csv")
 out<-glm(chd69 ~ arcus*age, family=binomial, data=wcgs)
-
- 
-
 ```
 
 Note that you need to we assume that arcus is coded 0/1; otherwise you will have to define arcus as a factor or use *factor(arcus)* in the model. specify the type of variable you are using here. The default in Stata is *categorical* covariates. The analysis with age as a continuous variable confirms what we found with the dichotomised version of age at baseline; we have a significant interaction between *age* and *arcus*.
@@ -121,7 +118,7 @@ Note that you need to we assume that arcus is coded 0/1; otherwise you will have
 
 3) Association between *chd69* and *age* in patients without arcus? OR and 95\% CI 
 
-The fitted model is   $log(p/(1-p))=-6.788+0.09 age$ (up to rounding) with the association being described by $\hat\beta_2=0.09$. To get the OR you can simply take the exponential of the age coefficient $\hat\beta_1$ and do something similar for the 95\% CI, yielding OR=1.09, 95\% CI=(1.06 ; 1. 13). This means that for patients *without arcus* the odds of CHD is 9\% bigger, 95\% CI=(6\% ; 13\%) per additional year of age. If you wanted to describe the association for a 10-year age increment, you can 1) use the trick Vittinghof et al (2012) described, rescale age by dividing by 10 and repeat the procedure; 2) mutiply everything by 10 before exponentiting. This gives you OR=2.45, OR=(1.83 ; 3.28) as indicated below
+The fitted model is   $log(p/(1-p))=-6.788+0.09 age$ (up to rounding) with the association being described by $\hat\beta_2=0.09$. To get the OR you can simply take the exponential of the age coefficient $\hat\beta_1$ and do something similar for the 95\% CI, yielding OR=1.09, 95\% CI=(1.06 ; 1. 13). This means that for patients *without arcus* the odds of CHD is 9\% bigger, 95\% CI=(6\% ; 13\%) per additional year of age. If you wanted to describe the association for a 10-year age increment, you can 1) use the trick Vittinghof et al (2012) described, rescale age by dividing by 10 and repeat the procedure; 2) mutiply everything by 10 before exponentiating. This gives you OR=2.45, OR=(1.83 ; 3.28) as indicated below
 
 
 ```{r, collapse = TRUE}
@@ -162,6 +159,16 @@ OR<-exp(10*out2$coefficients)
 lower<-exp(10*(out2$coefficients -1.96*out2$sigma))
 upper<-exp(10*(out2$coefficients +1.96*out2$sigma))
 cbind(OR,lower,upper)
+
+#alternative reversing the coding of arcus
+#the coef for age is the log-odds ratio for
+#age when arcus=1
+library(gtsummary)
+library(tidyverse)
+wcgs %>% 
+  mutate( arcus1 = ifelse(arcus==1, 0, 1)) %>%  
+  glm(chd69 ~ arcus1*age, family=binomial, data=.) %>% 
+  tbl_regression(., exponentiate = T)
 ```
 In patients with arcus, OR=1.04, 95\% CI=(1.00 ; 1.08). This means that for those patients, the odds of CHD increases with age but at a slower rate, i.e the odds is 4\% bigger, 95\% CI=(0\% ; 8\%) per additional year of age. You can also notice on the plot given p. 164 that the probability of CHD occurrence is higher at a younger age. The two lines cross at a later age (around age 50), which means that older patients with arcus are at somewhat lower risk than patients without arcus.
 You can get the OR for a 10-year increment by multiplying everything by 10 before exponentiating. This gives you OR=1.49, OR=(1.05 ; 2.12).
@@ -204,9 +211,6 @@ The implicit assumption is that we are fitting the same model as in the notes, t
 
 
 Here we compute the linear predictor, its 95\% CI and transform it to the probability scale using the reciprocal of logit. This is done automatically using the *pr* option in *adjust* or *margins*
-
-
-
 
 ```{stata, collectcode=TRUE, collapse=TRUE }
 use wcgs.dta
@@ -271,25 +275,18 @@ The CHD probability increases by age and is higher for smokers.
 
 1) calculate the predicted probability of CHD occurence for a patient with the following characteristics:  *age=50*, *BMI=27*, *chol=200*, *sbp=150*, *smoke=1*, *dibpat=0*.  Give the 95\% CI.
 
-
-Here we compute the linear predictor, its 95\% CI and transform it to the probability scale using the reciprocal of logit (called expit).
-
-
 ```{r, collapse = TRUE}
-myvars <- c("id","chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")
-wcgs1 <- wcgs[myvars]
-wcgs1 <- wcgs1[wcgs1$chol <645,]
-wcgs1cc <- na.omit(wcgs1) # 3141 x 11
-model1 <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family=binomial, data=wcgs1cc)
+model1 <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, 
+              family=binomial, 
+              data=wcgs[wcgs$chol <645,])
 new <- data.frame(age = 50, bmi=27, chol =200, sbp=150, smoke=1, dibpat=0)
-out <- predict(model1, new, type="link",se.fit=TRUE)
+out <- predict(model1, new, type="response",se.fit=TRUE)
 mean<-out$fit
 SE<-out$se.fit
-CI=c(mean-1.96*SE,mean+1.96*SE)
-f.expit<-function(u){exp(u)/(1+exp(u))}
-f.expit(c(mean,CI)) 
+CI=round(c(mean-1.96*SE,mean+1.96*SE),3)
+paste("Prob e 95% Prediction Interval:", round(mean,3), CI[1], CI[2])
 ```
-The predicted CHD probability for that patient's profile is 8.9\%, 95\% CI=(6.5\% ; 12.2\%)
+The predicted CHD probability for that patient's profile is 8.9\%, 95\% Pred Interval=(6.1\% ; 11.7\%)
   
 
 
@@ -301,7 +298,10 @@ The plot can be produced using the command *cplot* available in the *margins* li
 ```{r, collapse = TRUE}
 require(margins)
 new <- data.frame(age=seq(20,60,5),bmi=27, chol =200, sbp=150, smoke=1, dibpat=0)
-cplot(model1, what = "prediction", data=new,main = "Predicted proba vs age")
+cplot(model1, 
+      what = "prediction", 
+      data=new,
+      main = "Predicted proba vs age")
 ```
 
 3) Contrast with a plot of the CHD probability vs age for *smoke=0*, the other characteristics remaining the same. Draw the 2 plots side-by-side. 
@@ -316,8 +316,5 @@ cplot(model1, what = "prediction", data=new,main = "Smoke=1", ylim=c(0,0.20))
 new <- data.frame(age=seq(20,60,5),bmi=27, chol =200, sbp=150, smoke=0, dibpat=0)
 cplot(model1, what = "prediction", data=new,main = "Smoke=0",ylim=c(0,0.20))
 ```
-
-
-
 
 
