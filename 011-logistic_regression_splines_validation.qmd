@@ -1,9 +1,5 @@
 ```{r, setup, include=FALSE}
-library(ggplot2)
-library(Statamarkdown)
-stataexe <- "/Applications/Stata/StataBE.app/Contents/MacOS/StataBE"
-knitr::opts_chunk$set(engine.path=list(stata=stataexe))
-knitr::opts_knit$set(root.dir = 'Data') # Changes the working director to the Data folder
+source("setup.R")
 ```
 
 # Checking assumptions in logistic regression {#logreg_splines_ROC}
@@ -341,7 +337,7 @@ DOI: https://link.springer.com/article/10.1007/s10461-011-0118-5
 
 <iframe width="740" height="416"  src="https://www.youtube.com/embed/oZQL7Eh2TWM" title="YouTube video player" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
 
-## ROC curve
+## ROC curve {.unnumbered}
 
 In some applications, we may be interested in using a logistic regression model as a tool to predict or classify outcomes of observed individuals based on values of measured predictors. After model fitting, we can compute the fitted probabilities $\hat p_i$ and by using a cutoff decide whether they are predictive of an event or not and compare with the real observations. By doing so, we will determine the sensitivity (i.e. the proportion of individuals with the outcome event that are well classified), the specificity (i.e. the proportion of individuals without the outcome event that are well classified) and their respective complements, the false negative and false positive proportions. The sensitivity and specificity will depend critically on the choice of cutoff probability. In practice, we let this cutoff vary on the (0-1) interval, compute the resulting sensitivity and specificity and draw a plot. Traditionally, it is (1-specificity) that is plotted on the horizontal axis, and sensitivity on the vertical axis. This is called a ROC curve (ROC stands for Receiver Operating Characteristic, which originated in quality control where this technique was first developed). The figure below displays the ROC curve for the final model for *chd69* without the outlier (chol=645 mg/dL).
 
@@ -383,7 +379,7 @@ The AUC is not the only tool that can be used to assess the performance of a mod
 
 
 
-## Goodness of fit
+## Goodness of fit {.unnumbered}
 
 
 Two other checks can be found in the literature to assess the adequacy of a model. Firstly, in the context of creating a prediction model, it is especially important to assess the *calibration* of the model, i.e. its ability to appropriately predict the average prevalence of the outcome across the predicted probability scale. This can be assessed by performing a test due to Hosmer and Lemershow. The test works by forming groups of ordered predicted probabilities and comparing observed vs expected frequencies. It's not clear how many groups should be used although 10 is often used in practice and serves as a default. The test is available in Stata via the command *lfit, group(10) table*. In R you can use the *ResourcesSelection* library as shown in the code below. Secondly, a *specification* test involves fitting a second model using the the linear predictor of our original logistic model and the square of that linear predictor (we call the linear predictor $linpred$ and its square $linpred2$ in the R code below; in the Stata code below we call these $\_hat$ and $\_hatsq$, respectively). A Wald test for $linpred$ ($\_hat$) from this model is expected to be significant if your model can explain variations in the outcome using observed data on the other characteristics included in the model. However, a Wald test using $linpred2$ ($\_hatsq$) is not expected to be significant if the original model is a fulsome explanation of the variation in outcomes. Hence, if this second test is significant the implication is that further modelling is required. This specification test is available in Stata through the command *linktest* directly after a logistic regression model fit (in R the calculation is easily done with a few lines of code as shown below). Undertaking this test after fitting the model from our example above indicated no evidence that the quadratic term $linpred2$ ($\_hatsq$) is needed (p=0.146), i.e. the test did not show evidence of model inadequacy. The test has obvious limitations because it considers only one form of model inadequacy, as represented by the square of the linear predictor.
