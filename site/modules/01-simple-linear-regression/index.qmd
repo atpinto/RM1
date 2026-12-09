@@ -1,8 +1,24 @@
 ---
 title: "Module 1: Simple linear regression"
-subtitle: "Week 1 · Overview"
-toc: false
+subtitle: "Week 1"
+format: live-html
+engine: knitr
+webr:
+  packages: []
 ---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+
+hers_subset <- read.csv(file.path(data_dir, "hers_subset.csv"))
+hers_full   <- read.csv(file.path(data_dir, "hersdata.csv"))
+fit <- lm(SBP ~ age, data = hers_subset)
+b <- coef(fit)
+```
 
 ## Learning objectives
 
@@ -20,16 +36,512 @@ Work through these in order. Tick them off as you go.
 
 | | Activity | Where | Objectives |
 |-|----------|-------|:----------:|
-| ☐ | Video 1: Introduction to simple linear regression | [Notes §1](notes.qmd#what-is-regression) | 1, 2, 3 |
-| ☐ | Reading: Book Chapter 1, to section 1.3.3 (pp. 1–4) | [Notes §1](notes.qmd#what-is-regression) | 1 |
-| ☐ | Reading: Book sections 3.3–3.3.3 (pp. 35–38) | [Notes §2](notes.qmd#the-simple-linear-regression-model) | 2, 3 |
-| ☐ | Reading: Book sections 3.3.5–3.3.9 (pp. 39–42) | [Notes §4](notes.qmd#reading-output) | 4 |
-| ☐ | Video 2: Regression in Stata or R | [Notes §4](notes.qmd#reading-output) | 4, 5 |
-| ☐ | Practice in your browser | [Exercises](exercises.qmd#practice-in-your-browser) | 2, 4 |
-| ☐ | Independent exercise | [Exercises](exercises.qmd#independent-exercise) | 2, 4, 5 |
+| ☐ | Video 1: Introduction to simple linear regression | [§1](#what-is-regression) | 1, 2, 3 |
+| ☐ | Reading: Book Chapter 1, to section 1.3.3 (pp. 1–4) | [§1](#what-is-regression) | 1 |
+| ☐ | Reading: Book sections 3.3–3.3.3 (pp. 35–38) | [§2](#the-simple-linear-regression-model) | 2, 3 |
+| ☐ | Reading: Book sections 3.3.5–3.3.9 (pp. 39–42) | [§4](#reading-output) | 4 |
+| ☐ | Video 2: Regression in Stata or R | [§4](#reading-output) | 4, 5 |
+| ☐ | Practice in your browser | [§5](#practice-in-your-browser) | 2, 4 |
+| ☐ | Independent exercise | [§5](#independent-exercise) | 2, 4, 5 |
 | ☐ | Live tutorial and discussion | Canvas | 2, 4, 5 |
 
 "Book" in these notes means **Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models**, by Vittinghoff et al. (Second Edition).
+
+## 1. What is regression? {#what-is-regression}
+
+Regression modelling is one of the key tools statisticians use to understand and quantify the relationship between an outcome variable, $Y$ (also called the "dependent" or "response" variable), and one or more covariates, $\mathbf{x}$ (also called "predictor", "independent" or "explanatory" variables). A regression model is an equation that describes how the outcome $Y$ changes, on average, as a covariate $x$ changes.
+
+For example, we might want to know how systolic blood pressure changes for every 1 kg increase in body weight, or how mean haemoglobin differs between males and females.
+
+```{r}
+#| label: fig-scatter
+#| fig-cap: "Systolic blood pressure (SBP) against age in a 10% random sample of women in the HERS trial. Each point is one woman. Regression asks: how does the *average* SBP change as age increases?"
+#| fig-alt: "Scatterplot of SBP against age for 276 women, showing a weak upward trend with wide scatter."
+ggplot(hers_subset, aes(age, SBP)) +
+  geom_point(colour = rm1_green, alpha = 0.6, size = 2) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")
+```
+
+This unit lays the foundation of regression models for analysing data from randomised and observational studies. Regression lets us measure the relationship between an outcome and several covariates at once, which allows adjustment for confounding (Module 4) and examination of effect modification (Module 6). These skills are used throughout the rest of the BCA.
+
+In RM1 we focus on outcomes that are either continuous (linear regression) or binary (logistic regression). RM2 extends these to multinomial and ordinal outcomes, counts and rates, and survival data, within the framework of generalised linear models.
+
+### Video: Introduction to simple linear regression
+
+{{< video https://www.youtube.com/embed/xxqLq69THAQ title="Introduction to simple linear regression" aspect-ratio="16x9" >}}
+
+This lecture introduces the purpose of regression models, which answer three types of research question, then shows what a simple linear regression looks like, how to interpret its parameters, and how they are estimated.
+
+![The three purposes of regression covered in the lecture and in Book Chapter 1. The purpose determines how you build the model (Module 8).](images/three-purposes.svg){#fig-purposes width="90%" fig-alt="Three boxes: Prediction, Isolating the effect of one predictor, Understanding multiple predictors, each with a one-line example."}
+
+### Reading: Book Chapter 1, to section 1.3.3 (pp. 1–4)
+
+This reading gives the same motivation as the lecture: regression models (which the book calls "multipredictor regression models") answer three types of question, shown in @fig-purposes. Nothing new is introduced, but it lets you get used to the book's writing style.
+
+## 2. The simple linear regression model {#the-simple-linear-regression-model}
+
+### Reading: Book sections 3.3 to 3.3.3 (pp. 35–38)
+
+This reading introduces the simple linear regression model and how to interpret each parameter. It also describes the **error term**, the difference between an individual observation and the population mean at that covariate value. This matters because [the assumptions of linear regression are all about the error term]{.underline}, as you will see over the coming weeks.
+
+The model is
+
+$$
+Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma^2)
+$$
+
+so that the **mean** of $Y$ at covariate value $x$ is $\text{E}(Y \mid x) = \beta_0 + \beta_1 x$. @fig-anatomy shows what each parameter means on the graph.
+
+```{r}
+#| label: fig-anatomy
+#| fig-cap: !expr 'sprintf("Anatomy of the fitted line for SBP against age. The intercept is the mean SBP at age 0 (an extrapolation far outside the data, marked with a dashed line). The slope is the change in mean SBP for each one-year increase in age: here %.2f mmHg.", b[2])'
+#| fig-alt: "Fitted regression line extended back to age zero, with the intercept marked on the y axis and a right-angled triangle showing a 10-year run and the corresponding rise."
+x0 <- 60; run <- 10
+rise <- b[2] * run
+ggplot(hers_subset, aes(age, SBP)) +
+  geom_point(colour = rm1_grey, alpha = 0.35) +
+  geom_abline(intercept = b[1], slope = b[2], colour = rm1_green,
+              linewidth = 1.2, linetype = "dashed") +
+  geom_smooth(method = "lm", se = FALSE, formula = y ~ x,
+              colour = rm1_green, linewidth = 1.4) +
+  annotate("point", x = 0, y = b[1], size = 4, colour = rm1_orange) +
+  annotate("label", x = 3, y = b[1] + 12, hjust = 0, colour = rm1_orange,
+           label = sprintf("Intercept b0 = %.1f mmHg\n(mean SBP at age 0)", b[1])) +
+  annotate("segment", x = x0, xend = x0 + run,
+           y = b[1] + b[2] * x0, yend = b[1] + b[2] * x0,
+           colour = rm1_blue, linewidth = 1) +
+  annotate("segment", x = x0 + run, xend = x0 + run,
+           y = b[1] + b[2] * x0, yend = b[1] + b[2] * (x0 + run),
+           colour = rm1_blue, linewidth = 1) +
+  annotate("text", x = x0 + run / 2, y = b[1] + b[2] * x0 - 6,
+           label = "10 years", colour = rm1_blue) +
+  annotate("label", x = x0 - 1, y = b[1] + b[2] * (x0 + run) + 14,
+           hjust = 1, colour = rm1_blue,
+           label = sprintf("rise = 10 × b1\n= %.1f mmHg", rise)) +
+  scale_x_continuous(limits = c(0, 85), breaks = seq(0, 80, 10)) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")
+```
+
+@fig-error shows what the model says about the data. At every age there is a whole population of women, and their SBP values are normally distributed around the line. The line passes through the **mean** of each of these distributions. The error $\varepsilon_i$ is how far one woman sits from the mean for her age.
+
+```{r}
+#| label: fig-error
+#| fig-cap: "What the model assumes. At each age, SBP follows a normal distribution (orange curves) centred on the regression line, with the same spread $\\sigma$ at every age. The error $\\varepsilon_i$ is the vertical distance from an observation to the line."
+#| fig-alt: "Regression line with sideways normal density curves drawn at ages 50, 60, 70 and 80, all the same width, centred on the line."
+sigma <- summary(fit)$sigma
+ages <- c(50, 60, 70, 80)
+dens <- do.call(rbind, lapply(ages, function(a) {
+  mu <- b[1] + b[2] * a
+  y <- seq(mu - 3 * sigma, mu + 3 * sigma, length.out = 200)
+  data.frame(age = a, y = y, x = a - 7 * dnorm(y, mu, sigma) / dnorm(0, 0, sigma))
+}))
+pt <- hers_subset[which.max(resid(fit)), ]
+ggplot(hers_subset, aes(age, SBP)) +
+  geom_point(colour = rm1_grey, alpha = 0.3) +
+  geom_abline(intercept = b[1], slope = b[2], colour = rm1_green, linewidth = 1.2) +
+  geom_path(data = dens, aes(x, y, group = age), colour = rm1_orange, linewidth = 1) +
+  geom_segment(data = pt, aes(xend = age, yend = b[1] + b[2] * age),
+               colour = rm1_blue, linewidth = 1) +
+  geom_point(data = pt, colour = rm1_blue, size = 3) +
+  annotate("text", x = pt$age + 1, y = (pt$SBP + b[1] + b[2] * pt$age) / 2,
+           label = "epsilon[i]", parse = TRUE, hjust = 0, size = 6, colour = rm1_blue) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")
+```
+
+Now try it with the HERS data. These are the results that appear in the reading.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+hers_subset <- read.csv("hers_subset.csv")
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+summary(lm.hers)
+confint(lm.hers)
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+use hersdata, clear
+set seed 90896
+sample 10
+reg SBP age
+```
+:::
+
+::: callout-note
+We use a random 10% sample of the HERS data, not the full dataset. In Stata, `set seed 90896` followed by `sample 10` draws the same sample every time. Random sampling is hard to reproduce across programs, so we drew the sample in Stata and saved it as `hers_subset.csv` for use in R.
+:::
+
+::: {.callout-tip collapse="true"}
+## Interpretation of results
+
+Among women with heart disease, for every one-year increase in age, mean SBP increases by 0.64 mmHg (95% CI: 0.27 to 1.01 mmHg).
+:::
+
+### Notation
+
+Greek letters denote true population values and Latin letters denote estimates from a sample. A hat ($\hat{\ }$) also marks an estimated or fitted value. Subscripts on $Y$ and $x$ index the observation. Don't worry if some terms are unfamiliar; they will be introduced in due course.
+
+| Term | True population | Estimated from the sample |
+|------|-----------------|---------------------------|
+| Regression line | $\text{E}(Y \mid x) = \beta_0 + \beta_1 x$ <br> $Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$ | $\hat{Y} = \hat\beta_0 + \hat\beta_1 x = b_0 + b_1 x$ <br> $Y_i = b_0 + b_1 x_i + e_i$ |
+| Means | $\text{E}(Y)$, $\text{E}(x)$ | $\bar{Y}$, $\bar{x}$ |
+| Regression coefficients | $\beta$ | $\hat\beta$, $b$ |
+| Error terms | $\varepsilon$, the "error" | $e$ or $\hat\varepsilon$, the "residual" |
+| Variance of the error | $\sigma^2$, $\text{Var}(\varepsilon)$ | Mean squared error (MSE), $\hat\sigma^2$, $s^2$ |
+
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("The mean SBP of women aged 0",
+        answer = "The change in mean SBP for each one-year increase in age",
+        "The change in an individual woman's SBP as she ages one year",
+        "The correlation between age and SBP")
+cat("**1.** In the model $\\text{E}(\\text{SBP}) = \\beta_0 + \\beta_1 \\times \\text{age}$, what does $\\beta_1$ represent?", quiz_mcq(q1))
+
+q2 <- c("The residual $e_i$", answer = "The error $\\varepsilon_i$", "The fitted value $\\hat Y_i$")
+cat("\n\n**2.** Which quantity can never be calculated from data, because it depends on the true population line?", quiz_mcq(q2))
+```
+
+Question 1 is a common trap: the model describes **means** of groups of women of different ages, measured once. It says nothing about how one woman's SBP changes as she ages, which would need repeated measurements on the same person.
+
+## 3. Estimating the line: least squares {#least-squares}
+
+There are many ways to draw a straight line through a scatterplot. Linear regression uses **ordinary least squares** (OLS): it chooses the $\hat\beta_0$ and $\hat\beta_1$ that minimise the sum of squared *vertical* distances between each point and the line,
+
+$$
+\text{SSE} = \sum_{i=1}^n (Y_i - \hat Y_i)^2 = \sum_{i=1}^n \left(Y_i - (\hat\beta_0 + \hat\beta_1 x_i)\right)^2 .
+$$
+
+The vertical distances $Y_i - \hat Y_i$ are the **residuals**. In @fig-ols, each residual is drawn as a vertical segment, and the left panel shows a line chosen by eye. Any line other than the least squares line gives a larger sum of squared residuals.
+
+```{r}
+#| label: fig-ols
+#| fig-cap: "Residuals are vertical distances from each point to the line (shown for 25 women). Left: a line drawn by eye. Right: the least squares line. The least squares line has the smallest possible sum of squared residuals (SSE) of any straight line."
+#| fig-alt: "Two panels with the same 25 points. Each has a line and vertical segments to each point. The left panel's line is steeper and its SSE is larger than the right panel's."
+#| fig-height: 4.2
+set.seed(1)
+sm <- hers_subset[sample(nrow(hers_subset), 25), c("age", "SBP")]
+f_sm <- coef(lm(SBP ~ age, data = sm))
+by_eye <- c(f_sm[1] - 60, f_sm[2] + 1)
+make <- function(cf, lab) {
+  d <- transform(sm, fitted = cf[1] + cf[2] * age)
+  d$panel <- sprintf("%s\nSSE = %s", lab, format(round(sum((d$SBP - d$fitted)^2)), big.mark = ","))
+  d$b0 <- cf[1]; d$b1 <- cf[2]
+  d
+}
+d <- rbind(make(by_eye, "Line drawn by eye"), make(f_sm, "Least squares line"))
+d$panel <- factor(d$panel, levels = unique(d$panel))
+ggplot(d, aes(age, SBP)) +
+  geom_segment(aes(xend = age, yend = fitted), colour = rm1_orange, linewidth = 0.8) +
+  geom_abline(aes(intercept = b0, slope = b1), colour = rm1_green, linewidth = 1.2) +
+  geom_point(colour = rm1_blue, size = 2.2) +
+  facet_wrap(~panel) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")
+```
+
+### Try it: drag the points {#try-it}
+
+The red line below is the least squares line for 30 women from the HERS sample. **Drag** any point and the line, equation and sum of squared residuals update instantly. **Click** an empty spot to add a point, and **double-click** a point to remove it.
+
+Things to try:
+
+- Drag a point at the far left or right up and down, then do the same with a point in the middle. Points at the extremes of age pull the line much more. This is why we need to be careful with outliers (Module 3).
+- Turn on **Show squared residuals**. Least squares makes the total area of the squares as small as possible: try to beat it by eye with **Your line**.
+
+{{< include _ols-widget.qmd >}}
+
+### Why least squares? BLUE
+
+When the regression assumptions hold (more on this in Module 2), the least squares estimator is **BLUE**, the *Best Linear Unbiased Estimator*. The result is the **Gauss–Markov theorem**. When the errors are also normally distributed, the least squares estimator is identical to the maximum likelihood estimator.
+
+- **Unbiased**: over many repetitions of sampling and fitting the model, the estimates average out to the true population value, $\text{E}(\hat\beta_1) = \beta_1$. Unbiasedness says nothing about how much individual estimates vary from sample to sample; that is precision.
+- **Linear**: the estimator can be written as a linear combination of the observations, $\sum_{i=1}^n a_i Y_i$, with weights $a_i$ chosen so that $\text{E}(\sum a_i Y_i) = \beta_1$. Linear estimators were easy to compute when computing power was limited.
+- **Best**: among all linear unbiased estimators, least squares has the smallest variance. It is the most precise, or most *efficient*.
+
+@fig-sampling makes "unbiased" concrete. We treat the full HERS study as the population, draw 200 random 10% samples, and fit the regression to each one.
+
+```{r}
+#| label: fig-sampling
+#| fig-subcap: ["Regression lines from 200 samples", "Estimated slopes"]
+#| fig-cap: "Left: least squares lines from 200 random 10% samples of the HERS study (thin lines), with the line from all 2,763 women (thick). Right: the 200 estimated slopes. They scatter around the full-study slope (dashed) rather than systematically above or below it: least squares is unbiased."
+#| fig-alt: "Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line."
+#| fig-height: 4
+#| layout-ncol: 2
+#| fig-width: 5
+hf <- hers_full[complete.cases(hers_full[, c("age", "SBP")]), ]
+true_b <- coef(lm(SBP ~ age, data = hf))
+set.seed(2025)
+sims <- t(replicate(200, coef(lm(SBP ~ age, data = hf[sample(nrow(hf), round(0.1 * nrow(hf))), ]))))
+sims <- data.frame(b0 = sims[, 1], b1 = sims[, 2])
+ggplot() +
+  geom_abline(data = sims, aes(intercept = b0, slope = b1), colour = rm1_grey, alpha = 0.25) +
+  geom_abline(intercept = true_b[1], slope = true_b[2], colour = rm1_green, linewidth = 1.5) +
+  scale_x_continuous(limits = c(45, 80)) + scale_y_continuous(limits = c(110, 160)) +
+  labs(x = "Age (years)", y = "Mean SBP (mmHg)", title = "200 sample regression lines")
+ggplot(sims, aes(b1)) +
+  geom_histogram(bins = 25, fill = rm1_green, colour = "white") +
+  geom_vline(xintercept = true_b[2], linetype = "dashed", linewidth = 1) +
+  labs(x = "Estimated slope (mmHg per year)", y = "Number of samples",
+       title = "Sampling distribution of the slope")
+```
+
+The spread of the histogram is what the **standard error** of the slope estimates from a single sample. You will read about it next.
+
+## 4. Reading regression output {#reading-output}
+
+### Reading: Book sections 3.3.5 to 3.3.9 (pp. 39–42)
+
+This reading covers the standard error of the regression coefficients, hypothesis tests, confidence intervals, and $R^2$.
+
+### Video: Regression in Stata and R
+
+Watch the lecture for your software (or both). It shows how to fit a simple linear regression, interpret the output, and calculate confidence and prediction intervals.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{=html}
+<div class="ratio ratio-16x9">
+<iframe src="https://sydney.instructuremedia.com/embed/8d25c66e-8446-42aa-8794-444b9438d115" title="Regression in R" allowfullscreen></iframe>
+</div>
+```
+
+## Stata
+
+```{=html}
+<div class="ratio ratio-16x9">
+<iframe src="https://sydney.instructuremedia.com/embed/ffe05595-d38b-441b-914b-f80c0c563e61" title="Regression in Stata" allowfullscreen></iframe>
+</div>
+```
+:::
+
+### Confidence interval vs prediction interval
+
+After fitting the model, we can ask two different questions about women aged 60:
+
+- What is the **mean** SBP of all 60-year-old women? The uncertainty is described by a **confidence interval**.
+- What SBP will **one** 60-year-old woman have? The uncertainty is described by a **prediction interval**, which adds the spread of individuals around the mean.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+new <- data.frame(age = 60)
+predict(lm.hers, newdata = new, interval = "confidence")
+predict(lm.hers, newdata = new, interval = "prediction")
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+* mean SBP at age 60 and its 95% CI
+lincom _cons + 60*age
+
+* 95% prediction interval for one woman aged 60
+preserve
+set obs `=_N+1'
+replace age = 60 in L
+predict fit in L, xb
+predict se_f in L, stdf
+gen lower = fit - invttail(e(df_r), 0.025)*se_f in L
+gen upper = fit + invttail(e(df_r), 0.025)*se_f in L
+list age fit lower upper in L
+restore
+```
+:::
+
+```{r}
+#| label: fig-cipi
+#| fig-cap: "The 95% confidence band (dark) for the mean SBP is narrow and narrowest near the average age. The 95% prediction band (light) for an individual woman's SBP is much wider, because it adds the woman-to-woman variation. The vertical line marks age 60."
+#| fig-alt: "Regression line with a narrow dark shaded confidence band and a much wider light shaded prediction band containing most of the points. A vertical line at age 60 shows both intervals."
+grid <- data.frame(age = seq(min(hers_subset$age), max(hers_subset$age), length.out = 100))
+ci <- cbind(grid, predict(fit, grid, interval = "confidence"))
+pi <- cbind(grid, predict(fit, grid, interval = "prediction"))
+at60_ci <- predict(fit, data.frame(age = 60), interval = "confidence")
+at60_pi <- predict(fit, data.frame(age = 60), interval = "prediction")
+ggplot(hers_subset, aes(age, SBP)) +
+  geom_ribbon(data = pi, aes(age, ymin = lwr, ymax = upr), inherit.aes = FALSE,
+              fill = rm1_green, alpha = 0.15) +
+  geom_ribbon(data = ci, aes(age, ymin = lwr, ymax = upr), inherit.aes = FALSE,
+              fill = rm1_green, alpha = 0.5) +
+  geom_point(colour = rm1_grey, alpha = 0.5) +
+  geom_line(data = ci, aes(age, fit), colour = rm1_green, linewidth = 1.2) +
+  geom_vline(xintercept = 60, linetype = "dotted") +
+  annotate("label", x = 61, y = at60_pi[3] + 4, hjust = 0, size = 3.5,
+           label = sprintf("Prediction interval at 60:\n%.1f to %.1f mmHg", at60_pi[2], at60_pi[3])) +
+  annotate("label", x = 61, y = at60_ci[1] - 22, hjust = 0, size = 3.5,
+           label = sprintf("Confidence interval at 60:\n%.1f to %.1f mmHg", at60_ci[2], at60_ci[3])) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")
+```
+
+::: {.callout-tip collapse="true"}
+## Interpretation of results
+
+In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p = 0.0007). For every one-year increase in age, mean SBP increases by 0.64 mmHg (95% CI: 0.27 to 1.01 mmHg). Age explains only a small proportion of the variability in SBP ($R^2 = 0.04$).
+
+For women aged 60, we estimate the **mean** SBP to be `r sprintf("%.1f", at60_ci[1])` mmHg (95% CI: `r sprintf("%.1f", at60_ci[2])` to `r sprintf("%.1f", at60_ci[3])` mmHg).
+
+For an **individual** woman aged 60, the 95% prediction interval is `r sprintf("%.1f", at60_pi[2])` to `r sprintf("%.1f", at60_pi[3])` mmHg: we expect about 95% of women aged 60 to have an SBP in this range.
+:::
+
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q3 <- c(answer = "The prediction interval",
+        "The confidence interval",
+        "They are the same width")
+cat("**3.** At age 60, which interval is wider?", quiz_mcq(q3))
+
+q4 <- c("Both intervals would become much narrower",
+        answer = "The confidence interval would become much narrower; the prediction interval would barely change",
+        "The prediction interval would become much narrower; the confidence interval would barely change")
+cat("\n\n**4.** If the sample were 100 times larger, what would happen to the two intervals at age 60?", quiz_mcq(q4))
+
+cat("\n\n**5.** Using the fitted line, what is the estimated mean SBP for women aged 70, to the nearest whole mmHg?",
+    quiz_num(round(b[1] + b[2] * 70), tol = 1))
+```
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Hint for question 5
+Substitute age = 70 into $\hat Y = b_0 + b_1 \times \text{age}$, using $b_0$ and $b_1$ from the R or Stata output above.
+:::
+
+## 5. Exercises {#exercises}
+
+### Practice in your browser {#practice-in-your-browser}
+
+These short exercises run R directly in your browser, so you don't need anything installed. Edit the code, press **Run Code**, and check your answer. If you get stuck, use the hints.
+
+The data are the same 10% sample of the HERS trial used in the notes.
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/RM1/main/Data/hers_subset.csv")
+```
+
+#### Exercise 1: fit a model
+
+Fit a simple linear regression with **SBP** as the outcome and **age** as the covariate, and show the summary.
+
+```{webr}
+#| exercise: ex1
+lm.hers <- lm(______ ~ ______, data = hers_subset)
+summary(lm.hers)
+```
+
+::: {.hint exercise="ex1"}
+The outcome goes on the left of `~` and the covariate on the right.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+summary(lm.hers)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+fit <- tryCatch(.result, error = function(e) NULL)
+target <- lm(SBP ~ age, data = hers_subset)
+if (!is.null(fit) && inherits(fit, "summary.lm") &&
+    isTRUE(all.equal(unname(coef(fit)[, 1]), unname(coef(target))))) {
+  list(correct = TRUE, message = "Correct! The slope is 0.64 mmHg per year.")
+} else {
+  list(correct = FALSE, message = "Not quite. Check which variable is the outcome.")
+}
+```
+
+#### Exercise 2: the slope for a 10-year difference
+
+Using the fitted model, calculate the difference in mean SBP between women who differ in age by **10 years**.
+
+```{webr}
+#| exercise: ex2
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+coef(lm.hers)["age"] * ______
+```
+
+::: {.solution exercise="ex2"}
+```r
+coef(lm.hers)["age"] * 10
+```
+About 6.4 mmHg.
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- coef(lm(SBP ~ age, data = hers_subset))["age"] * 10
+if (is.numeric(.result) && isTRUE(abs(unname(.result) - unname(target)) < 1e-6)) {
+  list(correct = TRUE, message = "Correct!")
+} else {
+  list(correct = FALSE, message = "Multiply the slope by the age difference.")
+}
+```
+
+#### Exercise 3: a confidence interval for the mean
+
+Calculate the predicted mean SBP for women aged **70**, with its 95% confidence interval.
+
+```{webr}
+#| exercise: ex3
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+predict(lm.hers, newdata = data.frame(age = ______), interval = "______")
+```
+
+::: {.hint exercise="ex3"}
+`interval` can be `"confidence"` or `"prediction"`. Which one describes the uncertainty in a **mean**?
+:::
+
+::: {.solution exercise="ex3"}
+```r
+predict(lm.hers, newdata = data.frame(age = 70), interval = "confidence")
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- predict(lm(SBP ~ age, data = hers_subset), data.frame(age = 70), interval = "confidence")
+if (is.matrix(.result) && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct!")
+} else {
+  list(correct = FALSE, message = "Check the age value and the type of interval.")
+}
+```
+
+### Independent exercise {#independent-exercise}
+
+This exercise lets you test yourself against what you have learned this week, in R or Stata on your own computer. The solutions will be released at the end of the week.
+
+Use the dataset [hers_subset.csv](https://raw.githubusercontent.com/atpinto/RM1/main/Data/hers_subset.csv). It is a simple random sample of 276 women (10%) from the HERS study, a randomised clinical trial of hormone therapy (estrogen plus progestin) for reducing cardiovascular risk in 2,763 post-menopausal women with established coronary disease and an intact uterus.
+
+Use simple linear regression to measure the association between diastolic blood pressure (DBP, the outcome) and body mass index (BMI, the exposure).
+
+a)  Summarise the important findings by interpreting the relevant parameter estimates, their p-values and confidence intervals, and the $R^2$ value. Three to four sentences is usually enough.
+b)  From your regression output, calculate how much mean DBP changes for a 5 kg/m^2^ increase in BMI. Can you verify this by modifying your data and re-running your regression?
+c)  Calculate by hand the standard error of $\hat\beta_1$, the t-statistic, the p-value and $R^2$.
+d)  Based on your regression, predict the mean DBP of women with a BMI of 28 kg/m^2^.
+e)  Calculate and interpret a confidence interval for this prediction.
+f)  Calculate and interpret a prediction interval for this prediction.
 
 ## Live tutorial and discussion
 

@@ -1,6 +1,6 @@
 # RM1 module site (prototype)
 
-One folder per weekly module, each with the same four pages:
+One folder per weekly module. Each module is a single page; solutions are a separate page so they can be released later.
 
 ```
 site/
@@ -9,9 +9,11 @@ site/
   quiz.css, quiz.js  quick-check questions (no extra R package needed)
   index.qmd          unit home
   modules/01-simple-linear-regression/
-    index.qmd        overview: objectives, activity checklist, key concepts
-    notes.qmd        videos, text, figures, R/Stata tabs, quick checks
-    exercises.qmd    in-browser R practice (webR) + independent exercise
+    index.qmd        the whole module: objectives, activity checklist,
+                     numbered sections (videos, readings, figures, R/Stata
+                     tabs, quick checks), exercises (webR + independent),
+                     key concepts
+    _ols-widget.qmd  interactive least squares scatterplot (included in index)
     solutions.qmd    draft: true until released
     images/
 ```
@@ -22,7 +24,7 @@ Datasets stay in the repo's top-level `Data/` folder. The existing book is untou
 
 ```sh
 cd site
-quarto add r-wasm/quarto-live   # needed for the in-browser exercises page
+quarto add r-wasm/quarto-live   # needed for the in-browser exercises
 ```
 
 Add your Stata path to `stata_paths` in `_setup.R` if it isn't already listed.
