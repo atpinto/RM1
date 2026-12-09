@@ -1,0 +1,2161 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.43">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Module 3: Binary covariates, outliers and influential observations – Regression Modelling for Biostatistics 1</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../modules/01-simple-linear-regression/solutions.html" rel="next">
+<link href="../../modules/02-checking-assumptions/index.html" rel="prev">
+<script src="../../site_libs/quarto-html/quarto.js"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-d4d76bf8491c20bad77d141916dc28e1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-0b350ef75b420d4b19f24de3c66155b8.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../quiz.css">
+</head>
+
+<body class="nav-sidebar docked slimcontent">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">Modules</a></li><li class="breadcrumb-item"><a href="../../modules/03-binary-covariates-outliers/index.html">3. Binary covariates and outliers</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+      <a href="../../index.html" class="sidebar-logo-link">
+      <img src="../../images/bca.png" alt="" class="sidebar-logo py-0 d-lg-inline d-none">
+      </a>
+      <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Unit home</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Modules</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/01-simple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Simple linear regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/02-checking-assumptions/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2. Checking assumptions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/03-binary-covariates-outliers/index.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">3. Binary covariates and outliers</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Exercise solutions</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#learning-objectives" id="toc-learning-objectives" class="nav-link active" data-scroll-target="#learning-objectives">Learning objectives</a></li>
+  <li><a href="#this-weeks-activities" id="toc-this-weeks-activities" class="nav-link" data-scroll-target="#this-weeks-activities">This week’s activities</a></li>
+  <li><a href="#binary" id="toc-binary" class="nav-link" data-scroll-target="#binary">1. Binary covariates</a>
+  <ul class="collapse">
+  <li><a href="#video-binary-covariates" id="toc-video-binary-covariates" class="nav-link" data-scroll-target="#video-binary-covariates">Video: Binary covariates</a></li>
+  <li><a href="#what-the-coefficients-mean" id="toc-what-the-coefficients-mean" class="nav-link" data-scroll-target="#what-the-coefficients-mean">What the coefficients mean</a></li>
+  <li><a href="#example-blood-pressure-and-diabetes" id="toc-example-blood-pressure-and-diabetes" class="nav-link" data-scroll-target="#example-blood-pressure-and-diabetes">Example: blood pressure and diabetes</a></li>
+  <li><a href="#same-answer-as-the-t-test" id="toc-same-answer-as-the-t-test" class="nav-link" data-scroll-target="#same-answer-as-the-t-test">Same answer as the t-test</a></li>
+  <li><a href="#checking-the-assumptions-with-a-binary-covariate" id="toc-checking-the-assumptions-with-a-binary-covariate" class="nav-link" data-scroll-target="#checking-the-assumptions-with-a-binary-covariate">Checking the assumptions with a binary covariate</a></li>
+  <li><a href="#coding-matters-for-the-intercept" id="toc-coding-matters-for-the-intercept" class="nav-link" data-scroll-target="#coding-matters-for-the-intercept">Coding matters (for the intercept)</a></li>
+  <li><a href="#quick-check" id="toc-quick-check" class="nav-link" data-scroll-target="#quick-check">Quick check</a></li>
+  </ul></li>
+  <li><a href="#unusual" id="toc-unusual" class="nav-link" data-scroll-target="#unusual">2. Outliers, leverage and influence</a>
+  <ul class="collapse">
+  <li><a href="#try-influence" id="toc-try-influence" class="nav-link" data-scroll-target="#try-influence">Try it: drag a point</a></li>
+  </ul></li>
+  <li><a href="#measures" id="toc-measures" class="nav-link" data-scroll-target="#measures">3. Measuring leverage and influence</a>
+  <ul class="collapse">
+  <li><a href="#leverage" id="toc-leverage" class="nav-link" data-scroll-target="#leverage">Leverage</a></li>
+  <li><a href="#dfbeta-how-much-does-each-coefficient-change" id="toc-dfbeta-how-much-does-each-coefficient-change" class="nav-link" data-scroll-target="#dfbeta-how-much-does-each-coefficient-change">DFBETA: how much does each coefficient change?</a></li>
+  <li><a href="#cooks-distance" id="toc-cooks-distance" class="nav-link" data-scroll-target="#cooks-distance">Cook’s distance</a></li>
+  </ul></li>
+  <li><a href="#plots" id="toc-plots" class="nav-link" data-scroll-target="#plots">4. Diagnostic plots</a>
+  <ul class="collapse">
+  <li><a href="#quick-check-1" id="toc-quick-check-1" class="nav-link" data-scroll-target="#quick-check-1">Quick check</a></li>
+  </ul></li>
+  <li><a href="#what-to-do" id="toc-what-to-do" class="nav-link" data-scroll-target="#what-to-do">5. What to do about influential points</a>
+  <ul class="collapse">
+  <li><a href="#quick-check-2" id="toc-quick-check-2" class="nav-link" data-scroll-target="#quick-check-2">Quick check</a></li>
+  </ul></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises">6. Exercises</a>
+  <ul class="collapse">
+  <li><a href="#practice-in-your-browser" id="toc-practice-in-your-browser" class="nav-link" data-scroll-target="#practice-in-your-browser">Practice in your browser</a></li>
+  <li><a href="#independent-exercise" id="toc-independent-exercise" class="nav-link" data-scroll-target="#independent-exercise">Independent exercise</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  <li><a href="#live-tutorial-and-discussion" id="toc-live-tutorial-and-discussion" class="nav-link" data-scroll-target="#live-tutorial-and-discussion">Live tutorial and discussion</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">Modules</a></li><li class="breadcrumb-item"><a href="../../modules/03-binary-covariates-outliers/index.html">3. Binary covariates and outliers</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Module 3: Binary covariates, outliers and influential observations</h1>
+<p class="subtitle lead">Week 3</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="learning-objectives" class="level2">
+<h2 class="anchored" data-anchor-id="learning-objectives">Learning objectives</h2>
+<p>By the end of this week you should be able to:</p>
+<ol type="1">
+<li>Formulate, carry out and interpret a simple linear regression with a binary covariate</li>
+<li>Check for outliers and influential observations using diagnostic measures and plots</li>
+<li>Understand the key principles of dealing with outliers and influential observations</li>
+</ol>
+</section>
+<section id="this-weeks-activities" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="this-weeks-activities">This week’s activities</h2>
+<p>Work through these in order. Tick them off as you go.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>Activity</th>
+<th>Where</th>
+<th style="text-align: center;">Objectives</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>☐</td>
+<td>Video 1: Binary covariates</td>
+<td><a href="#binary">§1</a></td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Watch the derivation: least squares with a 0/1 covariate</td>
+<td><a href="#binary">§1</a></td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Try it: drag a point</td>
+<td><a href="#try-influence">§2</a></td>
+<td style="text-align: center;">2</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Reading: Book section 4.7.4 (pp.&nbsp;124–128)</td>
+<td><a href="#measures">§3</a></td>
+<td style="text-align: center;">2, 3</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Practice in your browser</td>
+<td><a href="#practice-in-your-browser">§6</a></td>
+<td style="text-align: center;">1, 2</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Independent exercise</td>
+<td><a href="#independent-exercise">§6</a></td>
+<td style="text-align: center;">1, 2, 3</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Live tutorial and discussion</td>
+<td>Canvas</td>
+<td style="text-align: center;">1, 2, 3</td>
+</tr>
+</tbody>
+</table>
+
+<div class="no-row-height column-margin column-container"><div class="">
+<p>“Book” in these notes means <em>Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models</em>, Vittinghoff et al., 2nd edition.</p>
+</div></div></section>
+<section id="binary" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="binary">1. Binary covariates</h2>
+<div class="key-idea">
+<p>Code the covariate as 0 and 1. Then the intercept <span class="math inline">\(\beta_0\)</span> is the <strong>mean outcome in the group coded 0</strong>, and the slope <span class="math inline">\(\beta_1\)</span> is the <strong>difference in means</strong> between the two groups. The regression gives the same answer as a two-sample <span class="math inline">\(t\)</span>-test that assumes equal variances.</p>
+</div>
+<p>So far the covariate has been continuous, like age or BMI. Many covariates have only two values: treatment or placebo, smoker or non-smoker, diabetes or no diabetes. Regression handles them with no new machinery. We code one group as <span class="math inline">\(x = 0\)</span> (the <strong>reference group</strong>) and the other as <span class="math inline">\(x = 1\)</span>. A covariate coded this way is called a <strong>binary</strong>, <strong>indicator</strong> or <strong>dummy</strong> variable.</p>
+<section id="video-binary-covariates" class="level3">
+<h3 class="anchored" data-anchor-id="video-binary-covariates">Video: Binary covariates</h3>
+<div class="quarto-video ratio ratio-16x9"><iframe data-external="1" src="https://www.youtube.com/embed/BENjkcPL5uo" title="Binary covariates in linear regression" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen=""></iframe></div>
+</section>
+<section id="what-the-coefficients-mean" class="level3">
+<h3 class="anchored" data-anchor-id="what-the-coefficients-mean">What the coefficients mean</h3>
+<p>The model is the same as before, <span class="math inline">\(\text{E}(Y \mid x) = \beta_0 + \beta_1 x\)</span>, but <span class="math inline">\(x\)</span> can only take two values:</p>
+<p><span class="math display">\[
+\begin{aligned}
+x = 0: &amp;\quad \text{E}(Y \mid x = 0) = \beta_0 \\
+x = 1: &amp;\quad \text{E}(Y \mid x = 1) = \beta_0 + \beta_1
+\end{aligned}
+\qquad\Longrightarrow\qquad
+\beta_1 = \text{E}(Y \mid x = 1) - \text{E}(Y \mid x = 0).
+\]</span></p>
+<p>The “one-unit increase in <span class="math inline">\(x\)</span>” from Module 1 is now the move from one group to the other. The least squares estimates are exactly the sample means: <span class="math inline">\(\hat\beta_0 = \bar y_0\)</span> and <span class="math inline">\(\hat\beta_1 = \bar y_1 - \bar y_0\)</span>.</p>
+<div class="deriv-link">
+<p><span class="deriv-text"><span class="deriv-prompt">&gt;_</span> Watch the derivation: plug a 0/1 covariate into the least squares formulas and out come the group means, the difference in means and the <span class="math inline">\(t\)</span>-test standard error</span> <a href="binary-derivation.html" class="deriv-btn" target="_blank">Open the animation</a></p>
+</div>
+</section>
+<section id="example-blood-pressure-and-diabetes" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="example-blood-pressure-and-diabetes">Example: blood pressure and diabetes</h3>
+<p>Is systolic blood pressure (SBP) higher in women with diabetes? We use <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-hers-subset" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>hers_subset.csv</button> again; the variable <code>diabetes</code> is “yes” or “no”.</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> hers_subset</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>xd <span class="ot">&lt;-</span> <span class="fu">as.numeric</span>(d<span class="sc">$</span>diabetes <span class="sc">==</span> <span class="st">"yes"</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">3</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>xj <span class="ot">&lt;-</span> d<span class="sc">$</span>xd <span class="sc">+</span> <span class="fu">runif</span>(<span class="fu">nrow</span>(d), <span class="sc">-</span><span class="fl">0.13</span>, <span class="fl">0.13</span>)</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>mm <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">xd =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>), <span class="at">m =</span> <span class="fu">c</span>(m_dm[[<span class="st">"no"</span>]], m_dm[[<span class="st">"yes"</span>]]))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(d, <span class="fu">aes</span>(xj, SBP)) <span class="sc">+</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.35</span>, <span class="at">size =</span> <span class="fl">1.7</span>) <span class="sc">+</span></span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> mm, <span class="fu">aes</span>(xd, m), <span class="at">colour =</span> <span class="st">"#c0392b"</span>, <span class="at">linewidth =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> mm, <span class="fu">aes</span>(xd, m), <span class="at">shape =</span> <span class="dv">23</span>, <span class="at">size =</span> <span class="fl">4.5</span>, <span class="at">fill =</span> rm1_orange, <span class="at">colour =</span> <span class="st">"white"</span>) <span class="sc">+</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"segment"</span>, <span class="at">x =</span> <span class="fl">1.2</span>, <span class="at">xend =</span> <span class="fl">1.2</span>, <span class="at">y =</span> m_dm[[<span class="st">"no"</span>]], <span class="at">yend =</span> m_dm[[<span class="st">"yes"</span>]],</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>           <span class="at">arrow =</span> <span class="fu">arrow</span>(<span class="at">ends =</span> <span class="st">"both"</span>, <span class="at">length =</span> <span class="fu">unit</span>(<span class="fl">0.08</span>, <span class="st">"in"</span>)), <span class="at">colour =</span> <span class="st">"grey20"</span>) <span class="sc">+</span></span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"segment"</span>, <span class="at">x =</span> <span class="dv">0</span>, <span class="at">xend =</span> <span class="fl">1.2</span>, <span class="at">y =</span> m_dm[[<span class="st">"no"</span>]], <span class="at">yend =</span> m_dm[[<span class="st">"no"</span>]],</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>           <span class="at">linetype =</span> <span class="st">"dotted"</span>, <span class="at">colour =</span> <span class="st">"grey40"</span>) <span class="sc">+</span></span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">1.25</span>, <span class="at">y =</span> <span class="fu">mean</span>(m_dm), <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">size =</span> <span class="dv">4</span>,</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>           <span class="at">label =</span> <span class="fu">sprintf</span>(<span class="st">"hat(beta)[1] == %.2f"</span>, b_dm[<span class="dv">2</span>]), <span class="at">parse =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="sc">-</span><span class="fl">0.2</span>, <span class="at">y =</span> m_dm[[<span class="st">"no"</span>]], <span class="at">hjust =</span> <span class="dv">1</span>, <span class="at">size =</span> <span class="dv">4</span>,</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>           <span class="at">label =</span> <span class="fu">sprintf</span>(<span class="st">"hat(beta)[0] == %.2f"</span>, b_dm[<span class="dv">1</span>]), <span class="at">parse =</span> <span class="cn">TRUE</span>) <span class="sc">+</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"x = 0</span><span class="sc">\n</span><span class="st">No diabetes"</span>, <span class="st">"x = 1</span><span class="sc">\n</span><span class="st">Diabetes"</span>),</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>                     <span class="at">limits =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">0.6</span>, <span class="fl">1.6</span>)) <span class="sc">+</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">90</span>, <span class="dv">200</span>)) <span class="sc">+</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Systolic blood pressure (mmHg)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-binary" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Two vertical clouds of points at x equals 0 (no diabetes) and x equals 1 (diabetes). A red line joins the group means, about 134 and 142 mmHg. Labels mark beta-0-hat at the left mean and beta-1-hat as the vertical rise between the means.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-binary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-binary-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Systolic blood pressure of the 276 women, by diabetes. Each dot is a woman (jittered sideways so they don’t overlap). The diamonds are the group means. The red line joins the two means: it starts at \hat\beta_0, the mean of the reference group, and rises by \hat\beta_1, the difference in means, over one unit of x."><img src="index_files/figure-html/fig-binary-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Two vertical clouds of points at x equals 0 (no diabetes) and x equals 1 (diabetes). A red line joins the group means, about 134 and 142 mmHg. Labels mark beta-0-hat at the left mean and beta-1-hat as the vertical rise between the means."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-binary-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Systolic blood pressure of the 276 women, by diabetes. Each dot is a woman (jittered sideways so they don’t overlap). The diamonds are the group means. The red line joins the two means: it starts at <span class="math inline">\(\hat\beta_0\)</span>, the mean of the reference group, and rises by <span class="math inline">\(\hat\beta_1\)</span>, the difference in means, over one unit of <span class="math inline">\(x\)</span>.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" aria-current="page">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Read the data straight from the course data repository</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>hers_subset <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv"</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Mean, SD and number of women in each group</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">tapply</span>(hers_subset<span class="sc">$</span>SBP, hers_subset<span class="sc">$</span>diabetes, mean)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="do">##       no      yes </span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="do">## 133.8168 141.5765</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="fu">tapply</span>(hers_subset<span class="sc">$</span>SBP, hers_subset<span class="sc">$</span>diabetes, sd)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="do">##       no      yes </span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="do">## 18.68275 22.46870</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">table</span>(hers_subset<span class="sc">$</span>diabetes)</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="do">##  no yes </span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="do">## 191  85</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Regression of SBP on diabetes. diabetes is text ("no"/"yes"), so R</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="co"># creates the 0/1 indicator diabetesyes itself, with "no" as the reference</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>lm.dm <span class="ot">&lt;-</span> <span class="fu">lm</span>(SBP <span class="sc">~</span> diabetes, <span class="at">data =</span> hers_subset)</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm.dm)</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="do">## Call:</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="do">## lm(formula = SBP ~ diabetes, data = hers_subset)</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="do">## Residuals:</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="do">##     Min      1Q  Median      3Q     Max </span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="do">## -54.576 -13.576  -2.817  14.243  56.424 </span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="do">## Coefficients:</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="do">##             Estimate Std. Error t value Pr(&gt;|t|)    </span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept)  133.817      1.441  92.840  &lt; 2e-16 ***</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a><span class="do">## diabetesyes    7.760      2.597   2.988  0.00307 ** </span></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="do">## ---</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a><span class="do">## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="do">## Residual standard error: 19.92 on 274 degrees of freedom</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="do">## Multiple R-squared:  0.03155,    Adjusted R-squared:  0.02801 </span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="do">## F-statistic: 8.926 on 1 and 274 DF,  p-value: 0.003066</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="fu">confint</span>(lm.dm)</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="do">##                 2.5 %    97.5 %</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept) 130.97920 136.65431</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="do">## diabetesyes   2.64656  12.87287</span></span>
+<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a><span class="co"># The same comparison as a two-sample t-test assuming equal variances</span></span>
+<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a><span class="fu">t.test</span>(SBP <span class="sc">~</span> diabetes, <span class="at">data =</span> hers_subset, <span class="at">var.equal =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a><span class="do">##  Two Sample t-test</span></span>
+<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a><span class="do">## data:  SBP by diabetes</span></span>
+<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a><span class="do">## t = -2.9876, df = 274, p-value = 0.003066</span></span>
+<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a><span class="do">## alternative hypothesis: true difference in means between group no and group yes is not equal to 0</span></span>
+<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a><span class="do">## 95 percent confidence interval:</span></span>
+<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a><span class="do">##  -12.87287  -2.64656</span></span>
+<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a><span class="do">## sample estimates:</span></span>
+<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a><span class="do">##  mean in group no mean in group yes </span></span>
+<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a><span class="do">##          133.8168          141.5765</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>* Read the <span class="kw">data</span> straight from the course <span class="kw">data</span> repository</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta"</span>, <span class="kw">clear</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>* Mean, <span class="kw">SD</span> and number <span class="kw">of</span> women <span class="kw">in</span> each <span class="fu">group</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>* (diabetes is coded 0 = no, 1 = yes)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a><span class="kw">tabstat</span> SBP, <span class="kw">by</span>(diabetes) <span class="kw">statistics</span>(<span class="kw">mean</span> <span class="fu">sd</span> n)</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>* Regression <span class="kw">of</span> SBP <span class="kw">on</span> diabetes. i. tells Stata that diabetes is</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>* categorical; the lowest <span class="ot">value</span> (0 = no) is the reference <span class="fu">group</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> SBP i.diabetes</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>* The same comparison <span class="kw">as</span> a <span class="kw">two</span>-<span class="kw">sample</span> t-<span class="kw">test</span> assuming equal variances</span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="kw">ttest</span> SBP, <span class="kw">by</span>(diabetes)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p><strong>Interpretation.</strong> The intercept, <span class="math inline">\(\hat\beta_0 = 133.82\)</span> mmHg, is the mean SBP of the 191 women without diabetes. The slope, <span class="math inline">\(\hat\beta_1 = 7.76\)</span> mmHg, is the difference in means: women with diabetes had a mean SBP 7.8 mmHg higher than women without diabetes (95% CI 2.6 to 12.9 mmHg, <span class="math inline">\(p = 0.003\)</span>). Their mean is <span class="math inline">\(\hat\beta_0 + \hat\beta_1 = 141.58\)</span> mmHg. Note the careful wording: this is an association in a cross-sectional comparison, not the effect of diabetes on blood pressure.</p>
+</section>
+<section id="same-answer-as-the-t-test" class="level3">
+<h3 class="anchored" data-anchor-id="same-answer-as-the-t-test">Same answer as the t-test</h3>
+<p>The <code>t.test</code> (or <code>ttest</code>) output gives the same difference, the same 95% CI and the same <span class="math inline">\(p\)</span>-value as the regression, and <span class="math inline">\(t = 2.99\)</span> (the sign depends only on which group is subtracted from which). This is no coincidence: the derivation above shows that least squares with a 0/1 covariate <em>is</em> the pooled two-sample <span class="math inline">\(t\)</span>-test.</p>
+<div class="callout callout-style-simple callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+What about the unequal-variance (Welch) t-test?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The equivalence holds only for the <span class="math inline">\(t\)</span>-test that assumes <strong>equal variances</strong> in the two groups, because linear regression assumes one <span class="math inline">\(\sigma^2\)</span> for everyone. The Welch test (the default <code>t.test</code> in R; <code>ttest ..., unequal</code> in Stata) estimates a separate variance in each group and gives a different standard error. Here it gives <span class="math inline">\(p = 0.006\)</span>, compared with 0.003. The group SDs are 18.7 and 22.5 mmHg: not very different, so the equal-variance assumption is reasonable.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="checking-the-assumptions-with-a-binary-covariate" class="level3">
+<h3 class="anchored" data-anchor-id="checking-the-assumptions-with-a-binary-covariate">Checking the assumptions with a binary covariate</h3>
+<ul>
+<li><strong>Linearity</strong> is automatic: any two group means can be joined by a straight line.</li>
+<li><strong>Equal variance</strong> means the same spread in both groups. Compare the group standard deviations or box plots (as in the Module 2 exercise). A residual vs fitted plot is just two vertical strips.</li>
+<li><strong>Normality</strong> means the outcome is roughly normal <em>within each group</em>. Look at a normal quantile plot of the residuals.</li>
+<li><strong>Independence</strong> comes from the design, as always.</li>
+</ul>
+</section>
+<section id="coding-matters-for-the-intercept" class="level3">
+<h3 class="anchored" data-anchor-id="coding-matters-for-the-intercept">Coding matters (for the intercept)</h3>
+<p>The slope is a difference between groups, so it only depends on <strong>which</strong> group is the reference. The intercept depends on the coding itself.</p>
+<ul>
+<li>Swap the reference group (code diabetes = 0, no diabetes = 1) and the slope changes sign, <span class="math inline">\(-7.76\)</span>, while the intercept becomes the mean of the women with diabetes.</li>
+<li>Code the groups 1 and 2 instead of 0 and 1 and the slope is unchanged, because the groups are still one unit apart. But the intercept is now the “mean at <span class="math inline">\(x = 0\)</span>”, a group that doesn’t exist: <span class="math inline">\(133.82 - 7.76 = 126.06\)</span>. That number is meaningless.</li>
+</ul>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Choosing the reference group in R and Stata
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>R makes the first level in alphabetical order the reference, so “no” before “yes”. To change it, use <code>relevel()</code>: <code>hers_subset$diabetes &lt;- relevel(factor(hers_subset$diabetes), ref = "yes")</code>. In Stata, <code>i.diabetes</code> uses the lowest code as the reference; <code>ib1.diabetes</code> makes the group coded 1 the reference.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="quick-check" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check">Quick check</h3>
+<p><strong>1.</strong> Using the regression above, what is the estimated mean SBP (mmHg) of women <strong>with</strong> diabetes? Give two decimal places. <span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="141.58" data-tol="0.02" aria-label="your answer"><span class="rm1-num-mark"></span><span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> Women with diabetes have <span class="math inline">\(x = 1\)</span>, so their mean is <span class="math inline">\(\hat\beta_0 + \hat\beta_1 = 133.82 + 7.76 = 141.58\)</span> mmHg, the same as the sample mean of that group.</span></span></p>
+<p><strong>2.</strong> Suppose diabetes was coded 1 = no and 2 = yes instead of 0 and 1. What happens?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="1"> <span>The slope would change to <span class="math inline">\(-7.76\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="1" data-k="2"> <span>The slope would stay at 7.76, but the intercept would no longer be a group mean</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="3"> <span>Both the slope and the intercept would be unchanged</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> The sign flips only if you swap which group is the reference. Here the women with diabetes still have the higher code.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> The groups are still one unit apart, so the slope is unchanged. The intercept is now the mean at <span class="math inline">\(x = 0\)</span>, which no one has: <span class="math inline">\(133.82 - 7.76 = 126.06\)</span>.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> The line through the two group means is the same, but it now crosses <span class="math inline">\(x = 0\)</span> one unit to the left of the no-diabetes group, so the intercept changes.
+</div>
+</div>
+<p><strong>3.</strong> A regression with a single binary covariate gives the same <span class="math inline">\(p\)</span>-value as:</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="1"> <span>Welch’s <span class="math inline">\(t\)</span>-test, which allows different variances</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="1" data-k="2"> <span>The two-sample <span class="math inline">\(t\)</span>-test that assumes equal variances</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="3"> <span>A paired <span class="math inline">\(t\)</span>-test</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> Regression assumes one <span class="math inline">\(\sigma^2\)</span> for all observations, so its standard error is the pooled one. Welch’s test estimates two variances.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> Linear regression assumes one error variance for everyone, so its standard error is <span class="math inline">\(\hat\sigma\sqrt{1/n_1 + 1/n_0}\)</span> with the pooled <span class="math inline">\(\hat\sigma\)</span>: exactly the equal-variance <span class="math inline">\(t\)</span>-test.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> A paired test is for two measurements on the same person. Here each woman is in only one group.
+</div>
+</div>
+</section>
+</section>
+<section id="unusual" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="unusual">2. Outliers, leverage and influence</h2>
+<div class="key-idea">
+<p>An <strong>outlier</strong> is unusual in <span class="math inline">\(Y\)</span>: it has a large residual. A <strong>high-leverage</strong> point is unusual in <span class="math inline">\(x\)</span>. An <strong>influential</strong> point changes the results noticeably when it is removed. A point needs <strong>both</strong> some leverage and some outlyingness to be strongly influential.</p>
+</div>
+<p>A few unusual observations can change the fitted line, the standard errors and the conclusions. We need words for the different ways a point can be unusual.</p>
+<ul>
+<li>An <strong>outlier</strong> is an observation with a <strong>large residual</strong>: it lies far from the fitted line in the <span class="math inline">\(Y\)</span> direction.</li>
+<li>A <strong>high-leverage</strong> point has an unusually high or low value of the <strong>covariate</strong>: it lies far from the other observations in the <span class="math inline">\(x\)</span> direction. It is unusual in <span class="math inline">\(x\)</span>, whatever its <span class="math inline">\(Y\)</span>.</li>
+<li>An <strong>influential</strong> point is one whose removal would change the regression noticeably: the coefficient estimates, their standard errors or the <span class="math inline">\(p\)</span>-values.</li>
+</ul>
+<p>Outliers and high-leverage points have the <em>potential</em> to be influential, but we have to check. Terminology varies: some authors call any point that is unusual in <span class="math inline">\(x\)</span> or in <span class="math inline">\(Y\)</span> an “outlier”. In RM1 we use the definitions above.</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>base <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  <span class="at">x =</span> <span class="fu">c</span>(<span class="dv">39</span>,<span class="dv">45</span>,<span class="dv">47</span>,<span class="dv">65</span>,<span class="dv">46</span>,<span class="dv">67</span>,<span class="dv">42</span>,<span class="dv">67</span>,<span class="dv">56</span>,<span class="dv">64</span>,<span class="dv">59</span>,<span class="dv">34</span>,<span class="dv">42</span>,<span class="dv">48</span>,<span class="dv">45</span>,<span class="dv">17</span>,<span class="dv">20</span>,<span class="dv">19</span>,<span class="dv">36</span>,<span class="dv">50</span>,<span class="dv">39</span>,<span class="dv">21</span>,<span class="dv">44</span>,<span class="dv">53</span>,<span class="dv">63</span>,<span class="dv">29</span>,<span class="dv">25</span>,<span class="dv">69</span>,<span class="dv">56</span>),</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">144</span>,<span class="dv">138</span>,<span class="dv">145</span>,<span class="dv">162</span>,<span class="dv">142</span>,<span class="dv">170</span>,<span class="dv">124</span>,<span class="dv">158</span>,<span class="dv">154</span>,<span class="dv">162</span>,<span class="dv">140</span>,<span class="dv">110</span>,<span class="dv">128</span>,<span class="dv">130</span>,<span class="dv">135</span>,<span class="dv">114</span>,<span class="dv">116</span>,<span class="dv">124</span>,<span class="dv">136</span>,<span class="dv">142</span>,<span class="dv">120</span>,<span class="dv">120</span>,<span class="dv">160</span>,<span class="dv">158</span>,<span class="dv">144</span>,<span class="dv">130</span>,<span class="dv">125</span>,<span class="dv">175</span>,<span class="dv">150</span>))</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>extra <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">case =</span> <span class="fu">c</span>(<span class="st">"A. Outlier"</span>, <span class="st">"B. High leverage, on the line"</span>, <span class="st">"C. High leverage, off the line"</span>),</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>                    <span class="at">x =</span> <span class="fu">c</span>(<span class="dv">44</span>, <span class="dv">95</span>, <span class="dv">95</span>), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">195</span>, <span class="dv">191</span>, <span class="dv">115</span>))</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>lines_df <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">seq_len</span>(<span class="dv">3</span>), <span class="cf">function</span>(k) {</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>  f1 <span class="ot">&lt;-</span> <span class="fu">coef</span>(<span class="fu">lm</span>(y <span class="sc">~</span> x, <span class="at">data =</span> <span class="fu">rbind</span>(base, extra[k, <span class="fu">c</span>(<span class="st">"x"</span>, <span class="st">"y"</span>)])))</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  f0 <span class="ot">&lt;-</span> <span class="fu">coef</span>(<span class="fu">lm</span>(y <span class="sc">~</span> x, <span class="at">data =</span> base))</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">case =</span> extra<span class="sc">$</span>case[k], <span class="at">which =</span> <span class="fu">c</span>(<span class="st">"With the orange point"</span>, <span class="st">"Without it"</span>),</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>             <span class="at">a =</span> <span class="fu">c</span>(f1[<span class="dv">1</span>], f0[<span class="dv">1</span>]), <span class="at">b =</span> <span class="fu">c</span>(f1[<span class="dv">2</span>], f0[<span class="dv">2</span>]))</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>}))</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>pts <span class="ot">&lt;-</span> <span class="fu">merge</span>(<span class="fu">data.frame</span>(<span class="at">case =</span> extra<span class="sc">$</span>case), base)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">data =</span> lines_df, <span class="fu">aes</span>(<span class="at">intercept =</span> a, <span class="at">slope =</span> b, <span class="at">linetype =</span> which, <span class="at">colour =</span> which), <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> pts, <span class="fu">aes</span>(x, y), <span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.6</span>, <span class="at">size =</span> <span class="fl">1.8</span>) <span class="sc">+</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> extra, <span class="fu">aes</span>(x, y), <span class="at">colour =</span> rm1_orange, <span class="at">size =</span> <span class="fl">3.5</span>) <span class="sc">+</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_linetype_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"With the orange point"</span> <span class="ot">=</span> <span class="st">"solid"</span>, <span class="st">"Without it"</span> <span class="ot">=</span> <span class="st">"dashed"</span>), <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"With the orange point"</span> <span class="ot">=</span> <span class="st">"#c0392b"</span>, <span class="st">"Without it"</span> <span class="ot">=</span> <span class="st">"grey30"</span>), <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>case, <span class="at">nrow =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">100</span>), <span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">95</span>, <span class="dv">205</span>)) <span class="sc">+</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Age (years)"</span>, <span class="at">y =</span> <span class="st">"SBP (mmHg)"</span>) <span class="sc">+</span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>, <span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">hjust =</span> <span class="dv">0</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-unusual" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Three scatterplots of SBP against age. In A an orange point sits high above the middle of the cloud and the two lines are almost parallel. In B an orange point sits far to the right exactly on the line, and the two lines coincide. In C an orange point sits far to the right well below the line, and the solid line is pulled down so its slope is much flatter than the dashed line.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-unusual-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-unusual-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;2: The same 29 people (blue) plus one unusual point (orange) in three places. Red: the least squares line with the orange point. Dashed: the line without it. (A) An outlier in the middle of the x range: large residual, low leverage. The line shifts up a little but its slope hardly changes. (B) High leverage, but on the line: it does not move the line (it makes the slope look more precise). (C) High leverage and off the line: the line is dragged towards it. This point is influential."><img src="index_files/figure-html/fig-unusual-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Three scatterplots of SBP against age. In A an orange point sits high above the middle of the cloud and the two lines are almost parallel. In B an orange point sits far to the right exactly on the line, and the two lines coincide. In C an orange point sits far to the right well below the line, and the solid line is pulled down so its slope is much flatter than the dashed line."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-unusual-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: The same 29 people (blue) plus one unusual point (orange) in three places. Red: the least squares line with the orange point. Dashed: the line without it. (A) An outlier in the middle of the <span class="math inline">\(x\)</span> range: large residual, low leverage. The line shifts up a little but its slope hardly changes. (B) High leverage, but on the line: it does not move the line (it makes the slope look more precise). (C) High leverage and off the line: the line is dragged towards it. This point is influential.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Influence is roughly <strong>leverage × outlyingness</strong>. A point far out in <span class="math inline">\(x\)</span> acts like a long lever on the line: if it is also off the line (C), it pulls the line towards itself. An outlier near the middle of the <span class="math inline">\(x\)</span> values (A) has a short lever, so it mostly shifts the line up or down. A high-leverage point that agrees with the rest of the data (B) changes little, but it narrows the confidence interval for the slope, so the slope can look more precise than the other observations alone would support.</p>
+<section id="try-influence" class="level3 activity try-it column-page-right">
+<h3 class="anchored" data-anchor-id="try-influence">Try it: drag a point</h3>
+<p>Drag any point. The point you touched last turns orange; the dashed line is the fit <strong>without</strong> it. The right panel and the boxes below measure how unusual it is.</p>
+<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="iw" role="group" aria-label="Influence explorer: drag a point and see its leverage, residual and Cook's distance">
+  <div class="iw-panels">
+    <svg role="img" aria-label="Scatterplot of systolic blood pressure against age with draggable points, the least squares line, and the line refitted without the selected point"></svg>
+    <svg role="img" aria-label="Standardised residuals against leverage, with Cook's distance contours"></svg>
+  </div>
+  <div class="iw-legend">
+    <span><i></i>least squares line, all points</span>
+    <span><i class="dash"></i>refitted without the orange point</span>
+    <span>red dashed curves: Cook's D = 4/n · grey: D = 0.5 and 1 · vertical grey line: h = 4/n</span>
+  </div>
+  <div class="iw-out" aria-live="polite">
+    <div><small>Orange point (age, SBP)</small><b><span data-o="x"></span>, <span data-o="y"></span></b></div>
+    <div><small>Leverage h (flag &gt; 4/n = <span data-o="cut"></span>)</small><b data-o="h"></b></div>
+    <div><small>Standardised residual (flag |r| &gt; 2)</small><b data-o="r"></b></div>
+    <div><small>Cook's distance (flag &gt; 4/n)</small><b data-o="D"></b></div>
+    <div><small>Slope: all points → without it</small><b><span data-o="b"></span> → <span data-o="bw"></span></b></div>
+  </div>
+  <div class="iw-btns">
+    <span>Move the orange point to:</span>
+    <button type="button" data-p="outlier">An outlier</button>
+    <button type="button" data-p="goodlev">High leverage, on the line</button>
+    <button type="button" data-p="badlev">High leverage, off the line</button>
+    <button type="button" data-p="reset">Reset</button>
+  </div>
+</div>
+<script src="../../assets/influence-widget.js"></script>
+<p>Things to try:</p>
+<ul>
+<li>Press <strong>An outlier</strong>. Its standardised residual is large, but the slope hardly changes. Its Cook’s distance is still flagged: Cook’s distance measures the change in all the fitted values, and removing this point lowers the whole line.</li>
+<li>Press <strong>High leverage, on the line</strong>. The leverage is the largest in the data, but the residual and Cook’s distance are tiny.</li>
+<li>Press <strong>High leverage, off the line</strong>. Now every measure is flagged and the slope drops from about 0.95 to 0.56.</li>
+<li>Drag the orange point straight up and down at age 20, then at age 45. Where does it move the line more?</li>
+</ul>
+</section>
+</section>
+<section id="measures" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="measures">3. Measuring leverage and influence</h2>
+<div class="key-idea">
+<p><strong>Leverage</strong> <span class="math inline">\(h_i\)</span> measures how far <span class="math inline">\(x_i\)</span> is from the other <span class="math inline">\(x\)</span> values. <strong>DFBETA</strong> is the change in a coefficient when observation <span class="math inline">\(i\)</span> is deleted. <strong>Cook’s distance</strong> <span class="math inline">\(D_i\)</span> combines leverage and the residual into one number for the overall influence of observation <span class="math inline">\(i\)</span>.</p>
+</div>
+
+<div class="no-row-height column-margin column-container"><div class="reading">
+<p><strong>Reading:</strong> Book section 4.7.4, “Outlying, high leverage, and influential points” (pp.&nbsp;124–128), which adds DFBETA plots. It appears after multiple regression (Module 4) is introduced, but only a few parts refer to more than one covariate.</p>
+</div></div><p>We use a tiny simulated dataset with 10 observations, where the 10th value of <span class="math inline">\(x\)</span> was chosen to be far from the others.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1011</span>)                    <span class="co"># makes the random numbers reproducible</span></span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">9</span>)                     <span class="co"># 9 values from a standard normal</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>x[<span class="dv">10</span>] <span class="ot">&lt;-</span> <span class="dv">5</span>                        <span class="co"># a 10th value far from the others</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">10</span>, <span class="fl">0.5</span> <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> x, <span class="dv">1</span>)    <span class="co"># y = 0.5 + 2x + normal error (SD 1)</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>lmodel <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> x)               <span class="co"># fit the least squares line</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(x, y)                        <span class="co"># plot the data</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(lmodel, <span class="at">col =</span> <span class="st">"red"</span>)       <span class="co"># add the fitted line</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><a href="index_files/figure-html/unnamed-chunk-7-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img src="index_files/figure-html/unnamed-chunk-7-1.png" class="img-fluid figure-img" style="width:60.0%"></a></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">clear</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">set</span> <span class="dv">seed</span> 1011                     <span class="co">// makes the random numbers reproducible</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">set</span> <span class="kw">obs</span> 10                        <span class="co">// 10 observations</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> id = <span class="dt">_n</span>                  <span class="co">// an id for each observation</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> x = rnormal()            <span class="co">// values from a standard normal</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">replace</span> x = 5 <span class="kw">in</span> 10               <span class="co">// a 10th value far from the others</span></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> <span class="fu">y</span> = rnormal(0.5 + 2*x, 1) <span class="co">// y = 0.5 + 2x + normal error (SD 1)</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> <span class="fu">y</span> x                       <span class="co">// fit the least squares line</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> (<span class="kw">scatter</span> <span class="fu">y</span> x) (<span class="kw">lfit</span> <span class="fu">y</span> x)   <span class="co">// plot the data and the fitted line</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p>Stata’s random number generator is different from R’s, so the numbers in Stata will not match the R output on this page, but the pattern is the same: observation 10 stands out.</p>
+</div>
+</div>
+</div>
+<section id="leverage" class="level3">
+<h3 class="anchored" data-anchor-id="leverage">Leverage</h3>
+<p>The leverage of observation <span class="math inline">\(i\)</span> in simple linear regression is</p>
+<p><span class="math display">\[
+h_i = \frac{1}{n} + \frac{(x_i - \bar x)^2}{\sum_{j=1}^n (x_j - \bar x)^2}.
+\]</span></p>
+<p>It depends only on the <span class="math inline">\(x\)</span> values, not on <span class="math inline">\(Y\)</span>. It is smallest, <span class="math inline">\(1/n\)</span>, for a point at <span class="math inline">\(x_i = \bar x\)</span>, and it can be at most 1. The leverages always add up to the number of coefficients <span class="math inline">\(p\)</span> (<span class="math inline">\(p = 2\)</span> in simple linear regression), so their average is <span class="math inline">\(p/n\)</span>. A common rule of thumb flags points with <span class="math inline">\(h_i &gt; 2p/n\)</span>, which is <span class="math inline">\(4/n\)</span> here.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">hatvalues</span>(lmodel)                 <span class="co"># leverage of each observation</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a><span class="do">##         1         2         3         4         5         6         7         8 </span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="do">## 0.1027407 0.1570337 0.1686229 0.1003533 0.1156210 0.1044403 0.1135604 0.1391403 </span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="do">##         9        10 </span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="do">## 0.1353478 0.8631394</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="co"># the same, from the formula above</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="dv">1</span><span class="sc">/</span><span class="dv">10</span> <span class="sc">+</span> (x <span class="sc">-</span> <span class="fu">mean</span>(x))<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> <span class="fu">sum</span>((x <span class="sc">-</span> <span class="fu">mean</span>(x))<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="do">##  [1] 0.1027407 0.1570337 0.1686229 0.1003533 0.1156210 0.1044403 0.1135604</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="do">##  [8] 0.1391403 0.1353478 0.8631394</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> lev, <span class="kw">leverage</span>             <span class="co">// leverage of each observation</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>* the same, from the formula above</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">summarize</span> x               <span class="co">// stores the mean and SD of x in r()</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> lev_manual = 1/<span class="fu">r</span>(<span class="kw">N</span>) + (x - <span class="fu">r</span>(<span class="kw">mean</span>))^2 / (<span class="fu">r</span>(Var) * (<span class="fu">r</span>(<span class="kw">N</span>) - 1))</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="ot">list</span> id x lev lev_manual, sep(0)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>Observation 10 has leverage 0.86, close to the maximum of 1, far above <span class="math inline">\(4/n = 0.4\)</span>. All the others are between 0.10 and 0.17.</p>
+</section>
+<section id="dfbeta-how-much-does-each-coefficient-change" class="level3">
+<h3 class="anchored" data-anchor-id="dfbeta-how-much-does-each-coefficient-change">DFBETA: how much does each coefficient change?</h3>
+<p>Fit the regression <span class="math inline">\(n\)</span> times, leaving out one observation each time, and record how much each coefficient changes. The difference between the estimate from all the data and the estimate without observation <span class="math inline">\(i\)</span> is called <strong>DFBETA</strong>:</p>
+<p><span class="math display">\[
+\text{DFBETA}_{1,i} = \hat\beta_1 - \hat\beta_{1(-i)},
+\]</span></p>
+<p>where <span class="math inline">\(\hat\beta_{1(-i)}\)</span> is the slope estimated without observation <span class="math inline">\(i\)</span> (and the same for <span class="math inline">\(\beta_0\)</span>).</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-4-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-2" role="tab" aria-controls="tabset-4-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-4-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-4-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dfbeta</span>(lmodel)                    <span class="co"># DFBETA for the intercept and slope</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="do">##     (Intercept)            x</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="do">## 1  -0.015131790 -0.001678535</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="do">## 2  -0.053246101  0.019647712</span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="do">## 3   0.017216660 -0.006821716</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="do">## 4   0.053369207  0.002038393</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="do">## 5   0.022861311  0.006672433</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="do">## 6  -0.101915091  0.012493753</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="do">## 7   0.090627673 -0.018400391</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="do">## 8  -0.109982670  0.034951829</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="do">## 9   0.093779788 -0.028593745</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="do">## 10  0.003248704 -0.126864091</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="co"># check observation 10 by hand: full estimates minus estimates without it</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(<span class="fu">lm</span>(y <span class="sc">~</span> x)) <span class="sc">-</span> <span class="fu">coef</span>(<span class="fu">lm</span>(y[<span class="sc">-</span><span class="dv">10</span>] <span class="sc">~</span> x[<span class="sc">-</span><span class="dv">10</span>]))</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="do">##  (Intercept)            x </span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="do">##  0.003248704 -0.126864091</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-4-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-4-2-tab">
+<p>Stata has no built-in command for the unstandardised DFBETA, so the code below refits the model without each observation in turn.</p>
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">regress</span> <span class="fu">y</span> x</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="fu">scalar</span> b0_full = _b[<span class="dt">_cons</span>]        <span class="co">// intercept from all the data</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">scalar</span> b1_full = _b[x]            <span class="co">// slope from all the data</span></span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> dfb0 = .</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> dfb1 = .</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="kw">forvalues</span> i = 1/<span class="ot">`=_N'</span> {</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">quietly</span> <span class="kw">regress</span> <span class="fu">y</span> x <span class="kw">if</span> id != <span class="ot">`i'</span>            <span class="co">// leave out observation i</span></span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">quietly</span> <span class="kw">replace</span> dfb0 = b0_full - _b[<span class="dt">_cons</span>] <span class="kw">in</span> <span class="ot">`i'</span></span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">quietly</span> <span class="kw">replace</span> dfb1 = b1_full - _b[x]     <span class="kw">in</span> <span class="ot">`i'</span></span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a><span class="ot">list</span> id dfb0 dfb1, sep(0)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>Without observation 10 the slope changes by -0.13, from 1.75 to 1.88.</p>
+<p>DFBETA is in the units of the coefficient, so whether a change is large depends on the scale of the data. The <strong>standardised</strong> version, DFBETAS, divides it by the standard error of the coefficient (estimated without observation <span class="math inline">\(i\)</span>). It tells you by how many standard errors the coefficient moves when the observation is left out. Common cut-offs are <span class="math inline">\(|\text{DFBETAS}| &gt; 1\)</span> in small datasets and <span class="math inline">\(|\text{DFBETAS}| &gt; 2/\sqrt{n}\)</span> in large ones (Belsley, Kuh and Welsch, 1980).</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-5-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-1" role="tab" aria-controls="tabset-5-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-5-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-2" role="tab" aria-controls="tabset-5-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-5-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-5-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">dfbetas</span>(lmodel)                   <span class="co"># standardised DFBETA</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="do">##    (Intercept)           x</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a><span class="do">## 1  -0.07239559 -0.01366864</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a><span class="do">## 2  -0.26072268  0.16374799</span></span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="do">## 3   0.08223075 -0.05545644</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a><span class="do">## 4   0.26788376  0.01741473</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a><span class="do">## 5   0.11021369  0.05475095</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a><span class="do">## 6  -0.57846582  0.12069940</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="do">## 7   0.48505258 -0.16762085</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="do">## 8  -0.60589936  0.32773222</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="do">## 9   0.49569526 -0.25724655</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="do">## 10  0.01568953 -1.04282523</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-5-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-5-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">regress</span> <span class="fu">y</span> x</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="kw">dfbeta</span>                            <span class="co">// creates _dfbeta_1, the standardised DFBETA for x</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a><span class="ot">list</span> id _dfbeta_1, sep(0)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>Observation 10 moves the slope by 1.04 standard errors, above the cut-off of 1 for a dataset this small, so it is influential for the slope.</p>
+</section>
+<section id="cooks-distance" class="level3">
+<h3 class="anchored" data-anchor-id="cooks-distance">Cook’s distance</h3>
+<p>Cook’s distance summarises how much <strong>all the fitted values</strong> change when observation <span class="math inline">\(i\)</span> is removed:</p>
+<p><span class="math display">\[
+D_i = \frac{\sum_{j=1}^n \big(\hat Y_j - \hat Y_{j(-i)}\big)^2}{p\,\hat\sigma^2}
+\;=\; \frac{r_i^2}{p}\cdot\frac{h_i}{1 - h_i},
+\]</span></p>
+<p>where <span class="math inline">\(\hat Y_{j(-i)}\)</span> is the fitted value for observation <span class="math inline">\(j\)</span> from the model without observation <span class="math inline">\(i\)</span>, <span class="math inline">\(p = 2\)</span> is the number of coefficients, and <span class="math inline">\(r_i\)</span> is the standardised residual. The second form shows that Cook’s distance is large when the residual is large <strong>and</strong> the leverage is high. A common rule of thumb flags <span class="math inline">\(D_i &gt; 4/n\)</span>; a stricter one flags <span class="math inline">\(D_i &gt; 1\)</span>.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-6-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-6-1" role="tab" aria-controls="tabset-6-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-6-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-6-2" role="tab" aria-controls="tabset-6-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-6-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-6-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">cooks.distance</span>(lmodel)            <span class="co"># Cook's distance</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="do">##           1           2           3           4           5           6 </span></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="do">## 0.003967488 0.039926228 0.004295440 0.044330949 0.012378519 0.137916293 </span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="do">##           7           8           9          10 </span></span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="do">## 0.106507730 0.163132850 0.117599025 0.683797659</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="co"># influence.measures() gives DFBETAS, Cook's distance (cook.d), leverage (hat)</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="co"># and more in one table, and marks the values that exceed common cut-offs</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="fu">influence.measures</span>(lmodel)</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="do">## Influence measures of</span></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="do">##   lm(formula = y ~ x) :</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="do">##     dfb.1_   dfb.x   dffit cov.r  cook.d   hat inf</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="do">## 1  -0.0724 -0.0137 -0.0837 1.431 0.00397 0.103    </span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="do">## 2  -0.2607  0.1637 -0.2717 1.388 0.03993 0.157    </span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="do">## 3   0.0822 -0.0555  0.0869 1.554 0.00430 0.169    </span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="do">## 4   0.2679  0.0174  0.2935 1.178 0.04433 0.100    </span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="do">## 5   0.1102  0.0548  0.1490 1.408 0.01238 0.116    </span></span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a><span class="do">## 6  -0.5785  0.1207 -0.5854 0.724 0.13792 0.104    </span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="do">## 7   0.4851 -0.1676  0.4851 0.925 0.10651 0.114    </span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a><span class="do">## 8  -0.6059  0.3277 -0.6179 0.848 0.16313 0.139    </span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a><span class="do">## 9   0.4957 -0.2572  0.5034 0.996 0.11760 0.135    </span></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a><span class="do">## 10  0.0157 -1.0428 -1.1090 9.033 0.68380 0.863   *</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-6-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-6-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">regress</span> <span class="fu">y</span> x</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> cooksd, cooksd            <span class="co">// Cook's distance</span></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a><span class="ot">list</span> id cooksd, sep(0)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>Observation 10 has <span class="math inline">\(D_{10} = 0.68\)</span>, above <span class="math inline">\(4/n = 0.4\)</span>. It deserves a closer look.</p>
+</section>
+</section>
+<section id="plots" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="plots">4. Diagnostic plots</h2>
+<div class="key-idea">
+<p>Plot the measures rather than scanning tables. The <strong>residual vs leverage</strong> plot shows both ingredients of influence at once: look for points in the top-right or bottom-right corners.</p>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset page-columns page-full" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-7-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-7-1" role="tab" aria-controls="tabset-7-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-7-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-7-2" role="tab" aria-controls="tabset-7-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content page-columns page-full" data-group="language">
+<div id="tabset-7-1" class="tab-pane active page-columns page-full" role="tabpanel" aria-labelledby="tabset-7-1-tab">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(lmodel, <span class="at">which =</span> <span class="dv">5</span>)           <span class="co"># standardised residuals vs leverage</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(lmodel, <span class="at">which =</span> <span class="dv">4</span>)           <span class="co"># Cook's distance by observation number</span></span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(lmodel, <span class="at">which =</span> <span class="dv">6</span>)           <span class="co"># Cook's distance vs leverage</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div id="fig-diag" class="quarto-layout-panel page-columns page-full">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-diag-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-layout-row">
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-diag" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-diag-1" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-diag-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-diag-1.png" class="lightbox" data-gallery="fig-diag" title="Figure&nbsp;3&nbsp;(a): Residuals vs leverage, with Cook’s distance contours (dashed)"><img src="index_files/figure-html/fig-diag-1.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-diag"></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-diag-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Residuals vs leverage, with Cook’s distance contours (dashed)
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-diag" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-diag-2" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-diag-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-diag-2.png" class="lightbox" data-gallery="fig-diag" title="Figure&nbsp;3&nbsp;(b): Cook’s distance for each observation"><img src="index_files/figure-html/fig-diag-2.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-diag"></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-diag-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Cook’s distance for each observation
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-diag" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-diag-3" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-diag-3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-diag-3.png" class="lightbox" data-gallery="fig-diag" title="Figure&nbsp;3&nbsp;(c): Cook’s distance vs leverage"><img src="index_files/figure-html/fig-diag-3.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-diag"></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-diag-3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(c) Cook’s distance vs leverage
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-diag-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: R’s influence plots for the 10-point example. Observation 10 has by far the highest leverage and the largest Cook’s distance.
+</figcaption>
+</figure>
+</div>
+<p>R labels the three most extreme points with their row numbers.</p>
+</div>
+<div id="tabset-7-2" class="tab-pane page-columns page-full" role="tabpanel" aria-labelledby="tabset-7-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">regress</span> <span class="fu">y</span> x</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">lvr2plot</span>, <span class="bn">mlabel</span>(id)              <span class="co">// leverage vs normalised residual squared</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb16-4"><a href="#cb16-4" aria-hidden="true" tabindex="-1"></a>* Cook's distance <span class="kw">for</span> each observation, with the 4/n <span class="kw">line</span></span>
+<span id="cb16-5"><a href="#cb16-5" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">predict</span> cook2, cooksd</span>
+<span id="cb16-6"><a href="#cb16-6" aria-hidden="true" tabindex="-1"></a><span class="kw">scatter</span> cook2 id, <span class="kw">yline</span>(<span class="ot">`=4/_N'</span>) <span class="bn">mlabel</span>(id)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<div class="quarto-figure quarto-figure-center page-columns page-full">
+<figure class="figure page-columns page-full">
+<p><a href="images/stata_lvr2plot.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7" title="Stata’s lvr2plot. The lines mark the average leverage and the average normalised residual squared. Points far above the horizontal line have high leverage; points far to the right have large residuals."><img src="images/stata_lvr2plot.png" class="img-fluid figure-img" style="width:60.0%" alt="Stata leverage versus normalised residual squared plot. One point sits at leverage about 0.86, far above the others, which are all below 0.2."></a></p>
+<figcaption class="margin-caption">Stata’s <code>lvr2plot</code>. The lines mark the average leverage and the average normalised residual squared. Points far above the horizontal line have high leverage; points far to the right have large residuals.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<p>In every plot observation 10 stands out because of its leverage. Its residual is not especially large, but its Cook’s distance is the largest.</p>
+<section id="quick-check-1" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-1">Quick check</h3>
+<p><strong>4.</strong> A point has an <span class="math inline">\(x\)</span> value far from all the others but lies almost exactly on the line fitted to the rest of the data. It is:</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="1"> <span>An outlier</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="1" data-k="2"> <span>A high-leverage point that is not very influential</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="3"> <span>An influential outlier</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> An outlier has a large residual. This point lies on the line, so its residual is small.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> It is far from the other <span class="math inline">\(x\)</span> values, so its leverage is high, but it agrees with the rest of the data, so removing it barely changes the line (plot B in <a href="#fig-unusual" class="quarto-xref">Figure&nbsp;2</a>).
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> To be influential it must change the fit when removed. A point on the line doesn’t.
+</div>
+</div>
+<p><strong>5.</strong> In a simple linear regression with <span class="math inline">\(n = 50\)</span>, what is the leverage of an observation whose <span class="math inline">\(x\)</span> equals <span class="math inline">\(\bar x\)</span> exactly? <span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="0.02" data-tol="5e-04" aria-label="your answer"><span class="rm1-num-mark"></span><span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> With <span class="math inline">\(x_i = \bar x\)</span> the second term of <span class="math inline">\(h_i\)</span> is zero, so <span class="math inline">\(h_i = 1/n = 1/50 = 0.02\)</span>, the smallest leverage possible.</span></span></p>
+<p><strong>6.</strong> A regression has <span class="math inline">\(n = 189\)</span> observations. Using the rule of thumb <span class="math inline">\(4/n\)</span>, above what value is a Cook’s distance flagged? Give three decimal places. <span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="0.021" data-tol="6e-04" aria-label="your answer"><span class="rm1-num-mark"></span><span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> <span class="math inline">\(4/n = 4/189 = 0.021\)</span>. You will meet this number again in the independent exercise.</span></span></p>
+</section>
+</section>
+<section id="what-to-do" class="level2">
+<h2 class="anchored" data-anchor-id="what-to-do">5. What to do about influential points</h2>
+<div class="key-idea">
+<p>Never delete an observation just because it is influential. Check it, try to understand it, and do a <strong>sensitivity analysis</strong>: fit the model with and without it, and report both if the conclusions differ.</p>
+</div>
+<p>A flag from a diagnostic is the start of an investigation, not a verdict.</p>
+<ol type="1">
+<li><strong>Check for errors.</strong> Is the value possible? A birth weight of 50 kg or a systolic blood pressure of 15 mmHg is a data entry or coding error. Correct it from the source if you can. If it cannot be corrected, set it to missing and say so.</li>
+<li><strong>Understand it.</strong> A genuine but unusual observation may come from a different population (an adult in a study of children) or reveal that the model is wrong, for example a relationship that curves at high values of <span class="math inline">\(x\)</span>. A transformation (Module 2) or a more flexible model (Module 7) may fit all the data.</li>
+<li><strong>Run a sensitivity analysis.</strong> Fit the model with and without the influential observations. If the conclusions are the same, report the analysis of all the data and mention that the results were robust. If they differ, report both and explain why. Readers should be able to see how much the conclusions depend on a few people.</li>
+</ol>
+<p>Deleting genuine observations to make the results look better is not acceptable: it biases the estimates and makes the standard errors too small. Methods that are less sensitive to outliers (robust regression) exist but are beyond RM1.</p>
+<section id="quick-check-2" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-2">Quick check</h3>
+<p><strong>7.</strong> One patient has a Cook’s distance far above the others, and the slope halves without them. What should you do first?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q4" value="0" data-k="1"> <span>Delete it: it violates the assumptions</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q4" value="1" data-k="2"> <span>Check that its values are correct, then compare the results with and without it</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q4" value="0" data-k="3"> <span>Keep it and say nothing, because removing data is never allowed</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> Influence is not an assumption violation, and deleting genuine data to change the result biases the analysis.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> That is a sensitivity analysis. If the conclusions are the same, you can be more confident; if they differ, the reader needs to know.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> Keeping it is fine if it is genuine, but readers should know that one observation drives the result.
+</div>
+</div>
+</section>
+</section>
+<section id="exercises" class="level2">
+<h2 class="anchored" data-anchor-id="exercises">6. Exercises</h2>
+<div class="key-idea">
+<p>Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.</p>
+</div>
+<section id="practice-in-your-browser" class="level3">
+<h3 class="anchored" data-anchor-id="practice-in-your-browser">Practice in your browser</h3>
+<p>These exercises run R in your browser. Edit the code, press <strong>Run Code</strong>, and check your answer. If you get stuck, use the hints.</p>
+<div class="sourceCode" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>lowbwt <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-lowbwt" title="About this dataset">
+<span class="ds-icon" aria-hidden="true"></span>lowbwt.csv
+</button>
+<p>has the birth weights (<code>bwt</code>, in grams) of 189 babies and information about their mothers, including <code>smoke</code> (1 = smoked during pregnancy, 0 = did not).</p>
+<section id="exercise-1-a-binary-covariate" class="level4">
+<h4 class="anchored" data-anchor-id="exercise-1-a-binary-covariate">Exercise 1: a binary covariate</h4>
+<p>Fit the regression of birth weight on smoking. What is the difference in mean birth weight between babies of mothers who smoked and those who did not?</p>
+<div class="sourceCode" id="cb18"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">lm</span>(______ <span class="sc">~</span> ______, <span class="at">data =</span> lowbwt)</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(fit)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint" data-ex="ex1">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Hint
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The outcome is <code>bwt</code> and the covariate is <code>smoke</code>.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="Solution" data-ex="ex1">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Solution
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="sourceCode" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">lm</span>(bwt <span class="sc">~</span> smoke, <span class="at">data =</span> lowbwt)</span>
+<span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(fit)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The slope is about <span class="math inline">\(-282\)</span>: babies of mothers who smoked weighed on average 282 g less. The intercept, about 3055 g, is the mean birth weight for non-smokers.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercise-2-find-the-most-influential-observation" class="level4">
+<h4 class="anchored" data-anchor-id="exercise-2-find-the-most-influential-observation">Exercise 2: find the most influential observation</h4>
+<p>Fit the regression of <code>bwt</code> on <code>age</code> (mother’s age), then find the row number of the observation with the largest Cook’s distance.</p>
+<div class="sourceCode" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">lm</span>(bwt <span class="sc">~</span> age, <span class="at">data =</span> lowbwt)</span>
+<span id="cb20-2"><a href="#cb20-2" aria-hidden="true" tabindex="-1"></a><span class="fu">which.max</span>(<span class="fu">______</span>(fit))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint" data-ex="ex2">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Hint
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The function that computes Cook’s distance is <code>cooks.distance()</code>.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="Solution" data-ex="ex2">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Solution
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="sourceCode" id="cb21"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb21-1"><a href="#cb21-1" aria-hidden="true" tabindex="-1"></a><span class="fu">which.max</span>(<span class="fu">cooks.distance</span>(fit))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>Row 130: a 45-year-old mother whose baby weighed 4990 g, the oldest mother and the heaviest baby in the data.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercise-3-sensitivity-analysis" class="level4">
+<h4 class="anchored" data-anchor-id="exercise-3-sensitivity-analysis">Exercise 3: sensitivity analysis</h4>
+<p>Refit the model without that observation and compare the slopes.</p>
+<div class="sourceCode" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>fit_all <span class="ot">&lt;-</span> <span class="fu">lm</span>(bwt <span class="sc">~</span> age, <span class="at">data =</span> lowbwt)</span>
+<span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>fit_without <span class="ot">&lt;-</span> <span class="fu">lm</span>(bwt <span class="sc">~</span> age, <span class="at">data =</span> lowbwt[<span class="sc">-</span>______, ])</span>
+<span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">all =</span> <span class="fu">coef</span>(fit_all)[<span class="dv">2</span>], <span class="at">without =</span> <span class="fu">coef</span>(fit_without)[<span class="dv">2</span>])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint" data-ex="ex3">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Hint
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><code>lowbwt[-130, ]</code> is the data without row 130.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="Solution" data-ex="ex3">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Solution
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="sourceCode" id="cb23"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb23-1"><a href="#cb23-1" aria-hidden="true" tabindex="-1"></a>fit_without <span class="ot">&lt;-</span> <span class="fu">lm</span>(bwt <span class="sc">~</span> age, <span class="at">data =</span> lowbwt[<span class="sc">-</span><span class="dv">130</span>, ])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The slope drops from about 12.4 g per year to 4.3 g per year: one mother out of 189 accounts for about two-thirds of it.</p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="independent-exercise" class="level3">
+<h3 class="anchored" data-anchor-id="independent-exercise">Independent exercise</h3>
+<button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-lowbwt" title="About this dataset">
+<span class="ds-icon" aria-hidden="true"></span>lowbwt.csv
+</button>
+<p>comes from a study of risk factors for low birth weight (less than 2500 g).</p>
+<ol type="1">
+<li>Fit a linear regression of birth weight (<code>bwt</code>) on mother’s age (<code>age</code>). Check the assumptions and interpret the results.</li>
+<li>Look for outliers and influential observations. How do the results change if you exclude them? What would you report?</li>
+</ol>
+<p>Discuss your answers on the discussion board.</p>
+</section>
+</section>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This week’s key concepts
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>With a binary covariate coded 0/1, the intercept is the mean outcome in the reference group and the slope is the difference in means. Linear regression with one binary covariate is equivalent to the two-sample <span class="math inline">\(t\)</span>-test that assumes equal variances.</li>
+<li><strong>Outliers</strong> have large residuals: they are unusual in <span class="math inline">\(Y\)</span>.</li>
+<li><strong>High-leverage points</strong> have unusual covariate values: they are unusual in <span class="math inline">\(x\)</span>. The exact formula for leverage matters less than understanding how such points can affect the regression.</li>
+<li>The residual vs leverage plot shows which observations may be influential:
+<ul>
+<li>outliers with low leverage mainly shift the line up or down (the intercept);</li>
+<li>high-leverage points that are not outliers change little, but can make the slope look more precise than the rest of the data justify;</li>
+<li>points that are outliers <strong>and</strong> have high leverage can change both the intercept and the slope.</li>
+</ul></li>
+<li>When influential observations are found, check them, and use a sensitivity analysis (results with and without them) to show how much they matter.</li>
+</ol>
+</div>
+</div>
+</section>
+<section id="live-tutorial-and-discussion" class="level2">
+<h2 class="anchored" data-anchor-id="live-tutorial-and-discussion">Live tutorial and discussion</h2>
+<p>The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can’t, the recording will be on Canvas.</p>
+<div class="modal fade ds-modal" id="ds-hers-subset" tabindex="-1" aria-labelledby="ds-hers-subset-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-hers-subset-title">HERS — random 10% subsample (n=276)</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.csv</code>, <code>hers_subset_old.dta</code><br>
+<strong>Dimensions:</strong> 276 rows × 37 variables (the <code>.csv</code> also has an unnamed first column holding the row number 1–276)</p>
+<h3 class="anchored">Description</h3>
+<p>This is a 10% random sample of HERS: 276 of the 2,763 women in the Heart and
+Estrogen/progestin Replacement Study. HERS was a randomised, double-blind, placebo-controlled
+trial of hormone therapy (estrogen plus progestin) for preventing further
+coronary heart disease events in postmenopausal women with established coronary
+disease. The full cohort is described in <code>hersdata.md</code>. The sample was drawn in
+Stata from <code>hersdata.dta</code> with <code>set seed 90896</code> followed by <code>sample 10</code>, so the
+same 276 women can be reproduced from the full data. It is used in
+<em>Regression Methods in Biostatistics</em> (Vittinghoff et al.) and in RM1 for
+examples where the full dataset would be unwieldy.</p>
+<p><code>hers_subset_old</code> is an earlier extract with the same women and values.</p>
+<p>In the <code>.csv</code>, categorical variables are stored as text labels (for example
+<code>HT</code> is <code>"placebo"</code> or <code>"hormone therapy"</code>, not 0/1), so compare against the
+label in R: <code>hers_subset$HT == "hormone therapy"</code>. The <code>.dta</code> stores the same
+variables as numeric codes with value labels attached. Missing values are <code>NA</code>
+in the <code>.csv</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Values below are as stored in <code>hers_subset.csv</code>. Ranges are the observed
+minimum and maximum in this sample.</p>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values (in the .csv)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>"placebo", "hormone therapy"</td>
+</tr>
+<tr class="even">
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 45–79</td>
+</tr>
+<tr class="odd">
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>"White", "African American", "Other"</td>
+</tr>
+<tr class="even">
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>smoking</td>
+<td>Current smoker</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>exercise</td>
+<td>Exercises at least 3 times a week</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>physact</td>
+<td>Physical activity compared with women the same age</td>
+<td>"much less active", "somewhat less active", "about as active", "somewhat more active", "much more active"</td>
+</tr>
+<tr class="odd">
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>"poor", "fair", "good", "very good", "excellent" (1 missing)</td>
+</tr>
+<tr class="even">
+<td>poorfair</td>
+<td>Poor or fair self-reported health</td>
+<td>"no", "yes" (1 missing)</td>
+</tr>
+<tr class="odd">
+<td>medcond</td>
+<td>Other serious medical conditions (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="even">
+<td>htnmeds</td>
+<td>Takes antihypertensive medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>statins</td>
+<td>Takes a statin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>dmpills</td>
+<td>Takes oral diabetes medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>insulin</td>
+<td>Takes insulin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 43–127</td>
+</tr>
+<tr class="even">
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 18.0–46.5</td>
+</tr>
+<tr class="odd">
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric, 59–139.7</td>
+</tr>
+<tr class="even">
+<td>WHR</td>
+<td>Waist-to-hip ratio</td>
+<td>numeric, 0.63–1.14</td>
+</tr>
+<tr class="odd">
+<td>glucose</td>
+<td>Fasting glucose (mg/dL)</td>
+<td>numeric, 62–264</td>
+</tr>
+<tr class="even">
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric, 43.1–116 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>BMI1</td>
+<td>BMI at year 1 (kg/m²)</td>
+<td>numeric, 18.1–45.0 (13 missing)</td>
+</tr>
+<tr class="even">
+<td>waist1</td>
+<td>Waist circumference at year 1 (cm)</td>
+<td>numeric, 62–135.8 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>WHR1</td>
+<td>Waist-to-hip ratio at year 1</td>
+<td>numeric, 0.70–1.11 (13 missing)</td>
+</tr>
+<tr class="even">
+<td>glucose1</td>
+<td>Fasting glucose at year 1 (mg/dL)</td>
+<td>numeric, 42–409 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>tchol</td>
+<td>Total cholesterol (mg/dL)</td>
+<td>numeric, 110–437</td>
+</tr>
+<tr class="even">
+<td>LDL</td>
+<td>LDL cholesterol (mg/dL)</td>
+<td>numeric, 49.8–365.2 (1 missing)</td>
+</tr>
+<tr class="odd">
+<td>HDL</td>
+<td>HDL cholesterol (mg/dL)</td>
+<td>numeric, 26–119 (1 missing)</td>
+</tr>
+<tr class="even">
+<td>TG</td>
+<td>Triglycerides (mg/dL)</td>
+<td>numeric, 40–332</td>
+</tr>
+<tr class="odd">
+<td>tchol1</td>
+<td>Total cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 92–411 (13 missing)</td>
+</tr>
+<tr class="even">
+<td>LDL1</td>
+<td>LDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 34.6–237.6 (14 missing)</td>
+</tr>
+<tr class="odd">
+<td>HDL1</td>
+<td>HDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 22–88 (14 missing)</td>
+</tr>
+<tr class="even">
+<td>TG1</td>
+<td>Triglycerides at year 1 (mg/dL)</td>
+<td>numeric, 45–675 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>SBP</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 87–198</td>
+</tr>
+<tr class="even">
+<td>DBP</td>
+<td>Diastolic blood pressure (mmHg)</td>
+<td>numeric, 51–100</td>
+</tr>
+<tr class="odd">
+<td>age10</td>
+<td>Age in decades (age / 10)</td>
+<td>numeric, 4.5–7.9</td>
+</tr>
+</tbody>
+</table>
+
+<p>Variables ending in <code>1</code> are the same measurement repeated at the year-1
+follow-up visit; the 13–14 missing values are women without a year-1
+measurement.</p>
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/hers_subset.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+<div class="modal fade ds-modal" id="ds-lowbwt" tabindex="-1" aria-labelledby="ds-lowbwt-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-lowbwt-title">Low birth weight</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>Files:</strong> <code>lowbwt.csv</code>, <code>lowbwt.dta</code><br>
+<strong>Dimensions:</strong> 189 rows × 11 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Births at Baystate Medical Center, Springfield, Massachusetts, in 1986, from a
+study of risk factors for giving birth to a low birth weight baby (less than
+2500 g). Published in Hosmer, Lemeshow and Sturdivant, <em>Applied Logistic
+Regression</em>. Used in RM1 for linear regression of birth weight (<code>bwt</code>) and for
+logistic regression of low birth weight (<code>low</code>).</p>
+<h3 class="anchored">Data dictionary</h3>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>id</td>
+<td>Identification code</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>low</td>
+<td>Low birth weight (bwt &lt; 2500 g)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="odd">
+<td>age</td>
+<td>Mother's age (years)</td>
+<td>numeric, 14–45</td>
+</tr>
+<tr class="even">
+<td>lwt</td>
+<td>Mother's weight at last menstrual period (pounds)</td>
+<td>numeric, 80–250</td>
+</tr>
+<tr class="odd">
+<td>race</td>
+<td>Mother's race</td>
+<td>1 = white, 2 = black, 3 = other</td>
+</tr>
+<tr class="even">
+<td>smoke</td>
+<td>Smoked during pregnancy</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="odd">
+<td>ptl</td>
+<td>Number of previous premature labours</td>
+<td>numeric, 0–3</td>
+</tr>
+<tr class="even">
+<td>ht</td>
+<td>History of hypertension</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="odd">
+<td>ui</td>
+<td>Uterine irritability</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="even">
+<td>ftv</td>
+<td>Number of physician visits in the first trimester</td>
+<td>numeric, 0–6</td>
+</tr>
+<tr class="odd">
+<td>bwt</td>
+<td>Birth weight (grams)</td>
+<td>numeric, 709–4990</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/lowbwt.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // Multiple choice: colour the pick and show the explanation for that option
+  document.querySelectorAll(".rm1-mcq input[type=radio]").forEach(function (r) {
+    r.addEventListener("change", function () {
+      var box = r.closest(".rm1-mcq");
+      box.querySelectorAll(".rm1-quiz-opt").forEach(function (l) { l.classList.remove("correct", "wrong"); });
+      r.closest(".rm1-quiz-opt").classList.add(r.value === "1" ? "correct" : "wrong");
+      box.querySelectorAll(".rm1-why").forEach(function (w) {
+        w.classList.toggle("show", w.dataset.k === r.dataset.k);
+      });
+    });
+  });
+  // Number box: colour as the student types; explain once they commit an answer
+  document.querySelectorAll(".rm1-num input").forEach(function (inp) {
+    var wrap = inp.closest(".rm1-num"), why = wrap.querySelector(".rm1-why");
+    function check() {
+      var v = parseFloat(inp.value), a = parseFloat(inp.dataset.answer), t = parseFloat(inp.dataset.tol);
+      inp.classList.remove("correct", "wrong");
+      if (inp.value.trim() === "" || isNaN(v)) return null;
+      var ok = Math.abs(v - a) <= t;
+      inp.classList.add(ok ? "correct" : "wrong");
+      return ok;
+    }
+    inp.addEventListener("input", function () {
+      var ok = check();
+      if (why && why.classList.contains("show")) {
+        if (ok === null) why.classList.remove("show");
+        else why.classList.toggle("ok", ok);
+      }
+    });
+    function commit() {
+      var ok = check();
+      if (!why || ok === null) return;
+      why.classList.add("show");
+      why.classList.toggle("ok", ok);
+    }
+    inp.addEventListener("change", commit);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); commit(); } });
+  });
+});
+</script>
+<!-- Module page helpers: key-idea boxes, margin readings, section progress -->
+<style>
+.key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
+            padding: .8rem 1.1rem; margin: .4rem 0 1.4rem; font-size: 1.02rem; }
+.key-idea::before { content: "Key idea"; display: block; font-weight: 700; color: #637238;
+                    font-size: .85rem; margin-bottom: .2rem; }
+.key-idea p:last-child { margin-bottom: 0; }
+.column-margin.reading, .reading { font-size: .88rem; border-top: 3px solid #0072B2;
+                                   padding-top: .4rem; color: #333; }
+.sec-count { display: block; color: #6c757d; font-size: .8rem; font-weight: 500;
+             letter-spacing: .02em; margin-top: -.6rem; margin-bottom: .8rem; }
+#rm1-progress { position: fixed; bottom: 0; left: 0; right: 0; z-index: 2000; height: 34px;
+                background: rgba(255,255,255,.96); border-top: 1px solid #e3e6df; box-shadow: 0 -2px 8px rgba(0,0,0,.05);
+                display: flex; align-items: center; gap: 12px; padding: 0 16px;
+                font-size: .88rem; transform: translateY(100%); transition: transform .2s; }
+#rm1-progress.show { transform: none; }
+#rm1-progress .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333; }
+#rm1-progress .lbl b { color: #637238; }
+#rm1-progress .dots { display: flex; gap: 6px; flex: none; }
+#rm1-progress .dots a { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #637238;
+                        color: #637238; font-size: .72rem; font-weight: 700; display: flex;
+                        align-items: center; justify-content: center; text-decoration: none; }
+#rm1-progress .dots a.done { background: #dfe6cf; }
+#rm1-progress .dots a.cur { background: #637238; color: #fff; }
+#rm1-progress .bar { position: absolute; left: 0; top: -1px; height: 3px; background: #637238; width: 0; }
+@media (prefers-reduced-motion: reduce) { #rm1-progress { transition: none; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var secs = Array.prototype.filter.call(document.querySelectorAll("main h2"), function (h) {
+    return /^\s*\d+\.\s/.test(h.textContent);
+  });
+  if (secs.length < 2) return;
+  var n = secs.length;
+  secs.forEach(function (h, i) {
+    var s = document.createElement("span");
+    s.className = "sec-count"; s.textContent = "Section " + (i + 1) + " of " + n;
+    h.insertAdjacentElement("afterend", s);
+  });
+  var bar = document.createElement("div"); bar.id = "rm1-progress";
+  var dots = secs.map(function (h, i) {
+    var id = h.id || (h.closest("section") || {}).id || "";
+    return '<a href="#' + id + '" title="' + h.textContent.replace(/"/g, "&quot;") + '">' + (i + 1) + "</a>";
+  }).join("");
+  bar.innerHTML = '<span class="dots">' + dots + '</span><span class="lbl"></span><span class="bar"></span>';
+  document.body.appendChild(bar);
+  var lbl = bar.querySelector(".lbl"), fill = bar.querySelector(".bar"), links = bar.querySelectorAll(".dots a");
+  function update() {
+    var y = window.scrollY + 80, cur = -1;
+    secs.forEach(function (h, i) { if (h.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    bar.classList.toggle("show", cur >= 0);
+    links.forEach(function (a, i) { a.classList.toggle("cur", i === cur); a.classList.toggle("done", i < cur); });
+    if (cur >= 0) lbl.innerHTML = "<b>" + (cur + 1) + " of " + n + "</b> · " +
+      secs[cur].textContent.replace(/^\s*\d+\.\s*/, "").replace(/[<>&]/g, "");
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0) + "%";
+  }
+  window.addEventListener("scroll", update, {passive: true});
+  window.addEventListener("resize", update);
+  update();
+});
+</script>
+<style>
+/* Activity boxes: "Try it" and "Quick check" set apart from the main text */
+.activity { border: 1px solid; border-radius: 12px; padding: .2rem 1.2rem 1rem; margin: 1.8rem 0;
+            font-size: .95rem; position: relative; }
+.activity > h3, .activity > section > h3 { margin-top: 1rem; font-size: 1.05rem; font-weight: 700;
+            display: flex; align-items: center; gap: .5rem; }
+.activity > h3::before, .activity > section > h3::before {
+            font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+            padding: .15rem .55rem; border-radius: 99px; color: #fff; }
+.activity.try-it { background: #eef5fb; border-color: #b9d6ec; }
+.activity.try-it > h3::before, .activity.try-it > section > h3::before { content: "Interactive"; background: #0072B2; }
+.activity.quick-check { background: #fdf6ea; border-color: #ecd3a4; }
+.activity.quick-check > h3::before, .activity.quick-check > section > h3::before { content: "Check yourself"; background: #b9770e; }
+.activity .olsw { margin-bottom: .6rem; }
+.activity .rm1-quiz-opt { background: #fff; }
+</style>
+<style>
+.column-margin.notation { font-size: .8rem; border-top: 3px solid #637238; padding-top: .4rem; }
+.column-margin.notation ul { padding-left: 0; list-style: none; margin: .2rem 0 0; }
+.column-margin.notation li { margin-bottom: .35rem; overflow-wrap: anywhere; }
+</style>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../modules/02-checking-assumptions/index.html" class="pagination-link" aria-label="2. Checking assumptions">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">2. Checking assumptions</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../modules/01-simple-linear-regression/solutions.html" class="pagination-link" aria-label="Week 1">
+        <span class="nav-page-text">Week 1</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Regression Modelling for Biostatistics 1 · Schlub T, Heritier S, Teixeira-Pinto A</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>
