@@ -8,10 +8,10 @@ draft: true   # change to false (or delete this line) to release the solutions
 #| label: setup
 #| include: false
 source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
-hers_subset <- read.csv(file.path(data_dir, "hers_subset.csv"))
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
 ```
 
-Use the dataset [hers_subset.csv](https://raw.githubusercontent.com/atpinto/RM1/main/Data/hers_subset.csv) and simple linear regression to measure the association between diastolic blood pressure (DBP, the outcome) and body mass index (BMI, the exposure).
+Use the dataset `r dataset("hers_subset", dictionary = "hersdata")` and simple linear regression to measure the association between diastolic blood pressure (DBP, the outcome) and body mass index (BMI, the exposure).
 
 ## a) and b) Fit the model and rescale BMI
 
@@ -38,7 +38,7 @@ summary(lm.hers5)
 #| collectcode: true
 #| collapse: true
 * Part a
-import delimited "https://raw.githubusercontent.com/atpinto/RM1/main/Data/hers_subset.csv", clear
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
 reg dbp bmi
 
 * Part b
@@ -123,7 +123,7 @@ predict(lm.hers, newdata = new, interval = "prediction")
 ```{stata}
 #| collectcode: true
 #| collapse: true
-import delimited "https://raw.githubusercontent.com/atpinto/RM1/main/Data/hers_subset.csv", clear
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
 reg dbp bmi
 lincom _cons + 28*bmi
 
@@ -153,4 +153,10 @@ ggplot(hers_subset, aes(BMI, DBP)) +
   geom_line(data = ci, aes(BMI, fit), colour = rm1_green, linewidth = 1.2) +
   geom_vline(xintercept = 28, linetype = "dotted") +
   labs(x = "BMI (kg/m²)", y = "DBP (mmHg)")
+```
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
 ```

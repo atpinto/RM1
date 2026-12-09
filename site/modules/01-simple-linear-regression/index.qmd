@@ -16,8 +16,8 @@ webr:
 #| include: false
 source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
 
-hers_subset <- read.csv(file.path(data_dir, "hers_subset.csv"))
-hers_full   <- read.csv(file.path(data_dir, "hersdata.csv"))
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+hers_full   <- read.csv(paste0(data_url, "hersdata.csv"))
 fit <- lm(SBP ~ age, data = hers_subset)
 b <- coef(fit)
 ```
@@ -176,7 +176,7 @@ ggplot(hers_subset, aes(age, SBP)) +
   labs(x = "Age (years)", y = "SBP (mmHg)")
 ```
 
-Now try it with the HERS data. These are the results that appear in the reading.
+Now try it with the HERS data. R uses the 10% sample `r dataset("hers_subset", dictionary = "hersdata")`; Stata draws the same sample from the full data, `r dataset("hersdata", label = "hersdata.dta")`. Click a file name to see what is in it. These are the results that appear in the reading.
 
 ::: {.panel-tabset group="language"}
 ## R
@@ -184,9 +184,16 @@ Now try it with the HERS data. These are the results that appear in the reading.
 ```{r}
 #| code-fold: false
 #| collapse: true
-hers_subset <- read.csv("hers_subset.csv")
+# Read the 10% HERS sample straight from the course data repository
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# Fit the simple linear regression: SBP (outcome) on age (covariate)
 lm.hers <- lm(SBP ~ age, data = hers_subset)
+
+# Estimates, standard errors, t-tests, residual SD and R-squared
 summary(lm.hers)
+
+# 95% confidence intervals for the intercept and the slope
 confint(lm.hers)
 ```
 
@@ -195,10 +202,15 @@ confint(lm.hers)
 ```{stata}
 #| collectcode: true
 #| collapse: true
-use hersdata, clear
+* Read the full HERS data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+
+* Keep the same random 10% sample every time: fix the seed, then sample
 set seed 90896
 sample 10
-reg SBP age
+
+* Fit the simple linear regression: SBP (outcome) on age (covariate)
+regress SBP age
 ```
 :::
 
@@ -471,7 +483,7 @@ The data are the same 10% sample of the HERS trial used in the notes.
 ```{webr}
 #| setup: true
 #| exercise: [ex1, ex2, ex3]
-hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/RM1/main/Data/hers_subset.csv")
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
 ```
 
 #### Exercise 1: fit a model
@@ -571,7 +583,7 @@ if (is.matrix(.result) && isTRUE(all.equal(unname(.result), unname(target)))) {
 
 This exercise lets you test yourself against what you have learned this week, in R or Stata on your own computer. The solutions will be released at the end of the week.
 
-Use the dataset [hers_subset.csv](https://raw.githubusercontent.com/atpinto/RM1/main/Data/hers_subset.csv). It is a simple random sample of 276 women (10%) from the HERS study, a randomised clinical trial of hormone therapy (estrogen plus progestin) for reducing cardiovascular risk in 2,763 post-menopausal women with established coronary disease and an intact uterus.
+Use the dataset `r dataset("hers_subset", dictionary = "hersdata")`. It is a simple random sample of 276 women (10%) from the HERS study, a randomised clinical trial of hormone therapy (estrogen plus progestin) for reducing cardiovascular risk in 2,763 post-menopausal women with established coronary disease and an intact uterus.
 
 Use simple linear regression to measure the association between diastolic blood pressure (DBP, the outcome) and body mass index (BMI, the exposure).
 
@@ -585,3 +597,10 @@ f)  Calculate and interpret a prediction interval for this prediction.
 ## Live tutorial and discussion
 
 The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```
