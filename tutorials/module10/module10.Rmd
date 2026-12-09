@@ -1,0 +1,165 @@
+---
+title: "RM1 Module 10: Practice"
+output:
+  learnr::tutorial:
+    progressive: false
+    allow_skip: true
+    theme: cosmo
+runtime: shiny_prerendered
+description: >
+  Interactive practice for Module 10 (logistic regression: interaction,
+  prediction and diagnostics) of Regression Modelling for Biostatistics 1.
+---
+
+```{r setup, include=FALSE}
+library(learnr)
+
+# Data: read straight from the course data repository, as in the notes.
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+wcgs$bage_50 <- as.numeric(wcgs$age >= 50)
+# complete cases without the cholesterol outlier
+wcgs1 <- na.omit(wcgs[, c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")])
+wcgs1 <- wcgs1[wcgs1$chol < 645, ]
+
+# A small checker, so the tutorial needs no package beyond learnr.
+# Each exercise's "-check" chunk is R code that sees the student's last
+# result as `.result` and returns list(correct = TRUE/FALSE, message = "...").
+rm1_checker <- function(label, user_code, solution_code, check_code,
+                        envir_result, evaluate_result, envir_prep,
+                        last_value, stage, ...) {
+  if (!identical(stage, "check") || is.null(check_code) || !nzchar(check_code)) return(NULL)
+  env <- new.env(parent = if (is.null(envir_result)) envir_prep else envir_result)
+  assign(".result", last_value, envir = env)
+  res <- tryCatch(eval(parse(text = check_code), envir = env),
+                  error = function(e) list(correct = FALSE, message = "Your code did not give a result I can check yet."))
+  list(message = res$message, correct = isTRUE(res$correct),
+       type = if (isTRUE(res$correct)) "success" else "error", location = "append")
+}
+
+tutorial_options(exercise.checker = rm1_checker,
+                 exercise.timelimit = 30,
+                 exercise.reveal_solution = TRUE)
+```
+
+
+## Practice: interaction, prediction and diagnostics
+
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution.
+
+The WCGS data are loaded as `wcgs`, with `bage_50` (1 = aged 50 or over). `wcgs1` holds the complete cases without the cholesterol outlier.
+
+### Exercise 1: the OR for arcus in older men
+
+Fit the interaction model `chd69 ~ arcus * bage_50` and compute the odds ratio for arcus in men aged 50 or over, $e^{\beta_1 + \beta_3}$.
+
+```{r ex1, exercise=TRUE, exercise.lines=4}
+fit <- glm(chd69 ~ arcus * bage_50, family = binomial, data = wcgs)
+b <- coef(fit)
+exp(b["arcus"] + b["______"])
+```
+
+```{r ex1-hint-1}
+# The interaction coefficient is called "arcus:bage_50"
+```
+
+```{r ex1-solution}
+fit <- glm(chd69 ~ arcus * bage_50, family = binomial, data = wcgs)
+b <- coef(fit)
+exp(b["arcus"] + b["arcus:bage_50"])
+```
+
+```{r ex1-check}
+b <- coef(glm(chd69 ~ arcus * bage_50, family = binomial, data = wcgs))
+target <- unname(exp(b["arcus"] + b["arcus:bage_50"]))
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! OR = %.2f in men aged 50+, against %.2f in younger men: the interaction multiplies the OR by exp(beta3) = %.2f.", target, exp(b["arcus"]), exp(b["arcus:bage_50"])))
+} else {
+  list(correct = FALSE, message = "Add the interaction coefficient, arcus:bage_50, before exponentiating.")
+}
+```
+
+### Exercise 2: a predicted probability with its CI
+
+For a man aged 40 with BMI 25, cholesterol 400, SBP 130, a non-smoker with type B behaviour, compute the predicted probability of CHD and its 95% CI. Return a vector of three numbers: estimate, lower, upper.
+
+```{r ex2, exercise=TRUE, exercise.lines=6}
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+new <- data.frame(age = 40, bmi = 25, chol = 400, sbp = 130, smoke = 0, dibpat = 0)
+lp <- predict(fit, new, type = "link", se.fit = TRUE)
+ci <- lp$fit + c(0, -1.96, 1.96) * lp$se.fit
+______(ci)
+```
+
+```{r ex2-hint-1}
+# plogis() is the inverse logit: it turns log-odds into probabilities
+```
+
+```{r ex2-solution}
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+new <- data.frame(age = 40, bmi = 25, chol = 400, sbp = 130, smoke = 0, dibpat = 0)
+lp <- predict(fit, new, type = "link", se.fit = TRUE)
+ci <- lp$fit + c(0, -1.96, 1.96) * lp$se.fit
+plogis(ci)
+```
+
+```{r ex2-check}
+if (is.numeric(.result) && length(.result) == 3 && max(abs(.result - c(0.13305, 0.07876, 0.21600))) < 1e-4) {
+  list(correct = TRUE, message = "Correct! 0.133 (95% CI 0.079 to 0.216). Back-transforming the CI of the log-odds keeps it inside 0 and 1.")
+} else {
+  list(correct = FALSE, message = "Back-transform all three numbers with plogis().")
+}
+```
+
+### Exercise 3: who is most influential?
+
+Fit the same model and find the `id` of the man with the largest Cook's distance.
+
+```{r ex3, exercise=TRUE, exercise.lines=4}
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+cd <- ______(fit)
+wcgs1$id[which.max(cd)]
+```
+
+```{r ex3-hint-1}
+# cooks.distance(fit) works for glm fits too
+```
+
+```{r ex3-solution}
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+cd <- cooks.distance(fit)
+wcgs1$id[which.max(cd)]
+```
+
+```{r ex3-check}
+fit0 <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+target <- wcgs1$id[which.max(cooks.distance(fit0))]
+if (is.numeric(.result) && length(.result) == 1 && .result == target) {
+  r <- wcgs1[wcgs1$id == target, ]
+  list(correct = TRUE, message = sprintf("Correct! Man %d: chd69 = %d, age %d, BMI %.1f, cholesterol %d, SBP %d. Check his record, then refit without him to see whether anything changes.", target, r$chd69, r$age, r$bmi, r$chol, r$sbp))
+} else {
+  list(correct = FALSE, message = "Use cooks.distance(fit).")
+}
+```
+
+### Check your understanding
+
+```{r quiz1, echo=FALSE}
+quiz(
+  question("Why compute the CI for a predicted probability on the log-odds scale and back-transform?",
+    answer("Because it is quicker"),
+    answer("Because the limits then always lie between 0 and 1", correct = TRUE),
+    answer("Because the probability scale has no standard error"),
+    allow_retry = TRUE,
+    correct = "Right. The log-odds scale is unbounded, so a symmetric interval there maps to a valid, asymmetric interval for the probability.",
+    incorrect = "Not quite. Think about what happens to p +/- 1.96 SE when p is close to 0."
+  ),
+  question("A Pearson residual of 6 in a logistic regression means...",
+    answer("a data error"),
+    answer("an event in someone with a low predicted probability", correct = TRUE),
+    answer("the model is wrong"),
+    allow_retry = TRUE,
+    correct = "Right. (1 - p)/sqrt(p(1 - p)) is large when p is small; with many people some such events are expected.",
+    incorrect = "Not quite. Work out (y - p)/sqrt(p(1 - p)) for y = 1 and p = 0.03."
+  )
+)
+```

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From the 2×2 table to logistic regression · RM1 Module 9</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; logit.derive()&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#interpretation">&larr; back to Module 9, §3</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* From a 2x2 table to simple logistic regression with a binary covariate:
+   beta0 = log odds in the reference group, beta1 = log OR, and the SE.
+   Numbers: WCGS, CHD by arcus senilis. */
+const STEPS = [
+  [ ["c", "> loading data: WCGS, CHD by arcus senilis ..."],
+    ["e", "              CHD = 1    CHD = 0\n  arcus = 1     a = 102    b = 839\n  arcus = 0     c = 153    d = 2058"],
+    ["c", "> goal: show that logistic regression with one binary covariate is the 2×2 table in disguise."] ],
+
+  [ ["h", "// STEP 1 · odds in each group"],
+    ["e", "odds = p / (1 − p) = (number with the event) / (number without)"],
+    ["e", "odds(arcus = 0) = c/d = 153/2058 = 0.0743"],
+    ["e", "odds(arcus = 1) = a/b = 102/839  = 0.1216"],
+    ["r", "OR = (a/b)/(c/d) = ad/bc = 1.635", true] ],
+
+  [ ["h", "// STEP 2 · the model, written for each group"],
+    ["e", "log{p/(1 − p)} = β₀ + β₁·arcus"],
+    ["e", "arcus = 0:   log odds₀ = β₀"],
+    ["e", "arcus = 1:   log odds₁ = β₀ + β₁"],
+    ["r", "β₁ = log odds₁ − log odds₀ = log(odds₁/odds₀) = log OR", true] ],
+
+  [ ["h", "// STEP 3 · maximum likelihood"],
+    ["e", "ℓ(β₀, β₁) = Σᵢ [ yᵢ log pᵢ + (1 − yᵢ) log(1 − pᵢ) ]"],
+    ["c", "// with one binary covariate there are two groups and two parameters:"],
+    ["c", "// the MLE makes the fitted probability in each group equal the observed proportion"],
+    ["e", "p̂₀ = c/(c + d) = 0.0692       p̂₁ = a/(a + b) = 0.1084"],
+    ["r", "β̂₀ = log(c/d) = −2.599          β̂₁ = log(ad/bc) = 0.492", true],
+    ["c", "> same as glm(chd69 ~ arcus, family = binomial) and logistic chd69 arcus, coef  ✓"] ],
+
+  [ ["h", "// STEP 4 · back to the odds ratio scale"],
+    ["e", "OR = exp(β̂₁) = exp(0.492) = 1.635"],
+    ["c", "// exp(β̂₀) = 0.0743 is the odds (not the probability) of CHD without arcus"] ],
+
+  [ ["h", "// STEP 5 · standard error and 95% CI"],
+    ["e", "SE(log OR) = √(1/a + 1/b + 1/c + 1/d) = √(1/102 + 1/839 + 1/153 + 1/2058) = 0.1342"],
+    ["e", "95% CI for log OR:  0.492 ± 1.96 × 0.1342 = (0.229, 0.755)"],
+    ["r", "95% CI for OR:  (e^0.229, e^0.755) = (1.26, 2.13)", true],
+    ["c", "// the Wald interval from glm is identical; confint() in R uses the profile likelihood: (1.25, 2.12)"] ],
+
+  [ ["h", "// STEP 6 · what logistic regression adds"],
+    ["e", "log{p/(1 − p)} = β₀ + β₁x₁ + β₂x₂ + … + βₚxₚ"],
+    ["c", "// continuous covariates, several covariates at once, adjusted ORs: things a 2×2 table can't do"] ],
+
+  [ ["c", ""],
+    ["c", "> derivation complete. β₁ is a log odds ratio."] ]
+];
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>

@@ -1,0 +1,186 @@
+---
+title: "RM1 Module 9: Practice"
+output:
+  learnr::tutorial:
+    progressive: false
+    allow_skip: true
+    theme: cosmo
+runtime: shiny_prerendered
+description: >
+  Interactive practice for Module 9 (introduction to logistic regression) of
+  Regression Modelling for Biostatistics 1.
+---
+
+```{r setup, include=FALSE}
+library(learnr)
+
+# Data: read straight from the course data repository, as in the notes.
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+# complete cases without the cholesterol outlier, covariates rescaled as in the notes
+wcgs1 <- na.omit(wcgs[, c("chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat", "behpat_type")])
+wcgs1 <- wcgs1[wcgs1$chol < 645, ]
+wcgs1$age_10 <- wcgs1$age / 10; wcgs1$bmi_10 <- wcgs1$bmi / 10
+wcgs1$chol_50 <- wcgs1$chol / 50; wcgs1$sbp_50 <- wcgs1$sbp / 50
+
+# A small checker, so the tutorial needs no package beyond learnr.
+# Each exercise's "-check" chunk is R code that sees the student's last
+# result as `.result` and returns list(correct = TRUE/FALSE, message = "...").
+rm1_checker <- function(label, user_code, solution_code, check_code,
+                        envir_result, evaluate_result, envir_prep,
+                        last_value, stage, ...) {
+  if (!identical(stage, "check") || is.null(check_code) || !nzchar(check_code)) return(NULL)
+  env <- new.env(parent = if (is.null(envir_result)) envir_prep else envir_result)
+  assign(".result", last_value, envir = env)
+  res <- tryCatch(eval(parse(text = check_code), envir = env),
+                  error = function(e) list(correct = FALSE, message = "Your code did not give a result I can check yet."))
+  list(message = res$message, correct = isTRUE(res$correct),
+       type = if (isTRUE(res$correct)) "success" else "error", location = "append")
+}
+
+tutorial_options(exercise.checker = rm1_checker,
+                 exercise.timelimit = 30,
+                 exercise.reveal_solution = TRUE)
+```
+
+
+## Practice: logistic regression
+
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution.
+
+The WCGS data are loaded as `wcgs`. `wcgs1` holds the complete cases without the cholesterol outlier, with `age_10`, `bmi_10`, `chol_50` and `sbp_50` already created.
+
+### Exercise 1: your first logistic regression
+
+Fit a logistic regression of `chd69` on `arcus` and return the odds ratios (the exponentiated coefficients).
+
+```{r ex1, exercise=TRUE, exercise.lines=3}
+fit <- glm(chd69 ~ arcus, family = ______, data = wcgs)
+exp(coef(fit))
+```
+
+```{r ex1-hint-1}
+# family = binomial tells glm() that the outcome is binary
+```
+
+```{r ex1-solution}
+fit <- glm(chd69 ~ arcus, family = binomial, data = wcgs)
+exp(coef(fit))
+```
+
+```{r ex1-check}
+target <- exp(coef(glm(chd69 ~ arcus, family = binomial, data = wcgs)))
+if (is.numeric(.result) && length(.result) == 2 && max(abs(unname(.result) - unname(target))) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! OR = %.2f: men with arcus had %.2f times the odds of CHD. The intercept, %.3f, is the odds of CHD without arcus.", target[2], target[2], target[1]))
+} else {
+  list(correct = FALSE, message = "Use family = binomial, then exponentiate the coefficients.")
+}
+```
+
+### Exercise 2: an odds ratio for 10 years
+
+Fit `chd69 ~ age` and compute the odds ratio for a **10-year** increase in age.
+
+```{r ex2, exercise=TRUE, exercise.lines=3}
+fit <- glm(chd69 ~ age, family = binomial, data = wcgs)
+exp(______ * coef(fit)["age"])
+```
+
+```{r ex2-hint-1}
+# Effects add on the log-odds scale: 10 years adds 10 * beta1
+```
+
+```{r ex2-solution}
+fit <- glm(chd69 ~ age, family = binomial, data = wcgs)
+exp(10 * coef(fit)["age"])
+```
+
+```{r ex2-check}
+target <- exp(10 * coef(glm(chd69 ~ age, family = binomial, data = wcgs))["age"])
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - unname(target)) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! %.2f per 10 years, which is %.3f (the OR per year) to the power 10.", target, target^(1/10)))
+} else {
+  list(correct = FALSE, message = "Multiply the age coefficient by 10 before exponentiating.")
+}
+```
+
+### Exercise 3: a likelihood ratio test
+
+Test whether the four-category behaviour pattern (`behpat_type`) is associated with CHD, adjusted for the other risk factors. Return the $p$-value of the LRT.
+
+```{r ex3, exercise=TRUE, exercise.lines=6}
+reduced <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke,
+               family = binomial, data = wcgs1)
+full <- update(reduced, . ~ . + factor(behpat_type))
+LRT <- 2 * (logLik(full) - logLik(reduced))
+pchisq(as.numeric(LRT), df = ______, lower.tail = FALSE)
+```
+
+```{r ex3-hint-1}
+# Four categories need three indicators: 3 extra parameters in the full model
+```
+
+```{r ex3-solution}
+reduced <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke,
+               family = binomial, data = wcgs1)
+full <- update(reduced, . ~ . + factor(behpat_type))
+LRT <- 2 * (logLik(full) - logLik(reduced))
+pchisq(as.numeric(LRT), df = 3, lower.tail = FALSE)
+```
+
+```{r ex3-check}
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - 1.729e-05) < 2e-07) {
+  list(correct = TRUE, message = sprintf("Correct! LRT = 24.76 on 3 df, p = %.1e: strong evidence that behaviour pattern is associated with CHD.", .result))
+} else {
+  list(correct = FALSE, message = "The degrees of freedom are the number of extra parameters: 3.")
+}
+```
+
+### Exercise 4: a predicted probability
+
+Using the model `chd69 ~ age`, compute the estimated probability of CHD for a man aged 50. Use `predict()` with `type = "response"`.
+
+```{r ex4, exercise=TRUE, exercise.lines=3}
+fit <- glm(chd69 ~ age, family = binomial, data = wcgs)
+predict(fit, newdata = data.frame(age = 50), type = "______")
+```
+
+```{r ex4-hint-1}
+# type = "link" gives the log-odds; type = "response" gives the probability
+```
+
+```{r ex4-solution}
+fit <- glm(chd69 ~ age, family = binomial, data = wcgs)
+predict(fit, newdata = data.frame(age = 50), type = "response")
+```
+
+```{r ex4-check}
+target <- predict(glm(chd69 ~ age, family = binomial, data = wcgs), newdata = data.frame(age = 50), type = "response")
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - unname(target)) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! %.3f, that is exp(b0 + 50 b1) / (1 + exp(b0 + 50 b1)).", target))
+} else {
+  list(correct = FALSE, message = "Use type = \"response\" to get a probability rather than log-odds.")
+}
+```
+
+### Check your understanding
+
+```{r quiz1, echo=FALSE}
+quiz(
+  question("The probability of an event is 0.75. What are its odds?",
+    answer("0.75"),
+    answer("3", correct = TRUE),
+    answer("1.33"),
+    allow_retry = TRUE,
+    correct = "Right. 0.75 / 0.25 = 3: the event is three times as likely to happen as not.",
+    incorrect = "Not quite. Odds = p / (1 - p)."
+  ),
+  question("In a logistic regression, exp(beta0) is...",
+    answer("the probability of the event when all covariates are 0"),
+    answer("the odds of the event when all covariates are 0", correct = TRUE),
+    answer("the odds ratio for the intercept"),
+    allow_retry = TRUE,
+    correct = "Right. beta0 is the log-odds at x = 0, so exp(beta0) is the odds.",
+    incorrect = "Not quite. The model is on the log-odds scale."
+  )
+)
+```
