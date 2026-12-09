@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The AUC as a probability · RM1 Module 11</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; roc.auc()&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#roc">&larr; back to Module 11, §3</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* The AUC is the probability that a randomly chosen person with the outcome has
+   a higher predicted probability than a randomly chosen person without it.
+   Numbers: WCGS, the book's final model for CHD (n = 3141, outlier removed). */
+const STEPS = [
+  [ ["c", "> loading model: WCGS, CHD ~ age + chol + sbp + bmi + smoke + dibpat + 2 interactions ..."],
+    ["e", "n = 3141:   256 men with CHD (cases),   2885 without (non-cases)"],
+    ["c", "> goal: show that the area under the ROC curve is a probability about pairs of people."] ],
+
+  [ ["h", "// STEP 1 · one cutoff c gives one point on the ROC curve"],
+    ["e", "sensitivity(c)     = P(p̂ ≥ c | case)       = TPR(c)"],
+    ["e", "1 − specificity(c) = P(p̂ ≥ c | non-case)   = FPR(c)"],
+    ["e", "c = 0.10:   TPR = 0.652,   FPR = 1 − 0.745 = 0.255"],
+    ["c", "// c from 1 down to 0 traces the curve from (0, 0) to (1, 1)"] ],
+
+  [ ["h", "// STEP 2 · the area as an integral"],
+    ["e", "AUC = ∫ TPR d(FPR),   FPR running from 0 to 1"],
+    ["e", "moving c down past one non-case moves FPR right by 1/2885"],
+    ["e", "the strip added has height TPR = (cases with p̂ above that non-case) / 256"],
+    ["r", "AUC = (1/2885) Σ over non-cases j of  (# cases i with p̂ᵢ > p̂ⱼ) / 256", true] ],
+
+  [ ["h", "// STEP 3 · rewrite as a count of pairs"],
+    ["e", "AUC = (# pairs (case i, non-case j) with p̂ᵢ > p̂ⱼ) / (256 × 2885)"],
+    ["e", "pairs:       256 × 2885 = 738,560"],
+    ["e", "concordant:  556,502          ties: 0  (a tie counts ½)"],
+    ["r", "AUC = 556,502 / 738,560 = 0.753", true] ],
+
+  [ ["h", "// STEP 4 · the interpretation"],
+    ["e", "AUC = P( p̂ of a random case > p̂ of a random non-case )"],
+    ["e", "e.g. case p̂ = 0.110 vs non-case p̂ = 0.155: a discordant pair"],
+    ["c", "// this is the Mann–Whitney (Wilcoxon rank-sum) statistic, scaled to 0 to 1"],
+    ["c", "// 0.5 = a coin toss;  1 = every case ranked above every non-case"] ],
+
+  [ ["h", "// STEP 5 · what the AUC ignores"],
+    ["e", "AUC uses only the ranks of p̂"],
+    ["e", "any increasing transformation p̂ → expit(a + s·logit p̂), s > 0, leaves it unchanged"],
+    ["r", "a model can discriminate well and still predict the wrong risks: check calibration too", true] ],
+
+  [ ["c", ""],
+    ["c", "> derivation complete. the AUC is a probability about pairs: discrimination, not calibration."] ]
+];
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>
