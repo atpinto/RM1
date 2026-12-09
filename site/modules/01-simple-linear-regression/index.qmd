@@ -255,9 +255,13 @@ $$
 
 The vertical distances $Y_i - \hat Y_i$ are the **residuals**. In @fig-ols, each residual is drawn as a vertical segment, and the left panel shows a line chosen by eye. Any line other than the least squares line gives a larger sum of squared residuals.
 
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: how calculus turns "minimise the SSE" into formulas for $\hat\beta_0$ and $\hat\beta_1$, step by step]{.deriv-text} [Open the animation](ols-derivation.html){.deriv-btn target="_blank"}
+:::
+
 ```{r}
 #| label: fig-ols
-#| fig-cap: "Residuals are vertical distances from each point to the line (shown for 25 women). Left: a line drawn by eye. Right: the least squares line. The least squares line has the smallest possible sum of squared residuals (SSE) of any straight line."
+#| fig-cap: "Residuals are vertical distances from each point to the line (shown for 25 women). The labelled bar is one residual, $\\hat\\varepsilon_i = y_i - \\hat y_i$: observed SBP minus the SBP predicted by the line. Left: a line drawn by eye. Right: the least squares line. The least squares line has the smallest possible sum of squared residuals (SSE) of any straight line."
 #| fig-alt: "Two panels with the same 25 points. Each has a line and vertical segments to each point. The left panel's line is steeper and its SSE is larger than the right panel's."
 #| fig-height: 4.2
 # 25 women, each of a different age, with SBP inside the plotted 100-200 range
@@ -275,10 +279,26 @@ make <- function(cf, lab) {
 }
 d <- rbind(make(by_eye, "Line drawn by eye"), make(f_sm, "Least squares line"))
 d$panel <- factor(d$panel, levels = unique(d$panel))
+# Label the largest positive residual between ages 60 and 70 in the least squares panel
+ls_panel <- d[d$panel == levels(d$panel)[2] & d$age >= 60 & d$age <= 70, ]
+hl <- ls_panel[which.max(ls_panel$SBP - ls_panel$fitted), ]
+hl_lab <- data.frame(panel = hl$panel, age = hl$age - 0.6,
+                     SBP = hl$fitted + 0.75 * (hl$SBP - hl$fitted),
+                     lab = "hat(epsilon)[i] == y[i] - hat(y)[i]")
 ggplot(d, aes(age, SBP)) +
   geom_segment(aes(xend = age, yend = fitted), colour = rm1_orange, linewidth = 0.8) +
   geom_abline(aes(intercept = b0, slope = b1), colour = rm1_green, linewidth = 1.2) +
+  # the labelled residual: thicker bar, darker colour
+  geom_segment(data = hl, aes(xend = age, yend = fitted), colour = "#8a3200", linewidth = 1.8) +
   geom_point(colour = rm1_blue, size = 2.2) +
+  geom_label(data = hl_lab, aes(label = lab), parse = TRUE, hjust = 1, size = 4.2,
+             colour = "#8a3200", fill = "white", label.size = 0, label.padding = unit(0.15, "lines")) +
+  geom_text(data = transform(hl, age = age + 0.7), aes(label = "y[i]"), parse = TRUE,
+            hjust = 0, size = 4, colour = rm1_blue) +
+  geom_text(data = transform(hl, age = age + 0.5, SBP = fitted + 5), aes(label = "hat(y)[i]"),
+            parse = TRUE, hjust = 0, size = 4, colour = rm1_green) +
+  geom_point(data = transform(hl, SBP = fitted), shape = 21, fill = "white",
+             colour = rm1_green, size = 2.4, stroke = 1.2) +
   facet_wrap(~panel) +
   scale_y_continuous(breaks = seq(100, 200, 20)) +
   coord_cartesian(ylim = c(100, 200)) +
