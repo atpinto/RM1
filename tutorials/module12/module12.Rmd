@@ -1,0 +1,188 @@
+---
+title: "RM1 Module 12: Practice"
+output:
+  learnr::tutorial:
+    progressive: false
+    allow_skip: true
+    theme: cosmo
+runtime: shiny_prerendered
+description: >
+  Interactive practice for Module 12 (building and validating logistic
+  regression models) of Regression Modelling for Biostatistics 1.
+---
+
+```{r setup, include=FALSE}
+library(learnr)
+
+# Data: read straight from the course data repository, as in the notes.
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+wcgs1 <- na.omit(wcgs[, c("age", "chol", "sbp", "bmi", "smoke", "chd69")])
+wcgs1 <- wcgs1[wcgs1$chol < 645, ]   # remove the cholesterol outlier
+n <- nrow(wcgs1)
+# AUC by counting pairs (Week 11), so no extra package is needed
+auc <- function(y, p) mean(outer(p[y == 1], p[y == 0], ">") + 0.5 * outer(p[y == 1], p[y == 0], "=="))
+# a fixed 50:50 split and 10 stratified folds
+set.seed(1001)
+wcgs1$val <- rbinom(n, 1, 0.5)
+fold <- integer(n)
+for (y in 0:1) { i <- which(wcgs1$chd69 == y); fold[i] <- sample(rep(1:10, length.out = length(i))) }
+
+# A small checker, so the tutorial needs no package beyond learnr.
+# Each exercise's "-check" chunk is R code that sees the student's last
+# result as `.result` and returns list(correct = TRUE/FALSE, message = "...").
+rm1_checker <- function(label, user_code, solution_code, check_code,
+                        envir_result, evaluate_result, envir_prep,
+                        last_value, stage, ...) {
+  if (!identical(stage, "check") || is.null(check_code) || !nzchar(check_code)) return(NULL)
+  env <- new.env(parent = if (is.null(envir_result)) envir_prep else envir_result)
+  assign(".result", last_value, envir = env)
+  res <- tryCatch(eval(parse(text = check_code), envir = env),
+                  error = function(e) list(correct = FALSE, message = "Your code did not give a result I can check yet."))
+  list(message = res$message, correct = isTRUE(res$correct),
+       type = if (isTRUE(res$correct)) "success" else "error", location = "append")
+}
+
+tutorial_options(exercise.checker = rm1_checker,
+                 exercise.timelimit = 30,
+                 exercise.reveal_solution = TRUE)
+```
+
+
+## Practice: building and validating a prediction model
+
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution.
+
+`wcgs1` holds the WCGS complete cases without the cholesterol outlier, with a random split indicator `val` (0 = development, 1 = validation). `fold` gives each man a cross-validation fold from 1 to 10. `auc(y, p)` computes the AUC from outcomes `y` and predictions `p`.
+
+### Exercise 1: validation AUC
+
+Fit the model `chd69 ~ age + chol + sbp + bmi + smoke` to the development set, then compute its AUC in the validation set.
+
+```{r ex1, exercise=TRUE, exercise.lines=5}
+dev <- wcgs1[wcgs1$val == 0, ]
+vld <- wcgs1[wcgs1$val == 1, ]
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = dev)
+p <- predict(fit, ______, type = "response")
+auc(vld$chd69, p)
+```
+
+```{r ex1-hint-1}
+# Predict for the validation set: newdata = vld
+```
+
+```{r ex1-solution}
+dev <- wcgs1[wcgs1$val == 0, ]
+vld <- wcgs1[wcgs1$val == 1, ]
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = dev)
+p <- predict(fit, vld, type = "response")
+auc(vld$chd69, p)
+```
+
+```{r ex1-check}
+dev <- wcgs1[wcgs1$val == 0, ]; vld <- wcgs1[wcgs1$val == 1, ]
+fit0 <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = dev)
+target <- auc(vld$chd69, predict(fit0, vld)); app <- auc(dev$chd69, fitted(fit0))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! Validation AUC = %.3f, against %.3f in the development set: the difference is the optimism (plus the luck of the split).", target, app))
+} else {
+  list(correct = FALSE, message = "Predict for vld, the validation set, not for the data the model was fitted to.")
+}
+```
+
+### Exercise 2: cross-validated AUC
+
+Complete the loop so that each man's prediction comes from a model fitted without his fold.
+
+```{r ex2, exercise=TRUE, exercise.lines=8}
+cv.pred <- numeric(n)
+for (k in 1:10) {
+  fit.k <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial,
+               data = wcgs1[fold ______ k, ])
+  cv.pred[fold == k] <- predict(fit.k, wcgs1[fold == k, ], type = "response")
+}
+auc(wcgs1$chd69, cv.pred)
+```
+
+```{r ex2-hint-1}
+# Fit to every fold except k: fold != k
+```
+
+```{r ex2-solution}
+cv.pred <- numeric(n)
+for (k in 1:10) {
+  fit.k <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial,
+               data = wcgs1[fold != k, ])
+  cv.pred[fold == k] <- predict(fit.k, wcgs1[fold == k, ], type = "response")
+}
+auc(wcgs1$chd69, cv.pred)
+```
+
+```{r ex2-check}
+cvp <- numeric(n)
+for (k in 1:10) cvp[fold == k] <- predict(glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = wcgs1[fold != k, ]), wcgs1[fold == k, ])
+target <- auc(wcgs1$chd69, cvp)
+naive <- auc(wcgs1$chd69, fitted(glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = wcgs1)))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! Cross-validated AUC = %.3f, against a naive %.3f. Every man is used for fitting and for validation, but never both at once.", target, naive))
+} else {
+  list(correct = FALSE, message = "Use fold != k to fit the model without fold k.")
+}
+```
+
+### Exercise 3: the calibration slope
+
+Using the development-set model from Exercise 1, regress the validation outcomes on the predicted log-odds and return the slope.
+
+```{r ex3, exercise=TRUE, exercise.lines=6}
+dev <- wcgs1[wcgs1$val == 0, ]
+vld <- wcgs1[wcgs1$val == 1, ]
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = dev)
+vld$lp <- predict(fit, vld, type = "______")
+coef(glm(chd69 ~ lp, family = binomial, data = vld))["lp"]
+```
+
+```{r ex3-hint-1}
+# The log-odds scale is type = "link"
+```
+
+```{r ex3-solution}
+dev <- wcgs1[wcgs1$val == 0, ]
+vld <- wcgs1[wcgs1$val == 1, ]
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = dev)
+vld$lp <- predict(fit, vld, type = "link")
+coef(glm(chd69 ~ lp, family = binomial, data = vld))["lp"]
+```
+
+```{r ex3-check}
+dev <- wcgs1[wcgs1$val == 0, ]; vld <- wcgs1[wcgs1$val == 1, ]
+vld$lp <- predict(glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = dev), vld)
+target <- unname(coef(glm(chd69 ~ lp, family = binomial, data = vld))["lp"])
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! Slope = %.2f. Below 1: the predictions are a little too extreme in new data, a mild sign of overfitting.", target))
+} else {
+  list(correct = FALSE, message = "Use type = \"link\" so that lp is on the log-odds scale.")
+}
+```
+
+### Check your understanding
+
+```{r quiz1, echo=FALSE}
+quiz(
+  question("Why is the AUC computed on the data used to fit a model optimistic?",
+    answer("Because the AUC always overestimates discrimination"),
+    answer("Because the model has adapted to chance features of those data", correct = TRUE),
+    answer("Because of missing data"),
+    allow_retry = TRUE,
+    correct = "Right. Part of what the model learnt is noise specific to the sample, which doesn't carry over to new data.",
+    incorrect = "Not quite. Think about what happens when the same data are used twice."
+  ),
+  question("For a model built to estimate the effect of one exposure, covariates should be chosen by...",
+    answer("the AUC"),
+    answer("stepwise selection"),
+    answer("subject-matter knowledge of confounding, for example a DAG", correct = TRUE),
+    allow_retry = TRUE,
+    correct = "Right. Explanatory models aim for an unbiased effect estimate, not the best prediction.",
+    incorrect = "Not quite. Prediction performance isn't the goal of an explanatory model."
+  )
+)
+```
