@@ -3,6 +3,8 @@ title: "Module 1: Simple linear regression"
 subtitle: "Week 1"
 format: live-html
 engine: knitr
+fig-cap-location: margin
+include-after-body: ../../_progress.html
 webr:
   packages: []
 ---
@@ -45,9 +47,15 @@ Work through these in order. Tick them off as you go.
 | ☐ | Independent exercise | [§5](#independent-exercise) | 2, 4, 5 |
 | ☐ | Live tutorial and discussion | Canvas | 2, 4, 5 |
 
-"Book" in these notes means **Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models**, by Vittinghoff et al. (Second Edition).
+::: {.column-margin}
+"Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
+:::
 
 ## 1. What is regression? {#what-is-regression}
+
+::: {.key-idea}
+Regression describes how the **average** outcome changes as one or more covariates change. It is used for prediction, for isolating the effect of one exposure, and for understanding several predictors together.
+:::
 
 Regression modelling is one of the key tools statisticians use to understand and quantify the relationship between an outcome variable, $Y$ (also called the "dependent" or "response" variable), and one or more covariates, $\mathbf{x}$ (also called "predictor", "independent" or "explanatory" variables). A regression model is an equation that describes how the outcome $Y$ changes, on average, as a covariate $x$ changes.
 
@@ -74,15 +82,21 @@ This lecture introduces the purpose of regression models, which answer three typ
 
 ![The three purposes of regression covered in the lecture and in Book Chapter 1. The purpose determines how you build the model (Module 8).](images/three-purposes.svg){#fig-purposes width="90%" fig-alt="Three boxes: Prediction, Isolating the effect of one predictor, Understanding multiple predictors, each with a one-line example."}
 
-### Reading: Book Chapter 1, to section 1.3.3 (pp. 1–4)
-
-This reading gives the same motivation as the lecture: regression models (which the book calls "multipredictor regression models") answer three types of question, shown in @fig-purposes. Nothing new is introduced, but it lets you get used to the book's writing style.
+::: {.column-margin .reading}
+**Reading:** Book Chapter 1, to section 1.3.3 (pp. 1–4). Same motivation as the lecture (the book says "multipredictor regression models"). Nothing new, but a first look at the book's style.
+:::
 
 ## 2. The simple linear regression model {#the-simple-linear-regression-model}
 
-### Reading: Book sections 3.3 to 3.3.3 (pp. 35–38)
+::: {.key-idea}
+The mean outcome is a straight line in $x$: $\text{E}(Y \mid x) = \beta_0 + \beta_1 x$. The slope $\beta_1$ is the change in **mean** $Y$ per one-unit increase in $x$. Individual observations scatter around the line, and the error $\varepsilon_i$ is each one's distance from it.
+:::
 
-This reading introduces the simple linear regression model and how to interpret each parameter. It also describes the **error term**, the difference between an individual observation and the population mean at that covariate value. This matters because [the assumptions of linear regression are all about the error term]{.underline}, as you will see over the coming weeks.
+::: {.column-margin .reading}
+**Reading:** Book sections 3.3 to 3.3.3 (pp. 35–38). The model, what each parameter means, and the error term.
+:::
+
+The **error term** is the difference between an individual observation and the population mean at that covariate value. It matters because [the assumptions of linear regression are all about the error term]{.underline}, as you will see over the coming weeks.
 
 The model is
 
@@ -174,7 +188,8 @@ reg SBP age
 ```
 :::
 
-::: callout-note
+::: {.callout-note collapse="true" appearance="simple"}
+## Why a 10% sample, and why R and Stata match
 We use a random 10% sample of the HERS data, not the full dataset. In Stata, `set seed 90896` followed by `sample 10` draws the same sample every time. Random sampling is hard to reproduce across programs, so we drew the sample in Stata and saved it as `hers_subset.csv` for use in R.
 :::
 
@@ -184,7 +199,8 @@ We use a random 10% sample of the HERS data, not the full dataset. In Stata, `se
 Among women with heart disease, for every one-year increase in age, mean SBP increases by 0.64 mmHg (95% CI: 0.27 to 1.01 mmHg).
 :::
 
-### Notation
+::: {.callout-note collapse="true"}
+## Notation used in this unit
 
 Greek letters denote true population values and Latin letters denote estimates from a sample. A hat ($\hat{\ }$) also marks an estimated or fitted value. Subscripts on $Y$ and $x$ index the observation. Don't worry if some terms are unfamiliar; they will be introduced in due course.
 
@@ -195,6 +211,7 @@ Greek letters denote true population values and Latin letters denote estimates f
 | Regression coefficients | $\beta$ | $\hat\beta$, $b$ |
 | Error terms | $\varepsilon$, the "error" | $e$ or $\hat\varepsilon$, the "residual" |
 | Variance of the error | $\sigma^2$, $\text{Var}(\varepsilon)$ | Mean squared error (MSE), $\hat\sigma^2$, $s^2$ |
+:::
 
 ### Quick check
 
@@ -214,6 +231,10 @@ cat("\n\n**2.** Which quantity can never be calculated from data, because it dep
 Question 1 is a common trap: the model describes **means** of groups of women of different ages, measured once. It says nothing about how one woman's SBP changes as she ages, which would need repeated measurements on the same person.
 
 ## 3. Estimating the line: least squares {#least-squares}
+
+::: {.key-idea}
+Least squares chooses the line that makes the sum of squared vertical distances (residuals) as small as possible. When the assumptions hold, it is the best linear unbiased estimator (BLUE), and with normal errors it equals the maximum likelihood estimator.
+:::
 
 There are many ways to draw a straight line through a scatterplot. Linear regression uses **ordinary least squares** (OLS): it chooses the $\hat\beta_0$ and $\hat\beta_1$ that minimise the sum of squared *vertical* distances between each point and the line,
 
@@ -263,9 +284,13 @@ Things to try:
 
 When the regression assumptions hold (more on this in Module 2), the least squares estimator is **BLUE**, the *Best Linear Unbiased Estimator*. The result is the **Gauss–Markov theorem**. When the errors are also normally distributed, the least squares estimator is identical to the maximum likelihood estimator.
 
+::: {.callout-note collapse="true"}
+## What "best", "linear" and "unbiased" mean
+
 - **Unbiased**: over many repetitions of sampling and fitting the model, the estimates average out to the true population value, $\text{E}(\hat\beta_1) = \beta_1$. Unbiasedness says nothing about how much individual estimates vary from sample to sample; that is precision.
 - **Linear**: the estimator can be written as a linear combination of the observations, $\sum_{i=1}^n a_i Y_i$, with weights $a_i$ chosen so that $\text{E}(\sum a_i Y_i) = \beta_1$. Linear estimators were easy to compute when computing power was limited.
 - **Best**: among all linear unbiased estimators, least squares has the smallest variance. It is the most precise, or most *efficient*.
+:::
 
 @fig-sampling makes "unbiased" concrete. We treat the full HERS study as the population, draw 200 random 10% samples, and fit the regression to each one.
 
@@ -298,9 +323,13 @@ The spread of the histogram is what the **standard error** of the slope estimate
 
 ## 4. Reading regression output {#reading-output}
 
-### Reading: Book sections 3.3.5 to 3.3.9 (pp. 39–42)
+::: {.key-idea}
+Report the slope with its 95% confidence interval and p-value, and $R^2$, the proportion of variation explained. A **confidence interval** describes uncertainty about the mean outcome at a given $x$. A **prediction interval** covers where an individual observation will fall, so it is always wider.
+:::
 
-This reading covers the standard error of the regression coefficients, hypothesis tests, confidence intervals, and $R^2$.
+::: {.column-margin .reading}
+**Reading:** Book sections 3.3.5 to 3.3.9 (pp. 39–42). Standard errors, hypothesis tests, confidence intervals and $R^2$.
+:::
 
 ### Video: Regression in Stata and R
 
@@ -422,6 +451,10 @@ Substitute age = 70 into $\hat Y = b_0 + b_1 \times \text{age}$, using $b_0$ and
 :::
 
 ## 5. Exercises {#exercises}
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser and check your answers. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
+:::
 
 ### Practice in your browser {#practice-in-your-browser}
 
@@ -546,12 +579,3 @@ f)  Calculate and interpret a prediction interval for this prediction.
 ## Live tutorial and discussion
 
 The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
-
-## Key concepts this week
-
-::: {.callout-tip appearance="simple"}
-- Regression models have three main purposes: prediction, isolating the effect of a single exposure, and understanding multiple predictors. The purpose influences how you build the model (Week 8).
-- Simple linear regression measures the association between a continuous outcome and a single exposure. The exposure can be continuous or binary; with a binary exposure, simple linear regression is equivalent to a two-sample t-test (Week 3).
-- From a simple linear regression, report the slope with its 95% confidence interval and p-value, and the proportion of variation explained, $R^2$.
-- A confidence interval for a prediction describes uncertainty about the **mean** outcome at that covariate value. A prediction interval describes where an **individual** observation is likely to fall, so it is always wider.
-:::
