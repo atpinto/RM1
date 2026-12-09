@@ -13,22 +13,25 @@ cat(sprintf('<script>window.OLS_DATA = [%s];</script>\n',
 .olsw { --g:#637238; --o:#D55E00; --b:#0072B2; --line:#c0392b; --mut:#6c757d;
         border:1px solid #dee2e6; border-radius:12px; padding:14px 16px 10px; margin:1.25rem 0 1.75rem;
         background:#fff; }
-.olsw-top { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:baseline; margin-bottom:6px; }
+.olsw h4 { margin:0 0 6px; font-size:1rem; font-weight:700; color:#333; }
+.olsw-top { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:baseline; margin-bottom:6px; min-height:1.6rem; }
 .olsw-eq { font-size:1.15rem; font-weight:600; color:var(--line); font-variant-numeric:tabular-nums; }
 .olsw-eq.you { color:var(--b); }
 .olsw-stat { color:var(--mut); font-variant-numeric:tabular-nums; font-size:.95rem; }
 .olsw-stat b { color:#212529; font-weight:600; }
-.olsw svg { width:100%; height:auto; display:block; touch-action:none; user-select:none; cursor:crosshair; }
-.olsw .pt { fill:var(--b); stroke:#fff; stroke-width:1.5; cursor:grab; transition:r .1s; }
-.olsw .pt:hover, .olsw .pt.drag { r:9; fill:var(--o); }
+.olsw svg { width:100%; height:auto; display:block; touch-action:none; user-select:none; }
+.olsw svg.add { cursor:crosshair; }
+.olsw .pt { fill:var(--b); stroke:#fff; stroke-width:1.5; }
+.olsw svg.add .pt { cursor:grab; }
+.olsw svg.add .pt:hover, .olsw .pt.drag { r:9; fill:var(--o); }
 .olsw .pt.drag { cursor:grabbing; }
 .olsw .res { stroke:var(--o); stroke-width:1.5; stroke-dasharray:3 3; }
 .olsw .sq { fill:var(--o); fill-opacity:.13; stroke:var(--o); stroke-opacity:.5; }
 .olsw .sq.you { fill:var(--b); stroke:var(--b); }
-.olsw .ghost { stroke:#adb5bd; stroke-width:2; stroke-dasharray:6 5; }
 .olsw .fit { stroke:var(--line); stroke-width:3; }
 .olsw .yourline { stroke:var(--b); stroke-width:3; }
 .olsw .handle { fill:#fff; stroke:var(--b); stroke-width:2.5; cursor:grab; }
+.olsw .handle:hover { fill:#d6e9f5; }
 .olsw .grid line { stroke:#eef0f2; }
 .olsw .axis text { fill:var(--mut); font-size:12px; }
 .olsw .axis .lab { fill:#495057; font-size:13px; }
@@ -37,78 +40,77 @@ cat(sprintf('<script>window.OLS_DATA = [%s];</script>\n',
 .olsw-ctl button { border:1px solid var(--g); color:var(--g); background:#fff; border-radius:6px;
                    padding:3px 12px; font-size:.9rem; }
 .olsw-ctl button:hover { background:var(--g); color:#fff; }
+.olsw-ctl button.primary { border-color:var(--b); color:var(--b); }
+.olsw-ctl button.primary:hover { background:var(--b); color:#fff; }
 .olsw-note { color:var(--mut); font-size:.85rem; margin-top:4px; }
 </style>
 
-<div class="olsw" id="olsw">
-  <div class="olsw-top">
-    <span class="olsw-eq" id="olsw-eq"></span>
-    <span class="olsw-stat" id="olsw-stat"></span>
-  </div>
-  <div class="olsw-top" id="olsw-yourrow" hidden>
-    <span class="olsw-eq you" id="olsw-yeq"></span>
-    <span class="olsw-stat" id="olsw-ystat"></span>
-  </div>
-  <svg id="olsw-svg" viewBox="0 0 720 420" role="img"
+<div class="olsw" id="olsw-a">
+  <div class="olsw-top"><span class="olsw-eq" data-r="eq"></span><span class="olsw-stat" data-r="stat"></span></div>
+  <svg viewBox="0 0 720 420" class="add" role="img"
        aria-label="Scatterplot of SBP against age with a least squares line that updates as points are moved"></svg>
   <div class="olsw-ctl">
-    <label><input type="checkbox" id="olsw-res" checked> Show residuals</label>
-    <label><input type="checkbox" id="olsw-sq"> Show squared residuals</label>
-    <label><input type="checkbox" id="olsw-ghost" checked> Show original line</label>
-    <label><input type="checkbox" id="olsw-you"> Your line</label>
-    <button type="button" id="olsw-reset">Reset</button>
+    <label><input type="checkbox" data-o="res" checked> Show residuals</label>
+    <label><input type="checkbox" data-o="sq"> Show squared residuals</label>
+    <label><input type="checkbox" data-o="you"> Fit your own line</label>
+    <button type="button" data-o="reset">Reset</button>
   </div>
-  <div class="olsw-note" id="olsw-note">Drag a point · click empty space to add · double-click a point to remove · with <em>Your line</em> on, drag its white handles</div>
+  <div class="olsw-note">Drag a point · click empty space to add a point · double-click (or double-tap) a point to remove it</div>
+</div>
+
+<div class="olsw" id="olsw-b" hidden>
+  <h4>Fit your own line</h4>
+  <div class="olsw-top"><span class="olsw-eq you" data-r="eq"></span><span class="olsw-stat" data-r="stat"></span></div>
+  <svg viewBox="0 0 720 420" role="img"
+       aria-label="The same scatterplot without the fitted line, with a line you can move by dragging its two handles"></svg>
+  <div class="olsw-ctl">
+    <label><input type="checkbox" data-o="res" checked> Show residuals</label>
+    <label><input type="checkbox" data-o="sq"> Show squared residuals</label>
+    <button type="button" class="primary" data-o="reveal">Reveal least squares line</button>
+    <button type="button" data-o="reset">Reset</button>
+  </div>
+  <div class="olsw-note">Drag the two white handles to move your line. Try to make the sum of squared residuals (SSE) as small as you can, then reveal the least squares line.</div>
 </div>
 
 <script>
 (function () {
   var NS = "http://www.w3.org/2000/svg";
   var W = 720, H = 420, M = {l: 58, r: 18, t: 14, b: 48};
-  var X0 = 40, X1 = 85, Y0 = 80, Y1 = 210;          // data ranges (age, SBP)
-  var start = (window.OLS_DATA || []).map(function (p) { return {x: p[0], y: p[1]}; });
-  var pts, you, drag = null;
-  var svg = document.getElementById("olsw-svg");
-  var opt = { res: document.getElementById("olsw-res"), sq: document.getElementById("olsw-sq"),
-              ghost: document.getElementById("olsw-ghost"), you: document.getElementById("olsw-you") };
+  var X0 = 40, X1 = 85, Y0 = 80, Y1 = 210;
+  var START = (window.OLS_DATA || []).map(function (p) { return {x: p[0], y: p[1]}; });
 
   function sx(x) { return M.l + (x - X0) / (X1 - X0) * (W - M.l - M.r); }
   function sy(y) { return H - M.b - (y - Y0) / (Y1 - Y0) * (H - M.t - M.b); }
   function ix(px) { return X0 + (px - M.l) / (W - M.l - M.r) * (X1 - X0); }
   function iy(py) { return Y0 + (H - M.b - py) / (H - M.t - M.b) * (Y1 - Y0); }
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function copy(p) { return p.map(function (q) { return {x: q.x, y: q.y}; }); }
 
+  function sseOf(p, b0, b1) { var s = 0; p.forEach(function (q) { var e = q.y - b0 - b1 * q.x; s += e * e; }); return s; }
   function ols(p) {
     var n = p.length, mx = 0, my = 0, sxx = 0, sxy = 0, syy = 0;
     p.forEach(function (q) { mx += q.x; my += q.y; }); mx /= n; my /= n;
     p.forEach(function (q) { sxx += (q.x - mx) * (q.x - mx); sxy += (q.x - mx) * (q.y - my); syy += (q.y - my) * (q.y - my); });
-    var b1 = sxx > 0 ? sxy / sxx : 0, b0 = my - b1 * mx, sse = 0;
-    p.forEach(function (q) { var e = q.y - b0 - b1 * q.x; sse += e * e; });
+    var b1 = sxx > 0 ? sxy / sxx : 0, b0 = my - b1 * mx, sse = sseOf(p, b0, b1);
     return {b0: b0, b1: b1, sse: sse, r2: syy > 0 ? 1 - sse / syy : 0, n: n};
   }
-  function sseOf(p, b0, b1) { var s = 0; p.forEach(function (q) { var e = q.y - b0 - b1 * q.x; s += e * e; }); return s; }
-  var orig = ols(start);
-
-  function el(tag, attrs, parent) {
-    var e = document.createElementNS(NS, tag);
-    for (var k in attrs) e.setAttribute(k, attrs[k]);
-    (parent || svg).appendChild(e); return e;
-  }
   function fmt(v, d) { return v.toFixed(d).replace("-", "−"); }
-  function eq(b0, b1) {
-    return "ŷ = " + fmt(b0, 1) + (b1 < 0 ? " − " : " + ") + Math.abs(b1).toFixed(2) + " × age";
+  function eq(lab, b0, b1) {
+    return lab + "  ŷ = " + fmt(b0, 1) + (b1 < 0 ? " − " : " + ") + Math.abs(b1).toFixed(2) + " × age";
   }
-  function line(b0, b1, cls) {
-    return el("line", {x1: sx(X0), y1: sy(b0 + b1 * X0), x2: sx(X1), y2: sy(b0 + b1 * X1),
-                       "class": cls, "clip-path": "url(#olsw-clip)"});
-  }
+  function big(v) { return Math.round(v).toLocaleString(); }
 
-  function draw() {
+  // Axes, residuals/squares for line L, the given lines. Returns an element factory.
+  function plot(svg, pts, L, lines, o) {
+    function el(tag, attrs, parent) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      (parent || svg).appendChild(e); return e;
+    }
     svg.innerHTML = "";
-    var defs = el("defs", {});
-    var cp = el("clipPath", {id: "olsw-clip"}, defs);
+    var cid = svg.parentNode.id + "-clip";
+    var cp = el("clipPath", {id: cid}, el("defs", {}));
     el("rect", {x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b}, cp);
-
     var g = el("g", {"class": "grid"}), ax = el("g", {"class": "axis"});
     for (var x = 40; x <= 85; x += 5) {
       el("line", {x1: sx(x), x2: sx(x), y1: M.t, y2: H - M.b}, g);
@@ -121,79 +123,125 @@ cat(sprintf('<script>window.OLS_DATA = [%s];</script>\n',
     el("text", {x: (M.l + W - M.r) / 2, y: H - 8, "text-anchor": "middle", "class": "lab"}, ax).textContent = "Age (years)";
     el("text", {x: 16, y: (M.t + H - M.b) / 2, "text-anchor": "middle", "class": "lab",
                 transform: "rotate(-90 16 " + (M.t + H - M.b) / 2 + ")"}, ax).textContent = "SBP (mmHg)";
-
-    var f = ols(pts), useYou = opt.you.checked;
-    var L = useYou ? you : f;                          // line whose residuals are shown
-    var gs = el("g", {"clip-path": "url(#olsw-clip)"});
+    var gs = el("g", {"clip-path": "url(#" + cid + ")"});
     pts.forEach(function (q) {
-      var fy = L.b0 + L.b1 * q.x, py = sy(q.y), pf = sy(fy), side = Math.abs(py - pf);
-      if (opt.sq.checked && side > 0.5)
-        el("rect", {x: sx(q.x), y: Math.min(py, pf), width: side, height: side,
-                    "class": "sq" + (useYou ? " you" : "")}, gs);
-      if (opt.res.checked)
-        el("line", {x1: sx(q.x), x2: sx(q.x), y1: py, y2: pf, "class": "res"}, gs);
+      var py = sy(q.y), pf = sy(L.b0 + L.b1 * q.x), side = Math.abs(py - pf);
+      if (o.sq && side > 0.5) el("rect", {x: sx(q.x), y: Math.min(py, pf), width: side, height: side, "class": "sq" + (L.you ? " you" : "")}, gs);
+      if (o.res) el("line", {x1: sx(q.x), x2: sx(q.x), y1: py, y2: pf, "class": "res"}, gs);
     });
-
-    if (opt.ghost.checked) line(orig.b0, orig.b1, "ghost");
-    line(f.b0, f.b1, "fit");
-    if (useYou) {
-      line(you.b0, you.b1, "yourline");
-      [you.xa, you.xb].forEach(function (hx, i) {
-        var h = el("circle", {cx: sx(hx), cy: sy(you.b0 + you.b1 * hx), r: 8, "class": "handle"});
-        h.addEventListener("pointerdown", function (e) { e.stopPropagation(); drag = {handle: i}; svg.setPointerCapture(e.pointerId); });
-      });
-    }
-
-    pts.forEach(function (q, i) {
-      var c = el("circle", {cx: sx(q.x), cy: sy(q.y), r: 6.5, "class": "pt" + (drag && drag.pt === i ? " drag" : "")});
-      c.addEventListener("pointerdown", function (e) { e.stopPropagation(); drag = {pt: i}; svg.setPointerCapture(e.pointerId); draw(); });
-      c.addEventListener("dblclick", function (e) { e.stopPropagation(); if (pts.length > 3) { pts.splice(i, 1); draw(); } });
+    lines.forEach(function (l) {
+      el("line", {x1: sx(X0), y1: sy(l.b0 + l.b1 * X0), x2: sx(X1), y2: sy(l.b0 + l.b1 * X1),
+                  "class": l.cls, "clip-path": "url(#" + cid + ")"});
     });
-
-    document.getElementById("olsw-eq").textContent = "Least squares:  " + eq(f.b0, f.b1);
-    document.getElementById("olsw-stat").innerHTML =
-      "n = <b>" + f.n + "</b> &nbsp; SSE = <b>" + Math.round(f.sse).toLocaleString() + "</b> &nbsp; R² = <b>" + f.r2.toFixed(3) + "</b>";
-    document.getElementById("olsw-yourrow").hidden = !useYou;
-    if (useYou) {
-      var s = sseOf(pts, you.b0, you.b1);
-      document.getElementById("olsw-yeq").textContent = "Your line:  " + eq(you.b0, you.b1);
-      document.getElementById("olsw-ystat").innerHTML = "SSE = <b>" + Math.round(s).toLocaleString() +
-        "</b> &nbsp; (" + (s / f.sse * 100 - 100).toFixed(0) + "% more than least squares)";
-    }
+    return el;
   }
-
-  function svgPoint(e) {
+  function svgPoint(svg, e) {
     var r = svg.getBoundingClientRect();
     return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
   }
-  svg.addEventListener("pointermove", function (e) {
-    if (!drag) return;
-    var p = svgPoint(e), dx = clamp(ix(p.x), X0, X1), dy = clamp(iy(p.y), Y0, Y1);
-    if (drag.pt !== undefined) { pts[drag.pt].x = dx; pts[drag.pt].y = dy; }
-    else {                                            // move one end of "your line"
-      var ya = you.b0 + you.b1 * you.xa, yb = you.b0 + you.b1 * you.xb;
-      if (drag.handle === 0) ya = dy; else yb = dy;
-      you.b1 = (yb - ya) / (you.xb - you.xa); you.b0 = ya - you.b1 * you.xa;
-    }
-    draw();
-  });
-  function end() { if (drag) { drag = null; draw(); } }
-  svg.addEventListener("pointerup", end);
-  svg.addEventListener("pointercancel", end);
-  svg.addEventListener("pointerdown", function (e) {      // click on empty space adds a point
-    var p = svgPoint(e);
-    if (p.x < M.l || p.x > W - M.r || p.y < M.t || p.y > H - M.b) return;
-    pts.push({x: ix(p.x), y: iy(p.y)}); draw();
-  });
-
-  function reset() {
-    pts = start.map(function (q) { return {x: q.x, y: q.y}; });
-    you = {b0: orig.b0 - 50, b1: orig.b1 + 0.8, xa: 48, xb: 80};
-    draw();
+  function opts(box) {
+    var o = {};
+    box.querySelectorAll("input[data-o]").forEach(function (c) { o[c.dataset.o] = c.checked; });
+    return o;
   }
-  Object.keys(opt).forEach(function (k) { opt[k].addEventListener("change", draw); });
-  document.getElementById("olsw-reset").addEventListener("click", reset);
-  reset();
+
+  var A = document.getElementById("olsw-a"), svgA = A.querySelector("svg");
+  var B = document.getElementById("olsw-b"), svgB = B.querySelector("svg");
+
+  // ---------- Plot A: least squares line, draggable points ----------
+  var pts, drag = null, lastTap = {i: -1, t: 0};
+  function drawA() {
+    var f = ols(pts);
+    var el = plot(svgA, pts, f, [{b0: f.b0, b1: f.b1, cls: "fit"}], opts(A));
+    pts.forEach(function (q, i) {
+      var c = el("circle", {cx: sx(q.x), cy: sy(q.y), r: 6.5, "class": "pt" + (drag && drag.i === i ? " drag" : "")});
+      c.dataset.i = i;
+    });
+    A.querySelector('[data-r="eq"]').textContent = eq("Least squares:", f.b0, f.b1);
+    A.querySelector('[data-r="stat"]').innerHTML = "n = <b>" + f.n + "</b> &nbsp; SSE = <b>" + big(f.sse) +
+      "</b> &nbsp; R² = <b>" + f.r2.toFixed(3) + "</b>";
+  }
+  svgA.addEventListener("pointerdown", function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains("pt")) {
+      var i = +t.dataset.i, now = Date.now();
+      // The plot is redrawn on every press, so the browser's dblclick never fires;
+      // detect two presses on the same point within 400 ms instead.
+      if (lastTap.i === i && now - lastTap.t < 400) {
+        lastTap = {i: -1, t: 0};
+        if (pts.length > 3) pts.splice(i, 1);
+        drag = null; drawA(); drawB(); return;
+      }
+      lastTap = {i: i, t: now};
+      drag = {i: i}; svgA.setPointerCapture(e.pointerId); drawA(); return;
+    }
+    var p = svgPoint(svgA, e);
+    if (p.x < M.l || p.x > W - M.r || p.y < M.t || p.y > H - M.b) return;
+    pts.push({x: ix(p.x), y: iy(p.y)}); drawA(); drawB();
+  });
+  svgA.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var p = svgPoint(svgA, e);
+    pts[drag.i].x = clamp(ix(p.x), X0, X1); pts[drag.i].y = clamp(iy(p.y), Y0, Y1);
+    drawA();
+  });
+  function endA() { if (drag) { drag = null; drawA(); drawB(); } }
+  svgA.addEventListener("pointerup", endA);
+  svgA.addEventListener("pointercancel", endA);
+
+  // ---------- Plot B: same points, no fitted line, your line ----------
+  var you, hdrag = null, revealed = false, XA = 48, XB = 80;
+  function resetYou() {
+    var m = pts.reduce(function (s, q) { return s + q.y; }, 0) / pts.length;
+    you = {b0: m, b1: 0}; revealed = false;                 // start flat at the mean SBP
+  }
+  function drawB() {
+    if (B.hidden) return;
+    var f = ols(pts);
+    var lines = revealed ? [{b0: f.b0, b1: f.b1, cls: "fit"}] : [];
+    lines.push({b0: you.b0, b1: you.b1, cls: "yourline"});
+    var el = plot(svgB, pts, {b0: you.b0, b1: you.b1, you: true}, lines, opts(B));
+    pts.forEach(function (q) { el("circle", {cx: sx(q.x), cy: sy(q.y), r: 6.5, "class": "pt"}); });
+    [XA, XB].forEach(function (hx, i) {
+      el("circle", {cx: sx(hx), cy: sy(you.b0 + you.b1 * hx), r: 9, "class": "handle"}).dataset.h = i;
+    });
+    var s = sseOf(pts, you.b0, you.b1);
+    B.querySelector('[data-r="eq"]').textContent = eq("Your line:", you.b0, you.b1);
+    B.querySelector('[data-r="stat"]').innerHTML = "SSE = <b>" + big(s) + "</b>" + (revealed
+      ? " &nbsp; least squares SSE = <b>" + big(f.sse) + "</b> &nbsp; (yours is " + Math.max(0, s / f.sse * 100 - 100).toFixed(0) + "% larger)"
+      : "");
+    B.querySelector('[data-o="reveal"]').textContent = revealed ? "Hide least squares line" : "Reveal least squares line";
+  }
+  svgB.addEventListener("pointerdown", function (e) {
+    if (e.target.dataset && e.target.dataset.h !== undefined) {
+      hdrag = +e.target.dataset.h; svgB.setPointerCapture(e.pointerId);
+    }
+  });
+  svgB.addEventListener("pointermove", function (e) {
+    if (hdrag === null) return;
+    var y = clamp(iy(svgPoint(svgB, e).y), Y0, Y1);
+    var ya = you.b0 + you.b1 * XA, yb = you.b0 + you.b1 * XB;
+    if (hdrag === 0) ya = y; else yb = y;
+    you.b1 = (yb - ya) / (XB - XA); you.b0 = ya - you.b1 * XA;
+    drawB();
+  });
+  svgB.addEventListener("pointerup", function () { hdrag = null; });
+  svgB.addEventListener("pointercancel", function () { hdrag = null; });
+
+  // ---------- Controls ----------
+  A.querySelectorAll("input[data-o]").forEach(function (c) {
+    c.addEventListener("change", function () {
+      if (c.dataset.o !== "you") return drawA();
+      B.hidden = !c.checked;
+      if (c.checked) { resetYou(); drawB(); B.scrollIntoView({behavior: "smooth", block: "nearest"}); }
+    });
+  });
+  B.querySelectorAll("input[data-o]").forEach(function (c) { c.addEventListener("change", drawB); });
+  A.querySelector('[data-o="reset"]').addEventListener("click", function () { pts = copy(START); drawA(); drawB(); });
+  B.querySelector('[data-o="reset"]').addEventListener("click", function () { resetYou(); drawB(); });
+  B.querySelector('[data-o="reveal"]').addEventListener("click", function () { revealed = !revealed; drawB(); });
+
+  pts = copy(START); resetYou(); drawA();
 })();
 </script>
 ```
