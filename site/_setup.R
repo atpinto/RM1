@@ -19,7 +19,10 @@ data_page <- "https://github.com/atpinto/Datasets/blob/main/RM1/"
 .ds_env$modals <- list()
 
 .read_md <- function(name) {
-  txt <- tryCatch(readLines(paste0(data_url, name, ".md"), warn = FALSE,
+  # RM1_MD_URL can point at a branch of the Datasets repo to preview a
+  # dictionary before it is merged; the links on the page still use data_url.
+  md_url <- Sys.getenv("RM1_MD_URL", data_url)
+  txt <- tryCatch(readLines(paste0(md_url, name, ".md"), warn = FALSE,
                             encoding = "UTF-8"),
                   error = function(e) character(0))
   txt
