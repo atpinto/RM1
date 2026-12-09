@@ -232,13 +232,19 @@ q1 <- c("The mean SBP of women aged 0",
         answer = "The change in mean SBP for each one-year increase in age",
         "The change in an individual woman's SBP as she ages one year",
         "The correlation between age and SBP")
-cat("**1.** In the model $\\text{E}(\\text{SBP}) = \\beta_0 + \\beta_1 \\times \\text{age}$, what does $\\beta_1$ represent?", quiz_mcq(q1))
+why1 <- c("That is $\\beta_0$, the intercept. Age 0 is also far outside the data (ages 45 to 79), so here the intercept has no practical meaning.",
+          "$\\beta_1$ is the slope: the difference in mean SBP between groups of women whose ages differ by one year.",
+          "Each woman was measured once, so the model compares the mean SBP of different women at different ages. It says nothing about how one woman's SBP changes as she ages; that would need repeated measurements on the same women.",
+          "Correlation has no units and lies between −1 and 1. $\\beta_1$ is in mmHg per year. The two are related, $\\hat\\beta_1 = r\\, s_y / s_x$, but they are not the same thing.")
+cat("**1.** In the model $\\text{E}(\\text{SBP}) = \\beta_0 + \\beta_1 \\times \\text{age}$, what does $\\beta_1$ represent?", quiz_mcq(q1, why1))
 
 q2 <- c("The residual $e_i$", answer = "The error $\\varepsilon_i$", "The fitted value $\\hat Y_i$")
-cat("\n\n**2.** Which quantity can never be calculated from data, because it depends on the true population line?", quiz_mcq(q2))
+why2 <- c("The residual $e_i = Y_i - \\hat Y_i$ uses the *fitted* line, which we estimate from the data, so we can always calculate it.",
+          "The error $\\varepsilon_i = Y_i - (\\beta_0 + \\beta_1 x_i)$ is the distance to the *true* line, and $\\beta_0$, $\\beta_1$ are unknown. The residual is our estimate of it.",
+          "The fitted value $\\hat Y_i = \\hat\\beta_0 + \\hat\\beta_1 x_i$ uses the estimated coefficients, so it comes straight from the data.")
+cat("\n\n**2.** Which quantity can never be calculated from data, because it depends on the true population line?", quiz_mcq(q2, why2))
 ```
 
-Question 1 is a common trap: the model describes **means** of groups of women of different ages, measured once. It says nothing about how one woman's SBP changes as she ages, which would need repeated measurements on the same person.
 :::::
 
 ## 3. Estimating the line: least squares {#least-squares}
@@ -473,15 +479,23 @@ For an **individual** woman aged 60, the 95% prediction interval is `r sprintf("
 q3 <- c(answer = "The prediction interval",
         "The confidence interval",
         "They are the same width")
-cat("**3.** At age 60, which interval is wider?", quiz_mcq(q3))
+why3 <- c(sprintf("The prediction interval (%.0f to %.0f mmHg) has to cover an individual woman, so it includes the scatter of women around the mean as well as the uncertainty in the line. The confidence interval (%.0f to %.0f mmHg) covers only the mean.", at60_pi[2], at60_pi[3], at60_ci[2], at60_ci[3]),
+          "The confidence interval is the narrower one: it describes only the uncertainty in the estimated *mean* SBP at age 60, not the variation between women.",
+          "They are centred at the same value, $\\hat Y$ at age 60, but the prediction interval also allows for how far individual women fall from the mean, so it is always wider.")
+cat("**3.** At age 60, which interval is wider?", quiz_mcq(q3, why3))
 
 q4 <- c("Both intervals would become much narrower",
         answer = "The confidence interval would become much narrower; the prediction interval would barely change",
         "The prediction interval would become much narrower; the confidence interval would barely change")
-cat("\n\n**4.** If the sample were 100 times larger, what would happen to the two intervals at age 60?", quiz_mcq(q4))
+why4 <- c("Only part of the prediction interval shrinks. Its width is driven mostly by the spread of individual women around the line, $\\sigma$, which more data estimate better but do not reduce.",
+          "With 100 times the data the uncertainty in the line falls, and the confidence interval narrows roughly 10-fold ($\\sqrt{100}$). The prediction interval is dominated by the scatter of women around the line, which stays the same.",
+          "It is the other way round. More data pin down the mean (the confidence interval), but women still vary around that mean, so the prediction interval barely changes.")
+cat("\n\n**4.** If the sample were 100 times larger, what would happen to the two intervals at age 60?", quiz_mcq(q4, why4))
 
 cat("\n\n**5.** Using the fitted line, what is the estimated mean SBP for women aged 70, to the nearest whole mmHg?",
-    quiz_num(round(b[1] + b[2] * 70), tol = 1))
+    quiz_num(round(b[1] + b[2] * 70), tol = 1,
+             why = sprintf("$\\hat Y = %.2f + %.3f \\times 70 = %.1f$, so about %d mmHg. This is the estimated *mean* SBP for women aged 70, not a prediction for any one woman.",
+                           b[1], b[2], b[1] + b[2] * 70, round(b[1] + b[2] * 70))))
 ```
 
 ::: {.callout-note collapse="true" appearance="simple"}

@@ -126,17 +126,29 @@ theme_set(
 # Styling and behaviour live in quiz.css / quiz.js at the site root.
 .quiz_id <- local({ i <- 0; function() { i <<- i + 1; paste0("rm1q", i) } })
 
-quiz_mcq <- function(opts) {
+quiz_mcq <- function(opts, why = NULL) {
+  # why: one short explanation per option, in the same order as opts. The
+  # explanation for the option the student picks appears under the options,
+  # whether the pick is right or wrong.
   id <- .quiz_id()
-  is_ans <- names(opts) == "answer"
   if (is.null(names(opts))) stop("mark the correct option with answer = ...")
+  is_ans <- names(opts) == "answer"
+  if (!is.null(why) && length(why) != length(opts)) stop("why needs one entry per option")
   items <- vapply(seq_along(opts), function(i) sprintf(
-    '<label class="rm1-quiz-opt"><input type="radio" name="%s" value="%s"> <span>%s</span></label>',
-    id, if (is_ans[i]) "1" else "0", opts[[i]]), "")
-  paste0('\n\n<div class="rm1-quiz rm1-mcq">', paste(items, collapse = ""), '</div>\n\n')
+    '<label class="rm1-quiz-opt"><input type="radio" name="%s" value="%s" data-k="%d"> <span>%s</span></label>',
+    id, if (is_ans[i]) "1" else "0", i, opts[[i]]), "")
+  fb <- if (is.null(why)) "" else paste(vapply(seq_along(why), function(i) sprintf(
+    '<div class="rm1-why %s" data-k="%d"><strong>%s</strong> %s</div>',
+    if (is_ans[i]) "is-right" else "is-wrong", i,
+    if (is_ans[i]) "Correct." else "Not quite.", why[[i]]), ""), collapse = "")
+  paste0('\n\n<div class="rm1-quiz rm1-mcq">', paste(items, collapse = ""), fb, '</div>\n\n')
 }
 
-quiz_num <- function(answer, tol = 0) {
-  sprintf('<span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="%s" data-tol="%s" aria-label="your answer"><span class="rm1-num-mark"></span></span>',
-          answer, tol)
+quiz_num <- function(answer, tol = 0, why = NULL) {
+  # why: worked explanation, shown once the student has entered an answer
+  # (on leaving the box or pressing Enter), right or wrong.
+  fb <- if (is.null(why)) "" else sprintf(
+    '<span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> %s</span>', why)
+  sprintf('<span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="%s" data-tol="%s" aria-label="your answer"><span class="rm1-num-mark"></span>%s</span>',
+          answer, tol, fb)
 }
