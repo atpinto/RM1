@@ -39,11 +39,11 @@ summary(lm.hers5)
 #| collapse: true
 * Part a
 use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
-reg dbp bmi
+reg DBP BMI
 
 * Part b
-gen bmi5 = bmi / 5
-reg dbp bmi5
+gen BMI5 = BMI / 5
+reg DBP BMI5
 ```
 :::
 
@@ -97,7 +97,7 @@ anova(lm.hers)                 # sums of squares for R^2
 ```{stata}
 #| collectcode: true
 #| collapse: true
-summarize bmi
+summarize BMI
 display r(sd)
 display ttail(274, 2.2)*2
 ```
@@ -124,16 +124,16 @@ predict(lm.hers, newdata = new, interval = "prediction")
 #| collectcode: true
 #| collapse: true
 use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
-reg dbp bmi
-lincom _cons + 28*bmi
+reg DBP BMI
+lincom _cons + 28*BMI
 
 set obs `=_N+1'
-replace bmi = 28 in L
+replace BMI = 28 in L
 predict fitDBP in L, xb
 predict seDBP in L, stdf
 gen lower = fitDBP - invttail(e(df_r), 0.025)*seDBP in L
 gen upper = fitDBP + invttail(e(df_r), 0.025)*seDBP in L
-list bmi fitDBP lower upper in L
+list BMI fitDBP lower upper in L
 ```
 :::
 

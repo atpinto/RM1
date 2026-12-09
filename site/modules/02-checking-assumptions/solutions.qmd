@@ -1,0 +1,134 @@
+---
+title: "Module 2: Checking assumptions"
+subtitle: "Week 2 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+assumptions <- read.csv(paste0(data_url, "assumptions.csv"))
+sds <- sapply(c("y1", "y2", "y3", "y4"), function(v) tapply(assumptions[[v]], assumptions$x2, sd))
+sd_txt <- function(v) sprintf("%.2f and %.2f", sds[1, v], sds[2, v])
+```
+
+The data are in `r dataset("assumptions")`. Some of these plots are hard to judge, and reasonable people can disagree about whether an assumption is met, or how badly it is violated. The answers below are our reading of the plots.
+
+Recall the four assumptions: linearity, independence, normality and equal variance. Independence is checked from the study design, or from ID variables in the data. These data are simulated, so we focus on the other three.
+
+- For the continuous covariate `x1`, the **residual vs fitted** plot checks linearity and equal variance, and a **normal quantile plot** (or histogram) of the residuals checks normality. A scatterplot of the raw data is also useful.
+- For the binary covariate `x2`, linearity needs no check: two group means can always be joined by a straight line. The residual vs fitted plot is two vertical strips that are hard to read, so check equal variance with **box plots** or the **standard deviation in each group**.
+
+## Example code
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+# Read the data straight from the course data repository
+assumptions <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/assumptions.csv")
+
+# Continuous covariate x1 (repeat for y2, y3, y4)
+plot(y1 ~ x1, data = assumptions)                 # scatterplot of the data
+y1_x1_reg <- lm(y1 ~ x1, data = assumptions)      # fit the regression
+plot(y1_x1_reg, which = 1)                        # residuals vs fitted
+plot(y1_x1_reg, which = 2)                        # normal quantile plot
+
+# Binary covariate x2
+boxplot(y1 ~ x2, data = assumptions)              # spread in each group
+tapply(assumptions$y1, assumptions$x2, sd)        # SD in each group
+y1_x2_reg <- lm(y1 ~ x2, data = assumptions)      # fit the regression
+plot(y1_x2_reg, which = 2)                        # normal quantile plot
+```
+
+## Stata
+
+```{stata}
+#| eval: false
+* Read the data straight from the course data repository
+import delimited "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/assumptions.csv", clear
+
+* Continuous covariate x1 (repeat for y2, y3, y4)
+scatter y1 x1                      // scatterplot of the data
+regress y1 x1                      // fit the regression
+rvfplot, yline(0)                  // residuals vs fitted
+predict res_x1, residuals          // save the residuals
+qnorm res_x1                       // normal quantile plot
+
+* Binary covariate x2
+graph box y1, over(x2)             // spread in each group
+tabulate x2, summarize(y1)         // SD in each group
+regress y1 x2                      // fit the regression
+predict res_x2, residuals          // save the residuals
+qnorm res_x2                       // normal quantile plot
+```
+:::
+
+## Continuous covariate `x1`
+
+```{r}
+#| label: fig-x1
+#| fig-cap: "Regressions of each outcome on `x1`. Top row: residuals against fitted values, with a smooth curve (orange). Bottom row: normal quantile plots of the standardised residuals."
+#| fig-alt: "Eight plots in two rows. y1 shows a U-shaped residual pattern. y2 shows residuals fanning out. y3 shows an even band and a straight quantile plot. y4 shows mostly small negative residuals with a few large positive ones and a quantile plot curving upwards."
+#| fig-height: 5.2
+#| fig-width: 9
+diag <- do.call(rbind, lapply(c("y1", "y2", "y3", "y4"), function(v) {
+  f <- lm(assumptions[[v]] ~ assumptions$x1)
+  r <- rstandard(f); o <- order(r)
+  rbind(data.frame(y = v, plot = "Residuals vs fitted", h = fitted(f), v = resid(f)),
+        data.frame(y = v, plot = "Normal quantile plot", h = qnorm(ppoints(length(r))), v = r[o]))
+}))
+diag$plot <- factor(diag$plot, levels = c("Residuals vs fitted", "Normal quantile plot"))
+ggplot(diag, aes(h, v)) +
+  geom_hline(data = subset(diag, plot == "Residuals vs fitted"), aes(yintercept = 0),
+             linetype = "dashed", colour = "grey50") +
+  geom_abline(data = subset(diag, plot == "Normal quantile plot"), aes(intercept = 0, slope = 1),
+              colour = rm1_green) +
+  geom_point(colour = rm1_blue, alpha = 0.6, size = 1.3) +
+  geom_smooth(data = subset(diag, plot == "Residuals vs fitted"), method = "loess", formula = y ~ x,
+              se = FALSE, colour = rm1_orange, linewidth = 0.9) +
+  facet_wrap(~ plot + y, nrow = 2, scales = "free",
+             labeller = function(l) list(paste0(l$y, ": ", tolower(l$plot)))) +
+  labs(x = NULL, y = NULL)
+```
+
+**`y1` on `x1`.** Linearity is violated: the residuals are mostly positive at low and high fitted values and negative in the middle. That makes equal variance harder to judge, but there is no obvious fan, so we take it as met. The quantile plot shows no worrying departure from normality.
+
+**`y2` on `x1`.** Linearity is met: the residuals scatter around zero at all fitted values. But they fan out as the fitted values increase, so **equal variance is violated**. The quantile plot is reasonably straight, so normality is met.
+
+**`y3` on `x1`.** An even band around zero that neither fans in nor out, and a very straight quantile plot. Linearity, equal variance and normality are all met.
+
+**`y4` on `x1`.** No trend up or down (linearity met) and no fan (equal variance met). But there are more large positive residuals than large negative ones, so **the residuals are right-skewed**. The quantile plot confirms a clear departure from normality, as would a histogram of the residuals.
+
+## Binary covariate `x2`
+
+```{r}
+#| label: fig-x2
+#| fig-cap: "Each outcome by group of the binary covariate `x2`. Compare the heights of the boxes to judge equal variance."
+#| fig-alt: "Four pairs of box plots. For y1 and y2 the box for x2 = 1 is clearly taller. For y3 the boxes are similar. For y4 the boxes are similar but there are several high outliers."
+#| fig-height: 3.2
+#| fig-width: 9
+long <- do.call(rbind, lapply(c("y1", "y2", "y3", "y4"), function(v)
+  data.frame(y = v, x2 = factor(assumptions$x2), value = assumptions[[v]])))
+ggplot(long, aes(x2, value)) +
+  geom_boxplot(fill = rm1_blue, alpha = 0.25, outlier.colour = rm1_orange) +
+  facet_wrap(~y, nrow = 1, scales = "free_y") +
+  labs(x = "x2", y = NULL)
+```
+
+**`y1` on `x2`.** The box plots show different spreads in the two groups, and the standard deviations are `r sd_txt("y1")`: one is nearly twice the other, so **equal variance is doubtful**. The quantile plot of the residuals departs a little in the tails but is reasonable, so normality is met.
+
+**`y2` on `x2`.** Again different spreads (standard deviations `r sd_txt("y2")`), so **equal variance is doubtful**. The quantile plot is fairly straight, so normality is met.
+
+**`y3` on `x2`.** Similar spreads (standard deviations `r sd_txt("y3")`), a small difference that could easily be chance. Equal variance is met, and the quantile plot is fairly straight, so normality is met.
+
+**`y4` on `x2`.** Similar spreads (standard deviations `r sd_txt("y4")`), but the box plots show several high outliers, a sign of right skew. The quantile plot departs from normality at the upper end, but not severely. With 100 observations, a moderate departure from normality has little effect on the estimates and confidence intervals, so a simple linear regression is still reasonable here.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```
