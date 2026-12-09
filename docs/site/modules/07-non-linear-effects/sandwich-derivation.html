@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The sandwich estimator · RM1 Module 7</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; vcov.sandwich()&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#robust">&larr; back to Module 7, §6</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* The sandwich (robust) variance estimator: var(beta-hat) when var(Y) is not
+   sigma^2 I, and why it reduces to sigma^2 (X'X)^-1. Numbers: HERS HDL model. */
+const STEPS = [
+  [ ["c", "> loading model ..."],
+    ["e", "Y = Xβ + ε,     E(ε) = 0,     var(ε) = Σ = diag(σ₁², σ₂², …, σₙ²)"],
+    ["c", "> goal: a valid var(β̂) when each observation can have its own variance."] ],
+
+  [ ["h", "// STEP 1 · the estimate is a linear combination of Y"],
+    ["e", "β̂ = (X'X)⁻¹X'Y = CY,      C = (X'X)⁻¹X'   (a fixed (p+1)×n matrix)"],
+    ["c", "// nothing about the variance was used: β̂ is the same least squares estimate"],
+    ["r", "E(β̂) = C·Xβ = β       ← still unbiased", true] ],
+
+  [ ["h", "// STEP 2 · the variance of a linear combination"],
+    ["e", "var(CY) = C var(Y) C'"],
+    ["e", "var(β̂) = (X'X)⁻¹X' · Σ · X(X'X)⁻¹"],
+    ["r", "var(β̂) = (X'X)⁻¹ [X'ΣX] (X'X)⁻¹      ← bread · meat · bread", true] ],
+
+  [ ["h", "// STEP 3 · constant variance: the sandwich collapses"],
+    ["e", "Σ = σ²Iₙ   →   X'ΣX = σ²X'X"],
+    ["e", "var(β̂) = (X'X)⁻¹ σ²(X'X) (X'X)⁻¹ = σ²(X'X)⁻¹"],
+    ["r", "the usual formula from Module 5 is a special case", true] ],
+
+  [ ["h", "// STEP 4 · estimate the meat without a model for Σ"],
+    ["e", "X'ΣX = Σᵢ σᵢ² xᵢxᵢ'"],
+    ["c", "// we can't estimate n separate variances, but we only need this (p+1)×(p+1) sum"],
+    ["e", "replace σᵢ² by the squared residual eᵢ²"],
+    ["r", "HC0:  var̂(β̂) = (X'X)⁻¹ [Σᵢ eᵢ² xᵢxᵢ'] (X'X)⁻¹      (White, 1980)", true] ],
+
+  [ ["h", "// STEP 5 · small-sample corrections"],
+    ["e", "residuals are too small on average where leverage is high:  var(eᵢ) = σ²(1 − hᵢᵢ)"],
+    ["e", "HC1:  eᵢ² × n/(n − p − 1)              Stata vce(robust)"],
+    ["r", "HC3:  eᵢ² / (1 − hᵢᵢ)²                  Stata vce(hc3),  R vcovHC(fit, type = \"HC3\")", true] ],
+
+  [ ["h", "// STEP 6 · run it on HERS (HDL ~ BMI + age + drinkany, n = 2021)"],
+    ["e", "SE(BMI), model-based σ̂²(X'X)⁻¹   = 0.0571"],
+    ["e", "SE(BMI), HC3 sandwich             = 0.0554"],
+    ["c", "> almost equal: the variance here is close to constant  ✓"],
+    ["c", "> with non-constant variance the two can differ a lot, in either direction"] ],
+
+  [ ["c", ""],
+    ["c", "> derivation complete. same β̂, honest standard errors."] ]
+];
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>
