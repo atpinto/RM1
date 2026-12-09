@@ -1,0 +1,154 @@
+# Shared setup sourced at the top of every module page.
+
+library(ggplot2)
+
+# ---- Data -------------------------------------------------------------
+# Every dataset is read from the public atpinto/Datasets repository, so the
+# code students see is the code they can run anywhere, with no local files.
+data_url <- "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/"
+data_page <- "https://github.com/atpinto/Datasets/blob/main/RM1/"
+
+# ---- Dataset pop-ups ----------------------------------------------------
+# `r dataset("hers_subset")` in the text gives a clickable chip. Clicking it
+# opens a pop-up with the description and data dictionary from the dataset's
+# .md file in the Datasets repo. Put `dataset_modals()` in an asis chunk at
+# the end of the page to emit the pop-ups themselves.
+# dictionary = "hersdata" borrows the dictionary from another .md file, for
+# files (like hers_subset.md) that only say "same variables as ...".
+.ds_env <- new.env()
+.ds_env$modals <- list()
+
+.read_md <- function(name) {
+  txt <- tryCatch(readLines(paste0(data_url, name, ".md"), warn = FALSE,
+                            encoding = "UTF-8"),
+                  error = function(e) character(0))
+  txt
+}
+
+.md_section <- function(txt, heading) {
+  start <- grep(paste0("^##\\s+", heading), txt, ignore.case = TRUE)
+  if (!length(start)) return(character(0))
+  rest <- txt[(start[1] + 1):length(txt)]
+  stop_at <- grep("^##\\s", rest)
+  if (length(stop_at)) rest <- rest[seq_len(stop_at[1] - 1)]
+  rest
+}
+
+dataset <- function(name, label = paste0(name, ".csv"), dictionary = NULL) {
+  id <- paste0("ds-", gsub("[^A-Za-z0-9]", "-", name))
+  if (is.null(.ds_env$modals[[id]])) {
+    txt <- .read_md(name)
+    title <- sub("^#\\s+", "", grep("^#\\s", txt, value = TRUE)[1])
+    if (is.na(title)) title <- name
+    body <- txt[!grepl("^#\\s", txt)]
+    # "**Files:** ..." / "**Dimensions:** ..." lines: keep each on its own line
+    lab <- grepl("^\\*\\*[^*]+:\\*\\*", body)
+    body[lab] <- paste0(body[lab], "  ")
+    if (!is.null(dictionary)) {
+      dict <- .md_section(.read_md(dictionary), "Data dictionary")
+      own  <- grep("^##\\s+Data dictionary", body, ignore.case = TRUE)
+      if (length(own)) body <- body[seq_len(own[1] - 1)]
+      body <- c(body, "## Data dictionary", "",
+                paste0("*Taken from `", dictionary, ".md`.*"), "", dict)
+    }
+    html <- if (length(body)) {
+      commonmark::markdown_html(paste(body, collapse = "\n"),
+                                extensions = c("table", "strikethrough"))
+    } else "<p>Description not available.</p>"
+    html <- gsub("<h2>", "<h3>", gsub("</h2>", "</h3>", html, fixed = TRUE),
+                 fixed = TRUE)
+    html <- gsub("<table>", '<table class="table table-sm ds-dict">', html,
+                 fixed = TRUE)
+    .ds_env$modals[[id]] <- sprintf(
+'<div class="modal fade ds-modal" id="%s" tabindex="-1" aria-labelledby="%s-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title" id="%s-title">%s</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body">%s</div>
+<div class="modal-footer"><a href="%s%s.csv">Download CSV</a><a href="%s%s.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>', id, id, id, htmltools::htmlEscape(title), html,
+      data_url, name, data_page, name)
+  }
+  knitr::asis_output(sprintf(
+    '<button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#%s" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>%s</button>',
+    id, label))
+}
+
+dataset_modals <- function() {
+  knitr::asis_output(paste0("\n```{=html}\n",
+                            paste(unlist(.ds_env$modals), collapse = "\n"),
+                            "\n```\n"))
+}
+
+# ---- Stata ------------------------------------------------------------
+# First path that exists wins; add yours here instead of editing each page.
+stata_paths <- c(
+  "/Applications/StataNow/StataBE.app/Contents/MacOS/StataBE",
+  "/Applications/Stata/StataBE.app/Contents/MacOS/StataBE",
+  "C:/Program Files/Stata18/StataSE-64.exe",
+  "C:/Program Files/Stata18/StataSE-64"
+)
+stataexe <- stata_paths[file.exists(stata_paths)][1]
+has_stata <- !is.na(stataexe)
+
+if (has_stata) {
+  library(Statamarkdown)
+  knitr::opts_chunk$set(engine.path = list(stata = stataexe))
+}
+
+# Without Stata, Stata chunks are shown as code only (no output) instead of
+# failing the build. With freeze: auto, committed Stata output is reused.
+knitr::opts_hooks$set(engine = function(options) {
+  if (tolower(options$engine) == "stata" && !has_stata) options$eval <- FALSE
+  options
+})
+
+# ---- Figures ------------------------------------------------------------
+knitr::opts_chunk$set(fig.width = 7, fig.height = 4.5, dpi = 150,
+                      fig.retina = 2, out.width = "85%")
+
+rm1_green  <- "#637238"
+rm1_orange <- "#D55E00"
+rm1_blue   <- "#0072B2"
+rm1_grey   <- "grey55"
+
+theme_set(
+  theme_minimal(base_size = 13) +
+    theme(panel.grid.minor = element_blank(),
+          plot.title = element_text(face = "bold"),
+          plot.title.position = "plot")
+)
+
+# ---- Quick-check questions ---------------------------------------------------
+# Self-contained replacement for webexercises: no extra package needed.
+# quiz_mcq(c("wrong", answer = "right", "wrong")) gives radio buttons that turn
+# green/red when clicked. quiz_num(42, tol = 1) gives a number box.
+# Styling and behaviour live in quiz.css / quiz.js at the site root.
+.quiz_id <- local({ i <- 0; function() { i <<- i + 1; paste0("rm1q", i) } })
+
+quiz_mcq <- function(opts, why = NULL) {
+  # why: one short explanation per option, in the same order as opts. The
+  # explanation for the option the student picks appears under the options,
+  # whether the pick is right or wrong.
+  id <- .quiz_id()
+  if (is.null(names(opts))) stop("mark the correct option with answer = ...")
+  is_ans <- names(opts) == "answer"
+  if (!is.null(why) && length(why) != length(opts)) stop("why needs one entry per option")
+  items <- vapply(seq_along(opts), function(i) sprintf(
+    '<label class="rm1-quiz-opt"><input type="radio" name="%s" value="%s" data-k="%d"> <span>%s</span></label>',
+    id, if (is_ans[i]) "1" else "0", i, opts[[i]]), "")
+  fb <- if (is.null(why)) "" else paste(vapply(seq_along(why), function(i) sprintf(
+    '<div class="rm1-why %s" data-k="%d"><strong>%s</strong> %s</div>',
+    if (is_ans[i]) "is-right" else "is-wrong", i,
+    if (is_ans[i]) "Correct." else "Not quite.", why[[i]]), ""), collapse = "")
+  paste0('\n\n<div class="rm1-quiz rm1-mcq">', paste(items, collapse = ""), fb, '</div>\n\n')
+}
+
+quiz_num <- function(answer, tol = 0, why = NULL) {
+  # why: worked explanation, shown once the student has entered an answer
+  # (on leaving the box or pressing Enter), right or wrong.
+  fb <- if (is.null(why)) "" else sprintf(
+    '<span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> %s</span>', why)
+  sprintf('<span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="%s" data-tol="%s" aria-label="your answer"><span class="rm1-num-mark"></span>%s</span>',
+          answer, tol, fb)
+}

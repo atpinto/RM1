@@ -1,0 +1,162 @@
+---
+title: "Module 1: Simple linear regression"
+subtitle: "Week 1 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+```
+
+Use the dataset `r dataset("hers_subset")` and simple linear regression to measure the association between diastolic blood pressure (DBP, the outcome) and body mass index (BMI, the exposure).
+
+## a) and b) Fit the model and rescale BMI
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Part a
+lm.hers <- lm(DBP ~ BMI, data = hers_subset)
+summary(lm.hers)
+confint(lm.hers)
+
+# Part b
+hers_subset$BMI5 <- hers_subset$BMI / 5
+lm.hers5 <- lm(DBP ~ BMI5, data = hers_subset)
+summary(lm.hers5)
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+* Part a
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+reg dbp bmi
+
+* Part b
+gen bmi5 = bmi / 5
+reg dbp bmi5
+```
+:::
+
+**a)** There is evidence that diastolic blood pressure increases with body mass index (p = 0.029). For every 1 kg/m^2^ increase in BMI, mean DBP increases by 0.22 mmHg (95% CI: 0.023 to 0.42 mmHg). BMI explains 1.7% of the variability in DBP.
+
+**b)** If a 1 kg/m^2^ increase in BMI corresponds to a 0.22 mmHg increase in mean DBP, a 5 kg/m^2^ increase corresponds to 5 × 0.22 = 1.1 mmHg. We confirm this by creating `BMI5`, which is BMI divided by 5, so that a one-unit increase in `BMI5` is a 5 kg/m^2^ increase in BMI. @fig-rescale shows why only the slope changes: rescaling the x axis stretches the picture but leaves the fitted line passing through the same points.
+
+```{r}
+#| label: fig-rescale
+#| fig-subcap: ["Against BMI", "Against BMI / 5"]
+#| fig-cap: "The same fitted line plotted against BMI (left) and against BMI/5 (right). The data and fit are identical; only the units on the x axis change, so the slope is multiplied by 5."
+#| fig-alt: "Two scatterplots of DBP against BMI and BMI divided by 5, each with the same fitted line; the slope label on the right is five times the slope on the left."
+#| layout-ncol: 2
+#| fig-width: 5
+#| fig-height: 4
+p <- function(x, lab, slope) {
+  ggplot(hers_subset, aes(.data[[x]], DBP)) +
+    geom_point(colour = rm1_grey, alpha = 0.5) +
+    geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = rm1_green, linewidth = 1.2) +
+    labs(x = lab, y = "DBP (mmHg)", title = sprintf("slope = %.2f mmHg per unit", slope))
+}
+p("BMI", "BMI (kg/m²)", coef(lm.hers)[2])
+p("BMI5", "BMI / 5", coef(lm.hers5)[2])
+```
+
+## c) Standard error, t-statistic, p-value and R² by hand
+
+From section 3.3.7 of the book, the standard error of the slope is
+
+$$
+\widehat{\text{se}}(\hat\beta_1) = \frac{\text{root mean squared error}}{\hat\sigma_x \sqrt{n-1}} .
+$$
+
+With $\hat\sigma_x = 5.5879$ (the standard deviation of BMI), $\widehat{\text{se}}(\hat\beta_1) = 9.357 / (5.5879 \sqrt{275}) = 0.101$, matching the output.
+
+The t-statistic is the coefficient divided by its standard error, $t = 0.222 / 0.101 = 2.2$. The two-sided p-value comes from a t distribution with $n - 2 = 274$ degrees of freedom:
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+sd(hers_subset$BMI)            # sigma_x
+2 * (1 - pt(2.2, df = 274))    # two-sided p-value
+anova(lm.hers)                 # sums of squares for R^2
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+summarize bmi
+display r(sd)
+display ttail(274, 2.2)*2
+```
+:::
+
+$R^2$ is the proportion of the total sum of squares explained by the model: $R^2 = 423.88 / 24412.77 = 0.017$. Stata prints both sums of squares by default. In R, use `anova(lm.hers)`: the total is the sum of the model and residual sums of squares.
+
+## d), e) and f) Prediction at BMI = 28
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+new <- data.frame(BMI = 28)
+predict(lm.hers, newdata = new, interval = "confidence")
+predict(lm.hers, newdata = new, interval = "prediction")
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+reg dbp bmi
+lincom _cons + 28*bmi
+
+set obs `=_N+1'
+replace bmi = 28 in L
+predict fitDBP in L, xb
+predict seDBP in L, stdf
+gen lower = fitDBP - invttail(e(df_r), 0.025)*seDBP in L
+gen upper = fitDBP + invttail(e(df_r), 0.025)*seDBP in L
+list bmi fitDBP lower upper in L
+```
+:::
+
+We predict the mean DBP of women with a BMI of 28 kg/m^2^ to be 74 mmHg, with a 95% confidence interval of 72.9 to 75.2 mmHg. The 95% prediction interval is 55.6 to 92.5 mmHg: we expect about 95% of individual women with a BMI of 28 to have a DBP in this range.
+
+```{r}
+#| label: fig-bmi28
+#| fig-cap: "At BMI = 28 (dotted line) the confidence interval for the mean DBP (dark band) is about 2 mmHg wide, while the prediction interval for an individual woman (light band) is about 37 mmHg wide."
+#| fig-alt: "Scatterplot of DBP against BMI with a narrow dark confidence band and a wide light prediction band, and a dotted vertical line at BMI 28."
+grid <- data.frame(BMI = seq(min(hers_subset$BMI), max(hers_subset$BMI), length.out = 100))
+ci <- cbind(grid, predict(lm.hers, grid, interval = "confidence"))
+pi <- cbind(grid, predict(lm.hers, grid, interval = "prediction"))
+ggplot(hers_subset, aes(BMI, DBP)) +
+  geom_ribbon(data = pi, aes(BMI, ymin = lwr, ymax = upr), inherit.aes = FALSE, fill = rm1_green, alpha = 0.15) +
+  geom_ribbon(data = ci, aes(BMI, ymin = lwr, ymax = upr), inherit.aes = FALSE, fill = rm1_green, alpha = 0.5) +
+  geom_point(colour = rm1_grey, alpha = 0.5) +
+  geom_line(data = ci, aes(BMI, fit), colour = rm1_green, linewidth = 1.2) +
+  geom_vline(xintercept = 28, linetype = "dotted") +
+  labs(x = "BMI (kg/m²)", y = "DBP (mmHg)")
+```
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```
