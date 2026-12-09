@@ -1,0 +1,56 @@
+/* Matrix-style animated derivations: shared look. Each derivation page
+   defines window.STEPS and loads matrix-derive.js. */
+  :root {
+    --g: #3dff6e;          /* bright terminal green */
+    --g2: #19c94a;         /* mid green */
+    --g3: #0f7a2e;         /* dim green */
+    --bg: #000;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--g); overflow: hidden; }
+  body { font-family: "JetBrains Mono", "Fira Code", "DejaVu Sans Mono", Menlo, Consolas, "Courier New", monospace; }
+
+  #rain { position: fixed; inset: 0; width: 100%; height: 100%; opacity: .32; }
+
+  .shell {
+    position: relative; z-index: 1; height: 100%;
+    display: grid; grid-template-rows: auto 1fr auto;
+    max-width: 980px; margin: 0 auto; padding: 18px 20px 14px;
+  }
+  header { display: flex; justify-content: space-between; align-items: baseline; gap: 12px;
+           border-bottom: 1px solid var(--g3); padding-bottom: 8px; font-size: 13px; color: var(--g2); }
+  header a { color: var(--g2); text-decoration: none; border-bottom: 1px dotted var(--g3); }
+  header a:hover { color: var(--g); }
+  #stepno { letter-spacing: .12em; }
+
+  #term {
+    overflow-y: auto; padding: 18px 6px 40px; font-size: clamp(14px, 1.9vw, 19px); line-height: 1.55;
+    background: linear-gradient(rgba(0,0,0,.82), rgba(0,0,0,.82));
+    scrollbar-width: thin; scrollbar-color: var(--g3) transparent;
+  }
+  .ln { white-space: pre; min-height: 1.55em; }
+  .c  { color: var(--g3); }                                   /* comment */
+  .h  { color: var(--g2); margin-top: 1.1em; letter-spacing: .04em; }   /* step heading */
+  .e  { color: var(--g); text-shadow: 0 0 6px rgba(61,255,110,.55); padding-left: 2ch; }   /* equation */
+  .r  { color: #c9ffd6; text-shadow: 0 0 10px rgba(61,255,110,.9); padding-left: 2ch; }   /* result */
+  .box { display: inline-block; border: 1px solid var(--g2); padding: .15em 1ch;
+         box-shadow: 0 0 14px rgba(61,255,110,.35) inset, 0 0 10px rgba(61,255,110,.25); }
+  .hat { position: relative; display: inline-block; }
+  .hat::before { content: "^"; position: absolute; left: 0; right: 0; top: -0.55em;
+                 text-align: center; font-size: .8em; }
+  .box { white-space: pre; }
+  .cursor { display: inline-block; width: .6em; height: 1.1em; vertical-align: -0.18em;
+            background: var(--g); box-shadow: 0 0 8px var(--g); animation: blink 1s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+
+  footer { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center;
+           border-top: 1px solid var(--g3); padding-top: 10px; font-size: 13px; }
+  button {
+    font: inherit; color: var(--g); background: transparent; border: 1px solid var(--g3);
+    padding: 5px 12px; cursor: pointer; border-radius: 2px;
+  }
+  button:hover, button:focus-visible { border-color: var(--g); box-shadow: 0 0 8px rgba(61,255,110,.4); outline: none; }
+  label { color: var(--g2); display: inline-flex; align-items: center; gap: 6px; }
+  input[type=range] { accent-color: var(--g2); width: 110px; }
+  .keys { margin-left: auto; color: var(--g3); }
+  @media (max-width: 640px) { .keys { display: none; } }

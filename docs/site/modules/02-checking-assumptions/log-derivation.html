@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interpreting log-transformed regressions · RM1 Module 2</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; log_transform.interpret()&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#log-outcome">&larr; back to Module 2, §3</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* Interpreting regression coefficients after a log transformation.
+   Numbers: simulated example from §3 (b1 = 2.328) and the brain-weight data
+   in §4 (b1 = 0.752, 95% CI 0.695 to 0.809). */
+const STEPS = [
+  [ ["c", "> loading model ..."],
+    ["e", "log Yᵢ = β₀ + β₁xᵢ + εᵢ,   εᵢ ~ N(0, σ²)"],
+    ["c", "> the line now describes the mean of log Y, not the mean of Y"] ],
+
+  [ ["h", "// STEP 1 · the model on the log scale"],
+    ["e", "E[log Y | x] = β₀ + β₁x"],
+    ["c", "// β₁ = change in the mean of log Y per 1-unit increase in x"],
+    ["c", "// true, but nobody thinks in log units. back-transform."] ],
+
+  [ ["h", "// STEP 2 · undo the log: the geometric mean"],
+    ["e", "GM(Y | x) = exp( E[log Y | x] )"],
+    ["e", "GM(Y | x) = exp(β₀ + β₁x) = e^β₀ · e^(β₁x)"],
+    ["c", "// exp of a mean of logs is a geometric mean, not the arithmetic mean"] ],
+
+  [ ["h", "// STEP 3 · compare x + 1 with x"],
+    ["e", "GM(Y | x+1)     e^β₀ · e^(β₁x) · e^β₁\n───────────  =  ─────────────────────\n GM(Y | x)         e^β₀ · e^(β₁x)"],
+    ["r", "GM(Y | x+1) / GM(Y | x) = e^β₁", true],
+    ["c", "// adding 1 to x MULTIPLIES the geometric mean of Y by e^β₁"] ],
+
+  [ ["h", "// STEP 4 · read it as a percentage"],
+    ["e", "percent change in GM = 100 × (e^β₁ − 1) %"],
+    ["e", "if β₁ is small (|β₁| < 0.1):  e^β₁ ≈ 1 + β₁"],
+    ["c", "// so β₁ = 0.05 means about a 5% higher geometric mean per unit of x"] ],
+
+  [ ["h", "// STEP 5 · the simulated example in §3"],
+    ["e", "β̂₁ = 2.328   →   e^2.328 = 10.25"],
+    ["c", "// x runs from 0 to 1, so a 1-unit change is the whole range."],
+    ["e", "per 0.1 increase in x:  e^(0.1 × 2.328) = 1.26"],
+    ["r", "GM of Y is 26% higher for every 0.1 increase in x", true] ],
+
+  [ ["h", "// STEP 6 · log the covariate too"],
+    ["e", "E[log Y | x] = β₀ + β₁ log x"],
+    ["e", "GM(Y | x) = e^β₀ · e^(β₁ log x) = e^β₀ · x^β₁"],
+    ["c", "// adding to log x = multiplying x. so compare 2x with x."] ],
+
+  [ ["h", "// STEP 7 · double the covariate"],
+    ["e", "GM(Y | 2x)     e^β₀ · (2x)^β₁\n──────────  =  ─────────────  =  2^β₁\n GM(Y | x)       e^β₀ · x^β₁"],
+    ["r", "doubling x multiplies GM(Y) by 2^β₁\na k-fold change multiplies it by k^β₁", true] ],
+
+  [ ["h", "// STEP 8 · run it on the brain data (62 mammals)"],
+    ["e", "β̂₁ = 0.752     95% CI 0.695 to 0.809"],
+    ["r", "2^0.752 = 1.68     95% CI 2^0.695 to 2^0.809 = 1.62 to 1.75", true],
+    ["c", "> doubling body weight: geometric mean brain weight 68% higher"],
+    ["e", "10-fold:  10^0.752 = 5.65"],
+    ["c", "> a 10 times heavier species: brain about 5.6 times heavier  ✓"] ],
+
+  [ ["c", ""],
+    ["c", "> interpretation complete. log in, multiply out."] ]
+];
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>

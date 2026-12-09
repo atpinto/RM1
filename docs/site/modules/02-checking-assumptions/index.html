@@ -1,0 +1,1964 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.43">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Module 2: Checking assumptions – Regression Modelling for Biostatistics 1</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../modules/01-simple-linear-regression/solutions.html" rel="next">
+<link href="../../modules/01-simple-linear-regression/index.html" rel="prev">
+<script src="../../site_libs/quarto-html/quarto.js"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-d4d76bf8491c20bad77d141916dc28e1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-4d83e2e8906e1e181512b3dfc21e7ce4.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../quiz.css">
+</head>
+
+<body class="nav-sidebar docked slimcontent">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">Modules</a></li><li class="breadcrumb-item"><a href="../../modules/02-checking-assumptions/index.html">2. Checking assumptions</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+      <a href="../../index.html" class="sidebar-logo-link">
+      <img src="../../images/bca.png" alt="" class="sidebar-logo py-0 d-lg-inline d-none">
+      </a>
+      <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Unit home</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Modules</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/01-simple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Simple linear regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/02-checking-assumptions/index.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">2. Checking assumptions</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Exercise solutions</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#learning-objectives" id="toc-learning-objectives" class="nav-link active" data-scroll-target="#learning-objectives">Learning objectives</a></li>
+  <li><a href="#this-weeks-activities" id="toc-this-weeks-activities" class="nav-link" data-scroll-target="#this-weeks-activities">This week’s activities</a></li>
+  <li><a href="#assumptions" id="toc-assumptions" class="nav-link" data-scroll-target="#assumptions">1. The four assumptions</a>
+  <ul class="collapse">
+  <li><a href="#video-the-assumptions-of-linear-regression" id="toc-video-the-assumptions-of-linear-regression" class="nav-link" data-scroll-target="#video-the-assumptions-of-linear-regression">Video: The assumptions of linear regression</a></li>
+  <li><a href="#linearity-and-equal-variance-the-residuals-vs-fitted-plot" id="toc-linearity-and-equal-variance-the-residuals-vs-fitted-plot" class="nav-link" data-scroll-target="#linearity-and-equal-variance-the-residuals-vs-fitted-plot">Linearity and equal variance: the residuals vs fitted plot</a></li>
+  <li><a href="#normality-histogram-and-normal-quantile-plot" id="toc-normality-histogram-and-normal-quantile-plot" class="nav-link" data-scroll-target="#normality-histogram-and-normal-quantile-plot">Normality: histogram and normal quantile plot</a></li>
+  <li><a href="#independence" id="toc-independence" class="nav-link" data-scroll-target="#independence">Independence</a></li>
+  <li><a href="#try-assumptions" id="toc-try-assumptions" class="nav-link" data-scroll-target="#try-assumptions">Try it: the assumption explorer</a></li>
+  <li><a href="#quick-check" id="toc-quick-check" class="nav-link" data-scroll-target="#quick-check">Quick check</a></li>
+  </ul></li>
+  <li><a href="#worked-example" id="toc-worked-example" class="nav-link" data-scroll-target="#worked-example">2. Worked example: blood pressure and BMI</a>
+  <ul class="collapse">
+  <li><a href="#video-checking-assumptions-in-stata-and-r" id="toc-video-checking-assumptions-in-stata-and-r" class="nav-link" data-scroll-target="#video-checking-assumptions-in-stata-and-r">Video: Checking assumptions in Stata and R</a></li>
+  <li><a href="#the-example" id="toc-the-example" class="nav-link" data-scroll-target="#the-example">The example</a></li>
+  </ul></li>
+  <li><a href="#log-outcome" id="toc-log-outcome" class="nav-link" data-scroll-target="#log-outcome">3. Log transformation of the outcome</a>
+  <ul class="collapse">
+  <li><a href="#try-log" id="toc-try-log" class="nav-link" data-scroll-target="#try-log">Try it: take the log</a></li>
+  <li><a href="#why-logs-work-so-often" id="toc-why-logs-work-so-often" class="nav-link" data-scroll-target="#why-logs-work-so-often">Why logs work so often</a></li>
+  <li><a href="#interpreting-the-slope" id="toc-interpreting-the-slope" class="nav-link" data-scroll-target="#interpreting-the-slope">Interpreting the slope</a></li>
+  </ul></li>
+  <li><a href="#log-both" id="toc-log-both" class="nav-link" data-scroll-target="#log-both">4. Log-transforming the outcome and the covariate</a>
+  <ul class="collapse">
+  <li><a href="#quick-check-1" id="toc-quick-check-1" class="nav-link" data-scroll-target="#quick-check-1">Quick check</a></li>
+  </ul></li>
+  <li><a href="#other-remedies" id="toc-other-remedies" class="nav-link" data-scroll-target="#other-remedies">5. Other remedies for non-constant variance</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises">6. Exercises</a>
+  <ul class="collapse">
+  <li><a href="#practice-in-your-browser" id="toc-practice-in-your-browser" class="nav-link" data-scroll-target="#practice-in-your-browser">Practice in your browser</a></li>
+  <li><a href="#independent-exercise" id="toc-independent-exercise" class="nav-link" data-scroll-target="#independent-exercise">Independent exercise</a></li>
+  </ul></li>
+  <li><a href="#live-tutorial-and-discussion" id="toc-live-tutorial-and-discussion" class="nav-link" data-scroll-target="#live-tutorial-and-discussion">Live tutorial and discussion</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">Modules</a></li><li class="breadcrumb-item"><a href="../../modules/02-checking-assumptions/index.html">2. Checking assumptions</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Module 2: Checking assumptions</h1>
+<p class="subtitle lead">Week 2</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="learning-objectives" class="level2">
+<h2 class="anchored" data-anchor-id="learning-objectives">Learning objectives</h2>
+<p>By the end of this week you should be able to:</p>
+<ol type="1">
+<li>Use residuals to check the assumptions of simple linear regression</li>
+<li>Recognise when a transformation of the outcome and/or the covariate may be needed, and know the common transformations</li>
+<li>Derive the interpretation of regression coefficients after a log transformation</li>
+</ol>
+</section>
+<section id="this-weeks-activities" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="this-weeks-activities">This week’s activities</h2>
+<p>Work through these in order. Tick them off as you go.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>Activity</th>
+<th>Where</th>
+<th style="text-align: center;">Objectives</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>☐</td>
+<td>Video 1: The assumptions of linear regression</td>
+<td><a href="#assumptions">§1</a></td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Try it: the assumption explorer</td>
+<td><a href="#try-assumptions">§1</a></td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Video 2: Checking assumptions in Stata or R</td>
+<td><a href="#worked-example">§2</a></td>
+<td style="text-align: center;">1</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Try it: take the log</td>
+<td><a href="#try-log">§3</a></td>
+<td style="text-align: center;">2</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Optional reading: Book sections 4.7.5–4.7.6 (pp.&nbsp;128–130)</td>
+<td><a href="#log-both">§4</a></td>
+<td style="text-align: center;">3</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Practice in your browser</td>
+<td><a href="#practice-in-your-browser">§6</a></td>
+<td style="text-align: center;">1, 3</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Independent exercise</td>
+<td><a href="#independent-exercise">§6</a></td>
+<td style="text-align: center;">1, 2</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Live tutorial and discussion</td>
+<td>Canvas</td>
+<td style="text-align: center;">1, 2, 3</td>
+</tr>
+</tbody>
+</table>
+
+<div class="no-row-height column-margin column-container"><div class="">
+<p>“Book” in these notes means <em>Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models</em>, Vittinghoff et al., 2nd edition.</p>
+</div></div></section>
+<section id="assumptions" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="assumptions">1. The four assumptions</h2>
+<div class="key-idea">
+<p>Remember <strong>LINE</strong>: <strong>L</strong>inearity, <strong>I</strong>ndependence, <strong>N</strong>ormality and <strong>E</strong>qual variance. Linearity, normality and equal variance are checked by plotting the <strong>residuals</strong>. Independence is checked by thinking about how the data were collected.</p>
+</div>
+<p>Before trusting the output of a regression we should check that the model is at least approximately right for the data. The simple linear regression model from Module 1 is</p>
+<p><span class="math display">\[
+Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma^2) \text{ independently.}
+\]</span></p>
+<p>Every assumption is hidden in that one line. They are all statements about the <strong>errors</strong> <span class="math inline">\(\varepsilon_i\)</span>, which we never observe. We check them using the <strong>residuals</strong>, <span class="math inline">\(e_i = Y_i - \hat Y_i = Y_i - (b_0 + b_1 x_i)\)</span>, which are our estimates of the errors.</p>
+
+<div class="no-row-height column-margin column-container"><div class="notation">
+<p><strong>Where each assumption lives in the model</strong></p>
+<ul>
+<li><strong>Linearity:</strong> the mean of <span class="math inline">\(\varepsilon_i\)</span> is 0 at every <span class="math inline">\(x\)</span>, so the mean of <span class="math inline">\(Y\)</span> really is <span class="math inline">\(\beta_0 + \beta_1 x\)</span></li>
+<li><strong>Independence:</strong> “independently”</li>
+<li><strong>Normality:</strong> <span class="math inline">\(\varepsilon_i \sim N(\cdot)\)</span></li>
+<li><strong>Equal variance:</strong> the same <span class="math inline">\(\sigma^2\)</span> for every <span class="math inline">\(i\)</span>, whatever <span class="math inline">\(x_i\)</span> is</li>
+</ul>
+</div></div><ol type="1">
+<li><strong>Linearity.</strong> The relationship between the mean outcome and the covariate is a straight line.</li>
+<li><strong>Independence.</strong> The observations are independent of each other.</li>
+<li><strong>Normality.</strong> The errors are normally distributed.</li>
+<li><strong>Equal variance</strong> (homoscedasticity). The spread of the errors is the same for all values of <span class="math inline">\(x\)</span>.</li>
+</ol>
+<p>Independence is a property of the study design, so no residual plot can prove it. It is also the assumption students most often forget, so always say something about it.</p>
+<section id="video-the-assumptions-of-linear-regression" class="level3">
+<h3 class="anchored" data-anchor-id="video-the-assumptions-of-linear-regression">Video: The assumptions of linear regression</h3>
+<div class="quarto-video ratio ratio-16x9"><iframe data-external="1" src="https://www.youtube.com/embed/hFMqIA65Wkg" title="The assumptions of linear regression" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen=""></iframe></div>
+<p>The lecture explains each assumption using the HERS data from Module 1.</p>
+</section>
+<section id="linearity-and-equal-variance-the-residuals-vs-fitted-plot" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="linearity-and-equal-variance-the-residuals-vs-fitted-plot">Linearity and equal variance: the residuals vs fitted plot</h3>
+<p>The main tool is a plot of the residuals against the fitted values. If the model is right, the residuals form a structureless band around zero: no curve and no fan.</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">11</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>nn <span class="ot">&lt;-</span> <span class="dv">120</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>xg <span class="ot">&lt;-</span> <span class="fu">runif</span>(nn, <span class="dv">0</span>, <span class="dv">10</span>)</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>make_case <span class="ot">&lt;-</span> <span class="cf">function</span>(y, label) {</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  f <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> xg)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">rbind</span>(<span class="fu">data.frame</span>(<span class="at">case =</span> label, <span class="at">panel =</span> <span class="st">"Data and fitted line"</span>, <span class="at">h =</span> xg, <span class="at">v =</span> y, <span class="at">fit =</span> <span class="fu">fitted</span>(f)),</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>        <span class="fu">data.frame</span>(<span class="at">case =</span> label, <span class="at">panel =</span> <span class="st">"Residuals vs fitted"</span>, <span class="at">h =</span> <span class="fu">fitted</span>(f), <span class="at">v =</span> <span class="fu">resid</span>(f), <span class="at">fit =</span> <span class="dv">0</span>))</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">make_case</span>(<span class="dv">20</span> <span class="sc">+</span> <span class="fl">1.5</span> <span class="sc">*</span> xg <span class="sc">+</span> <span class="fu">rnorm</span>(nn, <span class="dv">0</span>, <span class="dv">2</span>),                         <span class="st">"Assumptions met"</span>),</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">make_case</span>(<span class="dv">20</span> <span class="sc">+</span> <span class="fl">1.5</span> <span class="sc">*</span> xg <span class="sc">+</span> <span class="fl">0.6</span> <span class="sc">*</span> (xg <span class="sc">-</span> <span class="dv">5</span>)<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="fu">rnorm</span>(nn, <span class="dv">0</span>, <span class="dv">2</span>),      <span class="st">"Non-linear"</span>),</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">make_case</span>(<span class="dv">20</span> <span class="sc">+</span> <span class="fl">1.5</span> <span class="sc">*</span> xg <span class="sc">+</span> <span class="fu">rnorm</span>(nn, <span class="dv">0</span>, <span class="fl">0.4</span> <span class="sc">+</span> <span class="fl">0.6</span> <span class="sc">*</span> xg),            <span class="st">"Non-constant variance"</span>))</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>g<span class="sc">$</span>case <span class="ot">&lt;-</span> <span class="fu">factor</span>(g<span class="sc">$</span>case, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"Assumptions met"</span>, <span class="st">"Non-linear"</span>, <span class="st">"Non-constant variance"</span>))</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(g, <span class="fu">aes</span>(h, v)) <span class="sc">+</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">data =</span> <span class="fu">subset</span>(g, panel <span class="sc">==</span> <span class="st">"Residuals vs fitted"</span>), <span class="fu">aes</span>(<span class="at">yintercept =</span> <span class="dv">0</span>),</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>             <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.55</span>, <span class="at">size =</span> <span class="fl">1.6</span>) <span class="sc">+</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> <span class="fu">subset</span>(g, panel <span class="sc">==</span> <span class="st">"Data and fitted line"</span>), <span class="fu">aes</span>(<span class="at">y =</span> fit),</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>            <span class="at">colour =</span> <span class="st">"#c0392b"</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">data =</span> <span class="fu">subset</span>(g, panel <span class="sc">==</span> <span class="st">"Residuals vs fitted"</span>), <span class="at">method =</span> <span class="st">"loess"</span>,</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>              <span class="at">formula =</span> y <span class="sc">~</span> x, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">colour =</span> rm1_orange, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> case <span class="sc">+</span> panel, <span class="at">ncol =</span> <span class="dv">2</span>, <span class="at">scales =</span> <span class="st">"free"</span>,</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>             <span class="at">labeller =</span> <span class="cf">function</span>(l) <span class="fu">list</span>(<span class="fu">paste0</span>(l<span class="sc">$</span>case, <span class="st">": "</span>, <span class="fu">tolower</span>(l<span class="sc">$</span>panel)))) <span class="sc">+</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">hjust =</span> <span class="dv">0</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-gallery" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="A grid of six plots in three rows. The top row shows a straight-line relationship and an even band of residuals. The middle row shows a curved relationship and a U-shaped residual pattern. The bottom row shows increasing spread and a fan-shaped residual pattern.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-gallery-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-gallery-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Three simulated datasets (rows). Left: the data and the least squares line. Right: the residuals against the fitted values, with a dashed line at zero and a smooth curve (orange) through the residuals. Top: assumptions met, an even band. Middle: a curved relationship, residuals above zero at both ends and below in the middle. Bottom: the spread grows with x, so the residuals fan out."><img src="index_files/figure-html/fig-gallery-1.png" class="img-fluid figure-img" style="width:85.0%" alt="A grid of six plots in three rows. The top row shows a straight-line relationship and an even band of residuals. The middle row shows a curved relationship and a U-shaped residual pattern. The bottom row shows increasing spread and a fan-shaped residual pattern."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-gallery-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Three simulated datasets (rows). Left: the data and the least squares line. Right: the residuals against the fitted values, with a dashed line at zero and a smooth curve (orange) through the residuals. Top: assumptions met, an even band. Middle: a curved relationship, residuals above zero at both ends and below in the middle. Bottom: the spread grows with <span class="math inline">\(x\)</span>, so the residuals fan out.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Linearity.</strong> In the middle row the relationship curves upwards. A straight line sits too low at both ends and too high in the middle, so the residuals are mostly positive, then negative, then positive. The curve is visible in the scatterplot, but it is much clearer in the residual plot. In terms of residuals, linearity means the residuals have <strong>mean zero at every fitted value</strong>.</p>
+<p><strong>Equal variance.</strong> In the bottom row the spread around the line grows with <span class="math inline">\(x\)</span>. In the residual plot this shows up as a <strong>fan</strong>.</p>
+<div class="callout callout-style-simple callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Why plot against fitted values rather than <span class="math inline">\(x\)</span>?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>With one covariate the fitted values are just a rescaled copy of <span class="math inline">\(x\)</span> (<span class="math inline">\(\hat Y = b_0 + b_1 x\)</span>), so the two plots look the same. Plotting against the fitted values extends directly to models with many covariates (Module 4), where there is no single <span class="math inline">\(x\)</span> to plot against.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="normality-histogram-and-normal-quantile-plot" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="normality-histogram-and-normal-quantile-plot">Normality: histogram and normal quantile plot</h3>
+<p>The normality assumption is about the <strong>errors</strong>, not about <span class="math inline">\(Y\)</span> or <span class="math inline">\(x\)</span>. A skewed outcome is not by itself a problem; skewed residuals are. Check it with a histogram of the residuals or, better, a <strong>normal quantile plot</strong> (Q–Q plot): if the residuals are normal, the points lie close to a straight line.</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">5</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>rn <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">data.frame</span>(<span class="at">case =</span> <span class="st">"Normal errors"</span>, <span class="at">r =</span> <span class="fu">rnorm</span>(<span class="dv">150</span>)),</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>            <span class="fu">data.frame</span>(<span class="at">case =</span> <span class="st">"Right-skewed errors"</span>, <span class="at">r =</span> <span class="fu">as.numeric</span>(<span class="fu">scale</span>(<span class="fu">rexp</span>(<span class="dv">150</span>)))))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>rn<span class="sc">$</span>case <span class="ot">&lt;-</span> <span class="fu">factor</span>(rn<span class="sc">$</span>case, <span class="at">levels =</span> <span class="fu">c</span>(<span class="st">"Normal errors"</span>, <span class="st">"Right-skewed errors"</span>))</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>qq_df <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="fu">split</span>(rn, rn<span class="sc">$</span>case), <span class="cf">function</span>(d) {</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> d[<span class="fu">order</span>(d<span class="sc">$</span>r), ]; d<span class="sc">$</span>theo <span class="ot">&lt;-</span> <span class="fu">qnorm</span>(<span class="fu">ppoints</span>(<span class="fu">nrow</span>(d))); d }))</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>h1 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(rn, <span class="fu">aes</span>(r)) <span class="sc">+</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="fu">aes</span>(<span class="at">y =</span> <span class="fu">after_stat</span>(density)), <span class="at">bins =</span> <span class="dv">18</span>, <span class="at">fill =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.5</span>, <span class="at">colour =</span> <span class="st">"white"</span>) <span class="sc">+</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">stat_function</span>(<span class="at">fun =</span> dnorm, <span class="at">colour =</span> rm1_green, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>case, <span class="at">ncol =</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Standardised residual"</span>, <span class="at">y =</span> <span class="st">"Density"</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>h2 <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(qq_df, <span class="fu">aes</span>(theo, r)) <span class="sc">+</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">colour =</span> rm1_green, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.6</span>, <span class="at">size =</span> <span class="fl">1.6</span>) <span class="sc">+</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>case, <span class="at">ncol =</span> <span class="dv">1</span>, <span class="at">scales =</span> <span class="st">"free_y"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Theoretical quantile"</span>, <span class="at">y =</span> <span class="st">"Standardised residual"</span>)</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>gridExtra<span class="sc">::</span><span class="fu">grid.arrange</span>(h1, h2, <span class="at">ncol =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-normality" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Four plots. Top row: a symmetric histogram and a straight normal quantile plot. Bottom row: a right-skewed histogram and a quantile plot that bends upwards at the right end.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-normality-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-normality-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;2: Top: residuals from a model where the errors are normal. The histogram is symmetric and the normal quantile plot is close to the straight line. Bottom: right-skewed errors. The histogram has a long right tail, and on the quantile plot the largest residuals curve far above the line."><img src="index_files/figure-html/fig-normality-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Four plots. Top row: a symmetric histogram and a straight normal quantile plot. Bottom row: a right-skewed histogram and a quantile plot that bends upwards at the right end."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-normality-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Top: residuals from a model where the errors are normal. The histogram is symmetric and the normal quantile plot is close to the straight line. Bottom: right-skewed errors. The histogram has a long right tail, and on the quantile plot the largest residuals curve far above the line.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div class="callout callout-style-simple callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Why not use a test, such as Shapiro–Wilk?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The Shapiro–Wilk test measures how closely the ordered residuals agree with the values expected under a normal distribution. Its null hypothesis is that the errors are normal, so a small p-value is evidence against normality. It is not recommended for checking regression assumptions:</p>
+<ul>
+<li>In <strong>small</strong> samples it has little power, so a non-significant result is weak evidence that the residuals are normal.</li>
+<li>In <strong>large</strong> samples it flags small deviations that do not matter, because the estimates and confidence intervals are approximately valid anyway (central limit theorem).</li>
+</ul>
+<p>Look at the histogram or quantile plot and judge whether the departure is large enough to matter.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="independence" class="level3">
+<h3 class="anchored" data-anchor-id="independence">Independence</h3>
+<p>Independence is checked by asking how the data were collected. It is violated when observations come in groups that are more alike than other observations, for example:</p>
+<ul>
+<li><strong>repeated measurements</strong> on the same person, over time or under different conditions (on the study drug, then on placebo)</li>
+<li><strong>clustering</strong>, such as patients treated in the same hospital, or children in the same family</li>
+</ul>
+<p>Sometimes the data give a clue, such as a participant ID that appears more than once. Models for dependent data are beyond RM1; they are covered in later units, such as Longitudinal and Correlated Data (LCD).</p>
+</section>
+<section id="try-assumptions" class="level3 activity try-it column-page-right">
+<h3 class="anchored" data-anchor-id="try-assumptions">Try it: the assumption explorer</h3>
+<p>The data below are simulated. Each slider breaks one assumption. Watch how the three panels respond.</p>
+<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="aw" role="group" aria-label="Assumption explorer">
+  <div class="aw-panels">
+    <svg role="img" aria-label="Scatterplot of simulated data with the least squares line"></svg>
+    <svg role="img" aria-label="Residuals against fitted values with a running mean"></svg>
+    <svg role="img" aria-label="Normal quantile plot of the standardised residuals"></svg>
+  </div>
+  <div class="aw-look">
+    <span>The raw data. Problems are often easier to see in the next two panels.</span>
+    <span>Look for: a curve in the orange line (linearity) or a fan shape (constant variance).</span>
+    <span>Look for: points bending away from the green line, especially at the ends (normality).</span>
+  </div>
+  <div class="aw-ctl">
+    <label><span>Curvature</span> <input type="range" min="0" max="100" value="0" data-a="curv"></label>
+    <label><span>Unequal variance (fanning)</span> <input type="range" min="0" max="100" value="0" data-a="fan"></label>
+    <label><span>Skewed errors</span> <input type="range" min="0" max="100" value="0" data-a="skew"></label>
+    <label><span>Sample size: <b data-v="n">100</b></span> <input type="range" min="20" max="400" step="10" value="100" data-a="n"></label>
+  </div>
+  <div class="aw-btns">
+    <button type="button" data-a="new">New sample</button>
+    <button type="button" data-a="reset">Reset</button>
+  </div>
+</div>
+<script src="../../assets/diag-widgets.js"></script>
+<p>Things to try:</p>
+<ul>
+<li>Raise <strong>Curvature</strong> slowly. At what point can you see the problem in the residual plot? Is it earlier than in the scatterplot?</li>
+<li>Set <strong>Unequal variance</strong> to about halfway. The fan is clear in the residual plot, but the quantile plot also bends. Non-constant variance can look like non-normality.</li>
+<li>With <strong>Skewed errors</strong> at maximum, compare a sample size of 30 with 400. Small samples make every plot noisy, so don’t over-read one or two odd points.</li>
+<li>With everything at zero, click <strong>New sample</strong> a few times. This is what “assumptions met” looks like, wobbles included.</li>
+</ul>
+</section>
+<section id="quick-check" class="level3 activity quick-check page-columns page-full">
+<h3 class="anchored" data-anchor-id="quick-check">Quick check</h3>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">21</span>)</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>xs <span class="ot">&lt;-</span> <span class="fu">runif</span>(<span class="dv">100</span>, <span class="dv">0</span>, <span class="dv">10</span>)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>spot <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">p =</span> <span class="st">"A"</span>, <span class="at">f =</span> <span class="dv">10</span> <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> xs, <span class="at">r =</span> <span class="fu">rnorm</span>(<span class="dv">100</span>, <span class="dv">0</span>, <span class="fl">0.3</span> <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> xs)),</span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">p =</span> <span class="st">"B"</span>, <span class="at">f =</span> <span class="dv">10</span> <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> xs, <span class="at">r =</span> <span class="fu">rnorm</span>(<span class="dv">100</span>, <span class="dv">0</span>, <span class="dv">2</span>)),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">p =</span> <span class="st">"C"</span>, <span class="at">f =</span> <span class="dv">10</span> <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> xs, <span class="at">r =</span> <span class="sc">-</span><span class="fl">0.35</span> <span class="sc">*</span> (xs <span class="sc">-</span> <span class="dv">5</span>)<span class="sc">^</span><span class="dv">2</span> <span class="sc">+</span> <span class="fl">2.9</span> <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">100</span>, <span class="dv">0</span>, <span class="dv">1</span>)))</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>spot<span class="sc">$</span>r <span class="ot">&lt;-</span> <span class="fu">ave</span>(spot<span class="sc">$</span>r, spot<span class="sc">$</span>p, <span class="at">FUN =</span> <span class="cf">function</span>(v) v <span class="sc">-</span> <span class="fu">mean</span>(v))</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(spot, <span class="fu">aes</span>(f, r)) <span class="sc">+</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">0</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.6</span>, <span class="at">size =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>p, <span class="at">nrow =</span> <span class="dv">1</span>, <span class="at">labeller =</span> <span class="fu">labeller</span>(<span class="at">p =</span> <span class="cf">function</span>(v) <span class="fu">paste</span>(<span class="st">"Plot"</span>, v))) <span class="sc">+</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Fitted value"</span>, <span class="at">y =</span> <span class="st">"Residual"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-spot" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Three residual plots labelled A, B and C. A shows residuals fanning out to the right. B shows an even band around zero. C shows an inverted U shape.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-spot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-spot-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figure&nbsp;3: Residuals against fitted values from three regressions. Which assumption, if any, looks violated in each?"><img src="index_files/figure-html/fig-spot-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Three residual plots labelled A, B and C. A shows residuals fanning out to the right. B shows an even band around zero. C shows an inverted U shape."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-spot-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Residuals against fitted values from three regressions. Which assumption, if any, looks violated in each?
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>1.</strong> Plot A:</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="1"> <span>Linearity</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="1" data-k="2"> <span>Equal variance</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="3"> <span>Neither: no violation</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> A linearity problem shows as a curve: residuals mostly on one side of zero for some fitted values and on the other side elsewhere.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> The residuals are tightly packed at small fitted values and spread out at large ones: a fan. The variance is not constant.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> With no violation the residuals form an even band around zero, with no curve and no fan.
+</div>
+</div>
+<p><strong>2.</strong> Plot B:</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="1"> <span>Linearity</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="2"> <span>Equal variance</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="1" data-k="3"> <span>Neither: no violation</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> A linearity problem shows as a curve: residuals mostly on one side of zero for some fitted values and on the other side elsewhere.
+</div>
+<div class="rm1-why is-wrong" data-k="2">
+<strong>Not quite.</strong> An equal-variance problem shows as a fan: the vertical spread of the residuals changes along the plot.
+</div>
+<div class="rm1-why is-right" data-k="3">
+<strong>Correct.</strong> An even band around zero with no curve and no fan. This is what you hope to see.
+</div>
+</div>
+<p><strong>3.</strong> Plot C:</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="1" data-k="1"> <span>Linearity</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="2"> <span>Equal variance</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="3"> <span>Neither: no violation</span></label>
+<div class="rm1-why is-right" data-k="1">
+<strong>Correct.</strong> The residuals are below zero at both ends and above it in the middle: an inverted U. The straight line misses a curve in the data.
+</div>
+<div class="rm1-why is-wrong" data-k="2">
+<strong>Not quite.</strong> An equal-variance problem shows as a fan: the vertical spread of the residuals changes along the plot.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> With no violation the residuals form an even band around zero, with no curve and no fan.
+</div>
+</div>
+<p><strong>4.</strong> The normality assumption is about:</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q4" value="0" data-k="1"> <span>The distribution of the outcome <span class="math inline">\(Y\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q4" value="0" data-k="2"> <span>The distribution of the covariate <span class="math inline">\(x\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q4" value="1" data-k="3"> <span>The distribution of the errors, which we check with the residuals</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> <span class="math inline">\(Y\)</span> can be skewed simply because <span class="math inline">\(x\)</span> is skewed and the relationship is linear. What matters is the scatter around the line.
+</div>
+<div class="rm1-why is-wrong" data-k="2">
+<strong>Not quite.</strong> The model takes the <span class="math inline">\(x\)</span> values as given and makes no assumption about their distribution. (Very skewed <span class="math inline">\(x\)</span> can cause influential points, which is Module 3.)
+</div>
+<div class="rm1-why is-right" data-k="3">
+<strong>Correct.</strong> The model says <span class="math inline">\(\varepsilon_i \sim N(0, \sigma^2)\)</span>. The residuals estimate the errors, so we plot the residuals.
+</div>
+</div>
+<p><strong>5.</strong> A regression on 2,000 people gives a Shapiro–Wilk p-value of 0.01 for the residuals. What should you do?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q5" value="0" data-k="1"> <span>Stop: the residuals are not normal, so linear regression cannot be used</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q5" value="1" data-k="2"> <span>Look at the quantile plot and judge whether the departure is big enough to matter</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q5" value="0" data-k="3"> <span>Take the log of the outcome, because that always fixes non-normality</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> With 2,000 observations the test detects tiny departures that have almost no effect on the estimates or confidence intervals.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> In large samples small departures from normality hardly matter, and the test cannot tell you whether a departure is large. A plot can.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> A log transformation helps with right skew, but it can make other shapes worse, and it changes how you interpret the coefficients (§3). Decide from the plots first.
+</div>
+</div>
+</section>
+</section>
+<section id="worked-example" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="worked-example">2. Worked example: blood pressure and BMI</h2>
+<div class="key-idea">
+<p>Fit the model, then look at two plots: residuals vs fitted (linearity, equal variance) and a normal quantile plot (normality). Say what you see, then think about independence from the study design. Write “no evidence against” rather than “the assumption is true”.</p>
+</div>
+<section id="video-checking-assumptions-in-stata-and-r" class="level3">
+<h3 class="anchored" data-anchor-id="video-checking-assumptions-in-stata-and-r">Video: Checking assumptions in Stata and R</h3>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" aria-current="page">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div class="ratio ratio-16x9">
+<iframe src="https://sydney.instructuremedia.com/embed/eac8eebe-7b75-4e48-bb97-02a33d9677c4" title="Checking assumptions in R" allowfullscreen=""></iframe>
+</div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="ratio ratio-16x9">
+<iframe src="https://sydney.instructuremedia.com/embed/6db4263e-3964-4c8e-9121-62112a477d89" title="Checking assumptions in Stata" allowfullscreen=""></iframe>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="the-example" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="the-example">The example</h3>
+<p>In the Module 1 exercise you used <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-hers-subset" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>hers_subset.csv</button> to estimate the association between diastolic blood pressure (DBP, the outcome) and body mass index (BMI, the covariate). Let’s check the assumptions of that regression.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset page-columns page-full" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content page-columns page-full" data-group="language">
+<div id="tabset-2-1" class="tab-pane active page-columns page-full" role="tabpanel" aria-labelledby="tabset-2-1-tab">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Read the data straight from the course data repository</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>hers_subset <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv"</span>)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Fit the regression of DBP (outcome) on BMI (covariate)</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>lm.hers <span class="ot">&lt;-</span> <span class="fu">lm</span>(DBP <span class="sc">~</span> BMI, <span class="at">data =</span> hers_subset)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot 1: residuals vs fitted values (linearity and equal variance)</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(lm.hers, <span class="at">which =</span> <span class="dv">1</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="co"># Plot 2: normal quantile plot of the residuals (normality)</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(lm.hers, <span class="at">which =</span> <span class="dv">2</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell quarto-layout-panel page-columns page-full" data-layout-ncol="2">
+<div class="quarto-layout-row page-full">
+<div class="quarto-layout-cell page-columns page-full" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center page-columns page-full">
+<figure class="figure page-columns page-full">
+<p><a href="index_files/figure-html/unnamed-chunk-6-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Residuals vs fitted"><img src="index_files/figure-html/unnamed-chunk-6-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Residuals vs fitted"></a></p>
+<figcaption class="margin-caption">Residuals vs fitted</figcaption>
+</figure>
+</div>
+</div>
+<div class="quarto-layout-cell page-columns page-full" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div class="quarto-figure quarto-figure-center page-columns page-full">
+<figure class="figure page-columns page-full">
+<p><a href="index_files/figure-html/unnamed-chunk-6-2.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5" title="Normal quantile plot"><img src="index_files/figure-html/unnamed-chunk-6-2.png" class="img-fluid figure-img" style="width:85.0%" alt="Normal quantile plot"></a></p>
+<figcaption class="margin-caption">Normal quantile plot</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<p><code>plot(lm.hers, which = 1)</code> draws a red smooth curve through the residuals. You can also build these plots yourself from <code>fitted(lm.hers)</code> and <code>residuals(lm.hers)</code>, which is useful when you want to use the residuals in other ways.</p>
+</div>
+<div id="tabset-2-2" class="tab-pane page-columns page-full" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>* Read the <span class="kw">data</span> straight from the course <span class="kw">data</span> repository</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta"</span>, <span class="kw">clear</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>* Fit the regression <span class="kw">of</span> DBP (outcome) <span class="kw">on</span> BMI (covariate)</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> DBP BMI</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>* Plot 1: residuals vs <span class="kw">fitted</span> <span class="kw">values</span> (linearity and equal <span class="kw">variance</span>)</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="kw">rvfplot</span>, <span class="kw">yline</span>(0)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>* Save the residuals <span class="kw">in</span> a <span class="kw">new</span> <span class="kw">variable</span>, then</span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>* Plot 2: <span class="fu">normal</span> <span class="kw">quantile</span> plot <span class="kw">of</span> the residuals (normality)</span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> res, residuals</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="kw">qnorm</span> res</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<div class="quarto-figure quarto-figure-center page-columns page-full">
+<figure class="figure page-columns page-full">
+<p><a href="images/Stata_resid.jpg" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="Stata’s residual vs fitted plot (left) and normal quantile plot (right) for the same regression."><img src="images/Stata_resid.jpg" class="img-fluid figure-img" style="width:95.0%" alt="Two Stata graphs: residuals against fitted values with an even scatter around zero, and a normal quantile plot close to the straight line."></a></p>
+<figcaption class="margin-caption">Stata’s residual vs fitted plot (left) and normal quantile plot (right) for the same regression.</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<p><strong>What we see.</strong> In the residual vs fitted plot the residuals scatter evenly around zero with no curve and no fan across most of the range. At the highest fitted values (above about 77 mmHg) the residuals are mostly negative, but there are only a handful of women with very high BMI there, too few to tell a real pattern from chance. In the normal quantile plot the points follow the straight line closely.</p>
+<p><strong>Conclusion.</strong> There is no evidence against linearity, equal variance or normality. The data are a random sample of women in a randomised trial, each measured once, so independence is reasonable. A simple linear regression is appropriate. (More data at high BMI would let us check linearity there.)</p>
+</section>
+</section>
+<section id="log-outcome" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="log-outcome">3. Log transformation of the outcome</h2>
+<div class="key-idea">
+<p>A right-skewed outcome often gives a curved, fanning, skewed residual plot. Taking <span class="math inline">\(\log Y\)</span> can fix all three. The slope then acts <strong>multiplicatively</strong>: a one-unit increase in <span class="math inline">\(x\)</span> multiplies the <strong>geometric mean</strong> of <span class="math inline">\(Y\)</span> by <span class="math inline">\(e^{\beta_1}\)</span>.</p>
+</div>
+<p>Transformations are one remedy for violated assumptions. They help most when the outcome, a covariate, or both are strongly <strong>right-skewed</strong>, as many clinical measurements are (length of hospital stay, survival times, many serum markers). Skew is not itself a violation, since the assumption is about the residuals, but a skewed outcome often produces non-normal residuals, non-constant variance and a curved relationship all at once.</p>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>fit_sim <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> x, <span class="at">data =</span> sim)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sim, <span class="fu">aes</span>(x, y)) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">formula =</span> y <span class="sc">~</span> x, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">colour =</span> <span class="st">"#c0392b"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">y =</span> <span class="st">"Y"</span>)</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(<span class="fu">data.frame</span>(<span class="at">f =</span> <span class="fu">fitted</span>(fit_sim), <span class="at">r =</span> <span class="fu">resid</span>(fit_sim)), <span class="fu">aes</span>(f, r)) <span class="sc">+</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">0</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Fitted value"</span>, <span class="at">y =</span> <span class="st">"Residual"</span>)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(<span class="fu">data.frame</span>(<span class="at">r =</span> <span class="fu">resid</span>(fit_sim)), <span class="fu">aes</span>(r)) <span class="sc">+</span></span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">15</span>, <span class="at">fill =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.5</span>, <span class="at">colour =</span> <span class="st">"white"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Residual"</span>, <span class="at">y =</span> <span class="st">"Count"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div id="fig-skewed" class="quarto-layout-panel page-columns page-full">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-skewed-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-layout-row">
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-skewed" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-skewed-1" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three plots: a scatterplot where Y increases steeply and spreads out as x increases, a residual plot that fans out, and a right-skewed histogram of residuals.">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-skewed-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-skewed-1.png" class="lightbox" data-gallery="fig-skewed" title="Figure&nbsp;4&nbsp;(a): Data and fitted line"><img src="index_files/figure-html/fig-skewed-1.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-skewed" alt="Three plots: a scatterplot where Y increases steeply and spreads out as x increases, a residual plot that fans out, and a right-skewed histogram of residuals."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-skewed-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Data and fitted line
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-skewed" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-skewed-2" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three plots: a scatterplot where Y increases steeply and spreads out as x increases, a residual plot that fans out, and a right-skewed histogram of residuals.">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-skewed-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-skewed-2.png" class="lightbox" data-gallery="fig-skewed" title="Figure&nbsp;4&nbsp;(b): Residuals vs fitted"><img src="index_files/figure-html/fig-skewed-2.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-skewed" alt="Three plots: a scatterplot where Y increases steeply and spreads out as x increases, a residual plot that fans out, and a right-skewed histogram of residuals."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-skewed-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Residuals vs fitted
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-skewed" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-skewed-3" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three plots: a scatterplot where Y increases steeply and spreads out as x increases, a residual plot that fans out, and a right-skewed histogram of residuals.">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-skewed-3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-skewed-3.png" class="lightbox" data-gallery="fig-skewed" title="Figure&nbsp;4&nbsp;(c): Histogram of residuals"><img src="index_files/figure-html/fig-skewed-3.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-skewed" alt="Three plots: a scatterplot where Y increases steeply and spreads out as x increases, a residual plot that fans out, and a right-skewed histogram of residuals."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-skewed-3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(c) Histogram of residuals
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-skewed-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: A simulated right-skewed outcome (n = 80). The relationship is not a straight line, the residuals fan out, and their distribution has a long right tail.
+</figcaption>
+</figure>
+</div>
+<p>Taking the natural log of <span class="math inline">\(Y\)</span> removes the skew. On the log scale the relationship is a straight line with an even band of residuals, so a linear regression of <span class="math inline">\(\log Y\)</span> on <span class="math inline">\(x\)</span> is appropriate.</p>
+<section id="try-log" class="level3 activity try-it column-page-right">
+<h3 class="anchored" data-anchor-id="try-log">Try it: take the log</h3>
+<p>Press the button and watch the same 80 points move from <span class="math inline">\(Y\)</span> to <span class="math inline">\(\log Y\)</span>. The fitted line, the residuals and their histogram are recalculated at every step.</p>
+<script>window.LOG_DATA = [[0.2708,57.0840],[0.6022,13.2852],[0.5428,30.0553],[0.7717,8.1663],[0.5806,254.1414],[0.4526,100.8765],[0.2489,132.6234],[0.5166,30.7069],[0.8610,57.7608],[0.4184,28.8973],[0.4976,162.0858],[0.2272,45.5138],[0.1876,99.7484],[0.8713,67.5083],[0.3878,59.6211],[0.1858,15.8285],[0.7231,188.9344],[0.4973,28.5192],[0.3171,107.5179],[0.6524,257.0000],[0.3417,37.9271],[0.1700,69.1093],[0.3652,24.5058],[0.2141,4.2139],[0.2406,20.5196],[0.8637,101.1670],[0.9073,172.8449],[0.5498,17.4492],[0.7663,112.9200],[0.8242,512.7931],[0.5017,137.5481],[0.1450,9.0475],[0.5493,107.0958],[0.6784,53.3055],[0.4424,28.8159],[0.8065,17.3060],[0.9742,70.1726],[0.0047,41.0593],[0.0631,12.6152],[0.6560,731.6240],[0.9693,100.8754],[0.5491,265.4366],[0.9384,328.8318],[0.9663,1622.1162],[0.7783,68.9162],[0.3174,57.1485],[0.8004,43.4043],[0.4395,38.8546],[0.1772,168.3803],[0.0911,40.6526],[0.3892,69.2634],[0.6748,46.0454],[0.2691,39.1747],[0.4593,88.2711],[0.2471,1.1042],[0.1013,24.9961],[0.6876,38.5828],[0.6490,82.0362],[0.2230,19.1016],[0.2532,41.3334],[0.5671,49.3696],[0.1186,34.0678],[0.1934,22.7904],[0.6109,46.5318],[0.6509,37.7683],[0.8807,97.1430],[0.0003,6.0733],[0.5416,68.9054],[0.4380,34.5778],[0.9561,593.8097],[0.8164,323.4247],[0.5070,5.6094],[0.1602,61.0230],[0.6796,18.4657],[0.5580,74.8285],[0.4900,10.4580],[0.2853,12.1033],[0.3429,4.5214],[0.8517,262.9479],[0.3877,14.7443]];</script>
+<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="lw" role="group" aria-label="Log transformation of the outcome">
+  <div class="lw-top">
+    <button type="button" class="primary" data-l="toggle">Take the log of Y</button>
+    <span class="lw-eq" data-l="eq"></span>
+  </div>
+  <div class="lw-panels">
+    <svg role="img" aria-label="Scatterplot with fitted line, moving between the Y and log(Y) scales"></svg>
+    <svg role="img" aria-label="Residuals against fitted values"></svg>
+    <svg role="img" aria-label="Histogram of standardised residuals with a normal curve"></svg>
+  </div>
+</div>
+<script src="../../assets/diag-widgets.js"></script>
+</section>
+<section id="why-logs-work-so-often" class="level3">
+<h3 class="anchored" data-anchor-id="why-logs-work-so-often">Why logs work so often</h3>
+<p>The log turns <strong>multiplication into addition</strong>. On the log scale 0.1, 1 and 10 become <span class="math inline">\(-2.30\)</span>, <span class="math inline">\(0\)</span> and <span class="math inline">\(2.30\)</span>: equally spaced, because each is 10 times the one before. Many biological processes are multiplicative (cell division, serial dilution of an assay), and sums of many small effects tend to be normally distributed. So a variable built up by multiplication is often close to normal on the log scale. Such a variable is called <strong>log-normal</strong>: <span class="math inline">\(\log Y \sim N(\mu, \sigma^2)\)</span>.</p>
+<p>In this unit “log” means the natural logarithm (<span class="math inline">\(\log_e\)</span>, or <span class="math inline">\(\ln\)</span>). Any base works for fitting the model, because changing the base only rescales the logged values, but the interpretations below use <span class="math inline">\(e\)</span>.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Two kinds of mean
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>The <strong>arithmetic mean</strong> is the usual average: <span class="math inline">\(\frac{1}{n}\sum_{i=1}^n Y_i\)</span>.</li>
+<li>The <strong>geometric mean</strong> multiplies the values and takes the <span class="math inline">\(n\)</span>-th root: <span class="math inline">\(\text{GM}(Y) = \sqrt[n]{Y_1 Y_2 \cdots Y_n}\)</span>. Equivalently, it is the exponential of the mean of the logs.</li>
+</ul>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-4-contents" aria-controls="callout-4" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Why the geometric mean? (optional)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-4" class="callout-4-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>If the logged values <span class="math inline">\(\log Y_1, \dots, \log Y_n\)</span> are roughly symmetric, their sample mean is a natural summary on the log scale. Back-transforming it gives the sample geometric mean: <span class="math display">\[
+e^{\frac{1}{n}\sum_{i=1}^n \log Y_i} = \Big(\prod_{i=1}^n Y_i\Big)^{1/n}.
+\]</span> Because the logged values are roughly symmetric, this is also close to the sample median of <span class="math inline">\(Y\)</span>. For a log-normal variable, <span class="math inline">\(\text{GM}(Y) = e^{\text{E}[\log Y]} = e^{\mu}\)</span>.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="interpreting-the-slope" class="level3">
+<h3 class="anchored" data-anchor-id="interpreting-the-slope">Interpreting the slope</h3>
+<p>After the transformation the model is <span class="math inline">\(\log Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i\)</span>, so <span class="math inline">\(\text{E}[\log Y \mid x] = \beta_0 + \beta_1 x\)</span>. Exponentiating gives the geometric mean of <span class="math inline">\(Y\)</span> at <span class="math inline">\(x\)</span>, <span class="math inline">\(\text{GM}(Y \mid x) = e^{\beta_0 + \beta_1 x}\)</span>. Compare <span class="math inline">\(x + 1\)</span> with <span class="math inline">\(x\)</span>:</p>
+<p><span class="math display">\[
+\frac{\text{GM}(Y \mid x+1)}{\text{GM}(Y \mid x)}
+= \frac{e^{\beta_0+\beta_1(x+1)}}{e^{\beta_0+\beta_1 x}}
+= e^{\beta_1}.
+\]</span></p>
+<p><strong>Interpretation:</strong> each one-unit increase in <span class="math inline">\(x\)</span> multiplies the geometric mean of <span class="math inline">\(Y\)</span> by <span class="math inline">\(e^{\beta_1}\)</span>, a <span class="math inline">\(100(e^{\beta_1}-1)\%\)</span> change. For small <span class="math inline">\(\beta_1\)</span>, <span class="math inline">\(e^{\beta_1} \approx 1 + \beta_1\)</span>, so <span class="math inline">\(\beta_1 = 0.05\)</span> means roughly a 5% higher geometric mean per unit of <span class="math inline">\(x\)</span>.</p>
+<p>In the simulated example, <span class="math inline">\(\hat\beta_1 = 2.33\)</span> and <span class="math inline">\(e^{\hat\beta_1} = 10.25\)</span>. Here <span class="math inline">\(x\)</span> runs from 0 to 1, so “one unit” is the whole range. A 0.1-unit increase is more useful: it multiplies the geometric mean of <span class="math inline">\(Y\)</span> by <span class="math inline">\(e^{0.1 \times 2.33} = 1.26\)</span>, about 26% higher.</p>
+<div class="deriv-link">
+<p><span class="deriv-text"><span class="deriv-prompt">&gt;_</span> Watch the derivation: from <span class="math inline">\(\log Y\)</span> to the geometric mean, <span class="math inline">\(e^{\beta_1}\)</span> and <span class="math inline">\(2^{\beta_1}\)</span>, step by step, with the numbers from this module</span> <a href="log-derivation.html" class="deriv-btn" target="_blank">Open the animation</a></p>
+</div>
+</section>
+</section>
+<section id="log-both" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="log-both">4. Log-transforming the outcome and the covariate</h2>
+<div class="key-idea">
+<p>When both are logged, <span class="math inline">\(\log Y = \beta_0 + \beta_1 \log x\)</span>, the slope acts on <strong>multiplicative</strong> changes in <span class="math inline">\(x\)</span>: doubling <span class="math inline">\(x\)</span> multiplies the geometric mean of <span class="math inline">\(Y\)</span> by <span class="math inline">\(2^{\beta_1}\)</span>, and a <span class="math inline">\(k\)</span>-fold change multiplies it by <span class="math inline">\(k^{\beta_1}\)</span>.</p>
+</div>
+
+<div class="no-row-height column-margin column-container"><div class="reading">
+<p><strong>Optional reading:</strong> Book sections 4.7.5 to 4.7.6 (pp.&nbsp;128–130), for another way of explaining log-transformed results, as percentage changes.</p>
+</div></div><button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-brain-all" title="About this dataset">
+<span class="ds-icon" aria-hidden="true"></span>brain_all.csv
+</button>
+<p>has the average body weight (kg) and brain weight (g) of 62 mammal species (Allison and Cicchetti, <em>Science</em>, 1976). Body weights range from 0.005 kg to 6,654 kg.</p>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>lab <span class="ot">&lt;-</span> <span class="fu">subset</span>(brain, animal <span class="sc">%in%</span> <span class="fu">c</span>(<span class="st">"African elephant"</span>, <span class="st">"Man"</span>, <span class="st">"Mouse"</span>))</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>lab<span class="sc">$</span>animal[lab<span class="sc">$</span>animal <span class="sc">==</span> <span class="st">"Man"</span>] <span class="ot">&lt;-</span> <span class="st">"Human"</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(brain, <span class="fu">aes</span>(bodywgt, brainwgt)) <span class="sc">+</span></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span></span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> lab, <span class="fu">aes</span>(<span class="at">label =</span> animal), <span class="at">hjust =</span> <span class="fl">1.1</span>, <span class="at">vjust =</span> <span class="sc">-</span><span class="fl">0.6</span>, <span class="at">size =</span> <span class="fl">3.3</span>, <span class="at">colour =</span> <span class="st">"grey25"</span>) <span class="sc">+</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Body weight (kg)"</span>, <span class="at">y =</span> <span class="st">"Brain weight (g)"</span>)</span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(brain, <span class="fu">aes</span>(<span class="fu">log</span>(bodywgt), <span class="fu">log</span>(brainwgt))) <span class="sc">+</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">formula =</span> y <span class="sc">~</span> x, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">colour =</span> <span class="st">"#c0392b"</span>) <span class="sc">+</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> lab, <span class="fu">aes</span>(<span class="at">label =</span> animal, <span class="at">hjust =</span> <span class="fu">ifelse</span>(animal <span class="sc">==</span> <span class="st">"African elephant"</span>, <span class="fl">1.1</span>, <span class="sc">-</span><span class="fl">0.15</span>)),</span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>            <span class="at">vjust =</span> <span class="fl">1.4</span>, <span class="at">size =</span> <span class="fl">3.3</span>, <span class="at">colour =</span> <span class="st">"grey25"</span>) <span class="sc">+</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"log(body weight in kg)"</span>, <span class="at">y =</span> <span class="st">"log(brain weight in g)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div id="fig-brain" class="quarto-layout-panel page-columns page-full">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-brain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-layout-row">
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-brain" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-brain-1" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left: a scatterplot with nearly all points in the bottom-left corner and two elephants far to the top right. Right: the same data on log scales, forming a clear straight-line pattern from mouse to elephant, with humans above the line.">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-brain-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-brain-1.png" class="lightbox" data-gallery="fig-brain" title="Figure&nbsp;5&nbsp;(a): Original scale"><img src="index_files/figure-html/fig-brain-1.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-brain" alt="Left: a scatterplot with nearly all points in the bottom-left corner and two elephants far to the top right. Right: the same data on log scales, forming a clear straight-line pattern from mouse to elephant, with humans above the line."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-brain-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Original scale
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-brain" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-brain-2" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left: a scatterplot with nearly all points in the bottom-left corner and two elephants far to the top right. Right: the same data on log scales, forming a clear straight-line pattern from mouse to elephant, with humans above the line.">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-brain-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-brain-2.png" class="lightbox" data-gallery="fig-brain" title="Figure&nbsp;5&nbsp;(b): Both variables logged"><img src="index_files/figure-html/fig-brain-2.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-brain" alt="Left: a scatterplot with nearly all points in the bottom-left corner and two elephants far to the top right. Right: the same data on log scales, forming a clear straight-line pattern from mouse to elephant, with humans above the line."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-brain-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Both variables logged
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-brain-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Brain weight against body weight for 62 mammals. On the original scale (left) almost every species is crushed into the bottom-left corner by the two elephants. After logging both variables (right) the species spread out along a straight line.
+</figcaption>
+</figure>
+</div>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Read the data straight from the course data repository</span></span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>brain <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.csv"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Regress log brain weight on log body weight</span></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>lm.brain <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">log</span>(brainwgt) <span class="sc">~</span> <span class="fu">log</span>(bodywgt), <span class="at">data =</span> brain)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm.brain)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="do">## Call:</span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="do">## lm(formula = log(brainwgt) ~ log(bodywgt), data = brain)</span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="do">## Residuals:</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="do">##      Min       1Q   Median       3Q      Max </span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="do">## -1.71550 -0.49228 -0.06162  0.43597  1.94829 </span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="do">## Coefficients:</span></span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="do">##              Estimate Std. Error t value Pr(&gt;|t|)    </span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept)   2.13479    0.09604   22.23   &lt;2e-16 ***</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a><span class="do">## log(bodywgt)  0.75169    0.02846   26.41   &lt;2e-16 ***</span></span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a><span class="do">## ---</span></span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a><span class="do">## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a><span class="do">## Residual standard error: 0.6943 on 60 degrees of freedom</span></span>
+<span id="cb8-23"><a href="#cb8-23" aria-hidden="true" tabindex="-1"></a><span class="do">## Multiple R-squared:  0.9208, Adjusted R-squared:  0.9195 </span></span>
+<span id="cb8-24"><a href="#cb8-24" aria-hidden="true" tabindex="-1"></a><span class="do">## F-statistic: 697.4 on 1 and 60 DF,  p-value: &lt; 2.2e-16</span></span>
+<span id="cb8-25"><a href="#cb8-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-26"><a href="#cb8-26" aria-hidden="true" tabindex="-1"></a><span class="co"># Back-transform: factor change in geometric mean brain weight</span></span>
+<span id="cb8-27"><a href="#cb8-27" aria-hidden="true" tabindex="-1"></a><span class="co"># when body weight doubles, with its 95% confidence interval</span></span>
+<span id="cb8-28"><a href="#cb8-28" aria-hidden="true" tabindex="-1"></a><span class="dv">2</span><span class="sc">^</span><span class="fu">coef</span>(lm.brain)[<span class="st">"log(bodywgt)"</span>]</span>
+<span id="cb8-29"><a href="#cb8-29" aria-hidden="true" tabindex="-1"></a><span class="do">## log(bodywgt) </span></span>
+<span id="cb8-30"><a href="#cb8-30" aria-hidden="true" tabindex="-1"></a><span class="do">##     1.683759</span></span>
+<span id="cb8-31"><a href="#cb8-31" aria-hidden="true" tabindex="-1"></a><span class="dv">2</span><span class="sc">^</span><span class="fu">confint</span>(lm.brain)[<span class="st">"log(bodywgt)"</span>, ]</span>
+<span id="cb8-32"><a href="#cb8-32" aria-hidden="true" tabindex="-1"></a><span class="do">##    2.5 %   97.5 % </span></span>
+<span id="cb8-33"><a href="#cb8-33" aria-hidden="true" tabindex="-1"></a><span class="do">## 1.618604 1.751537</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>* Read the <span class="kw">data</span> straight from the course <span class="kw">data</span> repository</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.dta"</span>, <span class="kw">clear</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>* Create the logged variables and <span class="kw">fit</span> the regression</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> logbrain = <span class="fu">log</span>(brainwgt)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> logbody  = <span class="fu">log</span>(bodywgt)</span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> logbrain logbody</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>* Back-transform: <span class="kw">factor</span> change <span class="kw">in</span> geometric <span class="kw">mean</span> brain <span class="kw">weight</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>* when body <span class="kw">weight</span> doubles, with its 95% confidence interval</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="kw">display</span> 2^_b[logbody]</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="kw">display</span> 2^(_b[logbody] - <span class="fu">invttail</span>(<span class="fu">e</span>(df_r), 0.025)*_se[logbody])</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="kw">display</span> 2^(_b[logbody] + <span class="fu">invttail</span>(<span class="fu">e</span>(df_r), 0.025)*_se[logbody])</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>Adding a constant to <span class="math inline">\(\log x\)</span> multiplies <span class="math inline">\(x\)</span>, so compare a species with twice the body weight:</p>
+<p><span class="math display">\[
+\frac{\text{GM}(Y \mid 2x)}{\text{GM}(Y \mid x)}
+= \frac{e^{\beta_0+\beta_1\log(2x)}}{e^{\beta_0+\beta_1\log x}}
+= \frac{e^{\beta_0}(2x)^{\beta_1}}{e^{\beta_0}x^{\beta_1}}
+= 2^{\beta_1}.
+\]</span></p>
+<p>The estimated slope is <span class="math inline">\(\hat\beta_1 = 0.752\)</span>, so <span class="math inline">\(2^{0.752} = 1.68\)</span>. The 95% confidence interval for <span class="math inline">\(2^{\beta_1}\)</span> comes from raising 2 to the power of the limits of the CI for <span class="math inline">\(\beta_1\)</span> (0.695 to 0.809).</p>
+<p><strong>Interpretation:</strong> for each doubling of body weight, the geometric mean brain weight of mammals is 1.68 times higher, or 68% higher (95% CI: 1.62 to 1.75 times).</p>
+<div class="callout callout-style-simple callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-5-contents" aria-controls="callout-5" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Do I need to transform <span class="math inline">\(x\)</span>?
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-5" class="callout-5-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Usually transforming <span class="math inline">\(x\)</span> matters less than transforming <span class="math inline">\(Y\)</span>. The model takes the <span class="math inline">\(x\)</span> values as given and makes no assumption about their distribution, so there is no need for a symmetric <span class="math inline">\(x\)</span>. This example is extreme. Very skewed <span class="math inline">\(x\)</span> values are undesirable for another reason, which you will meet in Module 3: one or two points far from the rest (here the elephants) can have a large influence on the fitted line.</p>
+</div>
+</div>
+</div>
+<section id="quick-check-1" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-1">Quick check</h3>
+<p><strong>6.</strong> Using the brain-weight model ($_1 = 0.752 $), by what factor is the geometric mean brain weight multiplied for a species with <strong>10 times</strong> the body weight? Give two decimal places. <span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="5.65" data-tol="0.02" aria-label="your answer"><span class="rm1-num-mark"></span><span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> A <span class="math inline">\(k\)</span>-fold change in <span class="math inline">\(x\)</span> multiplies the geometric mean by <span class="math inline">\(k^{\beta_1}\)</span>, so <span class="math inline">\(10^{0.752} = 5.65\)</span>. A species 10 times heavier is estimated to have a brain about 5.6 times heavier.</span></span></p>
+<p><strong>7.</strong> A regression of <span class="math inline">\(\log\)</span>(length of stay in days) on age (years) gives <span class="math inline">\(\hat\beta_1 = 0.08\)</span>. Which interpretation is right?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q6" value="0" data-k="1"> <span>Mean length of stay increases by 0.08 days per year of age</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q6" value="1" data-k="2"> <span>The geometric mean length of stay is about 8% higher for each extra year of age</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q6" value="0" data-k="3"> <span>Length of stay is 8% higher for every patient who is one year older</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> The model is for <span class="math inline">\(\log\)</span>(length of stay), so 0.08 is a change on the log scale. Back-transformed it acts multiplicatively, on the geometric mean.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> <span class="math inline">\(e^{0.08} = 1.083\)</span>, so each extra year multiplies the geometric mean by about 1.08: roughly 8% higher. For a small slope, <span class="math inline">\(e^{\beta_1} \approx 1 + \beta_1\)</span>.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> The model describes the geometric mean of groups of patients, not what happens to each individual patient.
+</div>
+</div>
+</section>
+</section>
+<section id="other-remedies" class="level2">
+<h2 class="anchored" data-anchor-id="other-remedies">5. Other remedies for non-constant variance</h2>
+<div class="key-idea">
+<p>A transformation is not the only fix. Weighted least squares down-weights the noisier observations. Other transformations (square root, square, logit) and flexible curves (Module 7) are also options.</p>
+</div>
+<div class="callout callout-style-simple callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-6-contents" aria-controls="callout-6" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Weighted least squares (beyond RM1)
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-6" class="callout-6-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Ordinary least squares minimises <span class="math inline">\(\sum_i (Y_i - \hat Y_i)^2\)</span>, giving every observation equal weight. <strong>Weighted least squares</strong> minimises <span class="math display">\[
+\sum_i w_i (Y_i - \hat Y_i)^2, \qquad w_i = \frac{1}{\text{var}(\varepsilon_i)},
+\]</span> so observations with a larger error variance count for less. When the variances are unknown, iterative methods estimate them and refine the weights. This method is outside the scope of RM1; it is mentioned here for your interest.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercises" class="level2">
+<h2 class="anchored" data-anchor-id="exercises">6. Exercises</h2>
+<div class="key-idea">
+<p>Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.</p>
+</div>
+<section id="practice-in-your-browser" class="level3">
+<h3 class="anchored" data-anchor-id="practice-in-your-browser">Practice in your browser</h3>
+<p>These exercises run R in your browser. Edit the code, press <strong>Run Code</strong>, and check your answer. If you get stuck, use the hints.</p>
+<div class="sourceCode" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>assumptions <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/assumptions.csv"</span>)</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>brain <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.csv"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<section id="exercise-1-residual-plots" class="level4">
+<h4 class="anchored" data-anchor-id="exercise-1-residual-plots">Exercise 1: residual plots</h4>
+<p>Fit the regression of <code>y2</code> on <code>x1</code> from <code>assumptions</code>, then draw the residual vs fitted plot. Which assumption looks violated?</p>
+<div class="sourceCode" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">lm</span>(______ <span class="sc">~</span> ______, <span class="at">data =</span> assumptions)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(fit, <span class="at">which =</span> ______)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint" data-ex="ex1">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-7-contents" aria-controls="callout-7" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Hint
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-7" class="callout-7-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><code>which = 1</code> gives the residual vs fitted plot and <code>which = 2</code> the normal quantile plot.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="Solution" data-ex="ex1">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-8-contents" aria-controls="callout-8" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Solution
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-8" class="callout-8-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="sourceCode" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">lm</span>(y2 <span class="sc">~</span> x1, <span class="at">data =</span> assumptions)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(fit, <span class="at">which =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>The residuals fan out as the fitted values increase, so the equal-variance assumption looks violated.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercise-2-equal-variance-with-a-binary-covariate" class="level4">
+<h4 class="anchored" data-anchor-id="exercise-2-equal-variance-with-a-binary-covariate">Exercise 2: equal variance with a binary covariate</h4>
+<p>For a binary covariate the residual plot is two vertical strips that are hard to read. Compare the standard deviation of <code>y1</code> in the two groups of <code>x2</code> instead.</p>
+<div class="sourceCode" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tapply</span>(assumptions<span class="sc">$</span>______, assumptions<span class="sc">$</span>______, sd)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint" data-ex="ex2">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-9-contents" aria-controls="callout-9" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Hint
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-9" class="callout-9-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><code>tapply(outcome, group, sd)</code> gives the standard deviation of the outcome in each group.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="Solution" data-ex="ex2">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-10-contents" aria-controls="callout-10" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Solution
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-10" class="callout-10-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="sourceCode" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="fu">tapply</span>(assumptions<span class="sc">$</span>y1, assumptions<span class="sc">$</span>x2, sd)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>About 0.37 and 0.70: the spread in one group is nearly twice the other, so equal variance is doubtful.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercise-3-back-transform-a-log-log-slope" class="level4">
+<h4 class="anchored" data-anchor-id="exercise-3-back-transform-a-log-log-slope">Exercise 3: back-transform a log-log slope</h4>
+<p>Fit the log-log brain-weight model and calculate the factor change in geometric mean brain weight for a <strong>10-fold</strong> increase in body weight.</p>
+<div class="sourceCode" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>fit <span class="ot">&lt;-</span> <span class="fu">lm</span>(<span class="fu">log</span>(brainwgt) <span class="sc">~</span> <span class="fu">log</span>(bodywgt), <span class="at">data =</span> brain)</span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>______ <span class="sc">^</span> <span class="fu">coef</span>(fit)[<span class="dv">2</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="callout callout-style-default callout-note callout-titled" title="Hint" data-ex="ex3">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-11-contents" aria-controls="callout-11" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Hint
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-11" class="callout-11-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>A <span class="math inline">\(k\)</span>-fold change in <span class="math inline">\(x\)</span> multiplies the geometric mean of <span class="math inline">\(Y\)</span> by <span class="math inline">\(k^{\beta_1}\)</span>.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled" title="Solution" data-ex="ex3">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-12-contents" aria-controls="callout-12" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Solution
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-12" class="callout-12-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<div class="sourceCode" id="cb16"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a><span class="dv">10</span> <span class="sc">^</span> <span class="fu">coef</span>(fit)[<span class="dv">2</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>About 5.65.</p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="independent-exercise" class="level3">
+<h3 class="anchored" data-anchor-id="independent-exercise">Independent exercise</h3>
+<button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-assumptions" title="About this dataset">
+<span class="ds-icon" aria-hidden="true"></span>assumptions.csv
+</button>
+<p>contains simulated data for practising assumption checks. It has four continuous outcomes, <code>y1</code>, <code>y2</code>, <code>y3</code> and <code>y4</code>, a continuous covariate <code>x1</code> and a binary covariate <code>x2</code>. Check the assumptions of any or all of the eight possible simple linear regressions (4 outcomes × 2 covariates).</p>
+<p>For <code>x2</code>, linearity needs no check (two group means can always be joined by a straight line), and the residual vs fitted plot is two strips. Compare the spread in the two groups with box plots or group standard deviations instead.</p>
+<p>Discuss your answers on the discussion board.</p>
+</section>
+</section>
+<section id="live-tutorial-and-discussion" class="level2">
+<h2 class="anchored" data-anchor-id="live-tutorial-and-discussion">Live tutorial and discussion</h2>
+<p>The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can’t, the recording will be on Canvas.</p>
+<div class="modal fade ds-modal" id="ds-hers-subset" tabindex="-1" aria-labelledby="ds-hers-subset-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-hers-subset-title">HERS — random subsample (n=276)</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.dta</code><br>
+<strong>Dimensions:</strong> 276 rows × 37–38 columns</p>
+<h3 class="anchored">Description</h3>
+<p>A random subsample of 276 women drawn from the full HERS trial cohort (see
+<code>hersdata.md</code>), used in <em>Regression Methods in Biostatistics</em> (Vittinghoff et al.)
+for exercises where the full 2763-row dataset would be unwieldy. <code>hers_subset_old.dta</code>
+is an earlier extract with identical variables and values. The <code>.csv</code>/<code>.dta</code>
+versions differ slightly in how a few variables are coded (e.g. <code>HDL1</code> is numeric
+in the <code>.dta</code> but stored as text in the <code>.csv</code>; <code>globrat</code> has an extra blank/NA
+category in the <code>.csv</code>), so prefer the <code>.dta</code> for clean labelled factors.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Same variables and meaning as <code>hersdata.md</code> (HT, age, raceth, nonwhite, smoking,
+drinkany, exercise, physact, globrat, poorfair, medcond, htnmeds, statins,
+diabetes, dmpills, insulin, weight, BMI, waist, WHR, glucose, weight1, BMI1,
+waist1, WHR1, glucose1, tchol, LDL, HDL, TG, tchol1, LDL1, HDL1, TG1, SBP, DBP,
+age10) — this file is just a 276-row sample of the same HERS cohort.</p>
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/hers_subset.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+<div class="modal fade ds-modal" id="ds-brain-all" tabindex="-1" aria-labelledby="ds-brain-all-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-brain-all-title">Brain weight vs body weight across species</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>File:</strong> <code>brain_all.dta</code><br>
+<strong>Dimensions:</strong> 62 rows × 3 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Average body weight and brain weight for 62 mammal species — a classic
+cross-species allometric-scaling dataset (the same data appear in Allison &amp;
+Cicchetti 1976 and in Hand et al., <em>A Handbook of Small Data Sets</em>). Widely
+used to teach why both variables need a log-transformation before fitting a
+linear regression (body/brain weight span several orders of magnitude, from
+shrews to elephants), and to illustrate the effect of influential points
+(e.g. elephants, dinosaurs if included).</p>
+<h3 class="anchored">Data dictionary</h3>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>animal</td>
+<td>Species name</td>
+<td>text, 62 unique species</td>
+</tr>
+<tr class="even">
+<td>bodywgt</td>
+<td>Body weight (kg)</td>
+<td>numeric, 0.005–6654</td>
+</tr>
+<tr class="odd">
+<td>brainwgt</td>
+<td>Brain weight (g)</td>
+<td>numeric, 0.14–5712</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/brain_all.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+<div class="modal fade ds-modal" id="ds-assumptions" tabindex="-1" aria-labelledby="ds-assumptions-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-assumptions-title">Simulated regression-assumptions exercise</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>File:</strong> <code>assumptions.csv</code><br>
+<strong>Dimensions:</strong> 100 rows × 6 columns</p>
+<h3 class="anchored">Description</h3>
+<p>A simulated dataset (n=100) with one set of predictors (<code>x1</code> continuous,
+<code>x2</code> binary) and four alternative outcomes <code>y1</code>–<code>y4</code>, each apparently
+generated to satisfy or violate a different classical linear-regression
+assumption (linearity, constant variance, normality of errors,
+independence). Intended for an in-class exercise where students regress each
+<code>y</code> on <code>x1</code>/<code>x2</code> and diagnose which assumption breaks down from the residual
+plots.</p>
+<h3 class="anchored">Data dictionary</h3>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>y1</td>
+<td>Outcome variant 1</td>
+<td>numeric, 0.9–4.9</td>
+</tr>
+<tr class="even">
+<td>y2</td>
+<td>Outcome variant 2</td>
+<td>numeric, -0.35–1.9</td>
+</tr>
+<tr class="odd">
+<td>y3</td>
+<td>Outcome variant 3</td>
+<td>numeric, -0.47–1.6</td>
+</tr>
+<tr class="even">
+<td>y4</td>
+<td>Outcome variant 4</td>
+<td>numeric, -0.04–1.8</td>
+</tr>
+<tr class="odd">
+<td>x1</td>
+<td>Continuous predictor</td>
+<td>numeric, 0–1</td>
+</tr>
+<tr class="even">
+<td>x2</td>
+<td>Binary predictor</td>
+<td>0/1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/assumptions.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/assumptions.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // Multiple choice: colour the pick and show the explanation for that option
+  document.querySelectorAll(".rm1-mcq input[type=radio]").forEach(function (r) {
+    r.addEventListener("change", function () {
+      var box = r.closest(".rm1-mcq");
+      box.querySelectorAll(".rm1-quiz-opt").forEach(function (l) { l.classList.remove("correct", "wrong"); });
+      r.closest(".rm1-quiz-opt").classList.add(r.value === "1" ? "correct" : "wrong");
+      box.querySelectorAll(".rm1-why").forEach(function (w) {
+        w.classList.toggle("show", w.dataset.k === r.dataset.k);
+      });
+    });
+  });
+  // Number box: colour as the student types; explain once they commit an answer
+  document.querySelectorAll(".rm1-num input").forEach(function (inp) {
+    var wrap = inp.closest(".rm1-num"), why = wrap.querySelector(".rm1-why");
+    function check() {
+      var v = parseFloat(inp.value), a = parseFloat(inp.dataset.answer), t = parseFloat(inp.dataset.tol);
+      inp.classList.remove("correct", "wrong");
+      if (inp.value.trim() === "" || isNaN(v)) return null;
+      var ok = Math.abs(v - a) <= t;
+      inp.classList.add(ok ? "correct" : "wrong");
+      return ok;
+    }
+    inp.addEventListener("input", function () {
+      var ok = check();
+      if (why && why.classList.contains("show")) {
+        if (ok === null) why.classList.remove("show");
+        else why.classList.toggle("ok", ok);
+      }
+    });
+    function commit() {
+      var ok = check();
+      if (!why || ok === null) return;
+      why.classList.add("show");
+      why.classList.toggle("ok", ok);
+    }
+    inp.addEventListener("change", commit);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); commit(); } });
+  });
+});
+</script>
+<!-- Module page helpers: key-idea boxes, margin readings, section progress -->
+<style>
+.key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
+            padding: .8rem 1.1rem; margin: .4rem 0 1.4rem; font-size: 1.02rem; }
+.key-idea::before { content: "Key idea"; display: block; font-weight: 700; color: #637238;
+                    font-size: .85rem; margin-bottom: .2rem; }
+.key-idea p:last-child { margin-bottom: 0; }
+.column-margin.reading, .reading { font-size: .88rem; border-top: 3px solid #0072B2;
+                                   padding-top: .4rem; color: #333; }
+.sec-count { display: block; color: #6c757d; font-size: .8rem; font-weight: 500;
+             letter-spacing: .02em; margin-top: -.6rem; margin-bottom: .8rem; }
+#rm1-progress { position: fixed; bottom: 0; left: 0; right: 0; z-index: 2000; height: 34px;
+                background: rgba(255,255,255,.96); border-top: 1px solid #e3e6df; box-shadow: 0 -2px 8px rgba(0,0,0,.05);
+                display: flex; align-items: center; gap: 12px; padding: 0 16px;
+                font-size: .88rem; transform: translateY(100%); transition: transform .2s; }
+#rm1-progress.show { transform: none; }
+#rm1-progress .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333; }
+#rm1-progress .lbl b { color: #637238; }
+#rm1-progress .dots { display: flex; gap: 6px; flex: none; }
+#rm1-progress .dots a { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #637238;
+                        color: #637238; font-size: .72rem; font-weight: 700; display: flex;
+                        align-items: center; justify-content: center; text-decoration: none; }
+#rm1-progress .dots a.done { background: #dfe6cf; }
+#rm1-progress .dots a.cur { background: #637238; color: #fff; }
+#rm1-progress .bar { position: absolute; left: 0; top: -1px; height: 3px; background: #637238; width: 0; }
+@media (prefers-reduced-motion: reduce) { #rm1-progress { transition: none; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var secs = Array.prototype.filter.call(document.querySelectorAll("main h2"), function (h) {
+    return /^\s*\d+\.\s/.test(h.textContent);
+  });
+  if (secs.length < 2) return;
+  var n = secs.length;
+  secs.forEach(function (h, i) {
+    var s = document.createElement("span");
+    s.className = "sec-count"; s.textContent = "Section " + (i + 1) + " of " + n;
+    h.insertAdjacentElement("afterend", s);
+  });
+  var bar = document.createElement("div"); bar.id = "rm1-progress";
+  var dots = secs.map(function (h, i) {
+    var id = h.id || (h.closest("section") || {}).id || "";
+    return '<a href="#' + id + '" title="' + h.textContent.replace(/"/g, "&quot;") + '">' + (i + 1) + "</a>";
+  }).join("");
+  bar.innerHTML = '<span class="dots">' + dots + '</span><span class="lbl"></span><span class="bar"></span>';
+  document.body.appendChild(bar);
+  var lbl = bar.querySelector(".lbl"), fill = bar.querySelector(".bar"), links = bar.querySelectorAll(".dots a");
+  function update() {
+    var y = window.scrollY + 80, cur = -1;
+    secs.forEach(function (h, i) { if (h.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    bar.classList.toggle("show", cur >= 0);
+    links.forEach(function (a, i) { a.classList.toggle("cur", i === cur); a.classList.toggle("done", i < cur); });
+    if (cur >= 0) lbl.innerHTML = "<b>" + (cur + 1) + " of " + n + "</b> · " +
+      secs[cur].textContent.replace(/^\s*\d+\.\s*/, "").replace(/[<>&]/g, "");
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0) + "%";
+  }
+  window.addEventListener("scroll", update, {passive: true});
+  window.addEventListener("resize", update);
+  update();
+});
+</script>
+<style>
+/* Activity boxes: "Try it" and "Quick check" set apart from the main text */
+.activity { border: 1px solid; border-radius: 12px; padding: .2rem 1.2rem 1rem; margin: 1.8rem 0;
+            font-size: .95rem; position: relative; }
+.activity > h3, .activity > section > h3 { margin-top: 1rem; font-size: 1.05rem; font-weight: 700;
+            display: flex; align-items: center; gap: .5rem; }
+.activity > h3::before, .activity > section > h3::before {
+            font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+            padding: .15rem .55rem; border-radius: 99px; color: #fff; }
+.activity.try-it { background: #eef5fb; border-color: #b9d6ec; }
+.activity.try-it > h3::before, .activity.try-it > section > h3::before { content: "Interactive"; background: #0072B2; }
+.activity.quick-check { background: #fdf6ea; border-color: #ecd3a4; }
+.activity.quick-check > h3::before, .activity.quick-check > section > h3::before { content: "Check yourself"; background: #b9770e; }
+.activity .olsw { margin-bottom: .6rem; }
+.activity .rm1-quiz-opt { background: #fff; }
+</style>
+<style>
+.column-margin.notation { font-size: .8rem; border-top: 3px solid #637238; padding-top: .4rem; }
+.column-margin.notation ul { padding-left: 0; list-style: none; margin: .2rem 0 0; }
+.column-margin.notation li { margin-bottom: .35rem; overflow-wrap: anywhere; }
+</style>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../modules/01-simple-linear-regression/index.html" class="pagination-link" aria-label="1. Simple linear regression">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">1. Simple linear regression</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../modules/01-simple-linear-regression/solutions.html" class="pagination-link" aria-label="Week 1">
+        <span class="nav-page-text">Week 1</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Regression Modelling for Biostatistics 1 · Schlub T, Heritier S, Teixeira-Pinto A</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>
