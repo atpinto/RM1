@@ -254,8 +254,11 @@ The vertical distances $Y_i - \hat Y_i$ are the **residuals**. In @fig-ols, each
 #| fig-cap: "Residuals are vertical distances from each point to the line (shown for 25 women). Left: a line drawn by eye. Right: the least squares line. The least squares line has the smallest possible sum of squared residuals (SSE) of any straight line."
 #| fig-alt: "Two panels with the same 25 points. Each has a line and vertical segments to each point. The left panel's line is steeper and its SSE is larger than the right panel's."
 #| fig-height: 4.2
+# 25 women, each of a different age, with SBP inside the plotted 100-200 range
 set.seed(1)
-sm <- hers_subset[sample(nrow(hers_subset), 25), c("age", "SBP")]
+pool <- hers_subset[hers_subset$SBP >= 100 & hers_subset$SBP <= 200, c("age", "SBP")]
+pool <- pool[sample(nrow(pool)), ]
+sm <- head(pool[!duplicated(pool$age), ], 25)
 f_sm <- coef(lm(SBP ~ age, data = sm))
 by_eye <- c(f_sm[1] - 60, f_sm[2] + 1)
 make <- function(cf, lab) {
@@ -271,6 +274,8 @@ ggplot(d, aes(age, SBP)) +
   geom_abline(aes(intercept = b0, slope = b1), colour = rm1_green, linewidth = 1.2) +
   geom_point(colour = rm1_blue, size = 2.2) +
   facet_wrap(~panel) +
+  scale_y_continuous(breaks = seq(100, 200, 20)) +
+  coord_cartesian(ylim = c(100, 200)) +
   labs(x = "Age (years)", y = "SBP (mmHg)")
 ```
 
