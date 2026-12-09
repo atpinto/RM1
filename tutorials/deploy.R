@@ -16,5 +16,8 @@ rsconnect::deployApp(
   appPrimaryDoc = "module01.Rmd",
   appName = "rm1-module01",
   account = "bca-biostats",
+  # learnr tutorials are interactive R Markdown documents. Say so explicitly:
+  # otherwise rsconnect can guess "quarto-static", which shinyapps.io rejects.
+  appMode = "rmd-shiny",
   forceUpdate = TRUE
 )
