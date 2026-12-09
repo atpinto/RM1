@@ -1,0 +1,163 @@
+---
+title: "RM1 Module 4: Practice"
+output:
+  learnr::tutorial:
+    progressive: false
+    allow_skip: true
+    theme: cosmo
+runtime: shiny_prerendered
+description: >
+  Interactive practice for Module 4 (multiple linear regression) of
+  Regression Modelling for Biostatistics 1.
+---
+
+```{r setup, include=FALSE}
+library(learnr)
+
+# Data: read straight from the course data repository, as in the notes.
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+# physact in its natural order, "about as active" first (the reference group)
+hers_subset$physact <- factor(hers_subset$physact,
+  levels = c("about as active", "much less active", "somewhat less active",
+             "somewhat more active", "much more active"))
+
+# A small checker, so the tutorial needs no package beyond learnr.
+# Each exercise's "-check" chunk is R code that sees the student's last
+# result as `.result` and returns list(correct = TRUE/FALSE, message = "...").
+rm1_checker <- function(label, user_code, solution_code, check_code,
+                        envir_result, evaluate_result, envir_prep,
+                        last_value, stage, ...) {
+  if (!identical(stage, "check") || is.null(check_code) || !nzchar(check_code)) return(NULL)
+  env <- new.env(parent = if (is.null(envir_result)) envir_prep else envir_result)
+  assign(".result", last_value, envir = env)
+  res <- tryCatch(eval(parse(text = check_code), envir = env),
+                  error = function(e) list(correct = FALSE, message = "Your code did not give a result I can check yet."))
+  list(message = res$message, correct = isTRUE(res$correct),
+       type = if (isTRUE(res$correct)) "success" else "error", location = "append")
+}
+
+tutorial_options(exercise.checker = rm1_checker,
+                 exercise.timelimit = 30,
+                 exercise.reveal_solution = TRUE)
+```
+
+
+## Practice: multiple linear regression
+
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution.
+
+The data are the `hers_subset` file used in the notes, already loaded as `hers_subset`. `physact` is a factor with "about as active" as the reference group.
+
+### Exercise 1: adjusting for BMI
+
+Fit a regression of **SBP** on **age** and **BMI**, and show the coefficients.
+
+```{r ex1, exercise=TRUE, exercise.lines=3}
+fit <- lm(SBP ~ ______ + ______, data = hers_subset)
+coef(fit)
+```
+
+```{r ex1-hint-1}
+# Separate the covariates with +
+fit <- lm(SBP ~ age + BMI, data = hers_subset)
+```
+
+```{r ex1-solution}
+fit <- lm(SBP ~ age + BMI, data = hers_subset)
+coef(fit)
+```
+
+```{r ex1-check}
+target <- coef(lm(SBP ~ age + BMI, data = hers_subset))
+if (is.numeric(.result) && length(.result) == 3 && isTRUE(all.equal(sort(unname(.result)), sort(unname(target))))) {
+  list(correct = TRUE, message = sprintf("Correct! Holding BMI constant, mean SBP is %.2f mmHg higher per year of age.", target["age"]))
+} else {
+  list(correct = FALSE, message = "Use SBP as the outcome and age + BMI as the covariates.")
+}
+```
+
+### Exercise 2: one p-value for physical activity
+
+Test whether physical activity is associated with SBP after adjusting for age, BMI and alcohol use, by comparing the models with and without `physact`.
+
+```{r ex2, exercise=TRUE, exercise.lines=4}
+fit0 <- lm(SBP ~ age + BMI + drinkany, data = hers_subset)
+fit1 <- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+anova(______, ______)
+```
+
+```{r ex2-hint-1}
+# anova(smaller model, larger model)
+```
+
+```{r ex2-solution}
+fit0 <- lm(SBP ~ age + BMI + drinkany, data = hers_subset)
+fit1 <- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+anova(fit0, fit1)
+```
+
+```{r ex2-check}
+fit0 <- lm(SBP ~ age + BMI + drinkany, data = hers_subset)
+fit1 <- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+target <- anova(fit0, fit1)
+if (inherits(.result, "anova") && nrow(.result) == 2 && isTRUE(all.equal(.result$F[2], target$F[2]))) {
+  list(correct = TRUE, message = sprintf("Correct! F = %.2f on 4 and %d df, p = %.2f: no evidence of an association once age, BMI and alcohol are accounted for.", target$F[2], target$Res.Df[2], target[["Pr(>F)"]][2]))
+} else {
+  list(correct = FALSE, message = "Put the model without physact first and the model with it second.")
+}
+```
+
+### Exercise 3: a linear combination
+
+Estimate the difference in mean SBP between the **much more active** and the **much less active** (much more minus much less), adjusted for age, BMI and alcohol use.
+
+```{r ex3, exercise=TRUE, exercise.lines=4}
+fit1 <- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+b <- coef(fit1)
+b["physactmuch more active"] - b["______"]
+```
+
+```{r ex3-hint-1}
+# Both coefficients are differences from "about as active",
+# so subtracting them cancels the reference group.
+# The other coefficient is called "physactmuch less active".
+```
+
+```{r ex3-solution}
+fit1 <- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+b <- coef(fit1)
+b["physactmuch more active"] - b["physactmuch less active"]
+```
+
+```{r ex3-check}
+b <- coef(lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset))
+target <- unname(b["physactmuch more active"] - b["physactmuch less active"])
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! %.2f mmHg. For its CI and p-value use glht() (R) or lincom (Stata), as in the notes.", target))
+} else {
+  list(correct = FALSE, message = "Subtract the much less active coefficient from the much more active one.")
+}
+```
+
+### Check your understanding
+
+```{r quiz1, echo=FALSE}
+quiz(
+  question("A categorical covariate has 4 categories. How many coefficients does it add to the model?",
+    answer("4"),
+    answer("3", correct = TRUE),
+    answer("1"),
+    allow_retry = TRUE,
+    correct = "Right: one indicator for each category except the reference.",
+    incorrect = "Not quite. The reference category has no coefficient of its own: it is absorbed into the intercept."
+  ),
+  question("Why use an F-test to test physical activity rather than its four individual p-values?",
+    answer("The F-test is always more powerful"),
+    answer("It gives one p-value for the covariate as a whole, which doesn't depend on the choice of reference group", correct = TRUE),
+    answer("The individual p-values are wrong in multiple regression"),
+    allow_retry = TRUE,
+    correct = "Right. Each individual p-value compares one category with the reference; change the reference and they change.",
+    incorrect = "Not quite. The individual p-values are fine for the comparisons they make, but those comparisons depend on the reference group."
+  )
+)
+```

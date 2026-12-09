@@ -1,0 +1,156 @@
+---
+title: "RM1 Module 6: Practice"
+output:
+  learnr::tutorial:
+    progressive: false
+    allow_skip: true
+    theme: cosmo
+runtime: shiny_prerendered
+description: >
+  Interactive practice for Module 6 (interaction and collinearity) of
+  Regression Modelling for Biostatistics 1.
+---
+
+```{r setup, include=FALSE}
+library(learnr)
+
+# Data: read straight from the course data repository, as in the notes.
+hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+hers$BMIc <- hers$BMI - mean(hers$BMI, na.rm = TRUE)   # BMI centred at its mean
+lungfun <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lungfun.csv")
+
+# A small checker, so the tutorial needs no package beyond learnr.
+# Each exercise's "-check" chunk is R code that sees the student's last
+# result as `.result` and returns list(correct = TRUE/FALSE, message = "...").
+rm1_checker <- function(label, user_code, solution_code, check_code,
+                        envir_result, evaluate_result, envir_prep,
+                        last_value, stage, ...) {
+  if (!identical(stage, "check") || is.null(check_code) || !nzchar(check_code)) return(NULL)
+  env <- new.env(parent = if (is.null(envir_result)) envir_prep else envir_result)
+  assign(".result", last_value, envir = env)
+  res <- tryCatch(eval(parse(text = check_code), envir = env),
+                  error = function(e) list(correct = FALSE, message = "Your code did not give a result I can check yet."))
+  list(message = res$message, correct = isTRUE(res$correct),
+       type = if (isTRUE(res$correct)) "success" else "error", location = "append")
+}
+
+tutorial_options(exercise.checker = rm1_checker,
+                 exercise.timelimit = 30,
+                 exercise.reveal_solution = TRUE)
+```
+
+
+## Practice: interaction and collinearity
+
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution.
+
+The full HERS data are loaded as `hers`, with BMI centred at its mean in `BMIc`. The children's lung function data are loaded as `lungfun`.
+
+### Exercise 1: fit an interaction
+
+Fit the model from the notes: LDL on statins, BMIc and their interaction, adjusted for age, nonwhite, smoking and drinkany. Show the coefficients.
+
+```{r ex1, exercise=TRUE, exercise.lines=3}
+fit <- lm(LDL ~ statins ______ BMIc + age + nonwhite + smoking + drinkany, data = hers)
+coef(fit)
+```
+
+```{r ex1-hint-1}
+# statins * BMIc gives statins + BMIc + statins:BMIc
+```
+
+```{r ex1-solution}
+fit <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+coef(fit)
+```
+
+```{r ex1-check}
+target <- coef(lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers))
+if (is.numeric(.result) && length(.result) == length(target) && isTRUE(all.equal(sort(unname(.result)), sort(unname(target))))) {
+  list(correct = TRUE, message = sprintf("Correct! The interaction coefficient is %.2f.", target["statinsyes:BMIc"]))
+} else {
+  list(correct = FALSE, message = "Use statins * BMIc to include both covariates and their product.")
+}
+```
+
+### Exercise 2: the BMI slope in statin users
+
+Calculate the estimated BMI slope **for statin users**.
+
+```{r ex2, exercise=TRUE, exercise.lines=4}
+fit <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+b <- coef(fit)
+b["BMIc"] + b["______"]
+```
+
+```{r ex2-hint-1}
+# For statin users the slope is beta_BMIc + beta_statins:BMIc.
+# The interaction coefficient is called "statinsyes:BMIc".
+```
+
+```{r ex2-solution}
+fit <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+b <- coef(fit)
+b["BMIc"] + b["statinsyes:BMIc"]
+```
+
+```{r ex2-check}
+b <- coef(lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers))
+target <- unname(b["BMIc"] + b["statinsyes:BMIc"])
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! %.2f mg/dL per kg/m2: almost no association between BMI and LDL in statin users.", target))
+} else {
+  list(correct = FALSE, message = "Add the interaction coefficient to the BMIc coefficient.")
+}
+```
+
+### Exercise 3: a variance inflation factor by hand
+
+In `lungfun`, compute the VIF of height (`ht`): regress `ht` on the other covariates (`age`, `wt`, `armsp`, `ulna`, `farm`) and use $\text{VIF} = 1/(1 - R^2)$.
+
+```{r ex3, exercise=TRUE, exercise.lines=3}
+r2 <- summary(lm(ht ~ age + wt + armsp + ulna + farm, data = lungfun))$r.squared
+______
+```
+
+```{r ex3-hint-1}
+# The VIF is 1 / (1 - r2)
+```
+
+```{r ex3-solution}
+r2 <- summary(lm(ht ~ age + wt + armsp + ulna + farm, data = lungfun))$r.squared
+1 / (1 - r2)
+```
+
+```{r ex3-check}
+target <- 1 / (1 - summary(lm(ht ~ age + wt + armsp + ulna + farm, data = lungfun))$r.squared)
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! VIF = %.1f: the standard error of the height coefficient is inflated about %.1f times. Try the same for armsp.", target, sqrt(target)))
+} else {
+  list(correct = FALSE, message = "Compute 1 / (1 - r2).")
+}
+```
+
+### Check your understanding
+
+```{r quiz1, echo=FALSE}
+quiz(
+  question("In E(Y) = b0 + b1 x1 + b2 x2 + b3 x1 x2, what is b1?",
+    answer("The effect of x1, averaged over x2"),
+    answer("The effect of a one-unit increase in x1 when x2 = 0", correct = TRUE),
+    answer("The interaction between x1 and x2"),
+    allow_retry = TRUE,
+    correct = "Right. The effect of x1 is b1 + b3 x2, which equals b1 only when x2 = 0. That is why centring helps.",
+    incorrect = "Not quite. With the product term, the effect of x1 is b1 + b3 x2."
+  ),
+  question("Two covariates have a correlation of 0.97. What would you expect?",
+    answer("Biased coefficients"),
+    answer("Large standard errors for both coefficients", correct = TRUE),
+    answer("A smaller R-squared than with either covariate alone"),
+    allow_retry = TRUE,
+    correct = "Right. Collinearity inflates the variances of the estimates but doesn't bias them, and R-squared can't go down when a covariate is added.",
+    incorrect = "Not quite. Collinearity makes estimates imprecise, not biased, and adding a covariate never lowers R-squared."
+  )
+)
+```

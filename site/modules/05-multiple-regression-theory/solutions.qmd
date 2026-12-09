@@ -1,0 +1,123 @@
+---
+title: "Module 5: Multiple linear regression theory"
+subtitle: "Week 5 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+hers <- read.csv(paste0(data_url, "hersdata.csv"), na.strings = c("", "NA"))
+f2 <- function(v) sprintf("%.2f", v)
+```
+
+The data are in `r dataset("hersdata", label = "hersdata.csv")`.
+
+## Exercise 1
+
+### Question 1: the regression
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the data; blank drinkany values become NA
+hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+hers_nd <- subset(hers, diabetes == "no")                       # women without diabetes
+hers_nd <- na.omit(hers_nd[, c("glucose", "exercise", "age", "drinkany", "BMI")])
+fit <- lm(glucose ~ exercise + age + drinkany + BMI, data = hers_nd)
+summary(fit)
+```
+
+This reproduces Table 4.2 of the book: `r nrow(hers_nd)` women, $F = 39.22$ on (4, 2023) df. Holding age, alcohol use and BMI constant, women who exercised had a mean glucose `r f2(abs(coef(fit)[2]))` mg/dL lower than those who didn't.
+
+### Question 2: least squares by matrix algebra
+
+```{r}
+#| code-fold: false
+#| collapse: true
+X <- model.matrix(fit)             # or: cbind(1, exercise == "yes", age, drinkany == "yes", BMI)
+Y <- hers_nd$glucose
+XtX <- t(X) %*% X                  # 5 x 5
+XtY <- t(X) %*% Y                  # 5 x 1
+XtX
+XtY
+b <- solve(XtX) %*% XtY
+b                                  # the same as coef(fit)
+```
+
+### Question 3: variance-covariance matrix and standard errors
+
+```{r}
+#| code-fold: false
+#| collapse: true
+e   <- Y - X %*% b
+MSE <- sum(e^2) / (nrow(X) - ncol(X))          # SSE / (2028 - 5)
+V   <- MSE * solve(XtX)                        # estimated var(beta-hat)
+round(V, 6)
+cbind(by_hand = sqrt(diag(V)), lm = summary(fit)$coefficients[, "Std. Error"])
+```
+
+The two columns agree.
+
+### Stata
+
+```{stata}
+#| eval: false
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+regress glucose exercise age drinkany BMI if diabetes == 0
+
+keep if diabetes == 0
+drop if missing(glucose, exercise, age, drinkany, BMI)
+generate cons = 1
+mkmat cons exercise age drinkany BMI, matrix(X)
+mkmat glucose, matrix(Y)
+matrix XtX = X'*X
+matrix XtY = X'*Y
+matrix b = inv(XtX)*XtY
+matrix list b
+
+matrix e = Y - X*b
+matrix SSE = e'*e
+scalar MSE = SSE[1,1] / (rowsof(X) - colsof(X))
+matrix V = MSE * inv(XtX)
+matrix list V
+* standard errors: square roots of the diagonal
+matrix SE = vecdiag(V)
+forvalues j = 1/5 {
+    display sqrt(SE[1, `j'])
+}
+```
+
+## Exercise 2
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Question 1: with predict()
+new <- data.frame(exercise = "no", age = 65, drinkany = "no", BMI = 29)
+predict(fit, newdata = new, interval = "confidence")
+
+# Question 2: with the matrix formula
+xs <- c(1, 0, 65, 0, 29)                       # intercept, exercise, age, drinkany, BMI
+yhat <- drop(t(xs) %*% b)
+se <- sqrt(MSE * drop(t(xs) %*% solve(XtX) %*% xs))
+tq <- qt(0.975, df = nrow(X) - ncol(X))
+c(estimate = yhat, lower = yhat - tq * se, upper = yhat + tq * se)
+```
+
+```{r}
+#| echo: false
+xs <- c(1, 0, 65, 0, 29)
+fit_s <- lm(glucose ~ exercise + age + drinkany + BMI, data = na.omit(subset(hers, diabetes == "no")[, c("glucose", "exercise", "age", "drinkany", "BMI")]))
+ci <- predict(fit_s, data.frame(exercise = "no", age = 65, drinkany = "no", BMI = 29), interval = "confidence")
+```
+
+The estimated mean glucose for women aged 65 who don't drink or exercise and have a BMI of 29 is `r f2(ci[1])` mg/dL (95% CI `r f2(ci[2])` to `r f2(ci[3])` mg/dL), the same both ways. In Stata, `margins, at(exercise = 0 age = 65 drinkany = 0 BMI = 29)` after `regress` gives the same interval; by hand, `matrix xs = (1, 0, 65, 0, 29)` and `matrix v = xs*V*xs'` give the variance of the estimate.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```
