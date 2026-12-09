@@ -18,7 +18,9 @@ site/
     images/
 ```
 
-Datasets stay in the repo's top-level `Data/` folder. The existing book is untouched.
+Datasets are read from the public `atpinto/Datasets` GitHub repository (see
+`data_url` in `_setup.R`), not from a local folder, so the same code students
+see also runs on their own computers. The existing book is untouched.
 
 ## One-time setup
 
