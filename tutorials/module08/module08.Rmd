@@ -1,0 +1,174 @@
+---
+title: "RM1 Module 8: Practice"
+output:
+  learnr::tutorial:
+    progressive: false
+    allow_skip: true
+    theme: cosmo
+runtime: shiny_prerendered
+description: >
+  Interactive practice for Module 8 (model building) of Regression
+  Modelling for Biostatistics 1.
+---
+
+```{r setup, include=FALSE}
+library(learnr)
+library(rms)        # rcs() for restricted cubic splines (works inside lm())
+
+# Data: read straight from the course data repository, as in the notes.
+triceps <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv")
+
+# A small checker, so the tutorial needs no package beyond learnr.
+# Each exercise's "-check" chunk is R code that sees the student's last
+# result as `.result` and returns list(correct = TRUE/FALSE, message = "...").
+rm1_checker <- function(label, user_code, solution_code, check_code,
+                        envir_result, evaluate_result, envir_prep,
+                        last_value, stage, ...) {
+  if (!identical(stage, "check") || is.null(check_code) || !nzchar(check_code)) return(NULL)
+  env <- new.env(parent = if (is.null(envir_result)) envir_prep else envir_result)
+  assign(".result", last_value, envir = env)
+  res <- tryCatch(eval(parse(text = check_code), envir = env),
+                  error = function(e) list(correct = FALSE, message = "Your code did not give a result I can check yet."))
+  list(message = res$message, correct = isTRUE(res$correct),
+       type = if (isTRUE(res$correct)) "success" else "error", location = "append")
+}
+
+tutorial_options(exercise.checker = rm1_checker,
+                 exercise.timelimit = 30,
+                 exercise.reveal_solution = TRUE)
+```
+
+
+## Practice: comparing models
+
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution.
+
+The triceps data are loaded as `triceps` (`age`, `thick`, `logthick`), and the `rms` package is loaded so that `rcs()` works inside `lm()`.
+
+### Exercise 1: adjusted R-squared by hand
+
+For the straight-line model `logthick ~ age`, compute the adjusted $R^2$ from its formula, $1 - \dfrac{\text{RSS}/(n - p)}{\text{TSS}/(n - 1)}$, where $p = 2$ (intercept and slope).
+
+```{r ex1, exercise=TRUE, exercise.lines=6}
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+tss <- sum((triceps$logthick - mean(triceps$logthick))^2)
+1 - (rss / (n - ______)) / (tss / (n - 1))
+```
+
+```{r ex1-hint-1}
+# p = 2 coefficients, so the residual degrees of freedom are n - 2
+```
+
+```{r ex1-solution}
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+tss <- sum((triceps$logthick - mean(triceps$logthick))^2)
+1 - (rss / (n - 2)) / (tss / (n - 1))
+```
+
+```{r ex1-check}
+target <- summary(lm(logthick ~ age, data = triceps))$adj.r.squared
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! %.4f, the same as summary(fit)$adj.r.squared.", target))
+} else {
+  list(correct = FALSE, message = "Divide the RSS by n - 2.")
+}
+```
+
+### Exercise 2: AIC by hand
+
+R's `AIC()` for a linear regression is $n\log(\text{RSS}/n) + n(\log 2\pi + 1) + 2k$, where $k$ counts the coefficients **and** $\sigma$. Compute it for the straight-line model.
+
+```{r ex2, exercise=TRUE, exercise.lines=5}
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+k <- ______
+n * log(rss / n) + n * (log(2 * pi) + 1) + 2 * k
+```
+
+```{r ex2-hint-1}
+# 2 coefficients (intercept and slope) + sigma = 3 parameters
+```
+
+```{r ex2-solution}
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+k <- 3
+n * log(rss / n) + n * (log(2 * pi) + 1) + 2 * k
+```
+
+```{r ex2-check}
+target <- AIC(lm(logthick ~ age, data = triceps))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! %.1f, the same as AIC(fit).", target))
+} else {
+  list(correct = FALSE, message = "k is the number of coefficients plus 1 for sigma: k = 3.")
+}
+```
+
+### Exercise 3: how many knots?
+
+Compute BIC for splines with 3, 4, 5 and 6 knots and return the four values as a vector. Which number of knots does BIC prefer?
+
+```{r ex3, exercise=TRUE, exercise.lines=4}
+sapply(3:6, function(k) {
+  fit <- lm(logthick ~ rcs(age, k), data = triceps)
+  ______(fit)
+})
+```
+
+```{r ex3-hint-1}
+# BIC(fit) gives the Bayesian information criterion
+```
+
+```{r ex3-solution}
+sapply(3:6, function(k) {
+  fit <- lm(logthick ~ rcs(age, k), data = triceps)
+  BIC(fit)
+})
+```
+
+```{r ex3-check}
+target <- sapply(3:6, function(k) BIC(lm(logthick ~ rcs(age, k), data = triceps)))
+if (is.numeric(.result) && length(.result) == 4 && max(abs(.result - target)) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! BIC is smallest with %d knots (%.1f). Four knots (%.1f) is close, and far better than 3.", (3:6)[which.min(target)], min(target), target[2]))
+} else {
+  list(correct = FALSE, message = "Replace the blank with BIC.")
+}
+```
+
+### Check your understanding
+
+```{r quiz1, echo=FALSE}
+quiz(
+  question("You add a covariate that is pure noise to a linear regression. What happens to R-squared?",
+    answer("It goes down"),
+    answer("It stays exactly the same"),
+    answer("It goes up a little (or, very rarely, stays the same)", correct = TRUE),
+    allow_retry = TRUE,
+    correct = "Right. The residual sum of squares can't increase when a covariate is added, so R-squared can't fall.",
+    incorrect = "Not quite. Least squares can always set the new coefficient to 0, so the fit can't get worse."
+  ),
+  question("Which of these pairs of models can be compared with an F-test?",
+    answer("BMI as a 3-knot spline vs BMI as a 4-knot spline"),
+    answer("BMI linear vs BMI as a 4-knot spline", correct = TRUE),
+    answer("BMI in 4 categories vs BMI quadratic"),
+    allow_retry = TRUE,
+    correct = "Right. Setting the two non-linear spline coefficients to 0 gives the linear model, so they are nested.",
+    incorrect = "Not quite. The F-test needs one model to be a special case of the other."
+  ),
+  question("You want to estimate the effect of an exposure. How should you choose the covariates?",
+    answer("Backward stepwise selection"),
+    answer("Keep the covariates with p < 0.05"),
+    answer("Confounders identified in advance from subject-matter knowledge", correct = TRUE),
+    allow_retry = TRUE,
+    correct = "Right. Confounding is a causal question, not a statistical one.",
+    incorrect = "Not quite. Selection by p-value can drop confounders and include mediators."
+  )
+)
+```

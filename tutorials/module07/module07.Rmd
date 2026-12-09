@@ -1,0 +1,196 @@
+---
+title: "RM1 Module 7: Practice"
+output:
+  learnr::tutorial:
+    progressive: false
+    allow_skip: true
+    theme: cosmo
+runtime: shiny_prerendered
+description: >
+  Interactive practice for Module 7 (non-linear effects, the bootstrap and
+  robust standard errors) of Regression Modelling for Biostatistics 1.
+---
+
+```{r setup, include=FALSE}
+library(learnr)
+library(rms)        # restricted cubic splines: rcs() and ols()
+library(boot)       # the bootstrap
+library(sandwich)   # robust variance matrices
+library(lmtest)     # coeftest()
+
+# Data: read straight from the course data repository, as in the notes.
+triceps <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv")
+hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+hers.nd <- na.omit(subset(hers, diabetes == "no")[, c("HDL", "BMI", "age", "drinkany")])
+
+# A small checker, so the tutorial needs no package beyond learnr.
+# Each exercise's "-check" chunk is R code that sees the student's last
+# result as `.result` and returns list(correct = TRUE/FALSE, message = "...").
+rm1_checker <- function(label, user_code, solution_code, check_code,
+                        envir_result, evaluate_result, envir_prep,
+                        last_value, stage, ...) {
+  if (!identical(stage, "check") || is.null(check_code) || !nzchar(check_code)) return(NULL)
+  env <- new.env(parent = if (is.null(envir_result)) envir_prep else envir_result)
+  assign(".result", last_value, envir = env)
+  res <- tryCatch(eval(parse(text = check_code), envir = env),
+                  error = function(e) list(correct = FALSE, message = "Your code did not give a result I can check yet."))
+  list(message = res$message, correct = isTRUE(res$correct),
+       type = if (isTRUE(res$correct)) "success" else "error", location = "append")
+}
+
+tutorial_options(exercise.checker = rm1_checker,
+                 exercise.timelimit = 30,
+                 exercise.reveal_solution = TRUE)
+```
+
+
+## Practice: non-linear effects, the bootstrap and robust SEs
+
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution.
+
+The triceps data are loaded as `triceps` (`age`, `thick`, `logthick`). The HERS women without diabetes, with complete data on HDL, BMI, age and drinkany, are loaded as `hers.nd`. The packages `rms`, `boot`, `sandwich` and `lmtest` are loaded.
+
+### Exercise 1: is a straight line enough?
+
+Compare a straight line with a cubic polynomial for `logthick` against `age`. Complete the code to get the $F$-test of the two extra terms.
+
+```{r ex1, exercise=TRUE, exercise.lines=4}
+fit.lin <- lm(logthick ~ age, data = triceps)
+fit.cub <- lm(logthick ~ poly(age, 3, raw = TRUE), data = triceps)
+anova(______, ______)
+```
+
+```{r ex1-hint-1}
+# anova(smaller model, bigger model) compares two nested models
+```
+
+```{r ex1-solution}
+fit.lin <- lm(logthick ~ age, data = triceps)
+fit.cub <- lm(logthick ~ poly(age, 3, raw = TRUE), data = triceps)
+anova(fit.lin, fit.cub)
+```
+
+```{r ex1-check}
+if (inherits(.result, "anova") && nrow(.result) == 2 && isTRUE(abs(.result$F[2] - 50.09) < 0.1)) {
+  list(correct = TRUE, message = sprintf("Correct! F = %.1f on 2 and %d df, p < 0.001: strong evidence that the relationship is not linear.", .result$F[2], .result$Res.Df[2]))
+} else {
+  list(correct = FALSE, message = "Put the linear model first and the cubic model second: anova(fit.lin, fit.cub).")
+}
+```
+
+### Exercise 2: a restricted cubic spline
+
+Fit a restricted cubic spline in age with **5** knots at the default locations, and test whether the non-linear terms are needed with `anova()`.
+
+```{r ex2, exercise=TRUE, exercise.lines=3}
+fit.rcs <- ols(logthick ~ rcs(age, ______), data = triceps)
+anova(fit.rcs)
+```
+
+```{r ex2-hint-1}
+# rcs(age, 5) gives 5 knots at the default percentiles
+```
+
+```{r ex2-solution}
+fit.rcs <- ols(logthick ~ rcs(age, 5), data = triceps)
+anova(fit.rcs)
+```
+
+```{r ex2-check}
+if (is.matrix(.result) && any(grepl("Nonlinear", rownames(.result)))) {
+  df <- .result[grep("Nonlinear", rownames(.result))[1], "d.f."]
+  if (df == 3) {
+    list(correct = TRUE, message = "Correct! With 5 knots the spline has 4 coefficients: age and 3 non-linear terms, tested together on 3 df (p < 0.0001).")
+  } else {
+    list(correct = FALSE, message = sprintf("Your non-linear test has %d df. With 5 knots it should have 3.", df))
+  }
+} else {
+  list(correct = FALSE, message = "Fit the model with ols() and rcs(age, 5), then call anova() on it.")
+}
+```
+
+### Exercise 3: a bootstrap standard error
+
+Bootstrap the BMI coefficient in the model `HDL ~ BMI + age + drinkany`, with 500 resamples, and return the bootstrap standard error (the SD of the 500 estimates).
+
+```{r ex3, exercise=TRUE, exercise.lines=7}
+slope <- function(data, i) {
+  coef(lm(HDL ~ BMI + age + drinkany, data = data[i, ]))["BMI"]
+}
+set.seed(2027)
+b <- boot(hers.nd, slope, R = ______)
+sd(b$t)
+```
+
+```{r ex3-hint-1}
+# R is the number of resamples. b$t holds the 500 bootstrap estimates.
+```
+
+```{r ex3-solution}
+slope <- function(data, i) {
+  coef(lm(HDL ~ BMI + age + drinkany, data = data[i, ]))["BMI"]
+}
+set.seed(2027)
+b <- boot(hers.nd, slope, R = 500)
+sd(b$t)
+```
+
+```{r ex3-check}
+if (is.numeric(.result) && length(.result) == 1 && .result > 0.045 && .result < 0.066) {
+  list(correct = TRUE, message = sprintf("Correct! The bootstrap SE is %.4f, close to the model-based 0.0571. With 2021 women the normal theory works well.", .result))
+} else {
+  list(correct = FALSE, message = "Use R = 500 and return sd(b$t). The answer should be close to 0.057.")
+}
+```
+
+### Exercise 4: robust standard errors
+
+Refit the same model with `lm()` and show the coefficients with HC3 robust standard errors.
+
+```{r ex4, exercise=TRUE, exercise.lines=3}
+fit <- lm(HDL ~ BMI + age + drinkany, data = hers.nd)
+coeftest(fit, vcov. = vcovHC(fit, type = "______"))
+```
+
+```{r ex4-hint-1}
+# type = "HC3" is the same as Stata's vce(hc3)
+```
+
+```{r ex4-solution}
+fit <- lm(HDL ~ BMI + age + drinkany, data = hers.nd)
+coeftest(fit, vcov. = vcovHC(fit, type = "HC3"))
+```
+
+```{r ex4-check}
+fit0 <- lm(HDL ~ BMI + age + drinkany, data = hers.nd)
+target <- sqrt(diag(vcovHC(fit0, type = "HC3")))["BMI"]
+if (inherits(.result, "coeftest") && abs(.result["BMI", 2] - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! The robust SE of BMI is %.4f, against 0.0571 from lm(). The estimates themselves are unchanged.", target))
+} else {
+  list(correct = FALSE, message = "Use type = \"HC3\" inside vcovHC().")
+}
+```
+
+### Check your understanding
+
+```{r quiz1, echo=FALSE}
+quiz(
+  question("Why are restricted cubic splines forced to be straight lines beyond the outer knots?",
+    answer("To make the coefficients easy to interpret"),
+    answer("Because data are sparse there, and unrestricted curves can swing wildly", correct = TRUE),
+    answer("Because the bootstrap requires it"),
+    allow_retry = TRUE,
+    correct = "Right. Polynomials and unrestricted splines misbehave at the edges, where there are few observations.",
+    incorrect = "Not quite. Think about how a cubic polynomial behaves at the ends of the data."
+  ),
+  question("You bootstrap a regression with 1000 resamples. What does the bootstrap NOT protect you against?",
+    answer("Non-normal residuals"),
+    answer("Observations that are not independent", correct = TRUE),
+    answer("A statistic with no standard-error formula"),
+    allow_retry = TRUE,
+    correct = "Right. Resampling individual rows assumes the rows are independent.",
+    incorrect = "Not quite. The bootstrap handles non-normality and complex statistics, but case resampling assumes independence."
+  )
+)
+```

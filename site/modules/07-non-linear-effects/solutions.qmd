@@ -1,0 +1,161 @@
+---
+title: "Module 7: Non-linear effects, the bootstrap and robust standard errors"
+subtitle: "Week 7 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(rms))
+hers <- read.csv(paste0(data_url, "hersdata.csv"), na.strings = c("", "NA"))
+h <- na.omit(hers[, c("HDL", "BMI", "age", "nonwhite", "smoking", "drinkany")])
+bmi_m <- mean(h$BMI); age_m <- mean(h$age)
+h$BMIc <- h$BMI - bmi_m; h$agec <- h$age - age_m
+fit_q <- lm(HDL ~ BMIc + I(BMIc^2) + agec + nonwhite + smoking + drinkany, data = h)
+sq <- summary(fit_q)$coefficients
+dd <- datadist(h); options(datadist = "dd")
+fit4 <- ols(HDL ~ rcs(BMI, 4) + age + nonwhite + smoking + drinkany, data = h)
+an4 <- anova(fit4)
+nl <- function(a, row = 1) a[grep("Nonlinear", rownames(a))[row], ]
+fit3 <- ols(HDL ~ rcs(BMI, 3) + age + nonwhite + smoking + drinkany, data = h)
+fit5 <- ols(HDL ~ rcs(BMI, 5) + age + nonwhite + smoking + drinkany, data = h)
+fitm <- ols(HDL ~ rcs(BMI, c(22, 26, 30, 36)) + age + nonwhite + smoking + drinkany, data = h)
+fita <- ols(HDL ~ rcs(BMI, 4) + rcs(age, 4) + nonwhite + smoking + drinkany, data = h)
+ana <- anova(fita)
+pr <- Predict(fit4, BMI = c(20, 25, 30, 35, 40), age = round(age_m), nonwhite = "no", smoking = "no", drinkany = "no")
+aic <- sapply(list(`3 knots` = fit3, `4 knots (default)` = fit4, `5 knots` = fit5, `4 knots at 22, 26, 30, 36` = fitm), function(f) unname(AIC(f)))
+f2 <- function(v) sprintf("%.2f", v); f3 <- function(v) sprintf("%.3f", v)
+pv <- function(p) ifelse(p < 0.001, "< 0.001", sprintf("= %.3f", p))
+```
+
+The data are in `r dataset("hersdata", label = "hersdata.csv")`. All models use the `r nrow(h)` women with complete data on HDL, BMI, age, nonwhite, smoking and drinkany.
+
+## Example code
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+library(rms)
+hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+h <- na.omit(hers[, c("HDL", "BMI", "age", "nonwhite", "smoking", "drinkany")])
+
+# 1. Quadratic in centred BMI, adjusted for centred age and the binary covariates
+h$BMIc <- h$BMI - mean(h$BMI)
+h$agec <- h$age - mean(h$age)
+fit.q <- lm(HDL ~ BMIc + I(BMIc^2) + agec + nonwhite + smoking + drinkany, data = h)
+summary(fit.q)
+
+# 2. Restricted cubic spline in BMI, 4 knots at the default locations
+dd <- datadist(h); options(datadist = "dd")
+fit4 <- ols(HDL ~ rcs(BMI, 4) + age + nonwhite + smoking + drinkany, data = h)
+anova(fit4)                     # the "Nonlinear" row tests the extra spline terms
+
+# 3. Fitted curve: other covariates at the mean age and the reference categories
+plot(Predict(fit4, BMI, age = 67, nonwhite = "no", smoking = "no", drinkany = "no"))
+
+# 4. Other knots
+fit3 <- ols(HDL ~ rcs(BMI, 3) + age + nonwhite + smoking + drinkany, data = h)
+fit5 <- ols(HDL ~ rcs(BMI, 5) + age + nonwhite + smoking + drinkany, data = h)
+fitm <- ols(HDL ~ rcs(BMI, c(22, 26, 30, 36)) + age + nonwhite + smoking + drinkany, data = h)
+AIC(fit3); AIC(fit4); AIC(fit5); AIC(fitm)
+
+# 5. A spline for age as well
+fita <- ols(HDL ~ rcs(BMI, 4) + rcs(age, 4) + nonwhite + smoking + drinkany, data = h)
+anova(fita)
+```
+
+## Stata
+
+```{stata}
+#| eval: false
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+keep if !missing(HDL, BMI, age, nonwhite, smoking, drinkany)
+
+* 1. Quadratic in centred BMI
+quietly summarize BMI
+gen BMIc = BMI - r(mean)
+quietly summarize age
+gen agec = age - r(mean)
+regress HDL c.BMIc##c.BMIc agec nonwhite smoking drinkany
+
+* 2. Restricted cubic spline, 4 knots at the default locations
+* (ssc install postrcspline, for mkspline2 and adjustrcspline)
+mkspline2 bmi_spl = BMI, cubic nknots(4)
+regress HDL bmi_spl* age nonwhite smoking drinkany
+test bmi_spl2 bmi_spl3
+
+* 3. Fitted curve at the mean age and the reference categories
+adjustrcspline, at(age = 67 nonwhite = 0 smoking = 0 drinkany = 0)
+
+* 4. Other knots, e.g. 5 knots or knots placed by hand
+drop bmi_spl*
+mkspline2 bmi_spl = BMI, cubic knots(22 26 30 36)
+regress HDL bmi_spl* age nonwhite smoking drinkany
+estat ic
+
+* 5. A spline for age
+mkspline age_spl = age, cubic nknots(4)
+regress HDL bmi_spl* age_spl* nonwhite smoking drinkany
+test age_spl2 age_spl3
+```
+:::
+
+## Question 1
+
+After centring at the means (BMI `r f2(bmi_m)` kg/m², age `r f2(age_m)` years):
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(Coefficient = rownames(sq), Estimate = f3(sq[, 1]), SE = f3(sq[, 2]),
+                        `p-value` = ifelse(sq[, 4] < 0.001, "< 0.001", sprintf("%.3f", sq[, 4])), check.names = FALSE),
+             row.names = FALSE, align = "lrrr")
+```
+
+The coefficient of BMI² is positive (`r f3(sq[3, 1])`, $p$ `r pv(sq[3, 4])`): there is clear evidence of curvature. HDL falls with BMI, steeply at low BMI and more slowly at high BMI. At the mean BMI the slope is `r f3(sq[2, 1])` mg/dL per kg/m². The results are close to the book's Table 4.20; small differences come from the number of women with complete data.
+
+## Question 2
+
+The spline with 4 knots (at BMI `r paste(f2(fit4$Design$parms$BMI), collapse = ", ")`) gives $F = `r sprintf("%.2f", nl(an4)["F"])`$ on 2 and `r fit4$df.residual` degrees of freedom for the two non-linear terms, $p$ `r pv(nl(an4)["P"])`. The conclusion doesn't change: the relationship is not linear.
+
+## Question 3
+
+```{r}
+#| label: fig-sol-hdl
+#| fig-cap: "Estimated mean HDL against BMI with 95% confidence band, from the 4-knot spline, for a woman aged 67 who is white, doesn't smoke and doesn't drink."
+#| fig-alt: "A curve falling steeply from about 55 mg/dL at BMI 20 to about 47 at BMI 30, then nearly flat to BMI 40, with a band that widens at both ends."
+#| fig-height: 3.6
+#| out-width: "75%"
+pg <- as.data.frame(Predict(fit4, BMI = seq(18, 45, by = 0.25), age = round(age_m), nonwhite = "no", smoking = "no", drinkany = "no"))
+ggplot(pg, aes(BMI, yhat)) +
+  geom_ribbon(aes(ymin = lower, ymax = upper), fill = rm1_blue, alpha = 0.2) +
+  geom_line(colour = rm1_blue, linewidth = 1.3) +
+  geom_vline(xintercept = fit4$Design$parms$BMI, linetype = "dotted") +
+  labs(x = expression("BMI (kg/m"^2*")"), y = "Mean HDL (mg/dL)")
+```
+
+For this woman, the estimated mean HDL is `r f2(pr$yhat[1])` mg/dL at BMI 20, `r f2(pr$yhat[2])` at 25, `r f2(pr$yhat[3])` at 30 and `r f2(pr$yhat[5])` at 40. The curve's shape is the same for any other choice of the covariates; only its height changes.
+
+## Question 4
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(Knots = names(aic), AIC = sprintf("%.1f", aic)), align = "lr", row.names = FALSE)
+```
+
+All the splines tell the same story: HDL falls with BMI up to about 30 kg/m² and changes little above that. The non-linear terms are significant in every model ($p < 0.001$). AIC differs by less than 4 between them, so there is little to choose; the simplest (3 knots) has the smallest AIC. A reasonable summary: higher BMI is associated with lower HDL, by about 5 mg/dL between BMI 20 and 25 and 3 mg/dL between 25 and 30, with little further change in women with obesity.
+
+## Question 5
+
+Adding a 4-knot spline for age gives $p$ `r pv(nl(ana, 2)["P"])` for its non-linear terms. There is no evidence that the age effect is non-linear, so age can stay as a straight line.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```
