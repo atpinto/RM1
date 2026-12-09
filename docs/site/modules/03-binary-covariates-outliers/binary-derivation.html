@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Least squares with a binary covariate · RM1 Module 3</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; ols.binary_x()&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#binary">&larr; back to Module 3, §1</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* Least squares estimates when x is binary (0/1): the intercept is the mean
+   of group 0, the slope is the difference in means, and the standard error
+   is the pooled two-sample t-test standard error.
+   Numbers: HERS subset, SBP by diabetes (n = 276, 85 with diabetes). */
+const STEPS = [
+  [ ["c", "> loading model ..."],
+    ["e", "Yᵢ = β₀ + β₁xᵢ + εᵢ,   xᵢ = 1 (diabetes) or 0 (no diabetes)"],
+    ["c", "> claim: β̂₀ = ȳ₀ and β̂₁ = ȳ₁ − ȳ₀. let's prove it."] ],
+
+  [ ["h", "// STEP 1 · the least squares formulas from Module 1"],
+    ["e", "β̂₁ = Sxy / Sxx,     β̂₀ = ȳ − β̂₁ x̄"],
+    ["e", "Sxx = Σ(xᵢ − x̄)²,   Sxy = Σ(xᵢ − x̄) yᵢ"],
+    ["c", "// nothing new: same formulas, special x"] ],
+
+  [ ["h", "// STEP 2 · what x̄ means when x is 0 or 1"],
+    ["e", "n₁ = number with x = 1,   n₀ = number with x = 0,   n = n₁ + n₀"],
+    ["e", "x̄ = n₁ / n = p"],
+    ["c", "// the mean of a 0/1 variable is the proportion of 1s"],
+    ["e", "ȳ = p ȳ₁ + (1 − p) ȳ₀"] ],
+
+  [ ["h", "// STEP 3 · Sxx: only two possible values of xᵢ − x̄"],
+    ["e", "x = 1:  xᵢ − x̄ = 1 − p      (n₁ = np people)"],
+    ["e", "x = 0:  xᵢ − x̄ = −p         (n₀ = n(1 − p) people)"],
+    ["e", "Sxx = np(1 − p)² + n(1 − p)p²"],
+    ["r", "Sxx = np(1 − p)", true] ],
+
+  [ ["h", "// STEP 4 · Sxy: split the sum into the two groups"],
+    ["e", "Sxy = (1 − p)·Σ_{x=1} yᵢ  −  p·Σ_{x=0} yᵢ"],
+    ["e", "    = (1 − p)·n₁ȳ₁  −  p·n₀ȳ₀"],
+    ["e", "    = np(1 − p)·ȳ₁  −  np(1 − p)·ȳ₀"],
+    ["r", "Sxy = np(1 − p)(ȳ₁ − ȳ₀)", true] ],
+
+  [ ["h", "// STEP 5 · the slope"],
+    ["e", "      np(1 − p)(ȳ₁ − ȳ₀)\nβ̂₁ = ──────────────────\n          np(1 − p)"],
+    ["r", "β̂₁ = ȳ₁ − ȳ₀", true],
+    ["c", "// the slope is the difference between the two group means"] ],
+
+  [ ["h", "// STEP 6 · the intercept"],
+    ["e", "β̂₀ = ȳ − β̂₁ x̄ = p ȳ₁ + (1 − p) ȳ₀ − p(ȳ₁ − ȳ₀)"],
+    ["r", "β̂₀ = ȳ₀", true],
+    ["c", "// the intercept is the mean of the group coded 0 (the reference group)"] ],
+
+  [ ["h", "// STEP 7 · the standard error: hello, t-test"],
+    ["e", "SE(β̂₁) = σ̂ / √Sxx = σ̂ · √( 1 / (np(1 − p)) )"],
+    ["e", "1/n₁ + 1/n₀ = n / (n₁n₀) = 1 / (np(1 − p))"],
+    ["r", "SE(β̂₁) = σ̂ √(1/n₁ + 1/n₀)", true],
+    ["c", "// residuals = deviations from each group mean, so σ̂² is the pooled variance."],
+    ["c", "// same estimate, same SE, same df (n − 2): the equal-variance two-sample t-test"] ],
+
+  [ ["h", "// STEP 8 · run it on HERS: SBP by diabetes"],
+    ["e", "n = 276,  n₁ = 85,  p = 0.308"],
+    ["e", "ȳ₀ = 133.82   (no diabetes)      ȳ₁ = 141.58   (diabetes)"],
+    ["r", "β̂₀ = 133.82     β̂₁ = 141.58 − 133.82 = 7.76", true],
+    ["e", "σ̂ = 19.92   →   SE = 19.92 × √(1/85 + 1/191) = 2.60"],
+    ["c", "> t = 7.76 / 2.60 = 2.99 on 274 df, p = 0.003: same as ttest  ✓"] ],
+
+  [ ["c", ""],
+    ["c", "> proof complete. a 0/1 covariate turns regression into a comparison of two means."] ]
+];
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>

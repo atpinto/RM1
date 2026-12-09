@@ -1,0 +1,723 @@
+---
+title: "Module 3: Binary covariates, outliers and influential observations"
+subtitle: "Week 3"
+format: live-html
+engine: knitr
+fig-cap-location: margin
+include-after-body: ../../_progress.html
+webr:
+  packages: []
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+
+# §1: SBP by diabetes
+fit_dm <- lm(SBP ~ diabetes, data = hers_subset)
+b_dm   <- coef(fit_dm)
+ci_dm  <- confint(fit_dm)
+m_dm   <- tapply(hers_subset$SBP, hers_subset$diabetes, mean)
+sd_dm  <- tapply(hers_subset$SBP, hers_subset$diabetes, sd)
+n_dm   <- table(hers_subset$diabetes)
+p_dm   <- summary(fit_dm)$coefficients[2, 4]
+p_welch <- t.test(SBP ~ diabetes, data = hers_subset)$p.value
+
+# §3: the small simulated example (same as the original notes)
+set.seed(1011)
+x <- rnorm(9)
+x[10] <- 5
+y <- rnorm(10, 0.5 + 2 * x, 1)
+lmodel <- lm(y ~ x)
+h10   <- hatvalues(lmodel)[10]
+dfb10 <- dfbeta(lmodel)[10, ]
+dfs10 <- dfbetas(lmodel)[10, ]
+cd10  <- cooks.distance(lmodel)[10]
+```
+
+## Learning objectives
+
+By the end of this week you should be able to:
+
+1. Formulate, carry out and interpret a simple linear regression with a binary covariate
+2. Check for outliers and influential observations using diagnostic measures and plots
+3. Understand the key principles of dealing with outliers and influential observations
+
+## This week's activities
+
+Work through these in order. Tick them off as you go.
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Video 1: Binary covariates | [§1](#binary) | 1 |
+| ☐ | Watch the derivation: least squares with a 0/1 covariate | [§1](#binary) | 1 |
+| ☐ | Try it: drag a point | [§2](#try-influence) | 2 |
+| ☐ | Reading: Book section 4.7.4 (pp. 124–128) | [§3](#measures) | 2, 3 |
+| ☐ | Practice in your browser | [§6](#practice-in-your-browser) | 1, 2 |
+| ☐ | Independent exercise | [§6](#independent-exercise) | 1, 2, 3 |
+| ☐ | Live tutorial and discussion | Canvas | 1, 2, 3 |
+
+::: {.column-margin}
+"Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
+:::
+
+## 1. Binary covariates {#binary}
+
+::: {.key-idea}
+Code the covariate as 0 and 1. Then the intercept $\beta_0$ is the **mean outcome in the group coded 0**, and the slope $\beta_1$ is the **difference in means** between the two groups. The regression gives the same answer as a two-sample $t$-test that assumes equal variances.
+:::
+
+So far the covariate has been continuous, like age or BMI. Many covariates have only two values: treatment or placebo, smoker or non-smoker, diabetes or no diabetes. Regression handles them with no new machinery. We code one group as $x = 0$ (the **reference group**) and the other as $x = 1$. A covariate coded this way is called a **binary**, **indicator** or **dummy** variable.
+
+### Video: Binary covariates
+
+{{< video https://www.youtube.com/embed/BENjkcPL5uo title="Binary covariates in linear regression" aspect-ratio="16x9" >}}
+
+### What the coefficients mean
+
+The model is the same as before, $\text{E}(Y \mid x) = \beta_0 + \beta_1 x$, but $x$ can only take two values:
+
+$$
+\begin{aligned}
+x = 0: &\quad \text{E}(Y \mid x = 0) = \beta_0 \\
+x = 1: &\quad \text{E}(Y \mid x = 1) = \beta_0 + \beta_1
+\end{aligned}
+\qquad\Longrightarrow\qquad
+\beta_1 = \text{E}(Y \mid x = 1) - \text{E}(Y \mid x = 0).
+$$
+
+The "one-unit increase in $x$" from Module 1 is now the move from one group to the other. The least squares estimates are exactly the sample means: $\hat\beta_0 = \bar y_0$ and $\hat\beta_1 = \bar y_1 - \bar y_0$.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: plug a 0/1 covariate into the least squares formulas and out come the group means, the difference in means and the $t$-test standard error]{.deriv-text} [Open the animation](binary-derivation.html){.deriv-btn target="_blank"}
+:::
+
+### Example: blood pressure and diabetes
+
+Is systolic blood pressure (SBP) higher in women with diabetes? We use `r dataset("hers_subset")` again; the variable `diabetes` is "yes" or "no".
+
+```{r}
+#| label: fig-binary
+#| fig-cap: "Systolic blood pressure of the 276 women, by diabetes. Each dot is a woman (jittered sideways so they don't overlap). The diamonds are the group means. The red line joins the two means: it starts at $\\hat\\beta_0$, the mean of the reference group, and rises by $\\hat\\beta_1$, the difference in means, over one unit of $x$."
+#| fig-alt: "Two vertical clouds of points at x equals 0 (no diabetes) and x equals 1 (diabetes). A red line joins the group means, about 134 and 142 mmHg. Labels mark beta-0-hat at the left mean and beta-1-hat as the vertical rise between the means."
+#| fig-height: 4.8
+d <- hers_subset
+d$xd <- as.numeric(d$diabetes == "yes")
+set.seed(3)
+d$xj <- d$xd + runif(nrow(d), -0.13, 0.13)
+mm <- data.frame(xd = c(0, 1), m = c(m_dm[["no"]], m_dm[["yes"]]))
+ggplot(d, aes(xj, SBP)) +
+  geom_point(colour = rm1_blue, alpha = 0.35, size = 1.7) +
+  geom_line(data = mm, aes(xd, m), colour = "#c0392b", linewidth = 1.2) +
+  geom_point(data = mm, aes(xd, m), shape = 23, size = 4.5, fill = rm1_orange, colour = "white") +
+  annotate("segment", x = 1.2, xend = 1.2, y = m_dm[["no"]], yend = m_dm[["yes"]],
+           arrow = arrow(ends = "both", length = unit(0.08, "in")), colour = "grey20") +
+  annotate("segment", x = 0, xend = 1.2, y = m_dm[["no"]], yend = m_dm[["no"]],
+           linetype = "dotted", colour = "grey40") +
+  annotate("text", x = 1.25, y = mean(m_dm), hjust = 0, size = 4,
+           label = sprintf("hat(beta)[1] == %.2f", b_dm[2]), parse = TRUE) +
+  annotate("text", x = -0.2, y = m_dm[["no"]], hjust = 1, size = 4,
+           label = sprintf("hat(beta)[0] == %.2f", b_dm[1]), parse = TRUE) +
+  scale_x_continuous(breaks = c(0, 1), labels = c("x = 0\nNo diabetes", "x = 1\nDiabetes"),
+                     limits = c(-0.6, 1.6)) +
+  coord_cartesian(ylim = c(90, 200)) +
+  labs(x = NULL, y = "Systolic blood pressure (mmHg)")
+```
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the data straight from the course data repository
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# Mean, SD and number of women in each group
+tapply(hers_subset$SBP, hers_subset$diabetes, mean)
+tapply(hers_subset$SBP, hers_subset$diabetes, sd)
+table(hers_subset$diabetes)
+
+# Regression of SBP on diabetes. diabetes is text ("no"/"yes"), so R
+# creates the 0/1 indicator diabetesyes itself, with "no" as the reference
+lm.dm <- lm(SBP ~ diabetes, data = hers_subset)
+summary(lm.dm)
+confint(lm.dm)
+
+# The same comparison as a two-sample t-test assuming equal variances
+t.test(SBP ~ diabetes, data = hers_subset, var.equal = TRUE)
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* Mean, SD and number of women in each group
+* (diabetes is coded 0 = no, 1 = yes)
+tabstat SBP, by(diabetes) statistics(mean sd n)
+
+* Regression of SBP on diabetes. i. tells Stata that diabetes is
+* categorical; the lowest value (0 = no) is the reference group
+regress SBP i.diabetes
+
+* The same comparison as a two-sample t-test assuming equal variances
+ttest SBP, by(diabetes)
+```
+:::
+
+**Interpretation.** The intercept, $\hat\beta_0 = `r sprintf("%.2f", b_dm[1])`$ mmHg, is the mean SBP of the `r n_dm[["no"]]` women without diabetes. The slope, $\hat\beta_1 = `r sprintf("%.2f", b_dm[2])`$ mmHg, is the difference in means: women with diabetes had a mean SBP `r sprintf("%.1f", b_dm[2])` mmHg higher than women without diabetes (95% CI `r sprintf("%.1f", ci_dm[2, 1])` to `r sprintf("%.1f", ci_dm[2, 2])` mmHg, $p = `r sprintf("%.3f", p_dm)`$). Their mean is $\hat\beta_0 + \hat\beta_1 = `r sprintf("%.2f", sum(b_dm))`$ mmHg. Note the careful wording: this is an association in a cross-sectional comparison, not the effect of diabetes on blood pressure.
+
+### Same answer as the t-test
+
+The `t.test` (or `ttest`) output gives the same difference, the same 95% CI and the same $p$-value as the regression, and $t = `r sprintf("%.2f", summary(fit_dm)$coefficients[2, 3])`$ (the sign depends only on which group is subtracted from which). This is no coincidence: the derivation above shows that least squares with a 0/1 covariate *is* the pooled two-sample $t$-test.
+
+::: {.callout-note collapse="true" appearance="simple"}
+## What about the unequal-variance (Welch) t-test?
+The equivalence holds only for the $t$-test that assumes **equal variances** in the two groups, because linear regression assumes one $\sigma^2$ for everyone. The Welch test (the default `t.test` in R; `ttest ..., unequal` in Stata) estimates a separate variance in each group and gives a different standard error. Here it gives $p = `r sprintf("%.3f", p_welch)`$, compared with `r sprintf("%.3f", p_dm)`. The group SDs are `r sprintf("%.1f", sd_dm[["no"]])` and `r sprintf("%.1f", sd_dm[["yes"]])` mmHg: not very different, so the equal-variance assumption is reasonable.
+:::
+
+### Checking the assumptions with a binary covariate
+
+- **Linearity** is automatic: any two group means can be joined by a straight line.
+- **Equal variance** means the same spread in both groups. Compare the group standard deviations or box plots (as in the Module 2 exercise). A residual vs fitted plot is just two vertical strips.
+- **Normality** means the outcome is roughly normal *within each group*. Look at a normal quantile plot of the residuals.
+- **Independence** comes from the design, as always.
+
+### Coding matters (for the intercept)
+
+The slope is a difference between groups, so it only depends on **which** group is the reference. The intercept depends on the coding itself.
+
+- Swap the reference group (code diabetes = 0, no diabetes = 1) and the slope changes sign, $-`r sprintf("%.2f", b_dm[2])`$, while the intercept becomes the mean of the women with diabetes.
+- Code the groups 1 and 2 instead of 0 and 1 and the slope is unchanged, because the groups are still one unit apart. But the intercept is now the "mean at $x = 0$", a group that doesn't exist: $`r sprintf("%.2f", b_dm[1])` - `r sprintf("%.2f", b_dm[2])` = `r sprintf("%.2f", b_dm[1] - b_dm[2])`$. That number is meaningless.
+
+::: {.callout-tip collapse="true"}
+## Choosing the reference group in R and Stata
+R makes the first level in alphabetical order the reference, so "no" before "yes". To change it, use `relevel()`: `hers_subset$diabetes <- relevel(factor(hers_subset$diabetes), ref = "yes")`. In Stata, `i.diabetes` uses the lowest code as the reference; `ib1.diabetes` makes the group coded 1 the reference.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**1.** Using the regression above, what is the estimated mean SBP (mmHg) of women **with** diabetes? Give two decimal places.",
+    quiz_num(round(sum(b_dm), 2), tol = 0.02,
+             why = sprintf("Women with diabetes have $x = 1$, so their mean is $\\hat\\beta_0 + \\hat\\beta_1 = %.2f + %.2f = %.2f$ mmHg, the same as the sample mean of that group.",
+                           b_dm[1], b_dm[2], sum(b_dm))))
+
+q2 <- c("The slope would change to $-7.76$",
+        answer = "The slope would stay at 7.76, but the intercept would no longer be a group mean",
+        "Both the slope and the intercept would be unchanged")
+why2 <- c("The sign flips only if you swap which group is the reference. Here the women with diabetes still have the higher code.",
+          sprintf("The groups are still one unit apart, so the slope is unchanged. The intercept is now the mean at $x = 0$, which no one has: $%.2f - %.2f = %.2f$.", b_dm[1], b_dm[2], b_dm[1] - b_dm[2]),
+          "The line through the two group means is the same, but it now crosses $x = 0$ one unit to the left of the no-diabetes group, so the intercept changes.")
+cat("\n\n**2.** Suppose diabetes was coded 1 = no and 2 = yes instead of 0 and 1. What happens?", quiz_mcq(q2, why2))
+
+q3 <- c("Welch's $t$-test, which allows different variances",
+        answer = "The two-sample $t$-test that assumes equal variances",
+        "A paired $t$-test")
+why3 <- c("Regression assumes one $\\sigma^2$ for all observations, so its standard error is the pooled one. Welch's test estimates two variances.",
+          "Linear regression assumes one error variance for everyone, so its standard error is $\\hat\\sigma\\sqrt{1/n_1 + 1/n_0}$ with the pooled $\\hat\\sigma$: exactly the equal-variance $t$-test.",
+          "A paired test is for two measurements on the same person. Here each woman is in only one group.")
+cat("\n\n**3.** A regression with a single binary covariate gives the same $p$-value as:", quiz_mcq(q3, why3))
+```
+:::::
+
+## 2. Outliers, leverage and influence {#unusual}
+
+::: {.key-idea}
+An **outlier** is unusual in $Y$: it has a large residual. A **high-leverage** point is unusual in $x$. An **influential** point changes the results noticeably when it is removed. A point needs **both** some leverage and some outlyingness to be strongly influential.
+:::
+
+A few unusual observations can change the fitted line, the standard errors and the conclusions. We need words for the different ways a point can be unusual.
+
+- An **outlier** is an observation with a **large residual**: it lies far from the fitted line in the $Y$ direction.
+- A **high-leverage** point has an unusually high or low value of the **covariate**: it lies far from the other observations in the $x$ direction. It is unusual in $x$, whatever its $Y$.
+- An **influential** point is one whose removal would change the regression noticeably: the coefficient estimates, their standard errors or the $p$-values.
+
+Outliers and high-leverage points have the *potential* to be influential, but we have to check. Terminology varies: some authors call any point that is unusual in $x$ or in $Y$ an "outlier". In RM1 we use the definitions above.
+
+```{r}
+#| label: fig-unusual
+#| fig-cap: "The same 29 people (blue) plus one unusual point (orange) in three places. Red: the least squares line with the orange point. Dashed: the line without it. (A) An outlier in the middle of the $x$ range: large residual, low leverage. The line shifts up a little but its slope hardly changes. (B) High leverage, but on the line: it does not move the line (it makes the slope look more precise). (C) High leverage and off the line: the line is dragged towards it. This point is influential."
+#| fig-alt: "Three scatterplots of SBP against age. In A an orange point sits high above the middle of the cloud and the two lines are almost parallel. In B an orange point sits far to the right exactly on the line, and the two lines coincide. In C an orange point sits far to the right well below the line, and the solid line is pulled down so its slope is much flatter than the dashed line."
+#| fig-height: 3.8
+base <- data.frame(
+  x = c(39,45,47,65,46,67,42,67,56,64,59,34,42,48,45,17,20,19,36,50,39,21,44,53,63,29,25,69,56),
+  y = c(144,138,145,162,142,170,124,158,154,162,140,110,128,130,135,114,116,124,136,142,120,120,160,158,144,130,125,175,150))
+extra <- data.frame(case = c("A. Outlier", "B. High leverage, on the line", "C. High leverage, off the line"),
+                    x = c(44, 95, 95), y = c(195, 191, 115))
+lines_df <- do.call(rbind, lapply(seq_len(3), function(k) {
+  f1 <- coef(lm(y ~ x, data = rbind(base, extra[k, c("x", "y")])))
+  f0 <- coef(lm(y ~ x, data = base))
+  data.frame(case = extra$case[k], which = c("With the orange point", "Without it"),
+             a = c(f1[1], f0[1]), b = c(f1[2], f0[2]))
+}))
+pts <- merge(data.frame(case = extra$case), base)
+ggplot() +
+  geom_abline(data = lines_df, aes(intercept = a, slope = b, linetype = which, colour = which), linewidth = 1) +
+  geom_point(data = pts, aes(x, y), colour = rm1_blue, alpha = 0.6, size = 1.8) +
+  geom_point(data = extra, aes(x, y), colour = rm1_orange, size = 3.5) +
+  scale_linetype_manual(values = c("With the orange point" = "solid", "Without it" = "dashed"), name = NULL) +
+  scale_colour_manual(values = c("With the orange point" = "#c0392b", "Without it" = "grey30"), name = NULL) +
+  facet_wrap(~case, nrow = 1) +
+  coord_cartesian(xlim = c(10, 100), ylim = c(95, 205)) +
+  labs(x = "Age (years)", y = "SBP (mmHg)") +
+  theme(legend.position = "bottom", strip.text = element_text(face = "bold", hjust = 0))
+```
+
+Influence is roughly **leverage × outlyingness**. A point far out in $x$ acts like a long lever on the line: if it is also off the line (C), it pulls the line towards itself. An outlier near the middle of the $x$ values (A) has a short lever, so it mostly shifts the line up or down. A high-leverage point that agrees with the rest of the data (B) changes little, but it narrows the confidence interval for the slope, so the slope can look more precise than the other observations alone would support.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: drag a point {#try-influence}
+
+Drag any point. The point you touched last turns orange; the dashed line is the fit **without** it. The right panel and the boxes below measure how unusual it is.
+
+{{< include _influence-widget.qmd >}}
+
+Things to try:
+
+- Press **An outlier**. Its standardised residual is large, but the slope hardly changes. Its Cook's distance is still flagged: Cook's distance measures the change in all the fitted values, and removing this point lowers the whole line.
+- Press **High leverage, on the line**. The leverage is the largest in the data, but the residual and Cook's distance are tiny.
+- Press **High leverage, off the line**. Now every measure is flagged and the slope drops from about 0.95 to 0.56.
+- Drag the orange point straight up and down at age 20, then at age 45. Where does it move the line more?
+:::::
+
+## 3. Measuring leverage and influence {#measures}
+
+::: {.key-idea}
+**Leverage** $h_i$ measures how far $x_i$ is from the other $x$ values. **DFBETA** is the change in a coefficient when observation $i$ is deleted. **Cook's distance** $D_i$ combines leverage and the residual into one number for the overall influence of observation $i$.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book section 4.7.4, "Outlying, high leverage, and influential points" (pp. 124–128), which adds DFBETA plots. It appears after multiple regression (Module 4) is introduced, but only a few parts refer to more than one covariate.
+:::
+
+We use a tiny simulated dataset with 10 observations, where the 10th value of $x$ was chosen to be far from the others.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| fig-height: 4
+#| out-width: "60%"
+set.seed(1011)                    # makes the random numbers reproducible
+x <- rnorm(9)                     # 9 values from a standard normal
+x[10] <- 5                        # a 10th value far from the others
+y <- rnorm(10, 0.5 + 2 * x, 1)    # y = 0.5 + 2x + normal error (SD 1)
+
+lmodel <- lm(y ~ x)               # fit the least squares line
+plot(x, y)                        # plot the data
+abline(lmodel, col = "red")       # add the fitted line
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+clear
+set seed 1011                     // makes the random numbers reproducible
+set obs 10                        // 10 observations
+generate id = _n                  // an id for each observation
+generate x = rnormal()            // values from a standard normal
+replace x = 5 in 10               // a 10th value far from the others
+generate y = rnormal(0.5 + 2*x, 1) // y = 0.5 + 2x + normal error (SD 1)
+
+regress y x                       // fit the least squares line
+twoway (scatter y x) (lfit y x)   // plot the data and the fitted line
+```
+
+Stata's random number generator is different from R's, so the numbers in Stata will not match the R output on this page, but the pattern is the same: observation 10 stands out.
+:::
+
+### Leverage
+
+The leverage of observation $i$ in simple linear regression is
+
+$$
+h_i = \frac{1}{n} + \frac{(x_i - \bar x)^2}{\sum_{j=1}^n (x_j - \bar x)^2}.
+$$
+
+It depends only on the $x$ values, not on $Y$. It is smallest, $1/n$, for a point at $x_i = \bar x$, and it can be at most 1. The leverages always add up to the number of coefficients $p$ ($p = 2$ in simple linear regression), so their average is $p/n$. A common rule of thumb flags points with $h_i > 2p/n$, which is $4/n$ here.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+hatvalues(lmodel)                 # leverage of each observation
+# the same, from the formula above
+1/10 + (x - mean(x))^2 / sum((x - mean(x))^2)
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+predict lev, leverage             // leverage of each observation
+
+* the same, from the formula above
+quietly summarize x               // stores the mean and SD of x in r()
+generate lev_manual = 1/r(N) + (x - r(mean))^2 / (r(Var) * (r(N) - 1))
+list id x lev lev_manual, sep(0)
+```
+:::
+
+Observation 10 has leverage `r sprintf("%.2f", h10)`, close to the maximum of 1, far above $4/n = 0.4$. All the others are between 0.10 and 0.17.
+
+### DFBETA: how much does each coefficient change?
+
+Fit the regression $n$ times, leaving out one observation each time, and record how much each coefficient changes. The difference between the estimate from all the data and the estimate without observation $i$ is called **DFBETA**:
+
+$$
+\text{DFBETA}_{1,i} = \hat\beta_1 - \hat\beta_{1(-i)},
+$$
+
+where $\hat\beta_{1(-i)}$ is the slope estimated without observation $i$ (and the same for $\beta_0$).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+dfbeta(lmodel)                    # DFBETA for the intercept and slope
+
+# check observation 10 by hand: full estimates minus estimates without it
+coef(lm(y ~ x)) - coef(lm(y[-10] ~ x[-10]))
+```
+
+## Stata
+
+Stata has no built-in command for the unstandardised DFBETA, so the code below refits the model without each observation in turn.
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+quietly regress y x
+scalar b0_full = _b[_cons]        // intercept from all the data
+scalar b1_full = _b[x]            // slope from all the data
+
+generate dfb0 = .
+generate dfb1 = .
+forvalues i = 1/`=_N' {
+    quietly regress y x if id != `i'            // leave out observation i
+    quietly replace dfb0 = b0_full - _b[_cons] in `i'
+    quietly replace dfb1 = b1_full - _b[x]     in `i'
+}
+list id dfb0 dfb1, sep(0)
+```
+:::
+
+Without observation 10 the slope changes by `r sprintf("%.2f", dfb10[2])`, from `r sprintf("%.2f", coef(lmodel)[2])` to `r sprintf("%.2f", coef(lmodel)[2] - dfb10[2])`.
+
+DFBETA is in the units of the coefficient, so whether a change is large depends on the scale of the data. The **standardised** version, DFBETAS, divides it by the standard error of the coefficient (estimated without observation $i$). It tells you by how many standard errors the coefficient moves when the observation is left out. Common cut-offs are $|\text{DFBETAS}| > 1$ in small datasets and $|\text{DFBETAS}| > 2/\sqrt{n}$ in large ones (Belsley, Kuh and Welsch, 1980).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+dfbetas(lmodel)                   # standardised DFBETA
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+quietly regress y x
+dfbeta                            // creates _dfbeta_1, the standardised DFBETA for x
+list id _dfbeta_1, sep(0)
+```
+:::
+
+Observation 10 moves the slope by `r sprintf("%.2f", abs(dfs10[2]))` standard errors, above the cut-off of 1 for a dataset this small, so it is influential for the slope.
+
+### Cook's distance
+
+Cook's distance summarises how much **all the fitted values** change when observation $i$ is removed:
+
+$$
+D_i = \frac{\sum_{j=1}^n \big(\hat Y_j - \hat Y_{j(-i)}\big)^2}{p\,\hat\sigma^2}
+\;=\; \frac{r_i^2}{p}\cdot\frac{h_i}{1 - h_i},
+$$
+
+where $\hat Y_{j(-i)}$ is the fitted value for observation $j$ from the model without observation $i$, $p = 2$ is the number of coefficients, and $r_i$ is the standardised residual. The second form shows that Cook's distance is large when the residual is large **and** the leverage is high. A common rule of thumb flags $D_i > 4/n$; a stricter one flags $D_i > 1$.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+cooks.distance(lmodel)            # Cook's distance
+
+# influence.measures() gives DFBETAS, Cook's distance (cook.d), leverage (hat)
+# and more in one table, and marks the values that exceed common cut-offs
+influence.measures(lmodel)
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+quietly regress y x
+predict cooksd, cooksd            // Cook's distance
+list id cooksd, sep(0)
+```
+:::
+
+Observation 10 has $D_{10} = `r sprintf("%.2f", cd10)`$, above $4/n = 0.4$. It deserves a closer look.
+
+## 4. Diagnostic plots {#plots}
+
+::: {.key-idea}
+Plot the measures rather than scanning tables. The **residual vs leverage** plot shows both ingredients of influence at once: look for points in the top-right or bottom-right corners.
+:::
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| label: fig-diag
+#| layout-ncol: 3
+#| fig-width: 4.2
+#| fig-height: 4.2
+#| fig-cap: "R's influence plots for the 10-point example. Observation 10 has by far the highest leverage and the largest Cook's distance."
+#| fig-subcap:
+#|   - "Residuals vs leverage, with Cook's distance contours (dashed)"
+#|   - "Cook's distance for each observation"
+#|   - "Cook's distance vs leverage"
+plot(lmodel, which = 5)           # standardised residuals vs leverage
+plot(lmodel, which = 4)           # Cook's distance by observation number
+plot(lmodel, which = 6)           # Cook's distance vs leverage
+```
+
+R labels the three most extreme points with their row numbers.
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+quietly regress y x
+lvr2plot, mlabel(id)              // leverage vs normalised residual squared
+
+* Cook's distance for each observation, with the 4/n line
+quietly predict cook2, cooksd
+scatter cook2 id, yline(`=4/_N') mlabel(id)
+```
+
+![Stata's `lvr2plot`. The lines mark the average leverage and the average normalised residual squared. Points far above the horizontal line have high leverage; points far to the right have large residuals.](images/stata_lvr2plot.png){width="60%" fig-alt="Stata leverage versus normalised residual squared plot. One point sits at leverage about 0.86, far above the others, which are all below 0.2."}
+:::
+
+In every plot observation 10 stands out because of its leverage. Its residual is not especially large, but its Cook's distance is the largest.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q4 <- c("An outlier", answer = "A high-leverage point that is not very influential", "An influential outlier")
+why4 <- c("An outlier has a large residual. This point lies on the line, so its residual is small.",
+          "It is far from the other $x$ values, so its leverage is high, but it agrees with the rest of the data, so removing it barely changes the line (plot B in @fig-unusual).",
+          "To be influential it must change the fit when removed. A point on the line doesn't.")
+cat("**4.** A point has an $x$ value far from all the others but lies almost exactly on the line fitted to the rest of the data. It is:", quiz_mcq(q4, why4))
+
+cat("\n\n**5.** In a simple linear regression with $n = 50$, what is the leverage of an observation whose $x$ equals $\\bar x$ exactly?",
+    quiz_num(0.02, tol = 0.0005,
+             why = "With $x_i = \\bar x$ the second term of $h_i$ is zero, so $h_i = 1/n = 1/50 = 0.02$, the smallest leverage possible."))
+
+cat("\n\n**6.** A regression has $n = 189$ observations. Using the rule of thumb $4/n$, above what value is a Cook's distance flagged? Give three decimal places.",
+    quiz_num(round(4/189, 3), tol = 0.0006,
+             why = sprintf("$4/n = 4/189 = %.3f$. You will meet this number again in the independent exercise.", 4/189)))
+```
+:::::
+
+## 5. What to do about influential points {#what-to-do}
+
+::: {.key-idea}
+Never delete an observation just because it is influential. Check it, try to understand it, and do a **sensitivity analysis**: fit the model with and without it, and report both if the conclusions differ.
+:::
+
+A flag from a diagnostic is the start of an investigation, not a verdict.
+
+1. **Check for errors.** Is the value possible? A birth weight of 50 kg or a systolic blood pressure of 15 mmHg is a data entry or coding error. Correct it from the source if you can. If it cannot be corrected, set it to missing and say so.
+2. **Understand it.** A genuine but unusual observation may come from a different population (an adult in a study of children) or reveal that the model is wrong, for example a relationship that curves at high values of $x$. A transformation (Module 2) or a more flexible model (Module 7) may fit all the data.
+3. **Run a sensitivity analysis.** Fit the model with and without the influential observations. If the conclusions are the same, report the analysis of all the data and mention that the results were robust. If they differ, report both and explain why. Readers should be able to see how much the conclusions depend on a few people.
+
+Deleting genuine observations to make the results look better is not acceptable: it biases the estimates and makes the standard errors too small. Methods that are less sensitive to outliers (robust regression) exist but are beyond RM1.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q7 <- c("Delete it: it violates the assumptions",
+        answer = "Check that its values are correct, then compare the results with and without it",
+        "Keep it and say nothing, because removing data is never allowed")
+why7 <- c("Influence is not an assumption violation, and deleting genuine data to change the result biases the analysis.",
+          "That is a sensitivity analysis. If the conclusions are the same, you can be more confident; if they differ, the reader needs to know.",
+          "Keeping it is fine if it is genuine, but readers should know that one observation drives the result.")
+cat("**7.** One patient has a Cook's distance far above the others, and the slope halves without them. What should you do first?", quiz_mcq(q7, why7))
+```
+:::::
+
+## 6. Exercises {#exercises}
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R in your browser. Edit the code, press **Run Code**, and check your answer. If you get stuck, use the hints.
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+lowbwt <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv")
+```
+
+`r dataset("lowbwt")` has the birth weights (`bwt`, in grams) of 189 babies and information about their mothers, including `smoke` (1 = smoked during pregnancy, 0 = did not).
+
+#### Exercise 1: a binary covariate
+
+Fit the regression of birth weight on smoking. What is the difference in mean birth weight between babies of mothers who smoked and those who did not?
+
+```{webr}
+#| exercise: ex1
+fit <- lm(______ ~ ______, data = lowbwt)
+coef(fit)
+```
+
+::: {.hint exercise="ex1"}
+The outcome is `bwt` and the covariate is `smoke`.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+fit <- lm(bwt ~ smoke, data = lowbwt)
+coef(fit)
+```
+The slope is about $-282$: babies of mothers who smoked weighed on average 282 g less. The intercept, about 3055 g, is the mean birth weight for non-smokers.
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- coef(lm(bwt ~ smoke, data = lowbwt))
+if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! A difference of about -282 g.")
+} else {
+  list(correct = FALSE, message = "Use bwt as the outcome and smoke as the covariate.")
+}
+```
+
+#### Exercise 2: find the most influential observation
+
+Fit the regression of `bwt` on `age` (mother's age), then find the row number of the observation with the largest Cook's distance.
+
+```{webr}
+#| exercise: ex2
+fit <- lm(bwt ~ age, data = lowbwt)
+which.max(______(fit))
+```
+
+::: {.hint exercise="ex2"}
+The function that computes Cook's distance is `cooks.distance()`.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+which.max(cooks.distance(fit))
+```
+Row 130: a 45-year-old mother whose baby weighed 4990 g, the oldest mother and the heaviest baby in the data.
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+if (is.numeric(.result) && length(.result) == 1 && unname(.result) == 130) {
+  list(correct = TRUE, message = "Correct! Row 130. Look at lowbwt[130, ] to see why.")
+} else {
+  list(correct = FALSE, message = "Use which.max(cooks.distance(fit)).")
+}
+```
+
+#### Exercise 3: sensitivity analysis
+
+Refit the model without that observation and compare the slopes.
+
+```{webr}
+#| exercise: ex3
+fit_all <- lm(bwt ~ age, data = lowbwt)
+fit_without <- lm(bwt ~ age, data = lowbwt[-______, ])
+c(all = coef(fit_all)[2], without = coef(fit_without)[2])
+```
+
+::: {.hint exercise="ex3"}
+`lowbwt[-130, ]` is the data without row 130.
+:::
+
+::: {.solution exercise="ex3"}
+```r
+fit_without <- lm(bwt ~ age, data = lowbwt[-130, ])
+```
+The slope drops from about 12.4 g per year to 4.3 g per year: one mother out of 189 accounts for about two-thirds of it.
+:::
+
+### Independent exercise {#independent-exercise}
+
+`r dataset("lowbwt")` comes from a study of risk factors for low birth weight (less than 2500 g).
+
+1. Fit a linear regression of birth weight (`bwt`) on mother's age (`age`). Check the assumptions and interpret the results.
+2. Look for outliers and influential observations. How do the results change if you exclude them? What would you report?
+
+Discuss your answers on the discussion board.
+
+## Summary
+
+::: {.callout-tip}
+## This week's key concepts
+
+1. With a binary covariate coded 0/1, the intercept is the mean outcome in the reference group and the slope is the difference in means. Linear regression with one binary covariate is equivalent to the two-sample $t$-test that assumes equal variances.
+2. **Outliers** have large residuals: they are unusual in $Y$.
+3. **High-leverage points** have unusual covariate values: they are unusual in $x$. The exact formula for leverage matters less than understanding how such points can affect the regression.
+4. The residual vs leverage plot shows which observations may be influential:
+    - outliers with low leverage mainly shift the line up or down (the intercept);
+    - high-leverage points that are not outliers change little, but can make the slope look more precise than the rest of the data justify;
+    - points that are outliers **and** have high leverage can change both the intercept and the slope.
+5. When influential observations are found, check them, and use a sensitivity analysis (results with and without them) to show how much they matter.
+:::
+
+## Live tutorial and discussion
+
+The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

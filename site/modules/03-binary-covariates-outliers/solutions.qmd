@@ -1,0 +1,132 @@
+---
+title: "Module 3: Binary covariates, outliers and influential observations"
+subtitle: "Week 3 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+lowbwt <- read.csv(paste0(data_url, "lowbwt.csv"))
+names(lowbwt)[grepl("id$", names(lowbwt))] <- "id"   # in case the file has a byte-order mark
+fit <- lm(bwt ~ age, data = lowbwt)
+ci  <- confint(fit)
+p1  <- summary(fit)$coefficients[2, 4]
+cd  <- cooks.distance(fit)
+big <- which(cd > 4 / nrow(lowbwt))
+top <- which.max(cd)
+fit2 <- lm(bwt ~ age, data = lowbwt[-top, ])
+ci2  <- confint(fit2)
+p2   <- summary(fit2)$coefficients[2, 4]
+f1 <- function(v) format(round(v, 1), nsmall = 1)
+```
+
+The data are in `r dataset("lowbwt")`.
+
+## Example code
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+# Read the data straight from the course data repository
+lowbwt <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv")
+
+# Question 1: fit the model and check the assumptions
+lm1 <- lm(bwt ~ age, data = lowbwt)
+summary(lm1)
+confint(lm1)
+plot(lm1, which = 1)              # residuals vs fitted: linearity, equal variance
+plot(lm1, which = 2)              # normal quantile plot: normality
+
+# Question 2: outliers and influential observations
+plot(lm1, which = 5)              # residuals vs leverage, Cook's contours
+plot(lm1, which = 4)              # Cook's distance by observation
+cd <- cooks.distance(lm1)
+lowbwt[cd > 4/nrow(lowbwt), c("id", "age", "bwt")]   # flagged observations
+which.max(cd)                     # the most influential: row 130
+
+# Sensitivity analysis: refit without row 130
+lm2 <- lm(bwt ~ age, data = lowbwt[-130, ])
+summary(lm2)
+confint(lm2)
+```
+
+## Stata
+
+```{stata}
+#| eval: false
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.dta", clear
+
+* Question 1: fit the model and check the assumptions
+regress bwt age
+rvfplot, yline(0)                 // residuals vs fitted
+predict res, residuals
+qnorm res                         // normal quantile plot
+
+* Question 2: outliers and influential observations
+lvr2plot, mlabel(id)              // leverage vs normalised residual squared
+predict cooksd, cooksd            // Cook's distance
+list id age bwt cooksd if cooksd > 4/_N
+
+* Sensitivity analysis: refit without the most influential mother (id 226)
+regress bwt age if id != 226
+```
+:::
+
+## Question 1
+
+```{r}
+#| label: fig-sol-assump
+#| layout-ncol: 2
+#| fig-width: 4.4
+#| fig-height: 4
+#| fig-cap:
+#|   - "Residuals vs fitted"
+#|   - "Normal quantile plot"
+plot(fit, which = 1)
+plot(fit, which = 2)
+```
+
+**Assumptions.** The residuals form a reasonably even band around zero, with no fan, so there is no evidence against equal variance. The smooth curve rises at the far right, but that is driven by a single point (row 130), which we come back to in Question 2; there is no clear evidence against linearity. The normal quantile plot follows the line closely, apart from a few very low birth weights in the lower tail (rows 131–133), so normality is reasonable. Each baby is a separate birth to a different mother, so independence is reasonable.
+
+**Interpretation.** Mean birth weight increased by `r f1(coef(fit)[2])` g for each additional year of the mother's age (95% CI `r f1(ci[2, 1])` to `r f1(ci[2, 2])` g; $p = `r sprintf("%.2f", p1)`$). The confidence interval is wide and includes zero: there is no evidence of an association between mother's age and birth weight. Age explains less than 1% of the variation in birth weight ($R^2 = `r sprintf("%.3f", summary(fit)$r.squared)`$).
+
+## Question 2
+
+```{r}
+#| label: fig-sol-infl
+#| layout-ncol: 2
+#| fig-width: 4.4
+#| fig-height: 4
+#| fig-cap:
+#|   - "Residuals vs leverage"
+#|   - "Cook's distance"
+plot(fit, which = 5)
+plot(fit, which = 4)
+```
+
+`r length(big)` observations have a Cook's distance above $4/n = `r sprintf("%.3f", 4/nrow(lowbwt))`$:
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(lowbwt[big, c("id", "age", "bwt")], `Cook's D` = round(cd[big], 3),
+                        leverage = round(hatvalues(fit)[big], 3), check.names = FALSE),
+             row.names = FALSE)
+```
+
+One stands out: the mother with id `r lowbwt$id[top]` (row `r top`) was the oldest in the study (`r lowbwt$age[top]` years) and had the heaviest baby (`r format(lowbwt$bwt[top], big.mark = ",")` g). Her leverage is high ($h = `r sprintf("%.3f", hatvalues(fit)[top])`$, about `r round(hatvalues(fit)[top] / (2/nrow(lowbwt)))` times the average $2/n$), her standardised residual is `r sprintf("%.2f", rstandard(fit)[top])`, and her Cook's distance is `r sprintf("%.2f", cd[top])`, more than three times the next largest. Her standardised DFBETA for the slope is `r sprintf("%.2f", dfbetas(fit)[top, 2])`, well above $2/\sqrt{n} = `r sprintf("%.2f", 2/sqrt(nrow(lowbwt)))`$. The values are plausible, so there is no reason to think they are errors.
+
+**Sensitivity analysis.** Without this mother the slope falls from `r f1(coef(fit)[2])` to `r f1(coef(fit2)[2])` g per year (95% CI `r f1(ci2[2, 1])` to `r f1(ci2[2, 2])`; $p = `r sprintf("%.2f", p2)`$). One mother out of `r nrow(lowbwt)` accounts for about two-thirds of the estimated association. The conclusion does not change, since neither analysis shows evidence of an association, but the size of the estimate depends heavily on her.
+
+**What to report.** Report the analysis of all `r nrow(lowbwt)` births, because there is no reason to exclude a genuine observation, and add the sensitivity analysis: "Excluding one influential observation (a 45-year-old mother with a 4990 g baby) reduced the estimated slope from `r f1(coef(fit)[2])` to `r f1(coef(fit2)[2])` g per year; neither analysis showed evidence of an association." The other flagged observations have much smaller Cook's distances; removing them one at a time changes the slope much less.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```
