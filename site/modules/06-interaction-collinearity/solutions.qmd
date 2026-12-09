@@ -1,0 +1,116 @@
+---
+title: "Module 6: Interaction and collinearity"
+subtitle: "Week 6 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+lungfun <- read.csv(paste0(data_url, "lungfun.csv"))
+vars <- c("age", "wt", "ht", "armsp", "ulna", "farm")
+vifs <- function(v) sapply(v, function(x) 1 / (1 - summary(lm(reformulate(setdiff(v, x), x), data = lungfun))$r.squared))
+fit_all <- lm(fev1 ~ age + wt + ht + armsp + ulna + farm, data = lungfun)
+fit_3   <- lm(fev1 ~ age + wt + ht, data = lungfun)
+v_all <- vifs(vars); v_3 <- vifs(c("age", "wt", "ht"))
+sc <- summary(fit_all)$coefficients; s3 <- summary(fit_3)$coefficients
+f2 <- function(v) sprintf("%.2f", v); f3 <- function(v) sprintf("%.3f", v)
+```
+
+The data are in `r dataset("lungfun")`.
+
+## Example code
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+lungfun <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lungfun.csv")
+
+# 1. All covariates except idnum
+fit_all <- lm(fev1 ~ age + wt + ht + armsp + ulna + farm, data = lungfun)
+summary(fit_all)
+
+# 2. Collinearity: correlations, scatterplot matrix, VIFs
+round(cor(lungfun[, -1]), 2)
+pairs(lungfun[, -1])
+library(car)
+vif(fit_all)
+
+# 3. A model with one measure of body length
+fit_3 <- lm(fev1 ~ age + wt + ht, data = lungfun)
+summary(fit_3)
+vif(fit_3)
+```
+
+## Stata
+
+```{stata}
+#| eval: false
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lungfun.dta", clear
+
+* 1. All covariates except idnum
+regress fev1 age wt ht armsp ulna farm
+
+* 2. Collinearity
+correlate age wt ht armsp ulna farm fev1
+graph matrix age wt ht armsp ulna farm
+estat vif
+
+* 3. A model with one measure of body length
+regress fev1 age wt ht
+estat vif
+```
+:::
+
+## Exercise 1
+
+### Question 1
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(Coefficient = rownames(sc), Estimate = f3(sc[, 1]), SE = f3(sc[, 2]),
+                        `p-value` = ifelse(sc[, 4] < 0.001, "< 0.001", sprintf("%.3f", sc[, 4])),
+                        VIF = c("", sprintf("%.1f", v_all)), check.names = FALSE),
+             row.names = FALSE, align = "lrrrr")
+```
+
+Together the covariates explain `r round(100 * summary(fit_all)$r.squared)`% of the variation in FEV1, but arm span, ulna length and forearm length each have $p > 0.19$, and arm span and ulna length have **negative** coefficients: at face value, a longer arm would mean lower lung function, holding the rest constant. That makes no physiological sense, and is a classic symptom of collinearity.
+
+### Question 2
+
+```{r}
+#| echo: false
+knitr::kable(round(cor(lungfun[, -1]), 2))
+```
+
+Height, arm span, ulna length and forearm length are all measures of body length, with correlations of 0.96 to 0.99. Age is also strongly correlated with them (0.87 to 0.90), because these are growing children. The VIFs confirm it: `r paste(sprintf("%s %.1f", names(v_all), v_all), collapse = ", ")`. Arm span, ulna and forearm length have VIFs over 39, and height over 20: their standard errors are inflated between about 4.6 and 6.8 times. The model can't separate the effect of height from that of arm span, because in these children one almost determines the other.
+
+### Question 3
+
+The length measures carry essentially the same information, so keep one. Height is the natural choice: it is the most reliable to measure, the most widely used in lung function reference equations, and it has the strongest correlation with FEV1 (0.89). Weight measures a different aspect of size (mass rather than length) and age reflects maturity, so both can stay.
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(Coefficient = rownames(s3), Estimate = f3(s3[, 1]), SE = f3(s3[, 2]),
+                        `p-value` = ifelse(s3[, 4] < 0.001, "< 0.001", sprintf("%.3f", s3[, 4])),
+                        VIF = c("", sprintf("%.1f", v_3)), check.names = FALSE),
+             row.names = FALSE, align = "lrrrr")
+```
+
+The model with age, weight and height explains `r round(100 * summary(fit_3)$r.squared, 1)`% of the variation in FEV1, against `r round(100 * summary(fit_all)$r.squared, 1)`% with all six covariates: dropping three covariates costs almost nothing. The standard error of the height coefficient falls from `r f3(sc["ht", 2])` to `r f3(s3["ht", 2])`. Holding age and weight constant, mean FEV1 is `r f3(s3["ht", 1])` L higher per cm of height, or about `r sprintf("%.2f", 10 * s3["ht", 1])` L per 10 cm. The VIFs are now at most `r sprintf("%.1f", max(v_3))`; height and age remain correlated, as expected in children, but the model can estimate both.
+
+If the aim were only to predict FEV1, the full model would predict about as well, but the smaller one is simpler and its coefficients can be interpreted.
+
+## Exercise 2
+
+There is no single answer. For example, `lm(LDL ~ statins * smoking + age + BMI, data = hers)` in R or `regress LDL i.statins##i.smoking age BMI` in Stata. Write the model as $\text{E}(\text{LDL}) = \beta_0 + \beta_1\,\text{statins} + \beta_2\,\text{smoking} + \beta_3\,\text{statins}\times\text{smoking} + \dots$: $\beta_1$ is the statin difference in non-smokers, $\beta_1 + \beta_3$ in smokers, and $\beta_3$ the difference between those two differences. The $p$-value for $\beta_3$ is the test of interaction. Remember that tests of interaction have low power, and that testing many interactions will produce some small $p$-values by chance.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```

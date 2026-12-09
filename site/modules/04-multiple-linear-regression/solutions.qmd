@@ -1,0 +1,142 @@
+---
+title: "Module 4: Multiple linear regression"
+subtitle: "Week 4 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(multcomp))
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+hers_subset$physact <- factor(hers_subset$physact,
+  levels = c("about as active", "much less active", "somewhat less active",
+             "somewhat more active", "much more active"))
+fit <- lm(BMI ~ age + physact, data = hers_subset)
+b <- coef(fit); ci <- confint(fit); pv <- summary(fit)$coefficients[, 4]
+aov_pa <- anova(lm(BMI ~ age, data = hers_subset), fit)
+lc <- function(w) {
+  g <- glht(fit, linfct = matrix(w, nrow = 1))
+  s <- summary(g)$test; k <- confint(g, calpha = qt(0.975, fit$df.residual))$confint
+  list(est = k[1], lo = k[2], hi = k[3], p = s$pvalues[1])
+}
+c1 <- lc(c(0, 0, -1, 0, 0, 1))
+c2 <- lc(c(0, 0, 0, 0, -1, 1))
+c3 <- lc(c(0, 0, -1/2, -1/2, 1/2, 1/2))
+f2 <- function(v) sprintf("%.2f", v)
+pr <- function(p) if (p < 0.001) "p < 0.001" else sprintf("p = %.3f", p)
+```
+
+The data are in `r dataset("hers_subset")`.
+
+## Example code
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+# Read the data and put physact in its natural order, "about as active" first
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+hers_subset$physact <- factor(hers_subset$physact,
+  levels = c("about as active", "much less active", "somewhat less active",
+             "somewhat more active", "much more active"))
+
+# Questions 1 and 2: fit the model, and test physact as a whole
+lm.bmi <- lm(BMI ~ age + physact, data = hers_subset)
+summary(lm.bmi)
+confint(lm.bmi)
+anova(lm(BMI ~ age, data = hers_subset), lm.bmi)
+
+# Question 3: assumptions
+plot(lm.bmi, which = 1)                         # residuals vs fitted
+plot(lm.bmi, which = 2)                         # normal quantile plot
+plot(hers_subset$age, resid(lm.bmi))            # residuals vs age
+boxplot(resid(lm.bmi) ~ hers_subset$physact)    # residuals by activity group
+
+# Question 4. Coefficient order: (Intercept) age MLA SLA SMA MMA
+library(multcomp)
+K <- rbind("MMA - MLA"         = c(0, 0, -1,   0,    0,   1),
+           "MMA - SMA"         = c(0, 0,  0,   0,   -1,   1),
+           "more - less (avg)" = c(0, 0, -1/2, -1/2, 1/2, 1/2))
+# Each comparison on its own (not adjusted for multiple testing)
+summary(glht(lm.bmi, linfct = K), test = adjusted("none"))
+confint(glht(lm.bmi, linfct = K), calpha = univariate_calpha())
+```
+
+## Stata
+
+```{stata}
+#| eval: false
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* Questions 1 and 2: physact 1 = much less ... 5 = much more; reference 3 = about as active
+regress BMI age ib3.physact
+testparm i.physact
+
+* Question 3: assumptions
+rvfplot, yline(0)
+rvpplot age, yline(0)
+predict res, residuals
+graph box res, over(physact)
+qnorm res
+
+* Question 4
+lincom 5.physact - 1.physact
+lincom 5.physact - 4.physact
+lincom (4.physact + 5.physact)/2 - (1.physact + 2.physact)/2
+```
+:::
+
+## Question 1
+
+With "about as active" as the reference group and MLA, SLA, SMA, MMA the indicators for much less, somewhat less, somewhat more and much more active:
+
+$$
+\text{E}(\text{BMI}) = \beta_0 + \beta_1\,\text{age} + \beta_2\,\text{MLA} + \beta_3\,\text{SLA} + \beta_4\,\text{SMA} + \beta_5\,\text{MMA}.
+$$
+
+- $\beta_0$: mean BMI of women aged 0 who are about as active as other women of their age. Age 0 is far outside the data, so $\beta_0$ has no useful interpretation.
+- $\beta_1$: difference in mean BMI per one-year difference in age, for women in the same activity group.
+- $\beta_2, \dots, \beta_5$: difference in mean BMI between each activity group and the about as active group, for women of the same age.
+
+## Question 2
+
+```{r}
+#| echo: false
+tab <- data.frame(Coefficient = names(b), Estimate = f2(b),
+                  `95% CI` = paste(f2(ci[, 1]), "to", f2(ci[, 2])),
+                  `p-value` = ifelse(pv < 0.001, "< 0.001", sprintf("%.3f", pv)), check.names = FALSE)
+knitr::kable(tab, row.names = FALSE, align = "lrrr")
+```
+
+There was no evidence that mean BMI changes with age once physical activity is accounted for (`r f2(b["age"])` kg/m² per year, 95% CI `r f2(ci["age", 1])` to `r f2(ci["age", 2])`). Compared with women who were about as active as others their age, and at the same age, the somewhat more active had a mean BMI `r f2(abs(b[5]))` kg/m² lower (95% CI `r f2(abs(ci[5, 2]))` to `r f2(abs(ci[5, 1]))` lower), and the much more active `r f2(abs(b[6]))` kg/m² lower (95% CI from `r f2(abs(ci[6, 1]))` lower to `r f2(ci[6, 2])` higher). The less active groups had higher mean BMIs, by `r f2(b[3])` (much less) and `r f2(b[4])` (somewhat less) kg/m², with confidence intervals that just include 0. Taken together there is good evidence that BMI differs between the activity groups: $F = `r f2(aov_pa$F[2])`$ on (4, `r aov_pa$Res.Df[2]`) df, `r pr(aov_pa[["Pr(>F)"]][2])`. The pattern is roughly what you would expect: less active women tend to have a higher BMI. The model explains only `r round(100 * summary(fit)$r.squared)`% of the variation in BMI.
+
+## Question 3
+
+```{r}
+#| layout-ncol: 2
+#| fig-width: 4.4
+#| fig-height: 4
+#| fig-cap:
+#|   - "Residuals vs fitted"
+#|   - "Normal quantile plot"
+plot(fit, which = 1)
+plot(fit, which = 2)
+```
+
+The residual vs fitted plot shows no curvature and no fanning. The normal quantile plot curves upwards at the right: the residuals are **right-skewed**, with a longer tail of high BMIs. With 276 women the coefficients and confidence intervals are not much affected by moderate skewness, but you could check the conclusions with $\log(\text{BMI})$ as the outcome (Week 2). The spread of the residuals is similar across the activity groups, and the women are independent.
+
+## Question 4
+
+a. Much more minus much less active, $\beta_5 - \beta_2$: `r f2(c1$est)` kg/m² (95% CI `r f2(c1$lo)` to `r f2(c1$hi)`, `r pr(c1$p)`). The much more active women had a mean BMI about `r sprintf("%.1f", abs(c1$est))` kg/m² lower than the much less active, at the same age.
+b. Much more minus somewhat more active, $\beta_5 - \beta_4$: `r f2(c2$est)` kg/m² (95% CI `r f2(c2$lo)` to `r f2(c2$hi)`, `r pr(c2$p)`). No evidence of a difference.
+c. The average of the two more active groups minus the average of the two less active groups, $\tfrac12(\beta_4 + \beta_5) - \tfrac12(\beta_2 + \beta_3)$: `r f2(c3$est)` kg/m² (95% CI `r f2(c3$lo)` to `r f2(c3$hi)`, `r pr(c3$p)`). The more active groups had a mean BMI about `r sprintf("%.1f", abs(c3$est))` kg/m² lower. The weights $\pm\tfrac12$ give each group equal weight, whatever its size.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```

@@ -1,0 +1,181 @@
+---
+title: "RM1 Module 5: Practice"
+output:
+  learnr::tutorial:
+    progressive: false
+    allow_skip: true
+    theme: cosmo
+runtime: shiny_prerendered
+description: >
+  Interactive practice for Module 5 (multiple linear regression theory) of
+  Regression Modelling for Biostatistics 1.
+---
+
+```{r setup, include=FALSE}
+library(learnr)
+
+# Data: read straight from the course data repository, as in the notes.
+test_data <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv")
+Y <- as.matrix(test_data$yy)
+X <- cbind(1, test_data$xx)
+
+# A small checker, so the tutorial needs no package beyond learnr.
+# Each exercise's "-check" chunk is R code that sees the student's last
+# result as `.result` and returns list(correct = TRUE/FALSE, message = "...").
+rm1_checker <- function(label, user_code, solution_code, check_code,
+                        envir_result, evaluate_result, envir_prep,
+                        last_value, stage, ...) {
+  if (!identical(stage, "check") || is.null(check_code) || !nzchar(check_code)) return(NULL)
+  env <- new.env(parent = if (is.null(envir_result)) envir_prep else envir_result)
+  assign(".result", last_value, envir = env)
+  res <- tryCatch(eval(parse(text = check_code), envir = env),
+                  error = function(e) list(correct = FALSE, message = "Your code did not give a result I can check yet."))
+  list(message = res$message, correct = isTRUE(res$correct),
+       type = if (isTRUE(res$correct)) "success" else "error", location = "append")
+}
+
+tutorial_options(exercise.checker = rm1_checker,
+                 exercise.timelimit = 30,
+                 exercise.reveal_solution = TRUE)
+```
+
+
+## Practice: regression with matrices
+
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution.
+
+The 7 pairs of values from the notes are loaded as `test_data` (columns `xx` and `yy`). In R, `%*%` multiplies matrices, `t()` transposes and `solve()` inverts. The outcome vector `Y` and design matrix `X` are already created for Exercises 2 to 4.
+
+### Exercise 1: the design matrix
+
+Create the design matrix: a column of 1s and the column `xx`.
+
+```{r ex1, exercise=TRUE, exercise.lines=3}
+X <- cbind(______, test_data$xx)
+X
+```
+
+```{r ex1-hint-1}
+# cbind(1, ...) recycles the 1 down the whole column.
+```
+
+```{r ex1-solution}
+X <- cbind(1, test_data$xx)
+X
+```
+
+```{r ex1-check}
+target <- cbind(1, test_data$xx)
+if (is.matrix(.result) && all(dim(.result) == c(7, 2)) && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! 7 rows (one per observation) and 2 columns (one per coefficient).")
+} else {
+  list(correct = FALSE, message = "The first column should be all 1s and the second the values of xx.")
+}
+```
+
+### Exercise 2: the least squares estimates
+
+Compute $\hat\beta = (X'X)^{-1}X'Y$.
+
+```{r ex2, exercise=TRUE, exercise.lines=3}
+b <- solve(t(X) %*% ______) %*% t(X) %*% ______
+b
+```
+
+```{r ex2-hint-1}
+# X'X is t(X) %*% X, and X'Y is t(X) %*% Y.
+```
+
+```{r ex2-solution}
+b <- solve(t(X) %*% X) %*% t(X) %*% Y
+b
+```
+
+```{r ex2-check}
+target <- coef(lm(yy ~ xx, data = test_data))
+if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(as.vector(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! The same as coef(lm(yy ~ xx)): 82.78 and 1.456.")
+} else {
+  list(correct = FALSE, message = "Check the formula: solve(t(X) %*% X) %*% t(X) %*% Y.")
+}
+```
+
+### Exercise 3: standard errors
+
+The variance-covariance matrix of $\hat\beta$ is estimated by MSE $\times (X'X)^{-1}$. Compute the standard errors.
+
+```{r ex3, exercise=TRUE, exercise.lines=5}
+b <- solve(t(X) %*% X) %*% t(X) %*% Y
+e <- Y - X %*% b
+MSE <- sum(e^2) / (7 - 2)
+sqrt(diag(______ * solve(t(X) %*% X)))
+```
+
+```{r ex3-hint-1}
+# Multiply the MSE by the inverse of X'X, then take the square root of the diagonal.
+```
+
+```{r ex3-solution}
+b <- solve(t(X) %*% X) %*% t(X) %*% Y
+e <- Y - X %*% b
+MSE <- sum(e^2) / (7 - 2)
+sqrt(diag(MSE * solve(t(X) %*% X)))
+```
+
+```{r ex3-check}
+target <- summary(lm(yy ~ xx, data = test_data))$coefficients[, 2]
+if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(as.vector(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! 9.31 and 0.319, the Std. Error column of summary(lm(yy ~ xx)).")
+} else {
+  list(correct = FALSE, message = "Use MSE * solve(t(X) %*% X), then sqrt(diag(...)).")
+}
+```
+
+### Exercise 4: the hat matrix
+
+Compute $H = X(X'X)^{-1}X'$ and the sum of its diagonal elements (the leverages).
+
+```{r ex4, exercise=TRUE, exercise.lines=3}
+H <- X %*% solve(t(X) %*% X) %*% ______
+sum(diag(H))
+```
+
+```{r ex4-hint-1}
+# The last factor is the transpose of X.
+```
+
+```{r ex4-solution}
+H <- X %*% solve(t(X) %*% X) %*% t(X)
+sum(diag(H))
+```
+
+```{r ex4-check}
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - 2) < 1e-8) {
+  list(correct = TRUE, message = "Correct! The leverages add up to 2, the number of columns of X.")
+} else {
+  list(correct = FALSE, message = "H is X %*% solve(t(X) %*% X) %*% t(X).")
+}
+```
+
+### Check your understanding
+
+```{r quiz1, echo=FALSE}
+quiz(
+  question("A model has 3 covariates and an intercept. What is the dimension of X'X?",
+    answer("n x n"),
+    answer("4 x 4", correct = TRUE),
+    answer("3 x 3"),
+    allow_retry = TRUE,
+    correct = "Right: one row and column per coefficient, including the intercept.",
+    incorrect = "Not quite. X has n rows and 4 columns (intercept plus 3 covariates), so X'X is 4 x 4."
+  ),
+  question("Which assumption is NOT needed for the least squares estimate to be unbiased?",
+    answer("The errors have mean 0"),
+    answer("The errors are normally distributed", correct = TRUE),
+    answer("The model for the mean is correct"),
+    allow_retry = TRUE,
+    correct = "Right. Unbiasedness needs only E(error) = 0 with the correct mean model. Normality is needed for exact t-tests and intervals.",
+    incorrect = "Not quite. E(beta-hat) = beta + (X'X)^-1 X' E(error), which only needs the errors to have mean 0."
+  )
+)
+```

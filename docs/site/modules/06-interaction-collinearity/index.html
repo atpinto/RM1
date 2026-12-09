@@ -1,0 +1,2135 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.43">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Module 6: Interaction and collinearity – Regression Modelling for Biostatistics 1</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../modules/01-simple-linear-regression/solutions.html" rel="next">
+<link href="../../modules/05-multiple-regression-theory/index.html" rel="prev">
+<script src="../../site_libs/quarto-html/quarto.js"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-d4d76bf8491c20bad77d141916dc28e1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-8a6057b9de5d88dacad5dc7f4b722eaf.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../quiz.css">
+</head>
+
+<body class="nav-sidebar docked slimcontent">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">Modules</a></li><li class="breadcrumb-item"><a href="../../modules/06-interaction-collinearity/index.html">6. Interaction and collinearity</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+      <a href="../../index.html" class="sidebar-logo-link">
+      <img src="../../images/bca.png" alt="" class="sidebar-logo py-0 d-lg-inline d-none">
+      </a>
+      <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Unit home</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Modules</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/01-simple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Simple linear regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/02-checking-assumptions/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2. Checking assumptions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/03-binary-covariates-outliers/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3. Binary covariates and outliers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/04-multiple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4. Multiple linear regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/05-multiple-regression-theory/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5. Multiple regression theory</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/06-interaction-collinearity/index.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">6. Interaction and collinearity</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Exercise solutions</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#learning-objectives" id="toc-learning-objectives" class="nav-link active" data-scroll-target="#learning-objectives">Learning objectives</a></li>
+  <li><a href="#this-weeks-activities" id="toc-this-weeks-activities" class="nav-link" data-scroll-target="#this-weeks-activities">This week’s activities</a></li>
+  <li><a href="#interaction" id="toc-interaction" class="nav-link" data-scroll-target="#interaction">1. Interaction (effect modification)</a>
+  <ul class="collapse">
+  <li><a href="#a-regression-model-for-interaction" id="toc-a-regression-model-for-interaction" class="nav-link" data-scroll-target="#a-regression-model-for-interaction">A regression model for interaction</a></li>
+  <li><a href="#interaction-in-r-and-stata" id="toc-interaction-in-r-and-stata" class="nav-link" data-scroll-target="#interaction-in-r-and-stata">Interaction in R and Stata</a></li>
+  <li><a href="#quick-check" id="toc-quick-check" class="nav-link" data-scroll-target="#quick-check">Quick check</a></li>
+  </ul></li>
+  <li><a href="#examples" id="toc-examples" class="nav-link" data-scroll-target="#examples">2. Examples from HERS</a>
+  <ul class="collapse">
+  <li><a href="#example-1-two-binary-covariates" id="toc-example-1-two-binary-covariates" class="nav-link" data-scroll-target="#example-1-two-binary-covariates">Example 1: two binary covariates</a></li>
+  <li><a href="#example-2-a-binary-and-a-continuous-covariate" id="toc-example-2-a-binary-and-a-continuous-covariate" class="nav-link" data-scroll-target="#example-2-a-binary-and-a-continuous-covariate">Example 2: a binary and a continuous covariate</a></li>
+  <li><a href="#try-interaction" id="toc-try-interaction" class="nav-link" data-scroll-target="#try-interaction">Try it: interaction explorer</a></li>
+  <li><a href="#quick-check-1" id="toc-quick-check-1" class="nav-link" data-scroll-target="#quick-check-1">Quick check</a></li>
+  </ul></li>
+  <li><a href="#more-interactions" id="toc-more-interactions" class="nav-link" data-scroll-target="#more-interactions">3. Exploring interactions further</a></li>
+  <li><a href="#collinearity" id="toc-collinearity" class="nav-link" data-scroll-target="#collinearity">4. Collinearity</a>
+  <ul class="collapse">
+  <li><a href="#the-variance-inflation-factor" id="toc-the-variance-inflation-factor" class="nav-link" data-scroll-target="#the-variance-inflation-factor">The variance inflation factor</a></li>
+  <li><a href="#detecting-collinearity" id="toc-detecting-collinearity" class="nav-link" data-scroll-target="#detecting-collinearity">Detecting collinearity</a></li>
+  <li><a href="#example-four-measures-of-body-size" id="toc-example-four-measures-of-body-size" class="nav-link" data-scroll-target="#example-four-measures-of-body-size">Example: four measures of body size</a></li>
+  <li><a href="#dealing-with-collinearity" id="toc-dealing-with-collinearity" class="nav-link" data-scroll-target="#dealing-with-collinearity">Dealing with collinearity</a></li>
+  <li><a href="#quick-check-2" id="toc-quick-check-2" class="nav-link" data-scroll-target="#quick-check-2">Quick check</a></li>
+  </ul></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises">5. Exercises</a>
+  <ul class="collapse">
+  <li><a href="#practice-in-your-browser" id="toc-practice-in-your-browser" class="nav-link" data-scroll-target="#practice-in-your-browser">Practice in your browser</a></li>
+  <li><a href="#independent-exercises" id="toc-independent-exercises" class="nav-link" data-scroll-target="#independent-exercises">Independent exercises</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  <li><a href="#live-tutorial-and-discussion" id="toc-live-tutorial-and-discussion" class="nav-link" data-scroll-target="#live-tutorial-and-discussion">Live tutorial and discussion</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">Modules</a></li><li class="breadcrumb-item"><a href="../../modules/06-interaction-collinearity/index.html">6. Interaction and collinearity</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Module 6: Interaction and collinearity</h1>
+<p class="subtitle lead">Week 6</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="learning-objectives" class="level2">
+<h2 class="anchored" data-anchor-id="learning-objectives">Learning objectives</h2>
+<p>By the end of this week you should be able to:</p>
+<ol type="1">
+<li>Explain the concept of interaction (effect modification)</li>
+<li>Fit and interpret a linear regression with an interaction</li>
+<li>Explain what collinearity is and how it affects a linear regression</li>
+<li>Detect collinearity and choose a strategy for dealing with it</li>
+</ol>
+</section>
+<section id="this-weeks-activities" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="this-weeks-activities">This week’s activities</h2>
+<p>Work through these in order. Tick them off as you go.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>Activity</th>
+<th>Where</th>
+<th style="text-align: center;">Objectives</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>☐</td>
+<td>Reading: Book section 4.6.5 (pp.&nbsp;107–108)</td>
+<td><a href="#interaction">§1</a></td>
+<td style="text-align: center;">1, 2</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Try it: interaction explorer</td>
+<td><a href="#try-interaction">§2</a></td>
+<td style="text-align: center;">1, 2</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Reading: Book section 10.4.1 (pp.&nbsp;421–422)</td>
+<td><a href="#collinearity">§4</a></td>
+<td style="text-align: center;">3, 4</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Practice in your browser</td>
+<td><a href="#practice-in-your-browser">§5</a></td>
+<td style="text-align: center;">2, 4</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Collaborative and independent exercises</td>
+<td><a href="#independent-exercises">§5</a></td>
+<td style="text-align: center;">All</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Live tutorial and discussion</td>
+<td>Canvas</td>
+<td style="text-align: center;">All</td>
+</tr>
+</tbody>
+</table>
+
+<div class="no-row-height column-margin column-container"><div class="">
+<p>“Book” in these notes means <em>Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models</em>, Vittinghoff et al., 2nd edition.</p>
+</div></div></section>
+<section id="interaction" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="interaction">1. Interaction (effect modification)</h2>
+<div class="key-idea">
+<p>There is <strong>interaction</strong> between two covariates when the effect of one depends on the value of the other. In a regression, add their <strong>product</strong> as an extra covariate. The test of interaction is the test of the product’s coefficient.</p>
+</div>
+<p>So far we have assumed that the effect of a covariate is the same for everyone. That isn’t always true. A trial may find that drug A works better than drug B in patients over 65 but not in younger ones, or that the advantage of drug A grows with BMI. When the effect of one covariate on the outcome varies with the level of another, there is <strong>interaction</strong> between them, also called <strong>effect modification</strong>. Interaction terms are how subgroup analyses of trials are done. Your epidemiology notes have more examples.</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>xx <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">10</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>mk <span class="ot">&lt;-</span> <span class="cf">function</span>(a0, b0, a1, b1, title, <span class="at">groups =</span> <span class="cn">TRUE</span>) {</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">rep</span>(xx, <span class="dv">2</span>), <span class="at">g =</span> <span class="fu">rep</span>(<span class="fu">c</span>(<span class="st">"A"</span>, <span class="st">"B"</span>), <span class="at">each =</span> <span class="dv">2</span>),</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>                  <span class="at">y =</span> <span class="fu">c</span>(a0 <span class="sc">+</span> b0 <span class="sc">*</span> xx, a1 <span class="sc">+</span> b1 <span class="sc">*</span> xx))</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (<span class="sc">!</span>groups) d <span class="ot">&lt;-</span> d[d<span class="sc">$</span>g <span class="sc">==</span> <span class="st">"A"</span>, ]</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">d =</span> d, <span class="at">title =</span> title)</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>panels <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">mk</span>(<span class="dv">2</span>, <span class="fl">0.6</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="st">"Simple regression"</span>, <span class="cn">FALSE</span>),</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>               <span class="fu">mk</span>(<span class="dv">2</span>, <span class="fl">0.6</span>, <span class="dv">5</span>, <span class="fl">0.6</span>, <span class="st">"Adjusted: parallel"</span>),</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>               <span class="fu">mk</span>(<span class="dv">2</span>, <span class="fl">0.6</span>, <span class="dv">6</span>, <span class="fl">0.1</span>, <span class="st">"Interaction"</span>))</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>plot_row <span class="ot">&lt;-</span> <span class="cf">function</span>(binary) {</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">lapply</span>(<span class="fu">seq_along</span>(panels), <span class="cf">function</span>(k) {</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>    d <span class="ot">&lt;-</span> panels[[k]]<span class="sc">$</span>d</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (binary) d<span class="sc">$</span>x <span class="ot">&lt;-</span> d<span class="sc">$</span>x <span class="sc">/</span> <span class="dv">10</span></span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>    p <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(d, <span class="fu">aes</span>(x, y, <span class="at">colour =</span> <span class="cf">if</span> (k <span class="sc">==</span> <span class="dv">1</span>) <span class="fu">I</span>(rm1_grey) <span class="cf">else</span> g)) <span class="sc">+</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>      <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">1.2</span>)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> (binary) p <span class="ot">&lt;-</span> p <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span> <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">1</span>), <span class="at">limits =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">0.2</span>, <span class="fl">1.2</span>))</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>    p <span class="sc">+</span> <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="at">A =</span> rm1_blue, <span class="at">B =</span> rm1_orange), <span class="at">name =</span> <span class="st">"Group"</span>) <span class="sc">+</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>      <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">10</span>)) <span class="sc">+</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>      <span class="fu">labs</span>(<span class="at">title =</span> <span class="cf">if</span> (binary) <span class="cn">NULL</span> <span class="cf">else</span> panels[[k]]<span class="sc">$</span>title, <span class="at">x =</span> <span class="cf">if</span> (binary) <span class="st">"x (binary)"</span> <span class="cf">else</span> <span class="st">"x (continuous)"</span>, <span class="at">y =</span> <span class="st">"Y"</span>) <span class="sc">+</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>      <span class="fu">theme</span>(<span class="at">axis.text.y =</span> <span class="fu">element_blank</span>(), <span class="at">legend.position =</span> <span class="st">"none"</span>)</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>  })</span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="fu">wrap_plots</span>(<span class="fu">c</span>(<span class="fu">plot_row</span>(<span class="cn">FALSE</span>), <span class="fu">plot_row</span>(<span class="cn">TRUE</span>)), <span class="at">ncol =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>  <span class="fu">plot_annotation</span>(<span class="at">caption =</span> <span class="st">"Blue: group A.  Orange: group B.  Grey: everyone."</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-interaction-types" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="A grid of six small plots. In the left column one line (top) or two means joined by a line (bottom). In the middle column two parallel lines for groups A and B. In the right column two lines with different slopes for groups A and B.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-interaction-types-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-interaction-types-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Three models for an outcome Y, a covariate x and a group (A or B). Top row: x continuous. Bottom row: x binary. Left: simple linear regression, one relationship for everyone. Middle: multiple regression with group as a second covariate; the lines are parallel, so the group difference is the same at every x. Right: interaction; the lines are not parallel, so the group difference depends on x."><img src="index_files/figure-html/fig-interaction-types-1.png" class="img-fluid figure-img" style="width:85.0%" alt="A grid of six small plots. In the left column one line (top) or two means joined by a line (bottom). In the middle column two parallel lines for groups A and B. In the right column two lines with different slopes for groups A and B."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-interaction-types-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Three models for an outcome <span class="math inline">\(Y\)</span>, a covariate <span class="math inline">\(x\)</span> and a group (A or B). Top row: <span class="math inline">\(x\)</span> continuous. Bottom row: <span class="math inline">\(x\)</span> binary. Left: simple linear regression, one relationship for everyone. Middle: multiple regression with group as a second covariate; the lines are parallel, so the group difference is the same at every <span class="math inline">\(x\)</span>. Right: interaction; the lines are not parallel, so the group difference depends on <span class="math inline">\(x\)</span>.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="a-regression-model-for-interaction" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="a-regression-model-for-interaction">A regression model for interaction</h3>
+<p>Start with two covariates and no interaction:</p>
+<p><span class="math display">\[
+\text{E}(Y) = \beta_0 + \beta_1 x_1 + \beta_2 x_2.
+\]</span></p>
+<p>To allow an interaction, add the product <span class="math inline">\(x_1 x_2\)</span> as a third covariate:</p>
+<p><span class="math display">\[
+\text{E}(Y) = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_1 x_2.
+\]</span></p>
+<p>To see why this works, group the terms in two ways:</p>
+<p><span class="math display">\[
+\text{E}(Y) = \beta_0 + \beta_1 x_1 + (\beta_2 + \beta_3 x_1)\,x_2
+\qquad\text{or}\qquad
+\text{E}(Y) = \beta_0 + (\beta_1 + \beta_3 x_2)\,x_1 + \beta_2 x_2.
+\]</span></p>
+<p>The first shows that the effect of <span class="math inline">\(x_2\)</span> is <span class="math inline">\(\beta_2 + \beta_3 x_1\)</span>: it depends on <span class="math inline">\(x_1\)</span>. The second shows the same for <span class="math inline">\(x_1\)</span>. That is exactly what interaction means. The coefficients are interpreted as:</p>
+<ul>
+<li><span class="math inline">\(\beta_0\)</span>: the mean of <span class="math inline">\(Y\)</span> when <span class="math inline">\(x_1 = x_2 = 0\)</span>.</li>
+<li><span class="math inline">\(\beta_1\)</span>: the effect of a one-unit increase in <span class="math inline">\(x_1\)</span> <strong>when <span class="math inline">\(x_2 = 0\)</span></strong>.</li>
+<li><span class="math inline">\(\beta_2\)</span>: the effect of a one-unit increase in <span class="math inline">\(x_2\)</span> <strong>when <span class="math inline">\(x_1 = 0\)</span></strong>.</li>
+<li><span class="math inline">\(\beta_3\)</span>: how much the effect of <span class="math inline">\(x_1\)</span> changes for each one-unit increase in <span class="math inline">\(x_2\)</span> (or, equivalently, how much the effect of <span class="math inline">\(x_2\)</span> changes per unit of <span class="math inline">\(x_1\)</span>).</li>
+</ul>
+<p>The test of interaction is the test of <span class="math inline">\(H_0: \beta_3 = 0\)</span>, so the <span class="math inline">\(p\)</span>-value for <span class="math inline">\(\beta_3\)</span> measures the evidence for interaction. Notice that <span class="math inline">\(\beta_1\)</span> and <span class="math inline">\(\beta_2\)</span> are no longer “the effect of <span class="math inline">\(x_1\)</span>” and “the effect of <span class="math inline">\(x_2\)</span>”: each is an effect at a particular value of the other covariate, <span class="math inline">\(0\)</span>. If <span class="math inline">\(0\)</span> isn’t a sensible value (a BMI of 0, an age of 0), <strong>centre</strong> the covariate first by subtracting a typical value, as in Example 2 below.</p>
+
+<div class="no-row-height column-margin column-container"><div class="reading">
+<p><strong>Reading:</strong> Book section 4.6.5 (pp.&nbsp;107–108), on points to consider when using a regression model with interaction.</p>
+</div></div></section>
+<section id="interaction-in-r-and-stata" class="level3">
+<h3 class="anchored" data-anchor-id="interaction-in-r-and-stata">Interaction in R and Stata</h3>
+<p>You could create the product variable yourself and add it to the model, but let the software do it. For a categorical covariate with more than two categories the interaction needs a product for <strong>every</strong> indicator, and the software also needs to know the terms belong together for tests and predictions.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" aria-current="page">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div class="sourceCode" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">lm</span>(Y <span class="sc">~</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> x1<span class="sc">:</span>x2, <span class="at">data =</span> mydata)   <span class="co"># : is the product term only</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="fu">lm</span>(Y <span class="sc">~</span> x1 <span class="sc">*</span> x2, <span class="at">data =</span> mydata)           <span class="co"># * is shorthand for x1 + x2 + x1:x2</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>R works out from the data whether each variable is numeric or categorical (text or factor), so the same syntax works for every combination.</p>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="sourceCode" id="cb3"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> Y i.treat c.age i.treat#c.age    <span class="co">// # is the product term only</span></span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> Y i.treat##c.age                 <span class="co">// ## is shorthand for both covariates and their product</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> Y c.age##c.BMI                   <span class="co">// two continuous covariates</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> Y i.treat##i.sex                 <span class="co">// two categorical covariates</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<p>In an interaction Stata treats a variable as categorical unless you put <code>c.</code> in front of it. Always write <code>c.</code> for continuous covariates and <code>i.</code> for categorical ones; forgetting <code>c.</code> makes Stata fit a separate coefficient for every distinct value of age.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="quick-check" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check">Quick check</h3>
+<p><strong>1.</strong> In the model <span class="math inline">\(\text{E}(Y) = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_1 x_2\)</span>, what is the effect of a one-unit increase in <span class="math inline">\(x_1\)</span> when <span class="math inline">\(x_2 = 2\)</span>?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="1"> <span><span class="math inline">\(\beta_1\)</span>, the coefficient of <span class="math inline">\(x_1\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="1" data-k="2"> <span><span class="math inline">\(\beta_1 + 2\beta_3\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="3"> <span><span class="math inline">\(\beta_1 + \beta_3\)</span></span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> <span class="math inline">\(\beta_1\)</span> is the effect of <span class="math inline">\(x_1\)</span> only when <span class="math inline">\(x_2 = 0\)</span>.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> The effect of <span class="math inline">\(x_1\)</span> is <span class="math inline">\(\beta_1 + \beta_3 x_2\)</span>. At <span class="math inline">\(x_2 = 2\)</span> that is <span class="math inline">\(\beta_1 + 2\beta_3\)</span>.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> That is the effect of <span class="math inline">\(x_1\)</span> when <span class="math inline">\(x_2 = 1\)</span>.
+</div>
+</div>
+</section>
+</section>
+<section id="examples" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="examples">2. Examples from HERS</h2>
+<div class="key-idea">
+<p>With a binary covariate, an interaction gives each group its own slope (or its own difference). Report the effect <strong>in each group</strong>, using linear combinations of the coefficients.</p>
+</div>
+<p>Both examples use LDL cholesterol (<code>LDL</code>, mg/dL) in <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-hersdata" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>hersdata.csv</button>. They follow the book’s Examples 4.6.1 and 4.6.2. The book uses <code>LDL1</code> (LDL at the first annual visit) in Example 4.6.1, so our numbers for that one differ from the book’s.</p>
+<section id="example-1-two-binary-covariates" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="example-1-two-binary-covariates">Example 1: two binary covariates</h3>
+<p>Does the association between statin use and LDL differ between women randomised to hormone therapy (HT) and placebo?</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Read the full HERS data. drinkany has two blank values: na.strings</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># makes them missing (NA) instead of a third category ""</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>hers <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv"</span>,</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>                 <span class="at">na.strings =</span> <span class="fu">c</span>(<span class="st">""</span>, <span class="st">"NA"</span>))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="co"># Make placebo the reference group for HT (R's default would be</span></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co"># "hormone therapy", first in alphabetical order; Stata uses placebo = 0)</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>hers<span class="sc">$</span>HT <span class="ot">&lt;-</span> <span class="fu">relevel</span>(<span class="fu">factor</span>(hers<span class="sc">$</span>HT), <span class="at">ref =</span> <span class="st">"placebo"</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>lm.ht <span class="ot">&lt;-</span> <span class="fu">lm</span>(LDL <span class="sc">~</span> HT <span class="sc">*</span> statins, <span class="at">data =</span> hers)   <span class="co"># HT + statins + HT:statins</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm.ht)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="do">## Call:</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a><span class="do">## lm(formula = LDL ~ HT * statins, data = hers)</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a><span class="do">## Residuals:</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a><span class="do">##      Min       1Q   Median       3Q      Max </span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a><span class="do">## -107.064  -24.064   -4.074   19.820  242.602 </span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a><span class="do">## Coefficients:</span></span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a><span class="do">##                              Estimate Std. Error t value Pr(&gt;|t|)    </span></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept)                  150.7981     1.2576 119.905  &lt; 2e-16 ***</span></span>
+<span id="cb4-23"><a href="#cb4-23" aria-hidden="true" tabindex="-1"></a><span class="do">## HThormone therapy              0.6656     1.7646   0.377    0.706    </span></span>
+<span id="cb4-24"><a href="#cb4-24" aria-hidden="true" tabindex="-1"></a><span class="do">## statinsyes                   -15.8714     2.0560  -7.720 1.62e-14 ***</span></span>
+<span id="cb4-25"><a href="#cb4-25" aria-hidden="true" tabindex="-1"></a><span class="do">## HThormone therapy:statinsyes  -1.9185     2.9310  -0.655    0.513    </span></span>
+<span id="cb4-26"><a href="#cb4-26" aria-hidden="true" tabindex="-1"></a><span class="do">## ---</span></span>
+<span id="cb4-27"><a href="#cb4-27" aria-hidden="true" tabindex="-1"></a><span class="do">## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
+<span id="cb4-28"><a href="#cb4-28" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb4-29"><a href="#cb4-29" aria-hidden="true" tabindex="-1"></a><span class="do">## Residual standard error: 36.95 on 2748 degrees of freedom</span></span>
+<span id="cb4-30"><a href="#cb4-30" aria-hidden="true" tabindex="-1"></a><span class="do">##   (11 observations deleted due to missingness)</span></span>
+<span id="cb4-31"><a href="#cb4-31" aria-hidden="true" tabindex="-1"></a><span class="do">## Multiple R-squared:  0.04589,    Adjusted R-squared:  0.04485 </span></span>
+<span id="cb4-32"><a href="#cb4-32" aria-hidden="true" tabindex="-1"></a><span class="do">## F-statistic: 44.06 on 3 and 2748 DF,  p-value: &lt; 2.2e-16</span></span>
+<span id="cb4-33"><a href="#cb4-33" aria-hidden="true" tabindex="-1"></a><span class="fu">confint</span>(lm.ht)</span>
+<span id="cb4-34"><a href="#cb4-34" aria-hidden="true" tabindex="-1"></a><span class="do">##                                   2.5 %     97.5 %</span></span>
+<span id="cb4-35"><a href="#cb4-35" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept)                  148.332117 153.264176</span></span>
+<span id="cb4-36"><a href="#cb4-36" aria-hidden="true" tabindex="-1"></a><span class="do">## HThormone therapy             -2.794382   4.125587</span></span>
+<span id="cb4-37"><a href="#cb4-37" aria-hidden="true" tabindex="-1"></a><span class="do">## statinsyes                   -19.902799 -11.840006</span></span>
+<span id="cb4-38"><a href="#cb4-38" aria-hidden="true" tabindex="-1"></a><span class="do">## HThormone therapy:statinsyes  -7.665717   3.828743</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>* Read the full HERS <span class="kw">data</span> from the course <span class="kw">data</span> repository</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta"</span>, <span class="kw">clear</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>* HT is coded 0 = placebo, 1 = hormone therapy; statins 0 = no, 1 = yes</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> LDL i.HT##i.statins</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>With two binary covariates the model has exactly one parameter per group mean, so the four fitted means are the four observed means:</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>dm <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">HT =</span> <span class="fu">rep</span>(<span class="fu">rownames</span>(m_ht), <span class="dv">2</span>), <span class="at">statins =</span> <span class="fu">rep</span>(<span class="fu">colnames</span>(m_ht), <span class="at">each =</span> <span class="dv">2</span>), <span class="at">LDL =</span> <span class="fu">as.vector</span>(m_ht))</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(dm, <span class="fu">aes</span>(statins, LDL, <span class="at">colour =</span> HT, <span class="at">group =</span> HT)) <span class="sc">+</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">1.2</span>) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">3.5</span>) <span class="sc">+</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="at">placebo =</span> rm1_blue, <span class="st">`</span><span class="at">hormone therapy</span><span class="st">`</span> <span class="ot">=</span> rm1_orange), <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_discrete</span>(<span class="at">labels =</span> <span class="fu">c</span>(<span class="at">no =</span> <span class="st">"No statins"</span>, <span class="at">yes =</span> <span class="st">"Statins"</span>)) <span class="sc">+</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"Mean LDL (mg/dL)"</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-ht-statins" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Two nearly parallel falling lines from no statins (about 151) to statins (about 134 to 135), one for placebo and one for hormone therapy.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-ht-statins-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-ht-statins-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;2: Mean LDL by statin use, separately for women on hormone therapy and placebo (the four fitted means from the interaction model). The lines are almost parallel: statin users have LDL about 16–18 mg/dL lower in both treatment groups."><img src="index_files/figure-html/fig-ht-statins-1.png" class="img-fluid figure-img" style="width:70.0%" alt="Two nearly parallel falling lines from no statins (about 151) to statins (about 134 to 135), one for placebo and one for hormone therapy."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-ht-statins-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Mean LDL by statin use, separately for women on hormone therapy and placebo (the four fitted means from the interaction model). The lines are almost parallel: statin users have LDL about 16–18 mg/dL lower in both treatment groups.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>In the placebo group, statin users had a mean LDL 15.87 mg/dL lower than non-users. In the HT group the difference was 17.79 mg/dL, the interaction coefficient (-1.92 mg/dL, 95% CI -7.67 to 3.83) being the difference between those two differences. There is no evidence of interaction (<span class="math inline">\(p = 0.51\)</span>). With no evidence of interaction you would usually go back to the model without it, which gives one statin effect and one HT effect.</p>
+<p>The signs of the coefficients depend on the reference groups, which is why we made placebo the reference in R, as in Stata. The interaction <span class="math inline">\(p\)</span>-value doesn’t depend on that choice.</p>
+<div class="callout callout-style-simple callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Interactions with a covariate that has more than two categories
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>If one of the covariates has more than two categories, the interaction has several coefficients (one for each product of indicators). To get one <span class="math inline">\(p\)</span>-value for the interaction, compare the models with and without it with an <span class="math inline">\(F\)</span>-test, as for categorical covariates in Week 4: <code>anova(model_without, model_with)</code> in R, or <code>testparm i.x1#i.x2</code> after <code>regress</code> in Stata.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="example-2-a-binary-and-a-continuous-covariate" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="example-2-a-binary-and-a-continuous-covariate">Example 2: a binary and a continuous covariate</h3>
+<p>Does the association between BMI and LDL differ between statin users and non-users? The model adjusts for age, ethnicity (<code>nonwhite</code>), smoking and alcohol use. BMI is <strong>centred</strong> at its mean, 28.58 kg/m², so that <span class="math inline">\(\text{BMIc} = 0\)</span> means an average BMI rather than an impossible BMI of 0.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Centre BMI at its mean (28.58): BMIc = 0 is a woman of average BMI</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>hers<span class="sc">$</span>BMIc <span class="ot">&lt;-</span> hers<span class="sc">$</span>BMI <span class="sc">-</span> <span class="fu">mean</span>(hers<span class="sc">$</span>BMI, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>lm.bmi <span class="ot">&lt;-</span> <span class="fu">lm</span>(LDL <span class="sc">~</span> statins <span class="sc">*</span> BMIc <span class="sc">+</span> age <span class="sc">+</span> nonwhite <span class="sc">+</span> smoking <span class="sc">+</span> drinkany, <span class="at">data =</span> hers)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm.bmi)</span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="do">## Call:</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="do">## lm(formula = LDL ~ statins * BMIc + age + nonwhite + smoking + </span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="do">##     drinkany, data = hers)</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a><span class="do">## Residuals:</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="do">##      Min       1Q   Median       3Q      Max </span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a><span class="do">## -105.649  -24.061   -3.601   19.862  238.167 </span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="do">## Coefficients:</span></span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="do">##                 Estimate Std. Error t value Pr(&gt;|t|)    </span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept)     162.4052     7.5833  21.416  &lt; 2e-16 ***</span></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="do">## statinsyes      -16.2530     1.4688 -11.066  &lt; 2e-16 ***</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="do">## BMIc              0.5821     0.1601   3.636 0.000282 ***</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="do">## age              -0.1729     0.1106  -1.563 0.118099    </span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="do">## nonwhiteyes       4.0728     2.2751   1.790 0.073544 .  </span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="do">## smokingyes        3.1098     2.1670   1.435 0.151386    </span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="do">## drinkanyyes      -2.0753     1.4666  -1.415 0.157168    </span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="do">## statinsyes:BMIc  -0.7019     0.2694  -2.606 0.009215 ** </span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a><span class="do">## ---</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="do">## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
+<span id="cb7-27"><a href="#cb7-27" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb7-28"><a href="#cb7-28" aria-hidden="true" tabindex="-1"></a><span class="do">## Residual standard error: 36.8 on 2737 degrees of freedom</span></span>
+<span id="cb7-29"><a href="#cb7-29" aria-hidden="true" tabindex="-1"></a><span class="do">##   (18 observations deleted due to missingness)</span></span>
+<span id="cb7-30"><a href="#cb7-30" aria-hidden="true" tabindex="-1"></a><span class="do">## Multiple R-squared:  0.05522,    Adjusted R-squared:  0.0528 </span></span>
+<span id="cb7-31"><a href="#cb7-31" aria-hidden="true" tabindex="-1"></a><span class="do">## F-statistic: 22.85 on 7 and 2737 DF,  p-value: &lt; 2.2e-16</span></span>
+<span id="cb7-32"><a href="#cb7-32" aria-hidden="true" tabindex="-1"></a><span class="fu">confint</span>(lm.bmi)</span>
+<span id="cb7-33"><a href="#cb7-33" aria-hidden="true" tabindex="-1"></a><span class="do">##                       2.5 %       97.5 %</span></span>
+<span id="cb7-34"><a href="#cb7-34" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept)     147.5355650 177.27475242</span></span>
+<span id="cb7-35"><a href="#cb7-35" aria-hidden="true" tabindex="-1"></a><span class="do">## statinsyes      -19.1330507 -13.37296207</span></span>
+<span id="cb7-36"><a href="#cb7-36" aria-hidden="true" tabindex="-1"></a><span class="do">## BMIc              0.2682082   0.89604683</span></span>
+<span id="cb7-37"><a href="#cb7-37" aria-hidden="true" tabindex="-1"></a><span class="do">## age              -0.3896608   0.04395564</span></span>
+<span id="cb7-38"><a href="#cb7-38" aria-hidden="true" tabindex="-1"></a><span class="do">## nonwhiteyes      -0.3883704   8.53390343</span></span>
+<span id="cb7-39"><a href="#cb7-39" aria-hidden="true" tabindex="-1"></a><span class="do">## smokingyes       -1.1393810   7.35901933</span></span>
+<span id="cb7-40"><a href="#cb7-40" aria-hidden="true" tabindex="-1"></a><span class="do">## drinkanyyes      -4.9509992   0.80043544</span></span>
+<span id="cb7-41"><a href="#cb7-41" aria-hidden="true" tabindex="-1"></a><span class="do">## statinsyes:BMIc  -1.2301462  -0.17374778</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>* Centre BMI <span class="fu">at</span> its <span class="kw">mean</span> (28.58): BMIc = 0 is a woman <span class="kw">of</span> average BMI</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">summarize</span> BMI</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> BMIc = BMI - <span class="fu">r</span>(<span class="kw">mean</span>)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>* c. tells Stata that BMIc is continuous</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> LDL i.statins##c.BMIc age i.nonwhite i.smoking i.drinkany</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>There is strong evidence of interaction (<span class="math inline">\(p = 0.009\)</span>), so we keep it. The other coefficients now have to be read with the interaction in mind:</p>
+<ul>
+<li><strong><code>statins</code></strong> (<span class="math inline">\(-16.25\)</span>): at the mean BMI (BMIc = 0), statin users had a mean LDL 16.25 mg/dL lower than non-users, with the same age, ethnicity, smoking and alcohol use. Without centring, this coefficient would be the statin difference at a BMI of 0.</li>
+<li><strong><code>BMIc</code></strong> (<span class="math inline">\(0.58\)</span>): <strong>among non-users</strong>, mean LDL increased by 0.58 mg/dL per 1 kg/m² of BMI.</li>
+<li><strong><code>statins:BMIc</code></strong> (<span class="math inline">\(-0.70\)</span>): the BMI slope is 0.70 mg/dL per kg/m² lower in statin users. Equivalently, the statin difference grows by 0.70 mg/dL for each extra kg/m² of BMI.</li>
+</ul>
+<p>The BMI slope in statin users is a linear combination, <span class="math inline">\(\beta_{\text{BMIc}} + \beta_{\text{statins:BMIc}} = 0.58 + (-0.70) = -0.12\)</span> mg/dL per kg/m². Its confidence interval needs <code>lincom</code> or <code>glht</code>, as in Week 4:</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-4-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-2" role="tab" aria-controls="tabset-4-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-4-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-4-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(multcomp)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>slope_statins <span class="ot">&lt;-</span> <span class="fu">glht</span>(lm.bmi, <span class="at">linfct =</span> <span class="st">"BMIc + statinsyes:BMIc = 0"</span>)</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(slope_statins)</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="do">##   Simultaneous Tests for General Linear Hypotheses</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="do">## Fit: lm(formula = LDL ~ statins * BMIc + age + nonwhite + smoking + </span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="do">##     drinkany, data = hers)</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a><span class="do">## Linear Hypotheses:</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="do">##                             Estimate Std. Error t value Pr(&gt;|t|)</span></span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a><span class="do">## BMIc + statinsyes:BMIc == 0  -0.1198     0.2207  -0.543    0.587</span></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="do">## (Adjusted p values reported -- single-step method)</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="fu">confint</span>(slope_statins)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="do">##   Simultaneous Confidence Intervals</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="do">## Fit: lm(formula = LDL ~ statins * BMIc + age + nonwhite + smoking + </span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="do">##     drinkany, data = hers)</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb9-21"><a href="#cb9-21" aria-hidden="true" tabindex="-1"></a><span class="do">## Quantile = 1.9608</span></span>
+<span id="cb9-22"><a href="#cb9-22" aria-hidden="true" tabindex="-1"></a><span class="do">## 95% family-wise confidence level</span></span>
+<span id="cb9-23"><a href="#cb9-23" aria-hidden="true" tabindex="-1"></a><span class="do">##  </span></span>
+<span id="cb9-24"><a href="#cb9-24" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb9-25"><a href="#cb9-25" aria-hidden="true" tabindex="-1"></a><span class="do">## Linear Hypotheses:</span></span>
+<span id="cb9-26"><a href="#cb9-26" aria-hidden="true" tabindex="-1"></a><span class="do">##                             Estimate lwr     upr    </span></span>
+<span id="cb9-27"><a href="#cb9-27" aria-hidden="true" tabindex="-1"></a><span class="do">## BMIc + statinsyes:BMIc == 0 -0.1198  -0.5525  0.3129</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-4-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-4-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">lincom</span> BMIc + 1.statins#c.BMIc</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>Among statin users there was no evidence that LDL changes with BMI: -0.12 mg/dL per kg/m² (95% CI -0.55 to 0.31).</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">expand.grid</span>(<span class="at">statins =</span> <span class="fu">c</span>(<span class="st">"no"</span>, <span class="st">"yes"</span>), <span class="at">BMI =</span> <span class="fu">seq</span>(<span class="dv">18</span>, <span class="dv">45</span>, <span class="at">by =</span> <span class="fl">0.5</span>))</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>grid<span class="sc">$</span>BMIc <span class="ot">&lt;-</span> grid<span class="sc">$</span>BMI <span class="sc">-</span> bmi_mean</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>grid<span class="sc">$</span>age <span class="ot">&lt;-</span> <span class="fu">mean</span>(mf<span class="sc">$</span>age); grid<span class="sc">$</span>nonwhite <span class="ot">&lt;-</span> <span class="st">"no"</span>; grid<span class="sc">$</span>smoking <span class="ot">&lt;-</span> <span class="st">"no"</span>; grid<span class="sc">$</span>drinkany <span class="ot">&lt;-</span> <span class="st">"no"</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">cbind</span>(grid, <span class="fu">predict</span>(fit_bmi, grid, <span class="at">interval =</span> <span class="st">"confidence"</span>))</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(grid, <span class="fu">aes</span>(BMI, fit, <span class="at">colour =</span> statins, <span class="at">fill =</span> statins)) <span class="sc">+</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_ribbon</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> lwr, <span class="at">ymax =</span> upr), <span class="at">alpha =</span> <span class="fl">0.18</span>, <span class="at">colour =</span> <span class="cn">NA</span>) <span class="sc">+</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">linewidth =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> bmi_mean, <span class="at">linetype =</span> <span class="st">"dotted"</span>) <span class="sc">+</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> bmi_mean <span class="sc">+</span> <span class="fl">0.4</span>, <span class="at">y =</span> <span class="dv">172</span>, <span class="at">label =</span> <span class="st">"mean BMI"</span>, <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">size =</span> <span class="fl">3.5</span>, <span class="at">colour =</span> <span class="st">"grey30"</span>) <span class="sc">+</span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="at">no =</span> rm1_blue, <span class="at">yes =</span> rm1_orange), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"No statins"</span>, <span class="st">"Statins"</span>), <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="at">no =</span> rm1_blue, <span class="at">yes =</span> rm1_orange), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"No statins"</span>, <span class="st">"Statins"</span>), <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="fu">expression</span>(<span class="st">"BMI (kg/m"</span><span class="sc">^</span><span class="dv">2</span><span class="sc">*</span><span class="st">")"</span>), <span class="at">y =</span> <span class="st">"Mean LDL (mg/dL)"</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-statin-bmi" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Two lines over BMI 18 to 45. The no-statin line rises from about 145 to 160 mg/dL. The statin line is nearly flat around 130 to 132. The vertical gap between them grows from about 9 at low BMI to about 28 at high BMI.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-statin-bmi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-statin-bmi-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figure&nbsp;3: Fitted mean LDL against BMI for statin users and non-users, for a woman of average age who is white, doesn’t smoke and doesn’t drink, with 95% confidence bands. The lines are not parallel: the gap between them, the statin difference, widens as BMI increases."><img src="index_files/figure-html/fig-statin-bmi-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Two lines over BMI 18 to 45. The no-statin line rises from about 145 to 160 mg/dL. The statin line is nearly flat around 130 to 132. The vertical gap between them grows from about 9 at low BMI to about 28 at high BMI."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-statin-bmi-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Fitted mean LDL against BMI for statin users and non-users, for a woman of average age who is white, doesn’t smoke and doesn’t drink, with 95% confidence bands. The lines are not parallel: the gap between them, the statin difference, widens as BMI increases.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="try-interaction" class="level3 activity try-it column-page-right">
+<h3 class="anchored" data-anchor-id="try-interaction">Try it: interaction explorer</h3>
+<p>The model is <span class="math inline">\(\text{E}(\text{LDL}) = \beta_0 + \beta_1\,\text{BMIc} + \beta_2\,\text{statins} + \beta_3\,\text{BMIc}\times\text{statins}\)</span>, starting from the HERS estimates (other covariates held at typical values). Change <span class="math inline">\(\beta_2\)</span> and <span class="math inline">\(\beta_3\)</span>, and move the BMI at which the statin difference is measured.</p>
+<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="ix" role="group" aria-label="Interaction explorer" data-b0="150.93" data-b1="0.582" data-xc="28.6" data-xmin="18" data-xmax="45" data-ymin="100" data-ymax="180" data-xlab="BMI (kg/m²)" data-ylab="Mean LDL (mg/dL)" data-xname="BMI" data-g0="No statins" data-g1="Statins">
+  <div class="ix-eq" data-i="eq"></div>
+  <svg viewbox="0 0 640 330" role="img" aria-label="Two fitted lines of LDL against BMI, for statin users and non-users"></svg>
+  <div class="ix-ctl">
+    <label>β₂: statin difference at the mean BMI <span data-show="b2"></span><input type="range" data-i="b2" min="-30" max="10" step="0.25" value="-16.25"></label>
+    <label>β₃: interaction (change in slope for statin users) <span data-show="b3"></span><input type="range" data-i="b3" min="-2" max="2" step="0.02" value="-0.70"></label>
+    <label>BMI at which to compare the groups <span data-show="xs"></span><input type="range" data-i="xs" min="18" max="45" step="1" value="35"></label>
+  </div>
+  <div class="ix-out" data-i="out"></div>
+  <div class="ix-btns">Presets:
+    <button type="button" data-preset="{&quot;b2&quot;:-16.25,&quot;b3&quot;:-0.70}">HERS estimates</button>
+    <button type="button" data-preset="{&quot;b2&quot;:-16.25,&quot;b3&quot;:0}">No interaction</button>
+    <button type="button" data-preset="{&quot;b2&quot;:0,&quot;b3&quot;:-1.2}">Crossing lines</button>
+  </div>
+</div>
+<script src="../../assets/mlr-widgets.js"></script>
+<p>Things to try:</p>
+<ul>
+<li>Press <strong>No interaction</strong>. The lines are parallel: the statin difference is <span class="math inline">\(\beta_2\)</span> at every BMI.</li>
+<li>Press <strong>HERS estimates</strong> and move the BMI slider. At the mean BMI the difference equals <span class="math inline">\(\beta_2\)</span>; elsewhere it is <span class="math inline">\(\beta_2 + \beta_3(\text{BMI} - \text{mean})\)</span>.</li>
+<li>Press <strong>Crossing lines</strong>. With <span class="math inline">\(\beta_2 = 0\)</span> there is no statin difference at the mean BMI, yet there are clear differences at low and high BMI, in opposite directions. Reporting “no effect of statins” from <span class="math inline">\(\beta_2\)</span> alone would be wrong.</li>
+</ul>
+</section>
+<section id="quick-check-1" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-1">Quick check</h3>
+<p><strong>2.</strong> Using Example 2, what is the estimated difference in mean LDL between statin users and non-users with a BMI of 35 kg/m² (users minus non-users)? Give one decimal place. (BMIc = 35 − 28.58.) <span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="-20.8" data-tol="0.15" aria-label="your answer"><span class="rm1-num-mark"></span><span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> <span class="math inline">\(\hat\beta_{\text{statins}} + \hat\beta_{\text{statins:BMIc}} \times (35 - 28.58) = -16.25 + (-0.702)(6.42) = -20.8\)</span> mg/dL.</span></span></p>
+<p><strong>3.</strong> In Example 2, what does the <code>statins</code> coefficient estimate?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="1"> <span>The difference in LDL between statin users and non-users</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="1" data-k="2"> <span>The difference in LDL between statin users and non-users at the mean BMI</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="3"> <span>The average statin difference over all BMIs, so no centring was needed</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> With an interaction in the model there is no single statin difference: it depends on BMI.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> With BMIc in the interaction, the statin coefficient is the difference when BMIc = 0, which centring made the mean BMI.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> Without centring, the coefficient would be the difference at BMI = 0, a value no one has.
+</div>
+</div>
+</section>
+</section>
+<section id="more-interactions" class="level2">
+<h2 class="anchored" data-anchor-id="more-interactions">3. Exploring interactions further</h2>
+<p>A few points from the reading (Book section 4.6.5):</p>
+<ul>
+<li><strong>Keep the main effects.</strong> A model with <span class="math inline">\(x_1 x_2\)</span> should almost always also contain <span class="math inline">\(x_1\)</span> and <span class="math inline">\(x_2\)</span>. Dropping them forces a particular, usually unreasonable, shape on the lines.</li>
+<li><strong>Interactions need data.</strong> A test of interaction has much less power than a test of a main effect, so “no evidence of interaction” is weak evidence of no interaction. Large trials are often powered for the main effect only.</li>
+<li><strong>Pre-specify.</strong> Testing many possible interactions and reporting the significant ones produces false positives. Subgroup analyses in trials should be planned in advance and reported as such.</li>
+<li><strong>Interaction depends on the scale.</strong> Lines that are parallel for <span class="math inline">\(\log(Y)\)</span> are not parallel for <span class="math inline">\(Y\)</span>. An interaction on one scale can disappear on another.</li>
+</ul>
+</section>
+<section id="collinearity" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="collinearity">4. Collinearity</h2>
+<div class="key-idea">
+<p><strong>Collinearity</strong> means two or more covariates are so strongly associated with each other that the model can’t separate their effects. Coefficients become unstable and their standard errors inflate. The <strong>variance inflation factor</strong> (VIF) measures by how much.</p>
+</div>
+
+<div class="no-row-height column-margin column-container"><div class="reading">
+<p><strong>Reading:</strong> Book section 10.4.1 (pp.&nbsp;421–422), on collinearity, and section 4.2.2.2 (p.&nbsp;74) on the variance inflation factor.</p>
+</div></div><p>Each slope in a multiple regression is the effect of one covariate <strong>holding the others constant</strong>. If two covariates almost always move together, the data contain very little information about what happens when one changes and the other doesn’t. Each slope is then estimated from that small amount of information and is very uncertain. Week 5 showed the extreme case: when one column of <span class="math inline">\(X\)</span> is an exact linear combination of others, <span class="math inline">\((X'X)^{-1}\)</span> doesn’t exist. Collinearity is the near-miss version, where the inverse exists but is unstable.</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">606</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a>sim <span class="ot">&lt;-</span> <span class="cf">function</span>(rho) {</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">t</span>(<span class="fu">replicate</span>(<span class="dv">500</span>, {</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a>    x1 <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(<span class="dv">100</span>); x2 <span class="ot">&lt;-</span> rho <span class="sc">*</span> x1 <span class="sc">+</span> <span class="fu">sqrt</span>(<span class="dv">1</span> <span class="sc">-</span> rho<span class="sc">^</span><span class="dv">2</span>) <span class="sc">*</span> <span class="fu">rnorm</span>(<span class="dv">100</span>)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>    y <span class="ot">&lt;-</span> x1 <span class="sc">+</span> x2 <span class="sc">+</span> <span class="fu">rnorm</span>(<span class="dv">100</span>, <span class="at">sd =</span> <span class="dv">1</span>)</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>    <span class="fu">coef</span>(<span class="fu">lm</span>(y <span class="sc">~</span> x1 <span class="sc">+</span> x2))[<span class="dv">2</span><span class="sc">:</span><span class="dv">3</span>]</span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>  }))</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb12-9"><a href="#cb12-9" aria-hidden="true" tabindex="-1"></a>s <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">data.frame</span>(<span class="fu">sim</span>(<span class="dv">0</span>), <span class="at">r =</span> <span class="st">"Correlation 0"</span>), <span class="fu">data.frame</span>(<span class="fu">sim</span>(<span class="fl">0.95</span>), <span class="at">r =</span> <span class="st">"Correlation 0.95"</span>))</span>
+<span id="cb12-10"><a href="#cb12-10" aria-hidden="true" tabindex="-1"></a><span class="fu">names</span>(s)[<span class="dv">1</span><span class="sc">:</span><span class="dv">2</span>] <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"b1"</span>, <span class="st">"b2"</span>)</span>
+<span id="cb12-11"><a href="#cb12-11" aria-hidden="true" tabindex="-1"></a>sds <span class="ot">&lt;-</span> <span class="fu">aggregate</span>(b1 <span class="sc">~</span> r, s, sd)</span>
+<span id="cb12-12"><a href="#cb12-12" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(s, <span class="fu">aes</span>(b1, b2)) <span class="sc">+</span></span>
+<span id="cb12-13"><a href="#cb12-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.35</span>, <span class="at">size =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb12-14"><a href="#cb12-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"point"</span>, <span class="at">x =</span> <span class="dv">1</span>, <span class="at">y =</span> <span class="dv">1</span>, <span class="at">shape =</span> <span class="dv">4</span>, <span class="at">size =</span> <span class="dv">4</span>, <span class="at">stroke =</span> <span class="fl">1.6</span>, <span class="at">colour =</span> rm1_orange) <span class="sc">+</span></span>
+<span id="cb12-15"><a href="#cb12-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> sds, <span class="fu">aes</span>(<span class="at">x =</span> <span class="sc">-</span><span class="fl">0.6</span>, <span class="at">y =</span> <span class="fl">2.6</span>, <span class="at">label =</span> <span class="fu">sprintf</span>(<span class="st">"SD of estimates: %.2f"</span>, b1)), <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">size =</span> <span class="fl">3.6</span>, <span class="at">colour =</span> <span class="st">"grey25"</span>) <span class="sc">+</span></span>
+<span id="cb12-16"><a href="#cb12-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>r) <span class="sc">+</span> <span class="fu">coord_equal</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">0.7</span>, <span class="fl">2.7</span>), <span class="at">ylim =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">0.7</span>, <span class="fl">2.7</span>)) <span class="sc">+</span></span>
+<span id="cb12-17"><a href="#cb12-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="fu">expression</span>(<span class="fu">hat</span>(beta)[<span class="dv">1</span>]), <span class="at">y =</span> <span class="fu">expression</span>(<span class="fu">hat</span>(beta)[<span class="dv">2</span>])) <span class="sc">+</span></span>
+<span id="cb12-18"><a href="#cb12-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-collinearity-sim" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Two scatterplots of beta-2-hat against beta-1-hat. The left cloud is small and round around (1, 1). The right cloud is a long narrow ellipse along a line of slope minus one through (1, 1), about three times as wide.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-collinearity-sim-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-collinearity-sim-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;4: Why collinearity inflates standard errors. Each dot is the pair of estimates (\hat\beta_1, \hat\beta_2) from one of 500 simulated studies of 100 people with Y = x_1 + x_2 + \varepsilon, so the true values are both 1 (cross). Left: x_1 and x_2 uncorrelated. Right: correlation 0.95. The estimates are still unbiased, centred on the truth, but each one varies much more, and they are strongly negatively correlated: the data pin down \beta_1 + \beta_2 well, but not how it splits between the two."><img src="index_files/figure-html/fig-collinearity-sim-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Two scatterplots of beta-2-hat against beta-1-hat. The left cloud is small and round around (1, 1). The right cloud is a long narrow ellipse along a line of slope minus one through (1, 1), about three times as wide."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-collinearity-sim-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Why collinearity inflates standard errors. Each dot is the pair of estimates <span class="math inline">\((\hat\beta_1, \hat\beta_2)\)</span> from one of 500 simulated studies of 100 people with <span class="math inline">\(Y = x_1 + x_2 + \varepsilon\)</span>, so the true values are both 1 (cross). Left: <span class="math inline">\(x_1\)</span> and <span class="math inline">\(x_2\)</span> uncorrelated. Right: correlation 0.95. The estimates are still unbiased, centred on the truth, but each one varies much more, and they are strongly negatively correlated: the data pin down <span class="math inline">\(\beta_1 + \beta_2\)</span> well, but not how it splits between the two.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="the-variance-inflation-factor" class="level3">
+<h3 class="anchored" data-anchor-id="the-variance-inflation-factor">The variance inflation factor</h3>
+<p>Regress covariate <span class="math inline">\(x_j\)</span> on all the other covariates and call the resulting <span class="math inline">\(R^2\)</span> value <span class="math inline">\(R_j^2\)</span>. Then</p>
+<p><span class="math display">\[
+\text{VIF}_j = \frac{1}{1 - R_j^2}.
+\]</span></p>
+<p>The variance of <span class="math inline">\(\hat\beta_j\)</span> is <span class="math inline">\(\text{VIF}_j\)</span> times what it would be if <span class="math inline">\(x_j\)</span> were uncorrelated with the other covariates, so the standard error is inflated by <span class="math inline">\(\sqrt{\text{VIF}_j}\)</span>. A VIF of 1 means no collinearity. Cut-offs are rules of thumb and vary between authors: VIFs above 5 deserve a look, and VIFs above 10 usually indicate serious collinearity.</p>
+</section>
+<section id="detecting-collinearity" class="level3">
+<h3 class="anchored" data-anchor-id="detecting-collinearity">Detecting collinearity</h3>
+<ol type="1">
+<li><strong>Scatterplots and correlations</strong> between pairs of covariates. These find pairs, but can miss a covariate that is close to a combination of several others.</li>
+<li><strong>Regressions of each covariate on the others.</strong> The <span class="math inline">\(R_j^2\)</span> from these catch combinations too. This is cumbersome by hand, and the VIF does it for you.</li>
+<li><strong>VIFs</strong>, after fitting the model: <code>car::vif()</code> in R, <code>estat vif</code> in Stata.</li>
+<li><strong>Symptoms in the output</strong>: large standard errors, coefficients that change sign or size dramatically when a correlated covariate is added or removed, and an overall <span class="math inline">\(F\)</span>-test that is significant when none of the individual <span class="math inline">\(t\)</span>-tests is.</li>
+</ol>
+</section>
+<section id="example-four-measures-of-body-size" class="level3">
+<h3 class="anchored" data-anchor-id="example-four-measures-of-body-size">Example: four measures of body size</h3>
+<p>Using <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-hers-subset" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>hers_subset.csv</button>, suppose we model SBP with age and three measures of body size: weight, BMI and waist circumference.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-5-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-1" role="tab" aria-controls="tabset-5-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-5-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-2" role="tab" aria-controls="tabset-5-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-5-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-5-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a>hers_subset <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv"</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a><span class="co"># Correlations between the covariates</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="fu">cor</span>(hers_subset[, <span class="fu">c</span>(<span class="st">"age"</span>, <span class="st">"weight"</span>, <span class="st">"BMI"</span>, <span class="st">"waist"</span>)]), <span class="dv">2</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a><span class="do">##          age weight   BMI waist</span></span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="do">## age     1.00  -0.18 -0.13 -0.11</span></span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="do">## weight -0.18   1.00  0.92  0.87</span></span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="do">## BMI    -0.13   0.92  1.00  0.88</span></span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="do">## waist  -0.11   0.87  0.88  1.00</span></span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Weight alone, then all four covariates</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">lm</span>(SBP <span class="sc">~</span> age <span class="sc">+</span> weight, <span class="at">data =</span> hers_subset))<span class="sc">$</span>coefficients</span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a><span class="do">##                Estimate  Std. Error   t value     Pr(&gt;|t|)</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept) 87.61310595 14.84436538 5.9021119 1.061250e-08</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="do">## age          0.66724086  0.19061440 3.5004746 5.422545e-04</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="do">## weight       0.06304711  0.08143962 0.7741577 4.395074e-01</span></span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a>lm.size <span class="ot">&lt;-</span> <span class="fu">lm</span>(SBP <span class="sc">~</span> age <span class="sc">+</span> weight <span class="sc">+</span> BMI <span class="sc">+</span> waist, <span class="at">data =</span> hers_subset)</span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm.size)<span class="sc">$</span>coefficients</span>
+<span id="cb13-19"><a href="#cb13-19" aria-hidden="true" tabindex="-1"></a><span class="do">##               Estimate Std. Error   t value     Pr(&gt;|t|)</span></span>
+<span id="cb13-20"><a href="#cb13-20" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept) 79.4975517 15.2243967  5.221721 3.535194e-07</span></span>
+<span id="cb13-21"><a href="#cb13-21" aria-hidden="true" tabindex="-1"></a><span class="do">## age          0.5985049  0.1894617  3.158976 1.762502e-03</span></span>
+<span id="cb13-22"><a href="#cb13-22" aria-hidden="true" tabindex="-1"></a><span class="do">## weight      -0.5567570  0.2216870 -2.511455 1.260547e-02</span></span>
+<span id="cb13-23"><a href="#cb13-23" aria-hidden="true" tabindex="-1"></a><span class="do">## BMI          1.0655810  0.5996581  1.776981 7.669305e-02</span></span>
+<span id="cb13-24"><a href="#cb13-24" aria-hidden="true" tabindex="-1"></a><span class="do">## waist        0.2943959  0.1840879  1.599214 1.109383e-01</span></span>
+<span id="cb13-25"><a href="#cb13-25" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-26"><a href="#cb13-26" aria-hidden="true" tabindex="-1"></a><span class="co"># Variance inflation factors</span></span>
+<span id="cb13-27"><a href="#cb13-27" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(car)</span>
+<span id="cb13-28"><a href="#cb13-28" aria-hidden="true" tabindex="-1"></a><span class="do">## Loading required package: carData</span></span>
+<span id="cb13-29"><a href="#cb13-29" aria-hidden="true" tabindex="-1"></a><span class="fu">vif</span>(lm.size)</span>
+<span id="cb13-30"><a href="#cb13-30" aria-hidden="true" tabindex="-1"></a><span class="do">##      age   weight      BMI    waist </span></span>
+<span id="cb13-31"><a href="#cb13-31" aria-hidden="true" tabindex="-1"></a><span class="do">## 1.047220 7.854446 8.055909 4.976130</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-5-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-5-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta"</span>, <span class="kw">clear</span></span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>* Correlations between the covariates</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>correlate age <span class="kw">weight</span> BMI waist</span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>* Weight alone, then <span class="ot">all</span> four covariates</span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> SBP age <span class="kw">weight</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> SBP age <span class="kw">weight</span> BMI waist</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>* Variance inflation factors (after <span class="kw">regress</span>)</span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a><span class="kw">estat</span> <span class="kw">vif</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>Weight, BMI and waist are strongly correlated (0.87 to 0.92). On its own, weight has a slope of 0.06 mmHg per kg (SE 0.08). With BMI and waist in the model it becomes -0.56 (SE 0.22): the sign flips and the standard error is about 3 times larger. “Higher weight at the same BMI and waist” means “taller”, which is why the coefficient changes meaning, and there is little information about it. The VIFs are 7.9, 8.1, 5.0 for weight, BMI and waist, against 1.05 for age.</p>
+</section>
+<section id="dealing-with-collinearity" class="level3">
+<h3 class="anchored" data-anchor-id="dealing-with-collinearity">Dealing with collinearity</h3>
+<p>What to do depends on the purpose of the model (Week 1) and on which covariates are involved.</p>
+<ul>
+<li><strong>Prediction.</strong> If you only care about predicting the outcome and won’t interpret individual coefficients, collinearity matters little. Keep the covariates that improve the predictions.</li>
+<li><strong>Interpreting coefficients.</strong> Fit models with one of the collinear covariates at a time, then see what each additional one adds. Choose on subject-matter grounds: the measure that makes most sense clinically, or is easiest and most reliable to collect.</li>
+<li><strong>Combine them.</strong> Replace the correlated covariates by one summary, such as BMI instead of height and weight.</li>
+<li><strong>Sometimes keep them.</strong> Collinearity is expected, and acceptable, between a covariate and its own square (Week 7) or between main effects and their interaction. It is also acceptable when one covariate is the exposure of interest and the other an important confounder: dropping the confounder to reduce the standard error would bias the estimate. Centring a continuous covariate reduces the collinearity between it and its interaction or square.</li>
+</ul>
+<p>Methods designed for many correlated covariates, such as ridge regression, are beyond RM1.</p>
+</section>
+<section id="quick-check-2" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-2">Quick check</h3>
+<p><strong>4.</strong> Regressing a covariate on all the other covariates gives <span class="math inline">\(R_j^2 = 0.9\)</span>. What is its VIF? <span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="10" data-tol="0.01" aria-label="your answer"><span class="rm1-num-mark"></span><span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> <span class="math inline">\(\text{VIF} = 1/(1 - 0.9) = 10\)</span>. Its standard error is <span class="math inline">\(\sqrt{10} \approx 3.2\)</span> times what it would be without the collinearity.</span></span></p>
+<p><strong>5.</strong> What is the main consequence of collinearity?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="1"> <span>The estimates of the coefficients are biased</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="1" data-k="2"> <span>The standard errors of the coefficients of the correlated covariates are inflated</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="3"> <span>The model’s predictions are poor</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> Collinearity doesn’t bias the estimates (see the simulation: still centred on the truth). It makes them imprecise.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> Correct: there is little information about the effect of one covariate with the others held fixed, so its estimate varies a lot from sample to sample.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> Predictions within the range of the data can be fine: the combination of covariates is well estimated even when the individual coefficients aren’t.
+</div>
+</div>
+</section>
+</section>
+<section id="exercises" class="level2">
+<h2 class="anchored" data-anchor-id="exercises">5. Exercises</h2>
+<div class="key-idea">
+<p>Start with the short practice exercises, which run in your browser. Then do the exercises in R or Stata. Solutions are released at the end of the week.</p>
+</div>
+<section id="practice-in-your-browser" class="level3">
+<h3 class="anchored" data-anchor-id="practice-in-your-browser">Practice in your browser</h3>
+<p>These exercises run R for you, with nothing to install. Edit the code, press <strong>Run Code</strong>, then <strong>Submit Answer</strong> to check it. Use the hints if you get stuck.</p>
+<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module06/" title="Module 6 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
+<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module06/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+</section>
+<section id="independent-exercises" class="level3">
+<h3 class="anchored" data-anchor-id="independent-exercises">Independent exercises</h3>
+<p><strong>Exercise 1: collinearity in lung function</strong></p>
+<p>Forced expiratory volume in one second (FEV1, in litres) is one of the most important measures of lung function in children with asthma and other respiratory diseases. <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-lungfun" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>lungfun.csv</button> has FEV1 (<code>fev1</code>) for 212 children, with their age (<code>age</code>, years), weight (<code>wt</code>, kg), height (<code>ht</code>, cm), arm span (<code>armsp</code>, cm: the distance between the fingertips with arms outstretched), ulna length (<code>ulna</code>, cm: the main bone of the forearm) and forearm length (<code>farm</code>, cm: elbow to fingertip). <code>idnum</code> is an identification number.</p>
+<ol type="1">
+<li>Fit a regression of <code>fev1</code> on all the other variables except <code>idnum</code>.</li>
+<li>Describe any collinearity you find, using correlations and VIFs.</li>
+<li>How would you recommend dealing with it? Fit the model you recommend.</li>
+</ol>
+<p><strong>Exercise 2: more interactions</strong> (optional)</p>
+<p>Use <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-hersdata" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>hersdata.csv</button> to explore other interactions with LDL as the outcome, for example between statins and smoking, or between statins and age. Is there evidence of interaction? Write out the regression equation and interpret each parameter.</p>
+<p>Post your findings on the discussion board.</p>
+</section>
+</section>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This week’s key concepts
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>There is interaction (effect modification) between two covariates when the effect of one depends on the level of the other.</li>
+<li>Test it by adding the product of the two covariates; the test of interaction is the test of the product’s coefficient. If a covariate has more than two categories, the interaction has several coefficients: test them together with an <span class="math inline">\(F\)</span>-test.</li>
+<li>With an interaction in the model, the coefficients of the two covariates are effects at the value 0 of the other covariate. Centre continuous covariates so that 0 is meaningful, and report the effect in each group or at chosen values using linear combinations.</li>
+<li>Collinearity occurs when covariates are so strongly associated with each other that their separate effects can’t be estimated precisely.</li>
+<li>Collinearity inflates standard errors and makes coefficients unstable, but doesn’t bias them or necessarily harm predictions. Detect it with correlations and VIFs.</li>
+<li>Deal with collinearity according to the purpose of the model: keep it for prediction; for interpretation, choose or combine covariates on subject-matter grounds; accept it for squares and interactions, and for essential confounders.</li>
+</ol>
+</div>
+</div>
+</section>
+<section id="live-tutorial-and-discussion" class="level2">
+<h2 class="anchored" data-anchor-id="live-tutorial-and-discussion">Live tutorial and discussion</h2>
+<p>The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can’t, the recording will be on Canvas.</p>
+<div class="modal fade ds-modal" id="ds-hersdata" tabindex="-1" aria-labelledby="ds-hersdata-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-hersdata-title">HERS — Heart and Estrogen/progestin Replacement Study (full cohort)</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>Files:</strong> <code>hersdata.csv</code>, <code>hersdata.dta</code>, <code>hersdata.xls</code> (same data, three formats)<br>
+<strong>Dimensions:</strong> 2763 rows × 37 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Baseline data from the Heart and Estrogen/progestin Replacement Study (HERS), a
+randomized, double-blind, placebo-controlled secondary-prevention trial testing
+whether hormone therapy (estrogen + progestin) reduces coronary heart disease
+events in postmenopausal women who already had CHD. This is the dataset used
+throughout Vittinghoff, Glidden, Shiboski &amp; McCulloch, <em>Regression Methods in
+Biostatistics</em>, and is one of the most widely used teaching datasets for linear
+and logistic regression. See also <code>hers_subset.md</code> (a 276-row random subsample)
+and <code>hers_small.md</code> (a 10-row toy subset).</p>
+<h3 class="anchored">Data dictionary</h3>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>0 = placebo, 1 = hormone therapy</td>
+</tr>
+<tr class="even">
+<td>age</td>
+<td>Age in years</td>
+<td>numeric, 44–79</td>
+</tr>
+<tr class="odd">
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>1 = White, 2 = African American, 3 = Other</td>
+</tr>
+<tr class="even">
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="odd">
+<td>smoking</td>
+<td>Current smoker</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="even">
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="odd">
+<td>exercise</td>
+<td>Exercise ≥3 times/week</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="even">
+<td>physact</td>
+<td>Comparative physical activity</td>
+<td>1 = much less active … 5 = much more active</td>
+</tr>
+<tr class="odd">
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>1 = poor … 5 = excellent</td>
+</tr>
+<tr class="even">
+<td>poorfair</td>
+<td>Poor/fair self-reported health</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="odd">
+<td>medcond</td>
+<td>Other serious conditions (self-report)</td>
+<td>0/1</td>
+</tr>
+<tr class="even">
+<td>htnmeds</td>
+<td>Anti-hypertensive medication use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="odd">
+<td>statins</td>
+<td>Statin use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="even">
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="odd">
+<td>dmpills</td>
+<td>Oral diabetes medication (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="even">
+<td>insulin</td>
+<td>Insulin use (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="odd">
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 37.5–132</td>
+</tr>
+<tr class="even">
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 15.2–54.1</td>
+</tr>
+<tr class="odd">
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>WHR</td>
+<td>Waist/hip ratio</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>glucose</td>
+<td>Fasting glucose (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>BMI1</td>
+<td>BMI at year 1</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>waist1</td>
+<td>Waist at year 1 (cm)</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>WHR1</td>
+<td>Waist/hip ratio at year 1</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>glucose1</td>
+<td>Fasting glucose at year 1</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>tchol</td>
+<td>Total cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>LDL</td>
+<td>LDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>HDL</td>
+<td>HDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>TG</td>
+<td>Triglycerides (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>tchol1</td>
+<td>Total cholesterol at year 1</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>LDL1</td>
+<td>LDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>HDL1</td>
+<td>HDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>TG1</td>
+<td>Triglycerides at year 1</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>SBP</td>
+<td>Systolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>DBP</td>
+<td>Diastolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>age10</td>
+<td>Age in decades (age/10)</td>
+<td>numeric, 4.4–7.9</td>
+</tr>
+</tbody>
+</table>
+
+<p>Variables suffixed <code>1</code> are the same measurement repeated at the year-1 follow-up visit.</p>
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/hersdata.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+<div class="modal fade ds-modal" id="ds-hers-subset" tabindex="-1" aria-labelledby="ds-hers-subset-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-hers-subset-title">HERS — random 10% subsample (n=276)</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.csv</code>, <code>hers_subset_old.dta</code><br>
+<strong>Dimensions:</strong> 276 rows × 37 variables (the <code>.csv</code> also has an unnamed first column holding the row number 1–276)</p>
+<h3 class="anchored">Description</h3>
+<p>This is a 10% random sample of HERS: 276 of the 2,763 women in the Heart and
+Estrogen/progestin Replacement Study. HERS was a randomised, double-blind, placebo-controlled
+trial of hormone therapy (estrogen plus progestin) for preventing further
+coronary heart disease events in postmenopausal women with established coronary
+disease. The full cohort is described in <code>hersdata.md</code>. The sample was drawn in
+Stata from <code>hersdata.dta</code> with <code>set seed 90896</code> followed by <code>sample 10</code>, so the
+same 276 women can be reproduced from the full data. It is used in
+<em>Regression Methods in Biostatistics</em> (Vittinghoff et al.) and in RM1 for
+examples where the full dataset would be unwieldy.</p>
+<p><code>hers_subset_old</code> is an earlier extract with the same women and values.</p>
+<p>In the <code>.csv</code>, categorical variables are stored as text labels (for example
+<code>HT</code> is <code>"placebo"</code> or <code>"hormone therapy"</code>, not 0/1), so compare against the
+label in R: <code>hers_subset$HT == "hormone therapy"</code>. The <code>.dta</code> stores the same
+variables as numeric codes with value labels attached. Missing values are <code>NA</code>
+in the <code>.csv</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Values below are as stored in <code>hers_subset.csv</code>. Ranges are the observed
+minimum and maximum in this sample.</p>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values (in the .csv)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>"placebo", "hormone therapy"</td>
+</tr>
+<tr class="even">
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 45–79</td>
+</tr>
+<tr class="odd">
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>"White", "African American", "Other"</td>
+</tr>
+<tr class="even">
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>smoking</td>
+<td>Current smoker</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>exercise</td>
+<td>Exercises at least 3 times a week</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>physact</td>
+<td>Physical activity compared with women the same age</td>
+<td>"much less active", "somewhat less active", "about as active", "somewhat more active", "much more active"</td>
+</tr>
+<tr class="odd">
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>"poor", "fair", "good", "very good", "excellent" (1 missing)</td>
+</tr>
+<tr class="even">
+<td>poorfair</td>
+<td>Poor or fair self-reported health</td>
+<td>"no", "yes" (1 missing)</td>
+</tr>
+<tr class="odd">
+<td>medcond</td>
+<td>Other serious medical conditions (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="even">
+<td>htnmeds</td>
+<td>Takes antihypertensive medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>statins</td>
+<td>Takes a statin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>dmpills</td>
+<td>Takes oral diabetes medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>insulin</td>
+<td>Takes insulin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 43–127</td>
+</tr>
+<tr class="even">
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 18.0–46.5</td>
+</tr>
+<tr class="odd">
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric, 59–139.7</td>
+</tr>
+<tr class="even">
+<td>WHR</td>
+<td>Waist-to-hip ratio</td>
+<td>numeric, 0.63–1.14</td>
+</tr>
+<tr class="odd">
+<td>glucose</td>
+<td>Fasting glucose (mg/dL)</td>
+<td>numeric, 62–264</td>
+</tr>
+<tr class="even">
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric, 43.1–116 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>BMI1</td>
+<td>BMI at year 1 (kg/m²)</td>
+<td>numeric, 18.1–45.0 (13 missing)</td>
+</tr>
+<tr class="even">
+<td>waist1</td>
+<td>Waist circumference at year 1 (cm)</td>
+<td>numeric, 62–135.8 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>WHR1</td>
+<td>Waist-to-hip ratio at year 1</td>
+<td>numeric, 0.70–1.11 (13 missing)</td>
+</tr>
+<tr class="even">
+<td>glucose1</td>
+<td>Fasting glucose at year 1 (mg/dL)</td>
+<td>numeric, 42–409 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>tchol</td>
+<td>Total cholesterol (mg/dL)</td>
+<td>numeric, 110–437</td>
+</tr>
+<tr class="even">
+<td>LDL</td>
+<td>LDL cholesterol (mg/dL)</td>
+<td>numeric, 49.8–365.2 (1 missing)</td>
+</tr>
+<tr class="odd">
+<td>HDL</td>
+<td>HDL cholesterol (mg/dL)</td>
+<td>numeric, 26–119 (1 missing)</td>
+</tr>
+<tr class="even">
+<td>TG</td>
+<td>Triglycerides (mg/dL)</td>
+<td>numeric, 40–332</td>
+</tr>
+<tr class="odd">
+<td>tchol1</td>
+<td>Total cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 92–411 (13 missing)</td>
+</tr>
+<tr class="even">
+<td>LDL1</td>
+<td>LDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 34.6–237.6 (14 missing)</td>
+</tr>
+<tr class="odd">
+<td>HDL1</td>
+<td>HDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 22–88 (14 missing)</td>
+</tr>
+<tr class="even">
+<td>TG1</td>
+<td>Triglycerides at year 1 (mg/dL)</td>
+<td>numeric, 45–675 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>SBP</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 87–198</td>
+</tr>
+<tr class="even">
+<td>DBP</td>
+<td>Diastolic blood pressure (mmHg)</td>
+<td>numeric, 51–100</td>
+</tr>
+<tr class="odd">
+<td>age10</td>
+<td>Age in decades (age / 10)</td>
+<td>numeric, 4.5–7.9</td>
+</tr>
+</tbody>
+</table>
+
+<p>Variables ending in <code>1</code> are the same measurement repeated at the year-1
+follow-up visit; the 13–14 missing values are women without a year-1
+measurement.</p>
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/hers_subset.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+<div class="modal fade ds-modal" id="ds-lungfun" tabindex="-1" aria-labelledby="ds-lungfun-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-lungfun-title">Lung function in children</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>Files:</strong> <code>lungfun.csv</code>, <code>lungfun.dta</code><br>
+<strong>Dimensions:</strong> 212 rows × 8 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Anthropometric and lung-function measurements in 212 children, used to teach
+multiple linear regression and collinearity diagnostics (several predictors —
+weight, height, arm span, ulna length, forearm length — are all highly
+correlated measures of body size).</p>
+<h3 class="anchored">Data dictionary</h3>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>idnum</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 6.1–16</td>
+</tr>
+<tr class="odd">
+<td>wt</td>
+<td>Weight (kg)</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>ht</td>
+<td>Height (cm)</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>armsp</td>
+<td>Arm span (cm)</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>ulna</td>
+<td>Ulna length (cm)</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>farm</td>
+<td>Forearm length (cm)</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>fev1</td>
+<td>Forced expiratory volume in 1 second (litres)</td>
+<td>numeric</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lungfun.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/lungfun.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // Multiple choice: colour the pick and show the explanation for that option
+  document.querySelectorAll(".rm1-mcq input[type=radio]").forEach(function (r) {
+    r.addEventListener("change", function () {
+      var box = r.closest(".rm1-mcq");
+      box.querySelectorAll(".rm1-quiz-opt").forEach(function (l) { l.classList.remove("correct", "wrong"); });
+      r.closest(".rm1-quiz-opt").classList.add(r.value === "1" ? "correct" : "wrong");
+      box.querySelectorAll(".rm1-why").forEach(function (w) {
+        w.classList.toggle("show", w.dataset.k === r.dataset.k);
+      });
+    });
+  });
+  // Number box: colour as the student types; explain once they commit an answer
+  document.querySelectorAll(".rm1-num input").forEach(function (inp) {
+    var wrap = inp.closest(".rm1-num"), why = wrap.querySelector(".rm1-why");
+    function check() {
+      var v = parseFloat(inp.value), a = parseFloat(inp.dataset.answer), t = parseFloat(inp.dataset.tol);
+      inp.classList.remove("correct", "wrong");
+      if (inp.value.trim() === "" || isNaN(v)) return null;
+      var ok = Math.abs(v - a) <= t;
+      inp.classList.add(ok ? "correct" : "wrong");
+      return ok;
+    }
+    inp.addEventListener("input", function () {
+      var ok = check();
+      if (why && why.classList.contains("show")) {
+        if (ok === null) why.classList.remove("show");
+        else why.classList.toggle("ok", ok);
+      }
+    });
+    function commit() {
+      var ok = check();
+      if (!why || ok === null) return;
+      why.classList.add("show");
+      why.classList.toggle("ok", ok);
+    }
+    inp.addEventListener("change", commit);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); commit(); } });
+  });
+});
+</script>
+<!-- Module page helpers: key-idea boxes, margin readings, section progress -->
+<style>
+.key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
+            padding: .8rem 1.1rem; margin: .4rem 0 1.4rem; font-size: 1.02rem; }
+.key-idea::before { content: "Key idea"; display: block; font-weight: 700; color: #637238;
+                    font-size: .85rem; margin-bottom: .2rem; }
+.key-idea p:last-child { margin-bottom: 0; }
+.column-margin.reading, .reading { font-size: .88rem; border-top: 3px solid #0072B2;
+                                   padding-top: .4rem; color: #333; }
+.sec-count { display: block; color: #6c757d; font-size: .8rem; font-weight: 500;
+             letter-spacing: .02em; margin-top: -.6rem; margin-bottom: .8rem; }
+#rm1-progress { position: fixed; bottom: 0; left: 0; right: 0; z-index: 2000; height: 34px;
+                background: rgba(255,255,255,.96); border-top: 1px solid #e3e6df; box-shadow: 0 -2px 8px rgba(0,0,0,.05);
+                display: flex; align-items: center; gap: 12px; padding: 0 16px;
+                font-size: .88rem; transform: translateY(100%); transition: transform .2s; }
+#rm1-progress.show { transform: none; }
+#rm1-progress .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333; }
+#rm1-progress .lbl b { color: #637238; }
+#rm1-progress .dots { display: flex; gap: 6px; flex: none; }
+#rm1-progress .dots a { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #637238;
+                        color: #637238; font-size: .72rem; font-weight: 700; display: flex;
+                        align-items: center; justify-content: center; text-decoration: none; }
+#rm1-progress .dots a.done { background: #dfe6cf; }
+#rm1-progress .dots a.cur { background: #637238; color: #fff; }
+#rm1-progress .bar { position: absolute; left: 0; top: -1px; height: 3px; background: #637238; width: 0; }
+@media (prefers-reduced-motion: reduce) { #rm1-progress { transition: none; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var secs = Array.prototype.filter.call(document.querySelectorAll("main h2"), function (h) {
+    return /^\s*\d+\.\s/.test(h.textContent);
+  });
+  if (secs.length < 2) return;
+  var n = secs.length;
+  secs.forEach(function (h, i) {
+    var s = document.createElement("span");
+    s.className = "sec-count"; s.textContent = "Section " + (i + 1) + " of " + n;
+    h.insertAdjacentElement("afterend", s);
+  });
+  var bar = document.createElement("div"); bar.id = "rm1-progress";
+  var dots = secs.map(function (h, i) {
+    var id = h.id || (h.closest("section") || {}).id || "";
+    return '<a href="#' + id + '" title="' + h.textContent.replace(/"/g, "&quot;") + '">' + (i + 1) + "</a>";
+  }).join("");
+  bar.innerHTML = '<span class="dots">' + dots + '</span><span class="lbl"></span><span class="bar"></span>';
+  document.body.appendChild(bar);
+  var lbl = bar.querySelector(".lbl"), fill = bar.querySelector(".bar"), links = bar.querySelectorAll(".dots a");
+  function update() {
+    var y = window.scrollY + 80, cur = -1;
+    secs.forEach(function (h, i) { if (h.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    bar.classList.toggle("show", cur >= 0);
+    links.forEach(function (a, i) { a.classList.toggle("cur", i === cur); a.classList.toggle("done", i < cur); });
+    if (cur >= 0) lbl.innerHTML = "<b>" + (cur + 1) + " of " + n + "</b> · " +
+      secs[cur].textContent.replace(/^\s*\d+\.\s*/, "").replace(/[<>&]/g, "");
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0) + "%";
+  }
+  window.addEventListener("scroll", update, {passive: true});
+  window.addEventListener("resize", update);
+  update();
+});
+</script>
+<style>
+/* Activity boxes: "Try it" and "Quick check" set apart from the main text */
+.activity { border: 1px solid; border-radius: 12px; padding: .2rem 1.2rem 1rem; margin: 1.8rem 0;
+            font-size: .95rem; position: relative; }
+.activity > h3, .activity > section > h3 { margin-top: 1rem; font-size: 1.05rem; font-weight: 700;
+            display: flex; align-items: center; gap: .5rem; }
+.activity > h3::before, .activity > section > h3::before {
+            font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+            padding: .15rem .55rem; border-radius: 99px; color: #fff; }
+.activity.try-it { background: #eef5fb; border-color: #b9d6ec; }
+.activity.try-it > h3::before, .activity.try-it > section > h3::before { content: "Interactive"; background: #0072B2; }
+.activity.quick-check { background: #fdf6ea; border-color: #ecd3a4; }
+.activity.quick-check > h3::before, .activity.quick-check > section > h3::before { content: "Check yourself"; background: #b9770e; }
+.activity .olsw { margin-bottom: .6rem; }
+.activity .rm1-quiz-opt { background: #fff; }
+</style>
+<style>
+.column-margin.notation { font-size: .8rem; border-top: 3px solid #637238; padding-top: .4rem; }
+.column-margin.notation ul { padding-left: 0; list-style: none; margin: .2rem 0 0; }
+.column-margin.notation li { margin-bottom: .35rem; overflow-wrap: anywhere; }
+</style>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../modules/05-multiple-regression-theory/index.html" class="pagination-link" aria-label="5. Multiple regression theory">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">5. Multiple regression theory</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../modules/01-simple-linear-regression/solutions.html" class="pagination-link" aria-label="Week 1">
+        <span class="nav-page-text">Week 1</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Regression Modelling for Biostatistics 1 · Schlub T, Heritier S, Teixeira-Pinto A</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>
