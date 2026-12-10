@@ -40,3 +40,16 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
+<script>
+// Phones: Quarto's top bar (which slides down from the top) is hidden in rm1.scss.
+// A small menu button on the left opens the same side menu instead.
+document.addEventListener("DOMContentLoaded", function () {
+  var toggle = document.querySelector(".quarto-btn-toggle");
+  if (!toggle) return;
+  var b = document.createElement("button");
+  b.id = "rm1-menu-btn"; b.type = "button"; b.setAttribute("aria-label", "Open the menu");
+  b.innerHTML = '<i class="bi bi-list"></i>';
+  b.addEventListener("click", function () { toggle.click(); });
+  document.body.appendChild(b);
+});
+</script>
