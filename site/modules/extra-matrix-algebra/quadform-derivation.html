@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Expected value of a quadratic form · RM1 Extra: matrix algebra</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; E(Y'AY)&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#quadratic">&larr; back to the matrix algebra module, §6</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* The expected value of a quadratic form, E(Y'AY) = tr(AΣ) + μ'Aμ, proved with
+   the trace trick, then used twice: the sample variance is unbiased, and
+   E(SSE) = (n − p − 1)σ² in linear regression. */
+const STEPS = [
+  [ ["c", "> loading random vector ..."],
+    ["e", "Y: n×1,   E(Y) = μ,   var(Y) = Σ,   A: n×n fixed and symmetric"],
+    ["c", "> goal: the mean of the single number Y'AY. no normality needed."] ],
+
+  [ ["h", "// STEP 1 · a 1×1 matrix equals its own trace"],
+    ["e", "Y'AY is 1×1, so  Y'AY = tr(Y'AY)"],
+    ["e", "cyclic rule: tr(BC) = tr(CB)  with  B = Y',  C = AY"],
+    ["r", "Y'AY = tr(AYY')", true],
+    ["c", "// the trick: the number becomes the trace of an n×n matrix, and the trace is linear"] ],
+
+  [ ["h", "// STEP 2 · take expectations"],
+    ["e", "E(Y'AY) = E[tr(AYY')] = tr(A E(YY'))"],
+    ["c", "// trace and expectation are both linear, so they can swap; A is fixed so it comes out"] ],
+
+  [ ["h", "// STEP 3 · E(YY') from the variance"],
+    ["e", "Σ = var(Y) = E[(Y − μ)(Y − μ)'] = E(YY') − μμ'"],
+    ["r", "E(YY') = Σ + μμ'", true],
+    ["c", "// the matrix version of E(Y²) = var(Y) + [E(Y)]²"] ],
+
+  [ ["h", "// STEP 4 · put it together"],
+    ["e", "E(Y'AY) = tr(A(Σ + μμ')) = tr(AΣ) + tr(Aμμ')"],
+    ["e", "tr(Aμμ') = tr(μ'Aμ) = μ'Aμ          (cyclic rule again; μ'Aμ is 1×1)"],
+    ["r", "E(Y'AY) = tr(AΣ) + μ'Aμ", true] ],
+
+  [ ["h", "// USE 1 · the sample variance is unbiased"],
+    ["e", "Y₁,…,Yₙ uncorrelated, mean m, variance σ²:   μ = m·1,   Σ = σ²Iₙ"],
+    ["e", "C = Iₙ − (1/n)11'   (centring matrix):   CY = Y − Ȳ1,   Y'CY = Σ(Yᵢ − Ȳ)²"],
+    ["e", "tr(CΣ) = σ² tr(C) = σ²(n − 1)          C1 = 0  ⇒  μ'Cμ = m²·1'C1 = 0"],
+    ["r", "E[Σ(Yᵢ − Ȳ)²] = (n − 1)σ²   ⇒   E(s²) = σ²", true],
+    ["c", "// this is why s² divides by n − 1 and not n"] ],
+
+  [ ["h", "// USE 2 · the residual sum of squares in regression"],
+    ["e", "Y = Xβ + ε,   μ = Xβ,   Σ = σ²Iₙ,   H = X(X'X)⁻¹X'"],
+    ["e", "SSE = e'e = Y'(I − H)'(I − H)Y = Y'(I − H)Y          (I − H symmetric, idempotent)"],
+    ["e", "tr((I − H)σ²I) = σ²[n − tr(H)],    tr(H) = tr((X'X)⁻¹X'X) = tr(I_{p+1}) = p + 1"],
+    ["e", "μ'(I − H)μ = β'X'(I − H)Xβ = 0          because HX = X"],
+    ["r", "E(SSE) = (n − p − 1)σ²   ⇒   MSE = SSE/(n − p − 1) is unbiased for σ²", true] ],
+
+  [ ["h", "// STEP 8 · check on test_data (n = 7, p = 1)"],
+    ["e", "tr(H) = Σ hᵢᵢ = 2,    n − p − 1 = 5"],
+    ["e", "SSE = 707.1,    MSE = 707.1 / 5 = 141.4"],
+    ["c", "> the same MSE as summary(lm(yy ~ xx)) and regress  ✓"] ],
+
+  [ ["c", ""],
+    ["c", "> derivation complete. one identity: E(Y'AY) = tr(AΣ) + μ'Aμ."] ]
+];
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>

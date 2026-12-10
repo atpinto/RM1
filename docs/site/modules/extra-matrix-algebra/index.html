@@ -1,0 +1,2075 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.43">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Extra: Matrix algebra for statisticians – Regression Modelling for Biostatistics 1</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../modules/01-simple-linear-regression/solutions.html" rel="next">
+<link href="../../modules/12-logistic-model-building/index.html" rel="prev">
+<script src="../../site_libs/quarto-html/quarto.js"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-d4d76bf8491c20bad77d141916dc28e1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-04856c054b22fa2e7ee9fcd5d53c0a60.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../quiz.css">
+</head>
+
+<body class="nav-sidebar docked slimcontent">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/extra-matrix-algebra/index.html">Extra material</a></li><li class="breadcrumb-item"><a href="../../modules/extra-matrix-algebra/index.html">Matrix algebra for statisticians</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+      <a href="../../index.html" class="sidebar-logo-link">
+      <img src="../../images/bca.png" alt="" class="sidebar-logo py-0 d-lg-inline d-none">
+      </a>
+      <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Unit home</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Modules</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/01-simple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Simple linear regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/02-checking-assumptions/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2. Checking assumptions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/03-binary-covariates-outliers/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3. Binary covariates and outliers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/04-multiple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4. Multiple linear regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/05-multiple-regression-theory/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5. Multiple regression theory</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/06-interaction-collinearity/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">6. Interaction and collinearity</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/07-non-linear-effects/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">7. Non-linear effects</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/08-model-building/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">8. Model building</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/09-logistic-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">9. Logistic regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/10-logistic-interaction-diagnostics/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">10. Logistic: interaction and diagnostics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/11-logistic-linearity-roc/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">11. Logistic: linearity, ROC, calibration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/12-logistic-model-building/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">12. Building and validating models</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Extra material</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/extra-matrix-algebra/index.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">Matrix algebra for statisticians</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Exercise solutions</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#learning-objectives" id="toc-learning-objectives" class="nav-link active" data-scroll-target="#learning-objectives">Learning objectives</a></li>
+  <li><a href="#this-modules-activities" id="toc-this-modules-activities" class="nav-link" data-scroll-target="#this-modules-activities">This module’s activities</a></li>
+  <li><a href="#basics" id="toc-basics" class="nav-link" data-scroll-target="#basics">1. Vectors and matrices</a>
+  <ul class="collapse">
+  <li><a href="#notation" id="toc-notation" class="nav-link" data-scroll-target="#notation">Notation</a></li>
+  <li><a href="#adding-and-multiplying" id="toc-adding-and-multiplying" class="nav-link" data-scroll-target="#adding-and-multiplying">Adding and multiplying</a></li>
+  <li><a href="#sums-and-means-as-matrix-products" id="toc-sums-and-means-as-matrix-products" class="nav-link" data-scroll-target="#sums-and-means-as-matrix-products">Sums and means as matrix products</a></li>
+  <li><a href="#quick-check" id="toc-quick-check" class="nav-link" data-scroll-target="#quick-check">Quick check</a></li>
+  </ul></li>
+  <li><a href="#inverse" id="toc-inverse" class="nav-link" data-scroll-target="#inverse">2. Inverse, determinant, rank and trace</a>
+  <ul class="collapse">
+  <li><a href="#the-identity-diagonal-and-symmetric-matrices" id="toc-the-identity-diagonal-and-symmetric-matrices" class="nav-link" data-scroll-target="#the-identity-diagonal-and-symmetric-matrices">The identity, diagonal and symmetric matrices</a></li>
+  <li><a href="#the-inverse" id="toc-the-inverse" class="nav-link" data-scroll-target="#the-inverse">The inverse</a></li>
+  <li><a href="#the-determinant" id="toc-the-determinant" class="nav-link" data-scroll-target="#the-determinant">The determinant</a></li>
+  <li><a href="#rank-and-linear-independence" id="toc-rank-and-linear-independence" class="nav-link" data-scroll-target="#rank-and-linear-independence">Rank and linear independence</a></li>
+  <li><a href="#the-trace" id="toc-the-trace" class="nav-link" data-scroll-target="#the-trace">The trace</a></li>
+  <li><a href="#quick-check-1" id="toc-quick-check-1" class="nav-link" data-scroll-target="#quick-check-1">Quick check</a></li>
+  </ul></li>
+  <li><a href="#special" id="toc-special" class="nav-link" data-scroll-target="#special">3. Idempotent, projection and positive definite matrices</a>
+  <ul class="collapse">
+  <li><a href="#projections" id="toc-projections" class="nav-link" data-scroll-target="#projections">Projections</a></li>
+  <li><a href="#positive-definite-matrices-and-eigenvalues" id="toc-positive-definite-matrices-and-eigenvalues" class="nav-link" data-scroll-target="#positive-definite-matrices-and-eigenvalues">Positive definite matrices and eigenvalues</a></li>
+  <li><a href="#quick-check-2" id="toc-quick-check-2" class="nav-link" data-scroll-target="#quick-check-2">Quick check</a></li>
+  </ul></li>
+  <li><a href="#expectation" id="toc-expectation" class="nav-link" data-scroll-target="#expectation">4. Expected values of random vectors and matrices</a>
+  <ul class="collapse">
+  <li><a href="#quick-check-3" id="toc-quick-check-3" class="nav-link" data-scroll-target="#quick-check-3">Quick check</a></li>
+  </ul></li>
+  <li><a href="#variance" id="toc-variance" class="nav-link" data-scroll-target="#variance">5. Variance-covariance matrices</a>
+  <ul class="collapse">
+  <li><a href="#definition" id="toc-definition" class="nav-link" data-scroll-target="#definition">Definition</a></li>
+  <li><a href="#the-rules" id="toc-the-rules" class="nav-link" data-scroll-target="#the-rules">The rules</a></li>
+  <li><a href="#try-it-the-textvaray-explorer" id="toc-try-it-the-textvaray-explorer" class="nav-link" data-scroll-target="#try-it-the-textvaray-explorer">Try it: the <span class="math inline">\(\text{var}(AY)\)</span> explorer</a></li>
+  <li><a href="#two-classical-results" id="toc-two-classical-results" class="nav-link" data-scroll-target="#two-classical-results">Two classical results</a></li>
+  <li><a href="#checking-the-rule-by-simulation" id="toc-checking-the-rule-by-simulation" class="nav-link" data-scroll-target="#checking-the-rule-by-simulation">Checking the rule by simulation</a></li>
+  <li><a href="#quick-check-4" id="toc-quick-check-4" class="nav-link" data-scroll-target="#quick-check-4">Quick check</a></li>
+  </ul></li>
+  <li><a href="#quadratic" id="toc-quadratic" class="nav-link" data-scroll-target="#quadratic">6. Quadratic forms</a>
+  <ul class="collapse">
+  <li><a href="#the-expected-value" id="toc-the-expected-value" class="nav-link" data-scroll-target="#the-expected-value">The expected value</a></li>
+  <li><a href="#two-applications" id="toc-two-applications" class="nav-link" data-scroll-target="#two-applications">Two applications</a></li>
+  <li><a href="#quick-check-5" id="toc-quick-check-5" class="nav-link" data-scroll-target="#quick-check-5">Quick check</a></li>
+  </ul></li>
+  <li><a href="#mvn" id="toc-mvn" class="nav-link" data-scroll-target="#mvn">7. The multivariate normal distribution</a>
+  <ul class="collapse">
+  <li><a href="#quick-check-6" id="toc-quick-check-6" class="nav-link" data-scroll-target="#quick-check-6">Quick check</a></li>
+  </ul></li>
+  <li><a href="#calculus" id="toc-calculus" class="nav-link" data-scroll-target="#calculus">8. Differentiating with respect to a vector</a>
+  <ul class="collapse">
+  <li><a href="#quick-check-7" id="toc-quick-check-7" class="nav-link" data-scroll-target="#quick-check-7">Quick check</a></li>
+  </ul></li>
+  <li><a href="#summary-table" id="toc-summary-table" class="nav-link" data-scroll-target="#summary-table">9. Putting it together: regression theory in one table</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises">10. Exercises</a></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/extra-matrix-algebra/index.html">Extra material</a></li><li class="breadcrumb-item"><a href="../../modules/extra-matrix-algebra/index.html">Matrix algebra for statisticians</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Extra: Matrix algebra for statisticians</h1>
+<p class="subtitle lead">Optional extra material</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="learning-objectives" class="level2">
+<h2 class="anchored" data-anchor-id="learning-objectives">Learning objectives</h2>
+<p>This module is optional. It collects the matrix algebra used in Module 5 and later units in one place, with the rules for means and variances of random vectors that most of regression theory rests on. By the end of it you should be able to:</p>
+<ol type="1">
+<li>Add, multiply, transpose and invert matrices, and check that the dimensions of a matrix expression are compatible</li>
+<li>Use the trace, the determinant and the rank, and recognise symmetric, idempotent and positive definite matrices</li>
+<li>Apply the rules for <span class="math inline">\(\text{E}(\cdot)\)</span> and <span class="math inline">\(\text{var}(\cdot)\)</span> of linear transformations of random vectors</li>
+<li>Find the expected value of a quadratic form and use it to show that <span class="math inline">\(s^2\)</span> and the MSE are unbiased</li>
+<li>State the main properties of the multivariate normal distribution</li>
+<li>Differentiate simple scalar functions with respect to a vector</li>
+</ol>
+<p>None of this is assessed in RM1. Read it alongside Module 5, or come back to it when a later unit (generalised linear models, longitudinal data, survival analysis) uses vectors and matrices.</p>
+</section>
+<section id="this-modules-activities" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="this-modules-activities">This module’s activities</h2>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>Activity</th>
+<th>Where</th>
+<th style="text-align: center;">Objectives</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>☐</td>
+<td>Read §1–§3 with the R or Stata code open</td>
+<td><a href="#basics">§1</a></td>
+<td style="text-align: center;">1, 2</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Try it: the <span class="math inline">\(\text{var}(AY)\)</span> explorer</td>
+<td><a href="#variance">§5</a></td>
+<td style="text-align: center;">3</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Watch the derivation: <span class="math inline">\(\text{E}(Y'AY)\)</span></td>
+<td><a href="#quadratic">§6</a></td>
+<td style="text-align: center;">4</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Read §7–§9</td>
+<td><a href="#mvn">§7</a></td>
+<td style="text-align: center;">5, 6</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Exercises</td>
+<td><a href="#exercises">§10</a></td>
+<td style="text-align: center;">All</td>
+</tr>
+</tbody>
+</table>
+
+<div class="no-row-height column-margin column-container"><div class="">
+<p>A longer treatment, written for statisticians: Searle SR, Khuri AI (2017). <em>Matrix Algebra Useful for Statistics</em>, 2nd edition. Wiley. Chapter 4 of Seber GAF, Lee AJ (2003), <em>Linear Regression Analysis</em>, covers §4–§7 in more depth.</p>
+</div></div></section>
+<section id="basics" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="basics">1. Vectors and matrices</h2>
+<div class="key-idea">
+<p>A matrix is a rectangular table of numbers with <span class="math inline">\(r\)</span> rows and <span class="math inline">\(c\)</span> columns (<span class="math inline">\(r \times c\)</span>). Two matrices can be multiplied only when the number of <strong>columns</strong> of the first equals the number of <strong>rows</strong> of the second, and the order of multiplication matters.</p>
+</div>
+<section id="notation" class="level3">
+<h3 class="anchored" data-anchor-id="notation">Notation</h3>
+<p>We write matrices with capital letters and vectors with lower-case letters, except that random vectors such as <span class="math inline">\(Y\)</span> and <span class="math inline">\(\varepsilon\)</span> keep the capital letters they have in the regression model. Element <span class="math inline">\((i, j)\)</span> of <span class="math inline">\(A\)</span>, in row <span class="math inline">\(i\)</span> and column <span class="math inline">\(j\)</span>, is <span class="math inline">\(a_{ij}\)</span>. A vector is a matrix with one column, so <span class="math inline">\(a\)</span> of length <span class="math inline">\(n\)</span> is <span class="math inline">\(n \times 1\)</span>. Its <strong>transpose</strong> <span class="math inline">\(a'\)</span> is the <span class="math inline">\(1 \times n\)</span> row <span class="math inline">\((a_1, \dots, a_n)\)</span>. The transpose of an <span class="math inline">\(r \times c\)</span> matrix <span class="math inline">\(A\)</span> is the <span class="math inline">\(c \times r\)</span> matrix <span class="math inline">\(A'\)</span> with <span class="math inline">\((A')_{ij} = a_{ji}\)</span>: rows become columns.</p>
+</section>
+<section id="adding-and-multiplying" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="adding-and-multiplying">Adding and multiplying</h3>
+<ul>
+<li><strong>Addition</strong>: <span class="math inline">\(A + B\)</span> adds element by element, so <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> must have the same dimensions.</li>
+<li><strong>Multiplying by a number</strong>: <span class="math inline">\(kA\)</span> multiplies every element by <span class="math inline">\(k\)</span>.</li>
+<li><strong>Matrix product</strong>: if <span class="math inline">\(A\)</span> is <span class="math inline">\(r \times m\)</span> and <span class="math inline">\(B\)</span> is <span class="math inline">\(m \times c\)</span>, then <span class="math inline">\(AB\)</span> is <span class="math inline">\(r \times c\)</span> with <span class="math display">\[
+(AB)_{ij} = \sum_{k=1}^m a_{ik} b_{kj},
+\]</span> row <span class="math inline">\(i\)</span> of <span class="math inline">\(A\)</span> times column <span class="math inline">\(j\)</span> of <span class="math inline">\(B\)</span>, element by element, summed (<a href="#fig-product" class="quarto-xref">Figure&nbsp;1</a>).</li>
+</ul>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>Am <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">2</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">0</span>, <span class="dv">4</span>), <span class="dv">3</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>Bm <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">5</span>, <span class="dv">0</span>, <span class="dv">1</span>, <span class="dv">1</span>), <span class="dv">3</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>ABm <span class="ot">&lt;-</span> Am <span class="sc">%*%</span> Bm</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>grid_df <span class="ot">&lt;-</span> <span class="cf">function</span>(M, name, hi) {</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">expand.grid</span>(<span class="at">row =</span> <span class="fu">seq_len</span>(<span class="fu">nrow</span>(M)), <span class="at">col =</span> <span class="fu">seq_len</span>(<span class="fu">ncol</span>(M)))</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>  d<span class="sc">$</span>val <span class="ot">&lt;-</span> M[<span class="fu">cbind</span>(d<span class="sc">$</span>row, d<span class="sc">$</span>col)]</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>  d<span class="sc">$</span>mat <span class="ot">&lt;-</span> name</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>  d<span class="sc">$</span>hi <span class="ot">&lt;-</span> <span class="fu">hi</span>(d<span class="sc">$</span>row, d<span class="sc">$</span>col)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  d</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>g <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">grid_df</span>(Am, <span class="st">"A  (3 × 3)"</span>, <span class="cf">function</span>(r, c) r <span class="sc">==</span> <span class="dv">2</span>),</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>           <span class="fu">grid_df</span>(Bm, <span class="st">"B  (3 × 2)"</span>, <span class="cf">function</span>(r, c) c <span class="sc">==</span> <span class="dv">1</span>),</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>           <span class="fu">grid_df</span>(ABm, <span class="st">"AB  (3 × 2)"</span>, <span class="cf">function</span>(r, c) r <span class="sc">==</span> <span class="dv">2</span> <span class="sc">&amp;</span> c <span class="sc">==</span> <span class="dv">1</span>))</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>g<span class="sc">$</span>mat <span class="ot">&lt;-</span> <span class="fu">factor</span>(g<span class="sc">$</span>mat, <span class="at">levels =</span> <span class="fu">unique</span>(g<span class="sc">$</span>mat))</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(g, <span class="fu">aes</span>(col, <span class="sc">-</span>row)) <span class="sc">+</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_tile</span>(<span class="fu">aes</span>(<span class="at">fill =</span> hi), <span class="at">colour =</span> <span class="st">"white"</span>, <span class="at">linewidth =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="fu">aes</span>(<span class="at">label =</span> val), <span class="at">size =</span> <span class="dv">5</span>) <span class="sc">+</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">`</span><span class="at">FALSE</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"#eceee6"</span>, <span class="st">`</span><span class="at">TRUE</span><span class="st">`</span> <span class="ot">=</span> <span class="st">"#f6c39f"</span>), <span class="at">guide =</span> <span class="st">"none"</span>) <span class="sc">+</span></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>mat, <span class="at">nrow =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_fixed</span>() <span class="sc">+</span></span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_void</span>(<span class="at">base_size =</span> <span class="dv">13</span>) <span class="sc">+</span></span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">strip.text =</span> <span class="fu">element_text</span>(<span class="at">face =</span> <span class="st">"bold"</span>, <span class="at">margin =</span> <span class="fu">margin</span>(<span class="at">b =</span> <span class="dv">6</span>)))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-product" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Three grids side by side: A with 3 rows and 3 columns, B with 3 rows and 2 columns, and the product AB with 3 rows and 2 columns. Row 2 of A and column 1 of B are highlighted in orange, and the matching element of AB, in row 2 column 1, is highlighted and contains 5.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-product-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-product-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: One element of a matrix product. Element (2, 1) of AB uses row 2 of A and column 1 of B: 3 \times 1 + 1 \times 2 + 0 \times 5 = 5. A is 3 \times 3 and B is 3 \times 2, so AB is 3 \times 2: the inner dimensions (3 and 3) must match and the outer ones give the size of the result."><img src="index_files/figure-html/fig-product-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Three grids side by side: A with 3 rows and 3 columns, B with 3 rows and 2 columns, and the product AB with 3 rows and 2 columns. Row 2 of A and column 1 of B are highlighted in orange, and the matching element of AB, in row 2 column 1, is highlighted and contains 5."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-product-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: One element of a matrix product. Element (2, 1) of <span class="math inline">\(AB\)</span> uses row 2 of <span class="math inline">\(A\)</span> and column 1 of <span class="math inline">\(B\)</span>: <span class="math inline">\(3 \times 1 + 1 \times 2 + 0 \times 5 = 5\)</span>. <span class="math inline">\(A\)</span> is <span class="math inline">\(3 \times 3\)</span> and <span class="math inline">\(B\)</span> is <span class="math inline">\(3 \times 2\)</span>, so <span class="math inline">\(AB\)</span> is <span class="math inline">\(3 \times 2\)</span>: the inner dimensions (3 and 3) must match and the outer ones give the size of the result.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Three consequences come up constantly:</p>
+<ol type="1">
+<li><strong>Order matters.</strong> In general <span class="math inline">\(AB \neq BA\)</span>, and one of the two products may not even exist. With <span class="math inline">\(A = \begin{bmatrix} 2 &amp; 1 \\ 1 &amp; 3 \end{bmatrix}\)</span> and <span class="math inline">\(B = \begin{bmatrix} 1 &amp; 4 \\ 0 &amp; -1 \end{bmatrix}\)</span>, <span class="math inline">\(AB = \begin{bmatrix} 2 &amp; 7 \\ 1 &amp; 1 \end{bmatrix}\)</span> but <span class="math inline">\(BA = \begin{bmatrix} 6 &amp; 13 \\ -1 &amp; -3 \end{bmatrix}\)</span>.</li>
+<li><strong>Transpose of a product reverses the order</strong>: <span class="math inline">\((AB)' = B'A'\)</span>, and <span class="math inline">\((ABC)' = C'B'A'\)</span>.</li>
+<li><strong>Inner and outer products.</strong> For two vectors of length <span class="math inline">\(n\)</span>, <span class="math inline">\(a'b = \sum_i a_i b_i\)</span> is a single number (<span class="math inline">\(1 \times n\)</span> times <span class="math inline">\(n \times 1\)</span>), while <span class="math inline">\(ab'\)</span> is an <span class="math inline">\(n \times n\)</span> matrix with elements <span class="math inline">\(a_i b_j\)</span>.</li>
+</ol>
+</section>
+<section id="sums-and-means-as-matrix-products" class="level3">
+<h3 class="anchored" data-anchor-id="sums-and-means-as-matrix-products">Sums and means as matrix products</h3>
+<p>Write <span class="math inline">\(1_n\)</span> (or just <span class="math inline">\(1\)</span>) for the vector of <span class="math inline">\(n\)</span> ones. Then</p>
+<p><span class="math display">\[
+1'y = \sum_{i=1}^n y_i, \qquad \bar y = \tfrac{1}{n} 1'y, \qquad y'y = \sum_{i=1}^n y_i^2, \qquad X'y = \begin{bmatrix} \sum_i y_i \\ \sum_i x_i y_i \end{bmatrix} \text{ when } X = [1 \;\; x].
+\]</span></p>
+<p>Every sum in Week 1’s formulas for <span class="math inline">\(\hat\beta_0\)</span> and <span class="math inline">\(\hat\beta_1\)</span> is one of these products. The matrix <span class="math inline">\(J = 11'\)</span> is <span class="math inline">\(n \times n\)</span> and all ones.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" aria-current="page">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Build matrices column by column with matrix(); byrow = TRUE fills by rows</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>,</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>              <span class="dv">1</span>, <span class="dv">3</span>), <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>B <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">4</span>,</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>              <span class="dv">0</span>, <span class="sc">-</span><span class="dv">1</span>), <span class="at">nrow =</span> <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>A <span class="sc">+</span> B          <span class="co"># element by element</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="do">##      [,1] [,2]</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,]    3    5</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,]    1    2</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="dv">3</span> <span class="sc">*</span> A          <span class="co"># every element times 3</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="do">##      [,1] [,2]</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,]    6    3</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,]    3    9</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>A <span class="sc">%*%</span> B        <span class="co"># matrix product: %*%, not * (which multiplies element by element)</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="do">##      [,1] [,2]</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,]    2    7</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,]    1    1</span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>B <span class="sc">%*%</span> A        <span class="co"># a different answer: order matters</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="do">##      [,1] [,2]</span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,]    6   13</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,]   -1   -3</span></span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="fu">t</span>(A <span class="sc">%*%</span> B)     <span class="co"># transpose of a product ...</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="do">##      [,1] [,2]</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,]    2    1</span></span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,]    7    1</span></span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a><span class="fu">t</span>(B) <span class="sc">%*%</span> <span class="fu">t</span>(A)  <span class="co"># ... equals the product of the transposes in reverse order</span></span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a><span class="do">##      [,1] [,2]</span></span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,]    2    1</span></span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,]    7    1</span></span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a><span class="co"># Sums and means as products with a vector of ones</span></span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>y   <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">130</span>, <span class="dv">125</span>, <span class="dv">98</span>, <span class="dv">149</span>, <span class="dv">89</span>, <span class="dv">149</span>)    <span class="co"># yy from test_data</span></span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>one <span class="ot">&lt;-</span> <span class="fu">rep</span>(<span class="dv">1</span>, <span class="fu">length</span>(y))</span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a><span class="fu">drop</span>(<span class="fu">t</span>(one) <span class="sc">%*%</span> y)                           <span class="co"># sum(y)</span></span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 840</span></span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a><span class="fu">drop</span>(<span class="fu">t</span>(one) <span class="sc">%*%</span> y) <span class="sc">/</span> <span class="fu">length</span>(y)               <span class="co"># mean(y)</span></span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 120</span></span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a><span class="fu">crossprod</span>(y)                                 <span class="co"># t(y) %*% y = sum of squares</span></span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a><span class="do">##        [,1]</span></span>
+<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,] 104452</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<p>Stata’s matrix language, Mata, writes <code>,</code> between columns and <code>\</code> between rows. Code between <code>mata:</code> and <code>end</code> runs in Mata.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="kw">mata</span>:</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>A = (2, 1 \ 1, 3)          <span class="co">// rows separated by \</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>B = (1, 4 \ 0, -1)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>A + B                      <span class="co">// element by element</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>3 * A</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>A * B                      <span class="co">// matrix product</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>B * A                      <span class="co">// a different answer: order matters</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>(A * B)'                   <span class="co">// transpose of a product ...</span></span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>B' * A'                    <span class="co">// ... equals the product of the transposes in reverse order</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a><span class="co">// Sums and means as products with a vector of ones</span></span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a><span class="fu">y</span>   = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)   <span class="co">// yy from test_data</span></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>one = <span class="fu">J</span>(<span class="bn">rows</span>(<span class="fu">y</span>), 1, 1)                          <span class="co">// J(r, c, value): r x c matrix of value</span></span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>one' * <span class="fu">y</span>                                        <span class="co">// sum of y</span></span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>one' * <span class="fu">y</span> / <span class="bn">rows</span>(<span class="fu">y</span>)                              <span class="co">// mean of y</span></span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>y' * <span class="fu">y</span>                                          <span class="co">// sum of squares</span></span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p>More on Mata: <a href="https://www.stata.com/manuals/m-0intro.pdf">Mata reference manual, introduction</a>.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="quick-check" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check">Quick check</h3>
+<p><strong>1.</strong> <span class="math inline">\(A\)</span> is <span class="math inline">\(3 \times 4\)</span> and <span class="math inline">\(B\)</span> is <span class="math inline">\(4 \times 5\)</span>. What are the dimensions of <span class="math inline">\(AB\)</span>?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="1"> <span><span class="math inline">\(3 \times 4\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="1" data-k="2"> <span><span class="math inline">\(3 \times 5\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="3"> <span><span class="math inline">\(4 \times 4\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="4"> <span>The product doesn’t exist</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> The inner dimensions (4 and 4) cancel; the result keeps the outer ones: the 3 rows of <span class="math inline">\(A\)</span> and the 5 columns of <span class="math inline">\(B\)</span>.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> <span class="math inline">\((3 \times 4)(4 \times 5)\)</span>: the inner 4s match, and the result is <span class="math inline">\(3 \times 5\)</span>.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> The inner dimensions cancel, so the 4s disappear from the result.
+</div>
+<div class="rm1-why is-wrong" data-k="4">
+<strong>Not quite.</strong> It exists: <span class="math inline">\(A\)</span> has 4 columns and <span class="math inline">\(B\)</span> has 4 rows.
+</div>
+</div>
+<p><strong>2.</strong> For simple linear regression <span class="math inline">\(X = [1 \;\; x]\)</span> is <span class="math inline">\(n \times 2\)</span>. Which is right?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="1"> <span><span class="math inline">\(X'X\)</span> is <span class="math inline">\(n \times n\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="2"> <span><span class="math inline">\(X'X\)</span> is <span class="math inline">\(2 \times n\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="1" data-k="3"> <span><span class="math inline">\(X'X\)</span> is <span class="math inline">\(2 \times 2\)</span>, with elements <span class="math inline">\(n\)</span>, <span class="math inline">\(\sum x_i\)</span>, <span class="math inline">\(\sum x_i\)</span> and <span class="math inline">\(\sum x_i^2\)</span></span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> <span class="math inline">\(X'\)</span> is <span class="math inline">\(2 \times n\)</span> and <span class="math inline">\(X\)</span> is <span class="math inline">\(n \times 2\)</span>; the <span class="math inline">\(n\)</span>s cancel. <span class="math inline">\(XX'\)</span> is the <span class="math inline">\(n \times n\)</span> one.
+</div>
+<div class="rm1-why is-wrong" data-k="2">
+<strong>Not quite.</strong> <span class="math inline">\((2 \times n)(n \times 2)\)</span> is <span class="math inline">\(2 \times 2\)</span>.
+</div>
+<div class="rm1-why is-right" data-k="3">
+<strong>Correct.</strong> Row 1 of <span class="math inline">\(X'\)</span> is <span class="math inline">\(1'\)</span> and row 2 is <span class="math inline">\(x'\)</span>, so the elements are <span class="math inline">\(1'1 = n\)</span>, <span class="math inline">\(1'x = \sum x_i\)</span> (twice) and <span class="math inline">\(x'x = \sum x_i^2\)</span>.
+</div>
+</div>
+</section>
+</section>
+<section id="inverse" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="inverse">2. Inverse, determinant, rank and trace</h2>
+<div class="key-idea">
+<p>A square matrix <span class="math inline">\(A\)</span> has an <strong>inverse</strong> <span class="math inline">\(A^{-1}\)</span>, with <span class="math inline">\(AA^{-1} = A^{-1}A = I\)</span>, exactly when its columns are linearly independent. That is the same as <span class="math inline">\(\det(A) \neq 0\)</span> and as <span class="math inline">\(A\)</span> having full <strong>rank</strong>.</p>
+</div>
+<section id="the-identity-diagonal-and-symmetric-matrices" class="level3">
+<h3 class="anchored" data-anchor-id="the-identity-diagonal-and-symmetric-matrices">The identity, diagonal and symmetric matrices</h3>
+<p>The <strong>identity matrix</strong> <span class="math inline">\(I_n\)</span> has 1s on the diagonal and 0s elsewhere; <span class="math inline">\(IA = AI = A\)</span> for any <span class="math inline">\(A\)</span> of compatible size. A <strong>diagonal</strong> matrix <span class="math inline">\(D = \text{diag}(d_1, \dots, d_n)\)</span> has zeros off the diagonal. A square matrix is <strong>symmetric</strong> when <span class="math inline">\(A' = A\)</span>. <span class="math inline">\(X'X\)</span> is always symmetric, because <span class="math inline">\((X'X)' = X'(X')' = X'X\)</span>, and so is every variance-covariance matrix.</p>
+</section>
+<section id="the-inverse" class="level3">
+<h3 class="anchored" data-anchor-id="the-inverse">The inverse</h3>
+<p>For a <span class="math inline">\(2 \times 2\)</span> matrix there is a formula worth remembering:</p>
+<p><span class="math display">\[
+\begin{bmatrix} a &amp; b \\ c &amp; d \end{bmatrix}^{-1} = \frac{1}{ad - bc} \begin{bmatrix} d &amp; -b \\ -c &amp; a \end{bmatrix},
+\]</span></p>
+<p>which exists only when <span class="math inline">\(ad - bc \neq 0\)</span>. For larger matrices we let the computer do it. The rules to know:</p>
+<p><span class="math display">\[
+(AB)^{-1} = B^{-1}A^{-1}, \qquad (A')^{-1} = (A^{-1})', \qquad (kA)^{-1} = \tfrac{1}{k}A^{-1}, \qquad \text{diag}(d_1, \dots, d_n)^{-1} = \text{diag}(1/d_1, \dots, 1/d_n).
+\]</span></p>
+<p>The inverse of a symmetric matrix is symmetric. Matrices that aren’t square have no inverse: you can’t write <span class="math inline">\(\hat\beta = X^{-1}Y\)</span>, which is why least squares goes through the square matrix <span class="math inline">\(X'X\)</span>.</p>
+</section>
+<section id="the-determinant" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="the-determinant">The determinant</h3>
+<p><span class="math inline">\(\det(A)\)</span>, also written <span class="math inline">\(|A|\)</span>, is a single number computed from a square matrix. For <span class="math inline">\(2 \times 2\)</span> it is <span class="math inline">\(ad - bc\)</span>. Geometrically, <span class="math inline">\(|\det(A)|\)</span> is the factor by which <span class="math inline">\(A\)</span> stretches areas (volumes, in more dimensions): the columns of <span class="math inline">\(A\)</span> span a parallelogram whose area is <span class="math inline">\(|\det(A)|\)</span> (<a href="#fig-det" class="quarto-xref">Figure&nbsp;2</a>). When the columns point in the same direction the parallelogram is flat, the determinant is zero and <span class="math inline">\(A\)</span> has no inverse. Useful rules: <span class="math inline">\(\det(AB) = \det(A)\det(B)\)</span>, <span class="math inline">\(\det(A') = \det(A)\)</span>, <span class="math inline">\(\det(A^{-1}) = 1/\det(A)\)</span>, and <span class="math inline">\(\det(kA) = k^n\det(A)\)</span> for <span class="math inline">\(n \times n\)</span> <span class="math inline">\(A\)</span>.</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>par_df <span class="ot">&lt;-</span> <span class="cf">function</span>(M, lab) {</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>  a <span class="ot">&lt;-</span> M[, <span class="dv">1</span>]; b <span class="ot">&lt;-</span> M[, <span class="dv">2</span>]</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">list</span>(<span class="at">poly =</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="fu">c</span>(<span class="dv">0</span>, a[<span class="dv">1</span>], a[<span class="dv">1</span>] <span class="sc">+</span> b[<span class="dv">1</span>], b[<span class="dv">1</span>]), <span class="at">y =</span> <span class="fu">c</span>(<span class="dv">0</span>, a[<span class="dv">2</span>], a[<span class="dv">2</span>] <span class="sc">+</span> b[<span class="dv">2</span>], b[<span class="dv">2</span>]), <span class="at">lab =</span> lab),</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>       <span class="at">arr  =</span> <span class="fu">data.frame</span>(<span class="at">x =</span> <span class="dv">0</span>, <span class="at">y =</span> <span class="dv">0</span>, <span class="at">xe =</span> <span class="fu">c</span>(a[<span class="dv">1</span>], b[<span class="dv">1</span>]), <span class="at">ye =</span> <span class="fu">c</span>(a[<span class="dv">2</span>], b[<span class="dv">2</span>]), <span class="at">col =</span> <span class="fu">c</span>(<span class="st">"column 1"</span>, <span class="st">"column 2"</span>), <span class="at">lab =</span> lab))</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>mats <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">3</span>), <span class="dv">2</span>), <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">3</span>, <span class="dv">2</span>), <span class="dv">2</span>), <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>), <span class="dv">2</span>))</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>labs <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">"det = %g%s"</span>, <span class="fu">sapply</span>(mats, det) <span class="sc">|&gt;</span> <span class="fu">round</span>(), <span class="fu">c</span>(<span class="st">""</span>, <span class="st">""</span>, <span class="st">": singular"</span>))</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>labs <span class="ot">&lt;-</span> <span class="fu">paste0</span>(<span class="fu">c</span>(<span class="st">"[2 1; 1 3]"</span>, <span class="st">"[2 3; 1 2]"</span>, <span class="st">"[1 2; 1 2]"</span>), <span class="st">"   "</span>, labs)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>pp <span class="ot">&lt;-</span> <span class="fu">lapply</span>(<span class="fu">seq_along</span>(mats), <span class="cf">function</span>(i) <span class="fu">par_df</span>(mats[[i]], labs[i]))</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>poly <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(pp, <span class="st">`</span><span class="at">[[</span><span class="st">`</span>, <span class="st">"poly"</span>)); arr <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(pp, <span class="st">`</span><span class="at">[[</span><span class="st">`</span>, <span class="st">"arr"</span>))</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>poly<span class="sc">$</span>lab <span class="ot">&lt;-</span> <span class="fu">factor</span>(poly<span class="sc">$</span>lab, <span class="at">levels =</span> labs); arr<span class="sc">$</span>lab <span class="ot">&lt;-</span> <span class="fu">factor</span>(arr<span class="sc">$</span>lab, <span class="at">levels =</span> labs)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_polygon</span>(<span class="at">data =</span> poly, <span class="fu">aes</span>(x, y), <span class="at">fill =</span> <span class="st">"#637238"</span>, <span class="at">alpha =</span> .<span class="dv">18</span>, <span class="at">colour =</span> <span class="st">"#637238"</span>) <span class="sc">+</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_segment</span>(<span class="at">data =</span> arr, <span class="fu">aes</span>(x, y, <span class="at">xend =</span> xe, <span class="at">yend =</span> ye, <span class="at">colour =</span> col), <span class="at">linewidth =</span> <span class="fl">1.1</span>,</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>               <span class="at">arrow =</span> <span class="fu">arrow</span>(<span class="at">length =</span> <span class="fu">unit</span>(.<span class="dv">18</span>, <span class="st">"cm"</span>))) <span class="sc">+</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"#0072B2"</span>, <span class="st">"#D55E00"</span>), <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>lab) <span class="sc">+</span> <span class="fu">coord_fixed</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">5</span>), <span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">5</span>)) <span class="sc">+</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span> <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">12</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-det" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Three panels. Each shows two arrows from the origin and the parallelogram they span. In the first the arrows are far apart and the area is 5; in the second they are close and the area is 1; in the third they lie on the same line and the shape is flat, labelled determinant 0, singular.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-det-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-det-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;2: The determinant as an area. The columns of each matrix are drawn as arrows from the origin; the shaded parallelogram they span has area |\det|. Left: independent columns, determinant 5. Middle: the columns are closer to each other, the area shrinks to 1. Right: the second column is twice the first, the parallelogram collapses to a line and the matrix has no inverse."><img src="index_files/figure-html/fig-det-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Three panels. Each shows two arrows from the origin and the parallelogram they span. In the first the arrows are far apart and the area is 5; in the second they are close and the area is 1; in the third they lie on the same line and the shape is flat, labelled determinant 0, singular."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-det-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: The determinant as an area. The columns of each matrix are drawn as arrows from the origin; the shaded parallelogram they span has area <span class="math inline">\(|\det|\)</span>. Left: independent columns, determinant 5. Middle: the columns are closer to each other, the area shrinks to 1. Right: the second column is twice the first, the parallelogram collapses to a line and the matrix has no inverse.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="rank-and-linear-independence" class="level3">
+<h3 class="anchored" data-anchor-id="rank-and-linear-independence">Rank and linear independence</h3>
+<p>The <strong>rank</strong> of a matrix is the number of linearly independent columns (which always equals the number of linearly independent rows). An <span class="math inline">\(n \times c\)</span> matrix with <span class="math inline">\(n \ge c\)</span> has <strong>full column rank</strong> when <span class="math inline">\(\text{rank} = c\)</span>. For a design matrix this is the condition from Module 5: no column of <span class="math inline">\(X\)</span> is a linear combination of the others. Then <span class="math inline">\(\text{rank}(X'X) = \text{rank}(X) = p + 1\)</span> and <span class="math inline">\((X'X)^{-1}\)</span> exists. Exact collinearity drops the rank; near-collinearity keeps full rank but makes <span class="math inline">\(\det(X'X)\)</span> close to zero and the inverse unstable (Module 6).</p>
+</section>
+<section id="the-trace" class="level3">
+<h3 class="anchored" data-anchor-id="the-trace">The trace</h3>
+<p>The <strong>trace</strong> of a square matrix is the sum of its diagonal elements, <span class="math inline">\(\text{tr}(A) = \sum_i a_{ii}\)</span>. It is linear, <span class="math inline">\(\text{tr}(A + B) = \text{tr}(A) + \text{tr}(B)\)</span> and <span class="math inline">\(\text{tr}(kA) = k\,\text{tr}(A)\)</span>, and it has one property that does a surprising amount of work:</p>
+<p><span class="math display">\[
+\text{tr}(AB) = \text{tr}(BA) \quad \text{whenever both products exist}, \qquad \text{so } \text{tr}(ABC) = \text{tr}(CAB) = \text{tr}(BCA).
+\]</span></p>
+<p><span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> need not be square, only <span class="math inline">\(AB\)</span> and <span class="math inline">\(BA\)</span>. A <span class="math inline">\(1 \times 1\)</span> matrix is its own trace, so <span class="math inline">\(a'b = \text{tr}(a'b) = \text{tr}(ba')\)</span>. §6 uses exactly this.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">3</span>), <span class="dv">2</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a><span class="fu">solve</span>(A)                 <span class="co"># the inverse</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="do">##      [,1] [,2]</span></span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,]  0.6 -0.2</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,] -0.2  0.4</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>A <span class="sc">%*%</span> <span class="fu">solve</span>(A)           <span class="co"># the identity, up to rounding</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="do">##               [,1] [,2]</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,]  1.000000e+00    0</span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,] -1.110223e-16    1</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="fu">det</span>(A)                   <span class="co"># 2*3 - 1*1 = 5</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 5</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">diag</span>(A))             <span class="co"># the trace (R has no trace() function for matrices)</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 5</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="fu">qr</span>(A)<span class="sc">$</span>rank               <span class="co"># the rank</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 2</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="co"># A singular matrix: column 2 is twice column 1</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a>S <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">2</span>), <span class="dv">2</span>)</span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="fu">det</span>(S)</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 0</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="fu">qr</span>(S)<span class="sc">$</span>rank</span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 1</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="fu">try</span>(<span class="fu">solve</span>(S))            <span class="co"># fails: "system is exactly singular"</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="do">## Error in solve.default(S) : </span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="do">##   Lapack routine dgesv: system is exactly singular: U[2,2] = 0</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="co"># tr(AB) = tr(BA) even for non-square A and B</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a>P <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="dv">2</span>)      <span class="co"># 2 x 3</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a>Q <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">6</span>, <span class="dv">3</span>)      <span class="co"># 3 x 2</span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="fu">sum</span>(<span class="fu">diag</span>(P <span class="sc">%*%</span> Q)), <span class="fu">sum</span>(<span class="fu">diag</span>(Q <span class="sc">%*%</span> P)))</span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 86 86</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">mata</span>:</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>A = (2, 1 \ 1, 3)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">luinv</span>(A)                 <span class="co">// inverse of a general square matrix</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="fu">invsym</span>(A)                <span class="co">// faster inverse for a symmetric matrix</span></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>A * <span class="kw">luinv</span>(A)             <span class="co">// the identity, up to rounding</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="fu">det</span>(A)</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="fu">trace</span>(A)</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="fu">rank</span>(A)</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>S = (1, 2 \ 1, 2)        <span class="co">// column 2 is twice column 1</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="fu">det</span>(S)</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="fu">rank</span>(S)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="kw">luinv</span>(S)                 <span class="co">// a matrix of missing values: no inverse</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>P = (1, 3, 5 \ 2, 4, 6)  <span class="co">// 2 x 3</span></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>Q = (1, 4 \ 2, 5 \ 3, 6) <span class="co">// 3 x 2</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="fu">trace</span>(P * Q), <span class="fu">trace</span>(Q * P)</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="quick-check-1" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-1">Quick check</h3>
+<p><strong>3.</strong> What is the (1,1) element of <span class="math inline">\(\begin{bmatrix} 4 &amp; 2 \\ 1 &amp; 3 \end{bmatrix}^{-1}\)</span>? Give two decimal places. <span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="0.3" data-tol="0.005" aria-label="your answer"><span class="rm1-num-mark"></span><span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> The determinant is <span class="math inline">\(4 \times 3 - 2 \times 1 = 10\)</span>. The inverse is <span class="math inline">\(\frac{1}{10}\begin{bmatrix} 3 &amp; -2 \\ -1 &amp; 4 \end{bmatrix}\)</span>, so the (1,1) element is <span class="math inline">\(3/10 = 0.30\)</span>.</span></span></p>
+<p><strong>4.</strong> Why can’t a regression include weight in kg <em>and</em> weight in pounds?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="1"> <span>The model has too many observations</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="1" data-k="2"> <span>The rank of <span class="math inline">\(X\)</span> is less than its number of columns, so <span class="math inline">\(X'X\)</span> is singular</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="3"> <span><span class="math inline">\(X'X\)</span> is not symmetric</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> More observations never removes an inverse; too few (<span class="math inline">\(n &lt; p + 1\)</span>) does.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> The two weight columns are exact multiples (<span class="math inline">\(\text{lb} = 2.2046 \times \text{kg}\)</span>), so the columns of <span class="math inline">\(X\)</span> are linearly dependent, <span class="math inline">\(\det(X'X) = 0\)</span> and there is no inverse. R reports <code>NA</code> for one coefficient; Stata omits one variable.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> <span class="math inline">\(X'X\)</span> is always symmetric.
+</div>
+</div>
+</section>
+</section>
+<section id="special" class="level2">
+<h2 class="anchored" data-anchor-id="special">3. Idempotent, projection and positive definite matrices</h2>
+<div class="key-idea">
+<p>An <strong>idempotent</strong> matrix satisfies <span class="math inline">\(AA = A\)</span>. Symmetric idempotent matrices are <strong>projections</strong>: the hat matrix <span class="math inline">\(H\)</span>, the residual-maker <span class="math inline">\(I - H\)</span> and the centring matrix <span class="math inline">\(C\)</span> are the three you will meet. For any of them, rank = trace.</p>
+</div>
+<section id="projections" class="level3">
+<h3 class="anchored" data-anchor-id="projections">Projections</h3>
+<p>The <strong>centring matrix</strong> <span class="math inline">\(C = I_n - \tfrac1n J\)</span>, with <span class="math inline">\(J = 11'\)</span>, subtracts the mean:</p>
+<p><span class="math display">\[
+Cy = y - \bar y\,1 = \begin{bmatrix} y_1 - \bar y \\ \vdots \\ y_n - \bar y \end{bmatrix}, \qquad
+y'Cy = (Cy)'(Cy) = \sum_{i=1}^n (y_i - \bar y)^2.
+\]</span></p>
+<p>The second identity uses <span class="math inline">\(C' = C\)</span> and <span class="math inline">\(CC = C\)</span>: centring data that are already centred changes nothing. The <strong>hat matrix</strong> <span class="math inline">\(H = X(X'X)^{-1}X'\)</span> projects <span class="math inline">\(y\)</span> onto the fitted values, <span class="math inline">\(\hat y = Hy\)</span>, and <span class="math inline">\(I - H\)</span> produces the residuals, <span class="math inline">\(e = (I - H)y\)</span>. Both are symmetric and idempotent, <span class="math inline">\(HX = X\)</span> (fitting the model to one of its own columns reproduces it exactly) and <span class="math inline">\(H(I - H) = 0\)</span>: fitted values and residuals are at right angles, which is the geometry of least squares in Module 5, §3.</p>
+<p>The rank of a symmetric idempotent matrix equals its trace. So</p>
+<p><span class="math display">\[
+\text{tr}(H) = \text{tr}\big(X(X'X)^{-1}X'\big) = \text{tr}\big((X'X)^{-1}X'X\big) = \text{tr}(I_{p+1}) = p + 1,
+\qquad \text{tr}(I - H) = n - p - 1, \qquad \text{tr}(C) = n - 1.
+\]</span></p>
+<p>These are the degrees of freedom of the model, of the residuals and of the total sum of squares. The middle step is the cyclic rule for the trace.</p>
+</section>
+<section id="positive-definite-matrices-and-eigenvalues" class="level3">
+<h3 class="anchored" data-anchor-id="positive-definite-matrices-and-eigenvalues">Positive definite matrices and eigenvalues</h3>
+<p>A symmetric matrix <span class="math inline">\(A\)</span> is <strong>positive definite</strong> if <span class="math inline">\(a'Aa &gt; 0\)</span> for every vector <span class="math inline">\(a \neq 0\)</span>, and <strong>positive semi-definite</strong> if <span class="math inline">\(a'Aa \ge 0\)</span>. Every variance-covariance matrix is at least positive semi-definite, because <span class="math inline">\(a'\Sigma a\)</span> is the variance of <span class="math inline">\(a'Y\)</span> (§5) and a variance can’t be negative. <span class="math inline">\(X'X\)</span> is positive definite when <span class="math inline">\(X\)</span> has full column rank: <span class="math inline">\(a'X'Xa = (Xa)'(Xa)\)</span> is a sum of squares, zero only if <span class="math inline">\(Xa = 0\)</span>.</p>
+<p>Every symmetric matrix can be written as <span class="math inline">\(A = Q\Lambda Q'\)</span>, where <span class="math inline">\(\Lambda = \text{diag}(\lambda_1, \dots, \lambda_n)\)</span> holds the <strong>eigenvalues</strong> and the columns of <span class="math inline">\(Q\)</span> are the matching <strong>eigenvectors</strong>, with <span class="math inline">\(Q'Q = I\)</span> (the spectral decomposition). Then:</p>
+<ul>
+<li><span class="math inline">\(A\)</span> is positive definite if and only if all <span class="math inline">\(\lambda_i &gt; 0\)</span>; semi-definite if all <span class="math inline">\(\lambda_i \ge 0\)</span></li>
+<li><span class="math inline">\(\det(A) = \prod_i \lambda_i\)</span> and <span class="math inline">\(\text{tr}(A) = \sum_i \lambda_i\)</span></li>
+<li>a symmetric idempotent matrix has eigenvalues 0 and 1 only, so its trace counts the 1s and equals its rank</li>
+<li>a positive definite <span class="math inline">\(A\)</span> has a square root <span class="math inline">\(A^{1/2} = Q\Lambda^{1/2}Q'\)</span> and a <strong>Cholesky factor</strong>, a lower-triangular <span class="math inline">\(L\)</span> with <span class="math inline">\(LL' = A\)</span>. §5 uses <span class="math inline">\(L\)</span> to simulate correlated data.</li>
+</ul>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="co"># The centring matrix for n = 7</span></span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">7</span></span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>C <span class="ot">&lt;-</span> <span class="fu">diag</span>(n) <span class="sc">-</span> <span class="fu">matrix</span>(<span class="dv">1</span>, n, n) <span class="sc">/</span> n</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">130</span>, <span class="dv">125</span>, <span class="dv">98</span>, <span class="dv">149</span>, <span class="dv">89</span>, <span class="dv">149</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(<span class="fu">drop</span>(C <span class="sc">%*%</span> y), y <span class="sc">-</span> <span class="fu">mean</span>(y))          <span class="co"># centring</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] TRUE</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a><span class="fu">all.equal</span>(C <span class="sc">%*%</span> C, C)                          <span class="co"># idempotent</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] TRUE</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="fu">sum</span>(<span class="fu">diag</span>(C)), <span class="fu">qr</span>(C)<span class="sc">$</span>rank)                    <span class="co"># trace = rank = n - 1</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 6 6</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a><span class="co"># The hat matrix for test_data: trace = number of coefficients</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="dv">1</span>, <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">25</span>, <span class="dv">18</span>, <span class="dv">43</span>, <span class="dv">13</span>, <span class="dv">50</span>))</span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>H <span class="ot">&lt;-</span> X <span class="sc">%*%</span> <span class="fu">solve</span>(<span class="fu">t</span>(X) <span class="sc">%*%</span> X) <span class="sc">%*%</span> <span class="fu">t</span>(X)</span>
+<span id="cb7-15"><a href="#cb7-15" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">diag</span>(H))</span>
+<span id="cb7-16"><a href="#cb7-16" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 2</span></span>
+<span id="cb7-17"><a href="#cb7-17" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-18"><a href="#cb7-18" aria-hidden="true" tabindex="-1"></a><span class="co"># Eigenvalues: positive definite or not?</span></span>
+<span id="cb7-19"><a href="#cb7-19" aria-hidden="true" tabindex="-1"></a><span class="fu">eigen</span>(<span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">3</span>), <span class="dv">2</span>))<span class="sc">$</span>values         <span class="co"># both &gt; 0</span></span>
+<span id="cb7-20"><a href="#cb7-20" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 3.618034 1.381966</span></span>
+<span id="cb7-21"><a href="#cb7-21" aria-hidden="true" tabindex="-1"></a><span class="fu">eigen</span>(H)<span class="sc">$</span>values <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">10</span>)                   <span class="co"># 0s and 1s</span></span>
+<span id="cb7-22"><a href="#cb7-22" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 1 1 0 0 0 0 0</span></span>
+<span id="cb7-23"><a href="#cb7-23" aria-hidden="true" tabindex="-1"></a><span class="fu">t</span>(<span class="fu">chol</span>(<span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">2</span>, <span class="dv">1</span>, <span class="dv">1</span>, <span class="dv">3</span>), <span class="dv">2</span>)))              <span class="co"># Cholesky: R returns the upper factor, so transpose</span></span>
+<span id="cb7-24"><a href="#cb7-24" aria-hidden="true" tabindex="-1"></a><span class="do">##           [,1]     [,2]</span></span>
+<span id="cb7-25"><a href="#cb7-25" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,] 1.4142136 0.000000</span></span>
+<span id="cb7-26"><a href="#cb7-26" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,] 0.7071068 1.581139</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">mata</span>:</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>n = 7</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>C = <span class="fu">I</span>(n) - <span class="fu">J</span>(n, n, 1/n)                        <span class="co">// centring matrix</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a><span class="fu">y</span> = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>C * <span class="fu">y</span>                                          <span class="co">// deviations from the mean</span></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a><span class="fu">mreldif</span>(C * C, C)                              <span class="co">// 0: idempotent</span></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="fu">trace</span>(C), <span class="fu">rank</span>(C)</span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>X = <span class="fu">J</span>(n, 1, 1), (10 \ 20 \ 25 \ 18 \ 43 \ 13 \ 50)</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>H = X * <span class="fu">invsym</span>(X' * X) * X'</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="fu">trace</span>(H)</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="kw">symeigenvalues</span>((2, 1 \ 1, 3))                  <span class="co">// both &gt; 0</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a><span class="fu">cholesky</span>((2, 1 \ 1, 3))                        <span class="co">// Mata returns the lower factor L</span></span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="quick-check-2" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-2">Quick check</h3>
+<p><strong>5.</strong> A regression with 4 covariates and an intercept is fitted to 100 people. What is <span class="math inline">\(\text{tr}(I - H)\)</span>? <span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="95" data-tol="0" aria-label="your answer"><span class="rm1-num-mark"></span><span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> <span class="math inline">\(\text{tr}(I_{100}) - \text{tr}(H) = 100 - (4 + 1) = 95\)</span>: the residual degrees of freedom.</span></span></p>
+<p><strong>6.</strong> Which of these could be a variance-covariance matrix?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q4" value="0" data-k="1"> <span><span class="math inline">\(\begin{bmatrix} 1 &amp; 2 \\ 2 &amp; 1 \end{bmatrix}\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q4" value="1" data-k="2"> <span><span class="math inline">\(\begin{bmatrix} 4 &amp; 2 \\ 2 &amp; 3 \end{bmatrix}\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q4" value="0" data-k="3"> <span><span class="math inline">\(\begin{bmatrix} 1 &amp; 0 \\ 3 &amp; 1 \end{bmatrix}\)</span></span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> Its eigenvalues are 3 and <span class="math inline">\(-1\)</span>. With <span class="math inline">\(a = (1, -1)'\)</span>, <span class="math inline">\(a'Aa = 1 - 4 + 1 = -2\)</span>, a negative “variance”.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> Symmetric, with eigenvalues <span class="math inline">\((7 \pm \sqrt{17})/2 \approx 5.56\)</span> and <span class="math inline">\(1.44\)</span>, both positive. As a covariance matrix: variances 4 and 3, correlation <span class="math inline">\(2/\sqrt{12} = 0.58\)</span>.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> It isn’t symmetric, and covariance matrices always are.
+</div>
+</div>
+</section>
+</section>
+<section id="expectation" class="level2">
+<h2 class="anchored" data-anchor-id="expectation">4. Expected values of random vectors and matrices</h2>
+<div class="key-idea">
+<p>The expected value of a random vector or matrix is taken element by element. Because expectation is linear, fixed matrices come out of it: <span class="math inline">\(\text{E}(AY + b) = A\,\text{E}(Y) + b\)</span>.</p>
+</div>
+<p>A <strong>random vector</strong> <span class="math inline">\(Y = (Y_1, \dots, Y_n)'\)</span> is a vector whose elements are random variables. Its expected value is the vector of expected values, and the same goes for a random matrix <span class="math inline">\(Z\)</span>:</p>
+<p><span class="math display">\[
+\text{E}(Y) = \begin{bmatrix} \text{E}(Y_1) \\ \vdots \\ \text{E}(Y_n) \end{bmatrix} = \mu, \qquad
+\big[\text{E}(Z)\big]_{ij} = \text{E}(Z_{ij}).
+\]</span></p>
+<p>Since <span class="math inline">\(\text{E}(aU + bV) = a\text{E}(U) + b\text{E}(V)\)</span> for random variables, each element of <span class="math inline">\(AY + b\)</span> is a linear combination of the <span class="math inline">\(Y_i\)</span> plus a constant, and</p>
+<p><span class="math display">\[
+\boxed{\text{E}(AY + b) = A\mu + b}, \qquad \text{E}(AZB + C) = A\,\text{E}(Z)\,B + C, \qquad \text{E}(Y + W) = \text{E}(Y) + \text{E}(W),
+\]</span></p>
+<p>for fixed (non-random) <span class="math inline">\(A\)</span>, <span class="math inline">\(B\)</span>, <span class="math inline">\(C\)</span> and <span class="math inline">\(b\)</span> of compatible sizes. No independence or distributional assumption is needed. Two more facts follow from linearity: <span class="math inline">\(\text{E}(a'Y) = a'\mu\)</span>, and <span class="math inline">\(\text{E}[\text{tr}(Z)] = \text{tr}[\text{E}(Z)]\)</span>.</p>
+<p><strong>Examples.</strong></p>
+<ul>
+<li>The sample mean <span class="math inline">\(\bar Y = \tfrac1n 1'Y\)</span>. If every <span class="math inline">\(Y_i\)</span> has mean <span class="math inline">\(m\)</span>, then <span class="math inline">\(\mu = m1\)</span> and <span class="math inline">\(\text{E}(\bar Y) = \tfrac1n 1'(m1) = \tfrac1n\, m\, n = m\)</span>.</li>
+<li>In the regression model <span class="math inline">\(Y = X\beta + \varepsilon\)</span> with <span class="math inline">\(\text{E}(\varepsilon) = 0\)</span>, <span class="math inline">\(\text{E}(Y) = X\beta\)</span>. The least squares estimator is a fixed matrix times <span class="math inline">\(Y\)</span>, <span class="math inline">\(\hat\beta = (X'X)^{-1}X'Y\)</span>, so <span class="math inline">\(\text{E}(\hat\beta) = (X'X)^{-1}X'X\beta = \beta\)</span>: unbiased.</li>
+<li>The residuals <span class="math inline">\(e = (I - H)Y\)</span> have <span class="math inline">\(\text{E}(e) = (I - H)X\beta = X\beta - X\beta = 0\)</span>, because <span class="math inline">\(HX = X\)</span>.</li>
+</ul>
+<p>What linearity does <strong>not</strong> give: <span class="math inline">\(\text{E}(Y'AY) \neq \mu'A\mu\)</span> and <span class="math inline">\(\text{E}\big((X'X)^{-1}\big) \neq \big(\text{E}(X'X)\big)^{-1}\)</span> when <span class="math inline">\(X\)</span> is random. Products of random quantities and inverses need the extra work of §6.</p>
+<section id="quick-check-3" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-3">Quick check</h3>
+<p><strong>7.</strong> <span class="math inline">\(Y = (Y_1, Y_2)'\)</span> has mean <span class="math inline">\(\mu = (\mu_1, \mu_2)'\)</span>. Which is right?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q5" value="1" data-k="1"> <span><span class="math inline">\(\text{E}(Y_1 - Y_2) = \mu_1 - \mu_2\)</span>, with no assumptions about independence</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q5" value="0" data-k="2"> <span><span class="math inline">\(\text{E}(Y_1 - Y_2) = \mu_1 - \mu_2\)</span>, but only if <span class="math inline">\(Y_1\)</span> and <span class="math inline">\(Y_2\)</span> are independent</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q5" value="0" data-k="3"> <span><span class="math inline">\(\text{E}(Y_1 - Y_2) = \mu_1 + \mu_2\)</span></span></label>
+<div class="rm1-why is-right" data-k="1">
+<strong>Correct.</strong> <span class="math inline">\(Y_1 - Y_2 = a'Y\)</span> with <span class="math inline">\(a = (1, -1)'\)</span>, and <span class="math inline">\(\text{E}(a'Y) = a'\mu\)</span> always. Independence matters for the <em>variance</em>, not the mean.
+</div>
+<div class="rm1-why is-wrong" data-k="2">
+<strong>Not quite.</strong> Linearity of expectation holds for any joint distribution; independence is never needed for means.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> <span class="math inline">\(a = (1, -1)'\)</span>, so <span class="math inline">\(a'\mu = \mu_1 - \mu_2\)</span>. Signs add for variances of independent variables, not for means.
+</div>
+</div>
+</section>
+</section>
+<section id="variance" class="level2">
+<h2 class="anchored" data-anchor-id="variance">5. Variance-covariance matrices</h2>
+<div class="key-idea">
+<p><span class="math inline">\(\text{var}(Y) = \Sigma\)</span> collects all the variances (diagonal) and covariances (off-diagonal) of a random vector. The rule that drives regression theory is <span class="math inline">\(\text{var}(AY + b) = A\Sigma A'\)</span>.</p>
+</div>
+<section id="definition" class="level3">
+<h3 class="anchored" data-anchor-id="definition">Definition</h3>
+<p>The <strong>variance-covariance matrix</strong> (or just covariance matrix) of <span class="math inline">\(Y\)</span> is the <span class="math inline">\(n \times n\)</span> matrix</p>
+<p><span class="math display">\[
+\Sigma = \text{var}(Y) = \text{E}\big[(Y - \mu)(Y - \mu)'\big] = \text{E}(YY') - \mu\mu', \qquad
+\Sigma_{ij} = \text{cov}(Y_i, Y_j), \quad \Sigma_{ii} = \text{var}(Y_i).
+\]</span></p>
+<p><span class="math inline">\((Y - \mu)(Y - \mu)'\)</span> is an outer product: an <span class="math inline">\(n \times n\)</span> matrix whose <span class="math inline">\((i, j)\)</span> element is <span class="math inline">\((Y_i - \mu_i)(Y_j - \mu_j)\)</span>. Taking expectations element by element gives the covariances. <span class="math inline">\(\Sigma\)</span> is symmetric and positive semi-definite. If the <span class="math inline">\(Y_i\)</span> are uncorrelated with common variance <span class="math inline">\(\sigma^2\)</span>, <span class="math inline">\(\Sigma = \sigma^2 I_n\)</span>: the regression assumption <span class="math inline">\(\varepsilon \sim (0, \sigma^2 I)\)</span>.</p>
+<p>The <strong>correlation matrix</strong> rescales <span class="math inline">\(\Sigma\)</span> by the standard deviations. With <span class="math inline">\(D = \text{diag}(\sqrt{\Sigma_{11}}, \dots, \sqrt{\Sigma_{nn}})\)</span>, <span class="math inline">\(R = D^{-1}\Sigma D^{-1}\)</span> has 1s on the diagonal and the correlations off it. The <strong>covariance between two random vectors</strong> <span class="math inline">\(Y\)</span> (<span class="math inline">\(n \times 1\)</span>) and <span class="math inline">\(W\)</span> (<span class="math inline">\(m \times 1\)</span>) is the <span class="math inline">\(n \times m\)</span> matrix <span class="math inline">\(\text{cov}(Y, W) = \text{E}\big[(Y - \text{E}Y)(W - \text{E}W)'\big]\)</span>; <span class="math inline">\(\text{var}(Y) = \text{cov}(Y, Y)\)</span>.</p>
+</section>
+<section id="the-rules" class="level3">
+<h3 class="anchored" data-anchor-id="the-rules">The rules</h3>
+<p>For fixed <span class="math inline">\(A\)</span>, <span class="math inline">\(B\)</span>, <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span>:</p>
+<p><span class="math display">\[
+\boxed{\text{var}(AY + b) = A\Sigma A'} \qquad
+\text{var}(a'Y) = a'\Sigma a \qquad
+\text{cov}(AY, BY) = A\Sigma B' \qquad
+\text{cov}(AY, BW) = A\,\text{cov}(Y, W)\,B'.
+\]</span></p>
+<p>The first one is a three-line proof: <span class="math inline">\(AY + b - \text{E}(AY + b) = A(Y - \mu)\)</span>, so <span class="math inline">\(\text{var}(AY + b) = \text{E}\big[A(Y - \mu)(Y - \mu)'A'\big] = A\,\text{E}\big[(Y - \mu)(Y - \mu)'\big]A' = A\Sigma A'\)</span>, using <span class="math inline">\((AB)' = B'A'\)</span> and the linearity rule of §4. Adding a constant <span class="math inline">\(b\)</span> shifts the mean and leaves the variance alone. For sums of random vectors, <span class="math inline">\(\text{var}(Y + W) = \text{var}(Y) + \text{var}(W) + \text{cov}(Y, W) + \text{cov}(W, Y)\)</span>.</p>
+<p>With <span class="math inline">\(A\)</span> a single row <span class="math inline">\(a'\)</span>, the rule gives the variance of any linear combination. For two variables and <span class="math inline">\(a = (1, -1)'\)</span>:</p>
+<p><span class="math display">\[
+\text{var}(Y_1 - Y_2) = \begin{bmatrix} 1 &amp; -1 \end{bmatrix}\begin{bmatrix} \sigma_1^2 &amp; \sigma_{12} \\ \sigma_{12} &amp; \sigma_2^2 \end{bmatrix}\begin{bmatrix} 1 \\ -1 \end{bmatrix} = \sigma_1^2 + \sigma_2^2 - 2\sigma_{12},
+\]</span></p>
+<p>the formula behind <code>lincom</code> and the comparisons of coefficients in Modules 4 and 5.</p>
+</section>
+<section id="try-it-the-textvaray-explorer" class="level3">
+<h3 class="anchored" data-anchor-id="try-it-the-textvaray-explorer">Try it: the <span class="math inline">\(\text{var}(AY)\)</span> explorer</h3>
+<p>Set the standard deviations and the correlation of <span class="math inline">\(Y = (Y_1, Y_2)'\)</span>, then choose a matrix <span class="math inline">\(A\)</span>. The left panel shows 400 draws of <span class="math inline">\(Y\)</span>; the right panel shows the same draws after multiplying each one by <span class="math inline">\(A\)</span>. The ellipses mark where 95% of a normal distribution with covariance matrix <span class="math inline">\(\Sigma\)</span> (left) and <span class="math inline">\(A\Sigma A'\)</span> (right) falls, and the sample covariance of the transformed draws below the plots should be close to <span class="math inline">\(A\Sigma A'\)</span>.</p>
+<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="covw" role="group" aria-label="Variance of a linear transformation explorer">
+  <svg role="img" aria-label="Two scatter plots: draws of Y with their 95% ellipse, and the same draws transformed by A with the ellipse of A Sigma A transpose"></svg>
+  <div class="covw-ctl">
+    <label>SD of Y₁: <span data-v="s1"></span><input type="range" data-c="s1" min="0.5" max="3" step="0.1" value="1"></label>
+    <label>SD of Y₂: <span data-v="s2"></span><input type="range" data-c="s2" min="0.5" max="3" step="0.1" value="1"></label>
+    <label>corr(Y₁, Y₂): <span data-v="r"></span><input type="range" data-c="r" min="-0.95" max="0.95" step="0.05" value="0.5"></label>
+  </div>
+  <div class="covw-a">
+    <span>A =</span>
+    <span class="covw-agrid">
+      <input type="number" data-c="a11" step="0.5" min="-3" max="3" value="1" aria-label="A row 1 column 1">
+      <input type="number" data-c="a12" step="0.5" min="-3" max="3" value="1" aria-label="A row 1 column 2">
+      <input type="number" data-c="a21" step="0.5" min="-3" max="3" value="1" aria-label="A row 2 column 1">
+      <input type="number" data-c="a22" step="0.5" min="-3" max="3" value="-1" aria-label="A row 2 column 2">
+    </span>
+    <button type="button" class="covw-btn" data-preset="1,0,0,1">identity</button>
+    <button type="button" class="covw-btn" data-preset="1,1,1,-1">sum and difference</button>
+    <button type="button" class="covw-btn" data-preset="0.5,0.5,0,1">mean of the two, and Y₂</button>
+    <button type="button" class="covw-btn" data-preset="2,0,0,0.5">rescale</button>
+    <button type="button" class="covw-btn" data-preset="1,2,0.5,1">singular</button>
+    <button type="button" class="covw-btn" data-resample="">new draws</button>
+  </div>
+  <div class="covw-out" data-r="out"></div>
+</div>
+<script src="../../assets/matrix-widgets.js"></script>
+<p>Things to try:</p>
+<ol type="1">
+<li>With “sum and difference” and equal SDs, make the correlation positive, then negative. <span class="math inline">\(\text{var}(Y_1 + Y_2)\)</span> and <span class="math inline">\(\text{var}(Y_1 - Y_2)\)</span> swap places, and <span class="math inline">\(\text{cov}(Y_1 + Y_2, Y_1 - Y_2) = \sigma_1^2 - \sigma_2^2\)</span> is zero whatever the correlation: the sum and the difference of two variables with equal variances are uncorrelated.</li>
+<li>Choose “mean of the two, and <span class="math inline">\(Y_2\)</span>”. The variance of <span class="math inline">\((Y_1 + Y_2)/2\)</span> is <span class="math inline">\(\tfrac14(\sigma_1^2 + \sigma_2^2 + 2\sigma_{12})\)</span>: averaging helps less when the two are positively correlated.</li>
+<li>Choose “singular”. The second row of <span class="math inline">\(A\)</span> is half the first, <span class="math inline">\(\det(A) = 0\)</span> and every transformed point lands on a line. <span class="math inline">\(A\Sigma A'\)</span> is singular too, the situation of a design matrix without full rank.</li>
+</ol>
+</section>
+<section id="two-classical-results" class="level3">
+<h3 class="anchored" data-anchor-id="two-classical-results">Two classical results</h3>
+<p><strong>The variance of the sample mean.</strong> With <span class="math inline">\(Y_1, \dots, Y_n\)</span> uncorrelated with variance <span class="math inline">\(\sigma^2\)</span>, <span class="math inline">\(\Sigma = \sigma^2 I\)</span> and</p>
+<p><span class="math display">\[
+\text{var}(\bar Y) = \text{var}\big(\tfrac1n 1'Y\big) = \tfrac1n 1' (\sigma^2 I) 1 \tfrac1n = \frac{\sigma^2\, 1'1}{n^2} = \frac{\sigma^2}{n}.
+\]</span></p>
+<p><strong>The mean and the deviations are uncorrelated.</strong> The deviations are <span class="math inline">\(CY\)</span>, so <span class="math inline">\(\text{cov}(\bar Y, CY) = \tfrac1n 1'(\sigma^2 I)C' = \tfrac{\sigma^2}{n}(C1)' = 0\)</span>, because <span class="math inline">\(C1 = 0\)</span>. With normal data this means <span class="math inline">\(\bar Y\)</span> and <span class="math inline">\(s^2\)</span> are independent (§7), which is what makes the <span class="math inline">\(t\)</span> statistic work.</p>
+<p>The same steps give the variance of the least squares estimator, the covariance between <span class="math inline">\(\hat\beta\)</span> and the residuals, and the variance of the residuals:</p>
+<p><span class="math display">\[
+\text{var}(\hat\beta) = (X'X)^{-1}X'(\sigma^2I)X(X'X)^{-1} = \sigma^2(X'X)^{-1}, \quad
+\text{cov}(\hat\beta, e) = (X'X)^{-1}X'(\sigma^2I)(I - H) = 0, \quad
+\text{var}(e) = \sigma^2(I - H).
+\]</span></p>
+<p>The middle one uses <span class="math inline">\(X'(I - H) = X' - X'H = 0\)</span>.</p>
+</section>
+<section id="checking-the-rule-by-simulation" class="level3">
+<h3 class="anchored" data-anchor-id="checking-the-rule-by-simulation">Checking the rule by simulation</h3>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-4-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-2" role="tab" aria-controls="tabset-4-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-4-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-4-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2026</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>Sigma <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">4</span>, <span class="dv">3</span>,</span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>                  <span class="dv">3</span>, <span class="dv">9</span>), <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)       <span class="co"># var(Y1) = 4, var(Y2) = 9, cov = 3</span></span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>A <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">1</span>,</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a>              <span class="dv">1</span>, <span class="sc">-</span><span class="dv">1</span>), <span class="dv">2</span>, <span class="at">byrow =</span> <span class="cn">TRUE</span>)          <span class="co"># sum and difference</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Simulate 100,000 draws of Y with the Cholesky factor: Y = L Z with Z standard normal</span></span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a>L <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">chol</span>(Sigma))                             <span class="co"># lower triangular, L %*% t(L) = Sigma</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>Z <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(<span class="dv">2</span> <span class="sc">*</span> <span class="fl">1e5</span>), <span class="at">nrow =</span> <span class="dv">2</span>)</span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>Y <span class="ot">&lt;-</span> L <span class="sc">%*%</span> Z                                    <span class="co"># each column is one draw of Y</span></span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>AY <span class="ot">&lt;-</span> A <span class="sc">%*%</span> Y</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>A <span class="sc">%*%</span> Sigma <span class="sc">%*%</span> <span class="fu">t</span>(A)                            <span class="co"># the rule</span></span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a><span class="do">##      [,1] [,2]</span></span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,]   19   -5</span></span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,]   -5    7</span></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a><span class="fu">cov</span>(<span class="fu">t</span>(AY)) <span class="sc">|&gt;</span> <span class="fu">round</span>(<span class="dv">2</span>)                          <span class="co"># the simulation agrees</span></span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="do">##       [,1]  [,2]</span></span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a><span class="do">## [1,] 19.08 -5.02</span></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="do">## [2,] -5.02  7.01</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-4-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-4-2-tab">
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">clear</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">set</span> <span class="dv">seed</span> 2026</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="fu">matrix</span> Sigma = (4, 3 \ 3, 9)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="kw">drawnorm</span> y1 y2, n(100000) cov(Sigma)            <span class="co">// 100,000 draws of Y</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> <span class="fu">s</span> = y1 + y2                            <span class="co">// first row of A</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> <span class="kw">d</span> = y1 - y2                            <span class="co">// second row of A</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>correlate <span class="fu">s</span> <span class="kw">d</span>, <span class="kw">covariance</span>                       <span class="co">// compare with A*Sigma*A'</span></span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a><span class="kw">mata</span>: A = (1, 1 \ 1, -1); A * st_matrix(<span class="st">"Sigma"</span>) * A'</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="quick-check-4" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-4">Quick check</h3>
+<p><strong>8.</strong> <span class="math inline">\(\text{var}(Y_1) = 4\)</span>, <span class="math inline">\(\text{var}(Y_2) = 9\)</span> and <span class="math inline">\(\text{cov}(Y_1, Y_2) = 3\)</span>. What is <span class="math inline">\(\text{var}(2Y_1 - Y_2)\)</span>? <span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="13" data-tol="0" aria-label="your answer"><span class="rm1-num-mark"></span><span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> <span class="math inline">\(a = (2, -1)'\)</span>: <span class="math inline">\(a'\Sigma a = 2^2 \times 4 + (-1)^2 \times 9 + 2 \times 2 \times (-1) \times 3 = 16 + 9 - 12 = 13\)</span>.</span></span></p>
+<p><strong>9.</strong> What is the variance-covariance matrix of the residual vector <span class="math inline">\(e = (I - H)Y\)</span>, when <span class="math inline">\(\text{var}(Y) = \sigma^2 I\)</span>?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q6" value="0" data-k="1"> <span><span class="math inline">\(\sigma^2 I_n\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q6" value="1" data-k="2"> <span><span class="math inline">\(\sigma^2(I - H)\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q6" value="0" data-k="3"> <span><span class="math inline">\(\sigma^2 H\)</span></span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> The errors <span class="math inline">\(\varepsilon\)</span> have variance <span class="math inline">\(\sigma^2 I\)</span>, but the residuals are <span class="math inline">\(e = (I - H)Y\)</span>, which mixes the observations.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> <span class="math inline">\(\text{var}((I - H)Y) = (I - H)\sigma^2 I(I - H)' = \sigma^2(I - H)\)</span>, since <span class="math inline">\(I - H\)</span> is symmetric and idempotent. So <span class="math inline">\(\text{var}(e_i) = \sigma^2(1 - h_{ii})\)</span> and residuals are correlated with each other.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> <span class="math inline">\(\sigma^2 H\)</span> is the variance of the fitted values <span class="math inline">\(\hat Y = HY\)</span>.
+</div>
+</div>
+</section>
+</section>
+<section id="quadratic" class="level2">
+<h2 class="anchored" data-anchor-id="quadratic">6. Quadratic forms</h2>
+<div class="key-idea">
+<p>A <strong>quadratic form</strong> <span class="math inline">\(Y'AY\)</span> is a single number built from a random vector. Every sum of squares in regression is one. Its mean is <span class="math inline">\(\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu\)</span>, whatever the distribution of <span class="math inline">\(Y\)</span>.</p>
+</div>
+<p>For a symmetric <span class="math inline">\(n \times n\)</span> matrix <span class="math inline">\(A\)</span>, <span class="math inline">\(Y'AY = \sum_i\sum_j a_{ij}Y_iY_j\)</span>. The total, residual and regression sums of squares are all quadratic forms in <span class="math inline">\(Y\)</span>:</p>
+<p><span class="math display">\[
+\text{SST} = Y'CY, \qquad \text{SSE} = Y'(I - H)Y, \qquad \text{SSR} = Y'(H - \tfrac1n J)Y.
+\]</span></p>
+<section id="the-expected-value" class="level3">
+<h3 class="anchored" data-anchor-id="the-expected-value">The expected value</h3>
+<p>Linearity alone doesn’t give <span class="math inline">\(\text{E}(Y'AY)\)</span>, because <span class="math inline">\(Y\)</span> appears twice. The trick is to turn the number into a trace: <span class="math inline">\(Y'AY\)</span> is <span class="math inline">\(1 \times 1\)</span>, so <span class="math inline">\(Y'AY = \text{tr}(Y'AY) = \text{tr}(AYY')\)</span> by the cyclic rule. The trace and the expectation are both linear, so</p>
+<p><span class="math display">\[
+\text{E}(Y'AY) = \text{tr}\big(A\,\text{E}(YY')\big) = \text{tr}\big(A(\Sigma + \mu\mu')\big) = \text{tr}(A\Sigma) + \mu'A\mu.
+\]</span></p>
+<p>This is the matrix version of <span class="math inline">\(\text{E}(Y^2) = \text{var}(Y) + [\text{E}(Y)]^2\)</span>, the case <span class="math inline">\(n = 1\)</span>, <span class="math inline">\(A = 1\)</span>.</p>
+<div class="deriv-link">
+<p><span class="deriv-text"><span class="deriv-prompt">&gt;_</span> Watch the derivation: <span class="math inline">\(\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu\)</span> with the trace trick, then why <span class="math inline">\(s^2\)</span> divides by <span class="math inline">\(n - 1\)</span> and why the MSE divides by <span class="math inline">\(n - p - 1\)</span></span> <a href="quadform-derivation.html" class="deriv-btn" target="_blank">Open the animation</a></p>
+</div>
+</section>
+<section id="two-applications" class="level3">
+<h3 class="anchored" data-anchor-id="two-applications">Two applications</h3>
+<p><strong>The sample variance is unbiased.</strong> With <span class="math inline">\(\mu = m1\)</span> and <span class="math inline">\(\Sigma = \sigma^2 I\)</span>, and <span class="math inline">\(A = C\)</span>: <span class="math inline">\(\text{tr}(C\sigma^2 I) = \sigma^2(n - 1)\)</span> and <span class="math inline">\(\mu'C\mu = m^2\, 1'C1 = 0\)</span>. So <span class="math inline">\(\text{E}\big[\sum(Y_i - \bar Y)^2\big] = (n - 1)\sigma^2\)</span> and <span class="math inline">\(s^2 = \sum(Y_i - \bar Y)^2/(n - 1)\)</span> has mean <span class="math inline">\(\sigma^2\)</span>.</p>
+<p><strong>The MSE is unbiased.</strong> With <span class="math inline">\(\mu = X\beta\)</span>, <span class="math inline">\(\Sigma = \sigma^2 I\)</span> and <span class="math inline">\(A = I - H\)</span>: <span class="math inline">\(\text{tr}\big((I - H)\sigma^2\big) = \sigma^2(n - p - 1)\)</span> and <span class="math inline">\(\mu'(I - H)\mu = \beta'X'(I - H)X\beta = 0\)</span>. So</p>
+<p><span class="math display">\[
+\text{E}(\text{SSE}) = (n - p - 1)\,\sigma^2, \qquad \text{E}(\text{MSE}) = \text{E}\Big(\frac{\text{SSE}}{n - p - 1}\Big) = \sigma^2.
+\]</span></p>
+<p>For <code>test_data</code>, <span class="math inline">\(n - p - 1 = 5\)</span>, SSE <span class="math inline">\(= 707.1\)</span> and MSE <span class="math inline">\(= 141.43\)</span>, the same as the regression output in Module 5.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-5-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-1" role="tab" aria-controls="tabset-5-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-5-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-2" role="tab" aria-controls="tabset-5-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-5-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-5-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Check E(Y'AY) = tr(A Sigma) + mu' A mu by simulation</span></span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>n  <span class="ot">&lt;-</span> <span class="dv">5</span></span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>mu <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>, <span class="dv">3</span>, <span class="dv">4</span>, <span class="dv">5</span>)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>Sigma <span class="ot">&lt;-</span> <span class="fl">0.5</span><span class="sc">^</span><span class="fu">abs</span>(<span class="fu">outer</span>(<span class="dv">1</span><span class="sc">:</span>n, <span class="dv">1</span><span class="sc">:</span>n, <span class="st">"-"</span>))           <span class="co"># correlation 0.5^|i - j|</span></span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a>A  <span class="ot">&lt;-</span> <span class="fu">diag</span>(n) <span class="sc">-</span> <span class="fu">matrix</span>(<span class="dv">1</span>, n, n) <span class="sc">/</span> n              <span class="co"># the centring matrix</span></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>L  <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">chol</span>(Sigma))</span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>qf <span class="ot">&lt;-</span> <span class="fu">replicate</span>(<span class="fl">1e5</span>, { y <span class="ot">&lt;-</span> mu <span class="sc">+</span> L <span class="sc">%*%</span> <span class="fu">rnorm</span>(n); <span class="fu">drop</span>(<span class="fu">t</span>(y) <span class="sc">%*%</span> A <span class="sc">%*%</span> y) })</span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">simulated =</span> <span class="fu">mean</span>(qf),</span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a>  <span class="at">formula   =</span> <span class="fu">sum</span>(<span class="fu">diag</span>(A <span class="sc">%*%</span> Sigma)) <span class="sc">+</span> <span class="fu">drop</span>(<span class="fu">t</span>(mu) <span class="sc">%*%</span> A <span class="sc">%*%</span> mu))</span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="do">## simulated   formula </span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="do">##   12.8076   12.7750</span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="co"># SSE as a quadratic form for test_data</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">cbind</span>(<span class="dv">1</span>, <span class="fu">c</span>(<span class="dv">10</span>, <span class="dv">20</span>, <span class="dv">25</span>, <span class="dv">18</span>, <span class="dv">43</span>, <span class="dv">13</span>, <span class="dv">50</span>))</span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">130</span>, <span class="dv">125</span>, <span class="dv">98</span>, <span class="dv">149</span>, <span class="dv">89</span>, <span class="dv">149</span>)</span>
+<span id="cb11-17"><a href="#cb11-17" aria-hidden="true" tabindex="-1"></a>H <span class="ot">&lt;-</span> X <span class="sc">%*%</span> <span class="fu">solve</span>(<span class="fu">crossprod</span>(X)) <span class="sc">%*%</span> <span class="fu">t</span>(X)</span>
+<span id="cb11-18"><a href="#cb11-18" aria-hidden="true" tabindex="-1"></a>SSE <span class="ot">&lt;-</span> <span class="fu">drop</span>(<span class="fu">t</span>(y) <span class="sc">%*%</span> (<span class="fu">diag</span>(<span class="dv">7</span>) <span class="sc">-</span> H) <span class="sc">%*%</span> y)</span>
+<span id="cb11-19"><a href="#cb11-19" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">SSE =</span> SSE, <span class="at">MSE =</span> SSE <span class="sc">/</span> (<span class="dv">7</span> <span class="sc">-</span> <span class="dv">2</span>))</span>
+<span id="cb11-20"><a href="#cb11-20" aria-hidden="true" tabindex="-1"></a><span class="do">##      SSE      MSE </span></span>
+<span id="cb11-21"><a href="#cb11-21" aria-hidden="true" tabindex="-1"></a><span class="do">## 707.1292 141.4258</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-5-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-5-2-tab">
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="kw">mata</span>:</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="co">// SSE as a quadratic form for test_data</span></span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>X = <span class="fu">J</span>(7, 1, 1), (10 \ 20 \ 25 \ 18 \ 43 \ 13 \ 50)</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="fu">y</span> = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)</span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a>H = X * <span class="fu">invsym</span>(X' * X) * X'</span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a>SSE = y' * (<span class="fu">I</span>(7) - H) * <span class="fu">y</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a>SSE, SSE / (7 - 2)</span>
+<span id="cb12-8"><a href="#cb12-8" aria-hidden="true" tabindex="-1"></a><span class="kw">end</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="quick-check-5" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-5">Quick check</h3>
+<p><strong>10.</strong> Someone estimates <span class="math inline">\(\sigma^2\)</span> in a regression with an intercept and 2 covariates as SSE<span class="math inline">\(/n\)</span>, with <span class="math inline">\(n = 20\)</span>. What is the expected value of their estimate as a multiple of <span class="math inline">\(\sigma^2\)</span>? Give two decimal places. <span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="0.85" data-tol="0.005" aria-label="your answer"><span class="rm1-num-mark"></span><span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> <span class="math inline">\(\text{E}(\text{SSE}) = (n - p - 1)\sigma^2 = 17\sigma^2\)</span>, so <span class="math inline">\(\text{E}(\text{SSE}/20) = 17/20\,\sigma^2 = 0.85\,\sigma^2\)</span>. This is the maximum likelihood estimate of Module 5, §7, biased downwards by 15%.</span></span></p>
+</section>
+</section>
+<section id="mvn" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="mvn">7. The multivariate normal distribution</h2>
+<div class="key-idea">
+<p>If <span class="math inline">\(Y \sim N_n(\mu, \Sigma)\)</span>, every linear transformation <span class="math inline">\(AY + b\)</span> is normal too, with mean <span class="math inline">\(A\mu + b\)</span> and variance <span class="math inline">\(A\Sigma A'\)</span>. For normal vectors, zero covariance means independence.</p>
+</div>
+<p><span class="math inline">\(Y\)</span> has an <span class="math inline">\(n\)</span>-dimensional normal distribution, <span class="math inline">\(Y \sim N_n(\mu, \Sigma)\)</span>, when its density is</p>
+<p><span class="math display">\[
+f(y) = (2\pi)^{-n/2}\,\det(\Sigma)^{-1/2} \exp\Big\{-\tfrac12 (y - \mu)'\Sigma^{-1}(y - \mu)\Big\}.
+\]</span></p>
+<p>The exponent is a quadratic form: the density is constant on the ellipses <span class="math inline">\((y - \mu)'\Sigma^{-1}(y - \mu) = c\)</span> (<a href="#fig-mvn" class="quarto-xref">Figure&nbsp;3</a>), and <span class="math inline">\(\det(\Sigma)\)</span> plays the role that <span class="math inline">\(\sigma^2\)</span> plays in one dimension. The properties used in regression:</p>
+<ol type="1">
+<li><strong>Linear transformations</strong>: <span class="math inline">\(AY + b \sim N(A\mu + b, A\Sigma A')\)</span>. So <span class="math inline">\(\hat\beta = (X'X)^{-1}X'Y \sim N\big(\beta, \sigma^2(X'X)^{-1}\big)\)</span> when the errors are normal.</li>
+<li><strong>Marginals</strong>: any subset of the elements of <span class="math inline">\(Y\)</span> is normal, with the matching parts of <span class="math inline">\(\mu\)</span> and <span class="math inline">\(\Sigma\)</span>. Each <span class="math inline">\(\hat\beta_j \sim N\big(\beta_j, \sigma^2[(X'X)^{-1}]_{jj}\big)\)</span>.</li>
+<li><strong>Zero covariance means independence</strong>, for jointly normal vectors (not for random variables in general). Since <span class="math inline">\(\text{cov}(\hat\beta, e) = 0\)</span> (§5), <span class="math inline">\(\hat\beta\)</span> and the residuals, and hence <span class="math inline">\(\hat\beta\)</span> and SSE, are independent.</li>
+<li><strong>Quadratic forms and the chi-squared distribution</strong>: if <span class="math inline">\(Y \sim N(0, \sigma^2 I)\)</span> and <span class="math inline">\(A\)</span> is symmetric and idempotent with rank <span class="math inline">\(r\)</span>, then <span class="math inline">\(Y'AY/\sigma^2 \sim \chi^2_r\)</span>. Applied to <span class="math inline">\(\varepsilon\)</span> with <span class="math inline">\(A = I - H\)</span>: <span class="math inline">\(\text{SSE}/\sigma^2 \sim \chi^2_{n - p - 1}\)</span>.</li>
+</ol>
+<p>Properties 1, 3 and 4 together give the <span class="math inline">\(t\)</span> distribution of <span class="math inline">\((\hat\beta_j - \beta_j)/\text{SE}(\hat\beta_j)\)</span>: a standard normal divided by the square root of an independent <span class="math inline">\(\chi^2_{n-p-1}/(n - p - 1)\)</span>. The <span class="math inline">\(F\)</span> test of Module 5 is a ratio of two independent chi-squared quadratic forms, SSR and SSE, each divided by its degrees of freedom.</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">3</span>)</span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a>sig <span class="ot">&lt;-</span> <span class="fu">list</span>(<span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>), <span class="dv">2</span>), <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">1</span>, .<span class="dv">7</span>, .<span class="dv">7</span>, <span class="dv">1</span>), <span class="dv">2</span>), <span class="fu">matrix</span>(<span class="fu">c</span>(<span class="dv">4</span>, <span class="sc">-</span><span class="fl">1.2</span>, <span class="sc">-</span><span class="fl">1.2</span>, <span class="dv">1</span>), <span class="dv">2</span>))</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>nm <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"Σ = [1 0; 0 1]"</span>, <span class="st">"Σ = [1 0.7; 0.7 1]"</span>, <span class="st">"Σ = [4 −1.2; −1.2 1]"</span>)</span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">expand.grid</span>(<span class="at">y1 =</span> <span class="fu">seq</span>(<span class="sc">-</span><span class="fl">4.5</span>, <span class="fl">4.5</span>, <span class="at">length =</span> <span class="dv">120</span>), <span class="at">y2 =</span> <span class="fu">seq</span>(<span class="sc">-</span><span class="fl">4.5</span>, <span class="fl">4.5</span>, <span class="at">length =</span> <span class="dv">120</span>))</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>dens <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="cf">function</span>(k)</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(grid, <span class="at">d =</span> mvtnorm<span class="sc">::</span><span class="fu">dmvnorm</span>(<span class="fu">as.matrix</span>(grid), <span class="at">sigma =</span> sig[[k]]), <span class="at">lab =</span> nm[k])))</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a>pts <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">3</span>, <span class="cf">function</span>(k) {</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a>  z <span class="ot">&lt;-</span> <span class="fu">matrix</span>(<span class="fu">rnorm</span>(<span class="dv">600</span>), <span class="dv">2</span>); y <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">t</span>(<span class="fu">chol</span>(sig[[k]])) <span class="sc">%*%</span> z)</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">y1 =</span> y[, <span class="dv">1</span>], <span class="at">y2 =</span> y[, <span class="dv">2</span>], <span class="at">lab =</span> nm[k]) }))</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a>dens<span class="sc">$</span>lab <span class="ot">&lt;-</span> <span class="fu">factor</span>(dens<span class="sc">$</span>lab, <span class="at">levels =</span> nm); pts<span class="sc">$</span>lab <span class="ot">&lt;-</span> <span class="fu">factor</span>(pts<span class="sc">$</span>lab, <span class="at">levels =</span> nm)</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(dens, <span class="fu">aes</span>(y1, y2)) <span class="sc">+</span></span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> pts, <span class="at">colour =</span> <span class="st">"#0072B2"</span>, <span class="at">alpha =</span> .<span class="dv">25</span>, <span class="at">size =</span> .<span class="dv">7</span>) <span class="sc">+</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_contour</span>(<span class="fu">aes</span>(<span class="at">z =</span> d), <span class="at">colour =</span> <span class="st">"#D55E00"</span>, <span class="at">bins =</span> <span class="dv">6</span>) <span class="sc">+</span></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>lab) <span class="sc">+</span> <span class="fu">coord_fixed</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">4.5</span>, <span class="fl">4.5</span>), <span class="at">ylim =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">4.5</span>, <span class="fl">4.5</span>)) <span class="sc">+</span></span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="fu">expression</span>(y[<span class="dv">1</span>]), <span class="at">y =</span> <span class="fu">expression</span>(y[<span class="dv">2</span>])) <span class="sc">+</span> <span class="fu">theme_minimal</span>(<span class="at">base_size =</span> <span class="dv">12</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-mvn" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Three panels of contour lines with a cloud of points. Left: circles, labelled no correlation. Middle: ellipses tilted upwards, labelled correlation 0.7. Right: ellipses tilted downwards and stretched horizontally, labelled var 4 and 1, correlation minus 0.6.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-mvn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-mvn-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figure&nbsp;3: Bivariate normal densities with mean (0, 0) and three covariance matrices. The contours are the ellipses y'\Sigma^{-1}y = c. Equal variances with no correlation give circles; a positive covariance tilts the ellipse along the line y_2 = y_1; a negative one tilts it the other way. The dots are 300 draws simulated with the Cholesky factor of \Sigma."><img src="index_files/figure-html/fig-mvn-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Three panels of contour lines with a cloud of points. Left: circles, labelled no correlation. Middle: ellipses tilted upwards, labelled correlation 0.7. Right: ellipses tilted downwards and stretched horizontally, labelled var 4 and 1, correlation minus 0.6."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-mvn-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Bivariate normal densities with mean <span class="math inline">\((0, 0)\)</span> and three covariance matrices. The contours are the ellipses <span class="math inline">\(y'\Sigma^{-1}y = c\)</span>. Equal variances with no correlation give circles; a positive covariance tilts the ellipse along the line <span class="math inline">\(y_2 = y_1\)</span>; a negative one tilts it the other way. The dots are 300 draws simulated with the Cholesky factor of <span class="math inline">\(\Sigma\)</span>.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="quick-check-6" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-6">Quick check</h3>
+<p><strong>11.</strong> <span class="math inline">\(\text{cov}(U, V) = 0\)</span>. Are <span class="math inline">\(U\)</span> and <span class="math inline">\(V\)</span> independent?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q7" value="0" data-k="1"> <span>Yes: zero covariance always means independence</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q7" value="1" data-k="2"> <span>Only if <span class="math inline">\((U, V)\)</span> is jointly normal</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q7" value="0" data-k="3"> <span>No: zero covariance never implies independence</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> Counter-example: <span class="math inline">\(U \sim N(0, 1)\)</span> and <span class="math inline">\(V = U^2\)</span> have <span class="math inline">\(\text{cov}(U, V) = \text{E}(U^3) = 0\)</span>, yet <span class="math inline">\(V\)</span> is a function of <span class="math inline">\(U\)</span>.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> For jointly normal vectors the density factorises when the covariance is zero. This is what makes <span class="math inline">\(\hat\beta\)</span> and SSE independent under normal errors.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> It does for jointly normal vectors, which is the case that matters in linear regression.
+</div>
+</div>
+</section>
+</section>
+<section id="calculus" class="level2">
+<h2 class="anchored" data-anchor-id="calculus">8. Differentiating with respect to a vector</h2>
+<div class="key-idea">
+<p>The derivative of a single number <span class="math inline">\(g(\beta)\)</span> with respect to a vector <span class="math inline">\(\beta\)</span> is the vector of partial derivatives (the <strong>gradient</strong>). Setting it to zero finds the minimum of a sum of squares, or the maximum of a log-likelihood.</p>
+</div>
+<p>For <span class="math inline">\(g(\beta)\)</span> a scalar function of <span class="math inline">\(\beta = (\beta_0, \dots, \beta_p)'\)</span>, <span class="math inline">\(\partial g/\partial\beta\)</span> is the <span class="math inline">\((p+1) \times 1\)</span> vector with elements <span class="math inline">\(\partial g/\partial\beta_j\)</span>, and the matrix of second derivatives <span class="math inline">\(\partial^2 g/\partial\beta\,\partial\beta'\)</span> is the <strong>Hessian</strong>. The rules needed in this unit, with <span class="math inline">\(a\)</span> and <span class="math inline">\(A\)</span> fixed:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 30%">
+<col style="width: 57%">
+<col style="width: 12%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function <span class="math inline">\(g(\beta)\)</span></th>
+<th>Gradient <span class="math inline">\(\partial g / \partial \beta\)</span></th>
+<th>Hessian</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(a'\beta\)</span> (or <span class="math inline">\(\beta'a\)</span>)</td>
+<td><span class="math inline">\(a\)</span></td>
+<td><span class="math inline">\(0\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\beta'\beta = \sum_j \beta_j^2\)</span></td>
+<td><span class="math inline">\(2\beta\)</span></td>
+<td><span class="math inline">\(2I\)</span></td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\beta'A\beta\)</span></td>
+<td><span class="math inline">\((A + A')\beta\)</span>, which is <span class="math inline">\(2A\beta\)</span> for symmetric <span class="math inline">\(A\)</span></td>
+<td><span class="math inline">\(A + A'\)</span></td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\((y - X\beta)'W(y - X\beta)\)</span>, <span class="math inline">\(W\)</span> symmetric</td>
+<td><span class="math inline">\(-2X'W(y - X\beta)\)</span></td>
+<td><span class="math inline">\(2X'WX\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>They mirror the one-variable rules <span class="math inline">\(d(ab)/db = a\)</span> and <span class="math inline">\(d(ab^2)/db = 2ab\)</span>.</p>
+<p><strong>Least squares.</strong> <span class="math inline">\(S(\beta) = (y - X\beta)'(y - X\beta)\)</span> is the last row with <span class="math inline">\(W = I\)</span>. Setting the gradient <span class="math inline">\(-2X'(y - X\beta)\)</span> to zero gives the normal equations <span class="math inline">\(X'X\hat\beta = X'y\)</span>, and the Hessian <span class="math inline">\(2X'X\)</span> is positive definite, so this is a minimum (Module 5, §2).</p>
+<p><strong>Weighted least squares.</strong> With <span class="math inline">\(\text{var}(\varepsilon) = \sigma^2 W^{-1}\)</span> for a known diagonal <span class="math inline">\(W\)</span> of weights (Module 2), minimising <span class="math inline">\((y - X\beta)'W(y - X\beta)\)</span> gives <span class="math inline">\(X'WX\hat\beta = X'Wy\)</span>, so</p>
+<p><span class="math display">\[
+\hat\beta_W = (X'WX)^{-1}X'Wy, \qquad \text{var}(\hat\beta_W) = (X'WX)^{-1}X'W(\sigma^2W^{-1})WX(X'WX)^{-1} = \sigma^2(X'WX)^{-1}.
+\]</span></p>
+<p>The same algebra with a full matrix <span class="math inline">\(W = \Sigma^{-1}\)</span> is generalised least squares, used for correlated data in later units.</p>
+<p><strong>Maximum likelihood.</strong> For <span class="math inline">\(Y \sim N(X\beta, \sigma^2 I)\)</span>, the log-likelihood is <span class="math inline">\(\ell(\beta, \sigma^2) = -\tfrac n2\log(2\pi\sigma^2) - \tfrac{1}{2\sigma^2}(y - X\beta)'(y - X\beta)\)</span>. Its gradient in <span class="math inline">\(\beta\)</span> is <span class="math inline">\(\tfrac{1}{\sigma^2}X'(y - X\beta)\)</span>, zero at the least squares estimate; the Hessian <span class="math inline">\(-X'X/\sigma^2\)</span> gives the information matrix <span class="math inline">\(X'X/\sigma^2\)</span>, whose inverse is <span class="math inline">\(\text{var}(\hat\beta)\)</span>. In logistic regression (Module 9) the gradient has no closed-form zero and the computer finds it by Newton–Raphson, using the same gradient and Hessian.</p>
+<section id="quick-check-7" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-7">Quick check</h3>
+<p><strong>12.</strong> Ridge regression adds the penalty <span class="math inline">\(\lambda\beta'\beta\)</span> to the sum of squares. What is the gradient of the penalty?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q8" value="0" data-k="1"> <span><span class="math inline">\(2\beta\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q8" value="1" data-k="2"> <span><span class="math inline">\(2\lambda\beta\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q8" value="0" data-k="3"> <span><span class="math inline">\(\lambda\beta'\beta\)</span></span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> This is the gradient of <span class="math inline">\(\beta'\beta\)</span>; the constant <span class="math inline">\(\lambda\)</span> stays in front.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> <span class="math inline">\(\lambda\beta'\beta = \beta'(\lambda I)\beta\)</span>, and the rule for a symmetric <span class="math inline">\(A = \lambda I\)</span> gives <span class="math inline">\(2\lambda I\beta = 2\lambda\beta\)</span>. Added to the gradient of the sum of squares, it leads to the ridge estimator <span class="math inline">\((X'X + \lambda I)^{-1}X'y\)</span>.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> That is the function itself, a single number; the gradient is a vector.
+</div>
+</div>
+</section>
+</section>
+<section id="summary-table" class="level2">
+<h2 class="anchored" data-anchor-id="summary-table">9. Putting it together: regression theory in one table</h2>
+<p>Every result about the linear model in Module 5 follows from a handful of rules on this page. With <span class="math inline">\(Y = X\beta + \varepsilon\)</span>, <span class="math inline">\(\text{E}(\varepsilon) = 0\)</span> and <span class="math inline">\(\text{var}(\varepsilon) = \sigma^2 I\)</span>:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 24%">
+<col style="width: 48%">
+<col style="width: 27%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Result</th>
+<th>How it follows</th>
+<th style="text-align: center;">Section</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(\hat\beta = (X'X)^{-1}X'Y\)</span></td>
+<td>gradient of <span class="math inline">\((Y - X\beta)'(Y - X\beta)\)</span> set to zero; inverse exists when <span class="math inline">\(X\)</span> has full column rank</td>
+<td style="text-align: center;">§2, §8</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\text{E}(\hat\beta) = \beta\)</span></td>
+<td><span class="math inline">\(\text{E}(AY) = A\,\text{E}(Y)\)</span> with <span class="math inline">\(A = (X'X)^{-1}X'\)</span></td>
+<td style="text-align: center;">§4</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\text{var}(\hat\beta) = \sigma^2(X'X)^{-1}\)</span></td>
+<td><span class="math inline">\(\text{var}(AY) = A\Sigma A'\)</span></td>
+<td style="text-align: center;">§5</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\text{var}(a'\hat\beta) = a'\text{var}(\hat\beta)a\)</span></td>
+<td><span class="math inline">\(\text{var}(a'Z) = a'\text{var}(Z)a\)</span>, for contrasts and predicted means</td>
+<td style="text-align: center;">§5</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\text{var}(e) = \sigma^2(I - H)\)</span>, so <span class="math inline">\(\text{var}(e_i) = \sigma^2(1 - h_{ii})\)</span></td>
+<td><span class="math inline">\(\text{var}(AY) = A\Sigma A'\)</span> with <span class="math inline">\(A = I - H\)</span> symmetric and idempotent</td>
+<td style="text-align: center;">§3, §5</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\sum_i h_{ii} = p + 1\)</span></td>
+<td><span class="math inline">\(\text{tr}(H) = \text{tr}\big((X'X)^{-1}X'X\big)\)</span>, the cyclic rule</td>
+<td style="text-align: center;">§2, §3</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(\text{E}(\text{MSE}) = \sigma^2\)</span></td>
+<td><span class="math inline">\(\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu\)</span> with <span class="math inline">\(A = I - H\)</span></td>
+<td style="text-align: center;">§6</td>
+</tr>
+<tr class="even">
+<td><span class="math inline">\(\hat\beta\)</span> and SSE independent</td>
+<td><span class="math inline">\(\text{cov}(\hat\beta, e) = 0\)</span> and normality</td>
+<td style="text-align: center;">§5, §7</td>
+</tr>
+<tr class="odd">
+<td><span class="math inline">\(t\)</span> and <span class="math inline">\(F\)</span> tests</td>
+<td>linear transformations of normals; idempotent quadratic forms are <span class="math inline">\(\chi^2\)</span></td>
+<td style="text-align: center;">§7</td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="exercises" class="level2">
+<h2 class="anchored" data-anchor-id="exercises">10. Exercises</h2>
+<p>These exercises use pen and paper and either R or Stata. The solutions are under <em>Exercise solutions</em> in the menu once they are released.</p>
+<p><strong>Exercise 1: matrix operations by hand</strong></p>
+<p>Let <span class="math inline">\(A = \begin{bmatrix} 3 &amp; 1 \\ 1 &amp; 2 \end{bmatrix}\)</span>, <span class="math inline">\(b = \begin{bmatrix} 1 \\ -1 \end{bmatrix}\)</span> and <span class="math inline">\(X = \begin{bmatrix} 1 &amp; 0 \\ 1 &amp; 1 \\ 1 &amp; 2 \end{bmatrix}\)</span>.</p>
+<ol type="1">
+<li>Compute <span class="math inline">\(Ab\)</span>, <span class="math inline">\(b'A\)</span>, <span class="math inline">\(b'Ab\)</span> and <span class="math inline">\(bb'\)</span>. Which are numbers, which are vectors and which are matrices?</li>
+<li>Compute <span class="math inline">\(\det(A)\)</span>, <span class="math inline">\(A^{-1}\)</span> and <span class="math inline">\(\text{tr}(A)\)</span>, and check that <span class="math inline">\(AA^{-1} = I\)</span>.</li>
+<li>Compute <span class="math inline">\(X'X\)</span> and <span class="math inline">\((X'X)^{-1}\)</span>. Why does <span class="math inline">\((XX')^{-1}\)</span> not exist?</li>
+<li>Check your answers in R or Stata.</li>
+</ol>
+<p><strong>Exercise 2: variance of linear combinations</strong></p>
+<p><span class="math inline">\(Y = (Y_1, Y_2, Y_3)'\)</span> has <span class="math inline">\(\text{E}(Y) = (10, 20, 30)'\)</span> and</p>
+<p><span class="math display">\[
+\Sigma = \begin{bmatrix} 4 &amp; 2 &amp; 0 \\ 2 &amp; 9 &amp; -3 \\ 0 &amp; -3 &amp; 16 \end{bmatrix}.
+\]</span></p>
+<ol type="1">
+<li>Find the mean and variance of <span class="math inline">\(U = Y_1 + Y_2 + Y_3\)</span> and of <span class="math inline">\(V = Y_3 - Y_1\)</span>.</li>
+<li>Write <span class="math inline">\((U, V)'\)</span> as <span class="math inline">\(AY\)</span> and find its covariance matrix with <span class="math inline">\(A\Sigma A'\)</span>. What is <span class="math inline">\(\text{corr}(U, V)\)</span>?</li>
+<li>Find the correlation matrix of <span class="math inline">\(Y\)</span>.</li>
+<li>Simulate 100,000 draws of <span class="math inline">\(Y\)</span> (R: <code>MASS::mvrnorm</code> or the Cholesky factor; Stata: <code>drawnorm</code>) and check your answers to 1 and 2.</li>
+</ol>
+<p><strong>Exercise 3: the hat matrix and the centring matrix</strong></p>
+<ol type="1">
+<li>Show that <span class="math inline">\(H = X(X'X)^{-1}X'\)</span> is symmetric and idempotent, and that <span class="math inline">\(HX = X\)</span>.</li>
+<li>For a model with an intercept, explain why <span class="math inline">\(H1 = 1\)</span>, and use it to show that <span class="math inline">\(C = I - \tfrac1n J\)</span> satisfies <span class="math inline">\(CH = H - \tfrac1n J\)</span>.</li>
+<li>Use <span class="math inline">\(\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu\)</span> to find <span class="math inline">\(\text{E}(\text{SSR})\)</span>, where <span class="math inline">\(\text{SSR} = Y'(H - \tfrac1n J)Y\)</span>. When is it equal to <span class="math inline">\(p\,\sigma^2\)</span>? (Hint: what does <span class="math inline">\(\mu'(H - \tfrac1n J)\mu\)</span> measure?)</li>
+</ol>
+<p><strong>Exercise 4: weighted least squares by matrix algebra</strong> (optional)</p>
+<p>Using the 7 points of <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-test-data" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>test_data.csv</button>, suppose the variance of observation <span class="math inline">\(i\)</span> is proportional to <span class="math inline">\(x_i\)</span>, so the weights are <span class="math inline">\(w_i = 1/x_i\)</span>.</p>
+<ol type="1">
+<li>Compute <span class="math inline">\(\hat\beta_W = (X'WX)^{-1}X'Wy\)</span> with matrix operations.</li>
+<li>Check it against <code>lm(yy ~ xx, weights = 1/xx)</code> in R or <code>regress yy xx [aweight = 1/xx]</code> in Stata.</li>
+<li>Compute the estimated <span class="math inline">\(\text{var}(\hat\beta_W)\)</span> as <span class="math inline">\(\hat\sigma^2_W(X'WX)^{-1}\)</span>, with <span class="math inline">\(\hat\sigma^2_W = (y - X\hat\beta_W)'W(y - X\hat\beta_W)/(n - 2)\)</span>, and compare the standard errors with the software’s.</li>
+</ol>
+</section>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Key concepts
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li><span class="math inline">\(AB\)</span> exists when <span class="math inline">\(A\)</span> has as many columns as <span class="math inline">\(B\)</span> has rows; <span class="math inline">\(AB \neq BA\)</span> in general and <span class="math inline">\((AB)' = B'A'\)</span>.</li>
+<li>A square matrix has an inverse when its columns are linearly independent, equivalently <span class="math inline">\(\det \neq 0\)</span> or full rank. <span class="math inline">\((AB)^{-1} = B^{-1}A^{-1}\)</span>.</li>
+<li>The trace satisfies <span class="math inline">\(\text{tr}(AB) = \text{tr}(BA)\)</span>. For symmetric idempotent matrices (projections such as <span class="math inline">\(H\)</span>, <span class="math inline">\(I - H\)</span> and <span class="math inline">\(C\)</span>) rank = trace, which gives the degrees of freedom <span class="math inline">\(p + 1\)</span>, <span class="math inline">\(n - p - 1\)</span> and <span class="math inline">\(n - 1\)</span>.</li>
+<li>Covariance matrices are symmetric and positive semi-definite: <span class="math inline">\(a'\Sigma a = \text{var}(a'Y) \ge 0\)</span>.</li>
+<li><span class="math inline">\(\text{E}(AY + b) = A\mu + b\)</span> and <span class="math inline">\(\text{var}(AY + b) = A\Sigma A'\)</span>, with no distributional assumptions. Together they give <span class="math inline">\(\text{E}(\hat\beta) = \beta\)</span> and <span class="math inline">\(\text{var}(\hat\beta) = \sigma^2(X'X)^{-1}\)</span>.</li>
+<li><span class="math inline">\(\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu\)</span>, which shows that <span class="math inline">\(s^2\)</span> and the MSE are unbiased.</li>
+<li>Linear transformations of multivariate normal vectors are normal; for them, zero covariance means independence, and idempotent quadratic forms have chi-squared distributions. That is where the <span class="math inline">\(t\)</span> and <span class="math inline">\(F\)</span> tests come from.</li>
+<li><span class="math inline">\(\partial(a'\beta)/\partial\beta = a\)</span> and <span class="math inline">\(\partial(\beta'A\beta)/\partial\beta = 2A\beta\)</span> for symmetric <span class="math inline">\(A\)</span>: enough to derive least squares, weighted least squares and the normal-model MLE.</li>
+</ol>
+</div>
+</div>
+<div class="modal fade ds-modal" id="ds-test-data" tabindex="-1" aria-labelledby="ds-test-data-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-test-data-title">Tiny toy regression dataset</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>File:</strong> <code>test_data.dta</code><br>
+<strong>Dimensions:</strong> 7 rows × 2 columns</p>
+<h3 class="anchored">Description</h3>
+<p>A 7-observation synthetic dataset for demonstrating a simple linear regression
+calculation by hand (slope/intercept, sums of squares) before turning students
+loose on software.</p>
+<h3 class="anchored">Data dictionary</h3>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>xx</td>
+<td>Predictor</td>
+<td>numeric, 10–50</td>
+</tr>
+<tr class="even">
+<td>yy</td>
+<td>Outcome</td>
+<td>numeric, 89–149</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/test_data.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // Multiple choice: colour the pick and show the explanation for that option
+  document.querySelectorAll(".rm1-mcq input[type=radio]").forEach(function (r) {
+    r.addEventListener("change", function () {
+      var box = r.closest(".rm1-mcq");
+      box.querySelectorAll(".rm1-quiz-opt").forEach(function (l) { l.classList.remove("correct", "wrong"); });
+      r.closest(".rm1-quiz-opt").classList.add(r.value === "1" ? "correct" : "wrong");
+      box.querySelectorAll(".rm1-why").forEach(function (w) {
+        w.classList.toggle("show", w.dataset.k === r.dataset.k);
+      });
+    });
+  });
+  // Number box: colour as the student types; explain once they commit an answer
+  document.querySelectorAll(".rm1-num input").forEach(function (inp) {
+    var wrap = inp.closest(".rm1-num"), why = wrap.querySelector(".rm1-why");
+    function check() {
+      var v = parseFloat(inp.value), a = parseFloat(inp.dataset.answer), t = parseFloat(inp.dataset.tol);
+      inp.classList.remove("correct", "wrong");
+      if (inp.value.trim() === "" || isNaN(v)) return null;
+      var ok = Math.abs(v - a) <= t;
+      inp.classList.add(ok ? "correct" : "wrong");
+      return ok;
+    }
+    inp.addEventListener("input", function () {
+      var ok = check();
+      if (why && why.classList.contains("show")) {
+        if (ok === null) why.classList.remove("show");
+        else why.classList.toggle("ok", ok);
+      }
+    });
+    function commit() {
+      var ok = check();
+      if (!why || ok === null) return;
+      why.classList.add("show");
+      why.classList.toggle("ok", ok);
+    }
+    inp.addEventListener("change", commit);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); commit(); } });
+  });
+});
+</script>
+<script>
+// Phones: Quarto's top bar (which slides down from the top) is hidden in rm1.scss.
+// A small menu button on the left opens the same side menu instead.
+document.addEventListener("DOMContentLoaded", function () {
+  var toggle = document.querySelector(".quarto-btn-toggle");
+  if (!toggle) return;
+  var b = document.createElement("button");
+  b.id = "rm1-menu-btn"; b.type = "button"; b.setAttribute("aria-label", "Open the menu");
+  b.innerHTML = '<i class="bi bi-list"></i>';
+  b.addEventListener("click", function () { toggle.click(); });
+  document.body.appendChild(b);
+});
+</script>
+<!-- Module page helpers: key-idea boxes, margin readings, section progress -->
+<style>
+.key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
+            padding: .8rem 1.1rem; margin: .4rem 0 1.4rem; font-size: 1.02rem; }
+.key-idea::before { content: "Key idea"; display: block; font-weight: 700; color: #637238;
+                    font-size: .85rem; margin-bottom: .2rem; }
+.key-idea p:last-child { margin-bottom: 0; }
+.column-margin.reading, .reading { font-size: .88rem; border-top: 3px solid #0072B2;
+                                   padding-top: .4rem; color: #333; }
+.sec-count { display: block; color: #6c757d; font-size: .8rem; font-weight: 500;
+             letter-spacing: .02em; margin-top: -.6rem; margin-bottom: .8rem; }
+#rm1-progress { position: fixed; bottom: 0; left: 0; right: 0; z-index: 2000; height: 34px;
+                background: rgba(255,255,255,.96); border-top: 1px solid #e3e6df; box-shadow: 0 -2px 8px rgba(0,0,0,.05);
+                display: flex; align-items: center; gap: 12px; padding: 0 16px;
+                font-size: .88rem; transform: translateY(100%); transition: transform .2s; }
+#rm1-progress.show { transform: none; }
+#rm1-progress .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333; }
+#rm1-progress .lbl b { color: #637238; }
+#rm1-progress .dots { display: flex; gap: 6px; flex: none; }
+#rm1-progress .dots a { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #637238;
+                        color: #637238; font-size: .72rem; font-weight: 700; display: flex;
+                        align-items: center; justify-content: center; text-decoration: none; }
+#rm1-progress .dots a.done { background: #dfe6cf; }
+#rm1-progress .dots a.cur { background: #637238; color: #fff; }
+#rm1-progress .bar { position: absolute; left: 0; top: -1px; height: 3px; background: #637238; width: 0; }
+@media (prefers-reduced-motion: reduce) { #rm1-progress { transition: none; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var secs = Array.prototype.filter.call(document.querySelectorAll("main h2"), function (h) {
+    return /^\s*\d+\.\s/.test(h.textContent);
+  });
+  if (secs.length < 2) return;
+  var n = secs.length;
+  secs.forEach(function (h, i) {
+    var s = document.createElement("span");
+    s.className = "sec-count"; s.textContent = "Section " + (i + 1) + " of " + n;
+    h.insertAdjacentElement("afterend", s);
+  });
+  var bar = document.createElement("div"); bar.id = "rm1-progress";
+  var dots = secs.map(function (h, i) {
+    var id = h.id || (h.closest("section") || {}).id || "";
+    return '<a href="#' + id + '" title="' + h.textContent.replace(/"/g, "&quot;") + '">' + (i + 1) + "</a>";
+  }).join("");
+  bar.innerHTML = '<span class="dots">' + dots + '</span><span class="lbl"></span><span class="bar"></span>';
+  document.body.appendChild(bar);
+  var lbl = bar.querySelector(".lbl"), fill = bar.querySelector(".bar"), links = bar.querySelectorAll(".dots a");
+  function update() {
+    var y = window.scrollY + 80, cur = -1;
+    secs.forEach(function (h, i) { if (h.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    bar.classList.toggle("show", cur >= 0);
+    links.forEach(function (a, i) { a.classList.toggle("cur", i === cur); a.classList.toggle("done", i < cur); });
+    if (cur >= 0) lbl.innerHTML = "<b>" + (cur + 1) + " of " + n + "</b> · " +
+      secs[cur].textContent.replace(/^\s*\d+\.\s*/, "").replace(/[<>&]/g, "");
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0) + "%";
+  }
+  window.addEventListener("scroll", update, {passive: true});
+  window.addEventListener("resize", update);
+  update();
+});
+</script>
+<style>
+/* Activity boxes: "Try it" and "Quick check" set apart from the main text */
+.activity { border: 1px solid; border-radius: 12px; padding: .2rem 1.2rem 1rem; margin: 1.8rem 0;
+            font-size: .95rem; position: relative; }
+.activity > h3, .activity > section > h3 { margin-top: 1rem; font-size: 1.05rem; font-weight: 700;
+            display: flex; align-items: center; gap: .5rem; }
+.activity > h3::before, .activity > section > h3::before {
+            font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+            padding: .15rem .55rem; border-radius: 99px; color: #fff; }
+.activity.try-it { background: #eef5fb; border-color: #b9d6ec; }
+.activity.try-it > h3::before, .activity.try-it > section > h3::before { content: "Interactive"; background: #0072B2; }
+.activity.quick-check { background: #fdf6ea; border-color: #ecd3a4; }
+.activity.quick-check > h3::before, .activity.quick-check > section > h3::before { content: "Check yourself"; background: #b9770e; }
+.activity .olsw { margin-bottom: .6rem; }
+.activity .rm1-quiz-opt { background: #fff; }
+</style>
+<style>
+.column-margin.notation { font-size: .8rem; border-top: 3px solid #637238; padding-top: .4rem; }
+.column-margin.notation ul { padding-left: 0; list-style: none; margin: .2rem 0 0; }
+.column-margin.notation li { margin-bottom: .35rem; overflow-wrap: anywhere; }
+</style>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../modules/12-logistic-model-building/index.html" class="pagination-link" aria-label="12. Building and validating models">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">12. Building and validating models</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../modules/01-simple-linear-regression/solutions.html" class="pagination-link" aria-label="Week 1">
+        <span class="nav-page-text">Week 1</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Regression Modelling for Biostatistics 1 · Schlub T, Heritier S, Teixeira-Pinto A</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>
