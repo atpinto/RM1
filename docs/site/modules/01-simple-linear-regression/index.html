@@ -74,7 +74,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-d4d76bf8491c20bad77d141916dc28e1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-e4f66b63655b812ec94e2fa9160a5ca7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-05051a1878a6deb456a5a5dfe5e00a7b.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -1298,24 +1298,230 @@ Hint for question 5
 <p>The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can’t, the recording will be on Canvas.</p>
 <div class="modal fade ds-modal" id="ds-hers-subset" tabindex="-1" aria-labelledby="ds-hers-subset-title" aria-hidden="true">
 <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
-<div class="modal-header"><h2 class="modal-title anchored" id="ds-hers-subset-title">HERS — random subsample (n=276)</h2>
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-hers-subset-title">HERS — random 10% subsample (n=276)</h2>
 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
-<div class="modal-body"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.dta</code><br>
-<strong>Dimensions:</strong> 276 rows × 37–38 columns</p>
+<div class="modal-body"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.csv</code>, <code>hers_subset_old.dta</code><br>
+<strong>Dimensions:</strong> 276 rows × 37 variables (the <code>.csv</code> also has an unnamed first column holding the row number 1–276)</p>
 <h3 class="anchored">Description</h3>
-<p>A random subsample of 276 women drawn from the full HERS trial cohort (see
-<code>hersdata.md</code>), used in <em>Regression Methods in Biostatistics</em> (Vittinghoff et al.)
-for exercises where the full 2763-row dataset would be unwieldy. <code>hers_subset_old.dta</code>
-is an earlier extract with identical variables and values. The <code>.csv</code>/<code>.dta</code>
-versions differ slightly in how a few variables are coded (e.g. <code>HDL1</code> is numeric
-in the <code>.dta</code> but stored as text in the <code>.csv</code>; <code>globrat</code> has an extra blank/NA
-category in the <code>.csv</code>), so prefer the <code>.dta</code> for clean labelled factors.</p>
+<p>This is a 10% random sample of HERS: 276 of the 2,763 women in the Heart and
+Estrogen/progestin Replacement Study. HERS was a randomised, double-blind, placebo-controlled
+trial of hormone therapy (estrogen plus progestin) for preventing further
+coronary heart disease events in postmenopausal women with established coronary
+disease. The full cohort is described in <code>hersdata.md</code>. The sample was drawn in
+Stata from <code>hersdata.dta</code> with <code>set seed 90896</code> followed by <code>sample 10</code>, so the
+same 276 women can be reproduced from the full data. It is used in
+<em>Regression Methods in Biostatistics</em> (Vittinghoff et al.) and in RM1 for
+examples where the full dataset would be unwieldy.</p>
+<p><code>hers_subset_old</code> is an earlier extract with the same women and values.</p>
+<p>In the <code>.csv</code>, categorical variables are stored as text labels (for example
+<code>HT</code> is <code>"placebo"</code> or <code>"hormone therapy"</code>, not 0/1), so compare against the
+label in R: <code>hers_subset$HT == "hormone therapy"</code>. The <code>.dta</code> stores the same
+variables as numeric codes with value labels attached. Missing values are <code>NA</code>
+in the <code>.csv</code>.</p>
 <h3 class="anchored">Data dictionary</h3>
-<p>Same variables and meaning as <code>hersdata.md</code> (HT, age, raceth, nonwhite, smoking,
-drinkany, exercise, physact, globrat, poorfair, medcond, htnmeds, statins,
-diabetes, dmpills, insulin, weight, BMI, waist, WHR, glucose, weight1, BMI1,
-waist1, WHR1, glucose1, tchol, LDL, HDL, TG, tchol1, LDL1, HDL1, TG1, SBP, DBP,
-age10) — this file is just a 276-row sample of the same HERS cohort.</p>
+<p>Values below are as stored in <code>hers_subset.csv</code>. Ranges are the observed
+minimum and maximum in this sample.</p>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values (in the .csv)</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>"placebo", "hormone therapy"</td>
+</tr>
+<tr class="even">
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 45–79</td>
+</tr>
+<tr class="odd">
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>"White", "African American", "Other"</td>
+</tr>
+<tr class="even">
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>smoking</td>
+<td>Current smoker</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>exercise</td>
+<td>Exercises at least 3 times a week</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>physact</td>
+<td>Physical activity compared with women the same age</td>
+<td>"much less active", "somewhat less active", "about as active", "somewhat more active", "much more active"</td>
+</tr>
+<tr class="odd">
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>"poor", "fair", "good", "very good", "excellent" (1 missing)</td>
+</tr>
+<tr class="even">
+<td>poorfair</td>
+<td>Poor or fair self-reported health</td>
+<td>"no", "yes" (1 missing)</td>
+</tr>
+<tr class="odd">
+<td>medcond</td>
+<td>Other serious medical conditions (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr class="even">
+<td>htnmeds</td>
+<td>Takes antihypertensive medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>statins</td>
+<td>Takes a statin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>dmpills</td>
+<td>Takes oral diabetes medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="even">
+<td>insulin</td>
+<td>Takes insulin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr class="odd">
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 43–127</td>
+</tr>
+<tr class="even">
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 18.0–46.5</td>
+</tr>
+<tr class="odd">
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric, 59–139.7</td>
+</tr>
+<tr class="even">
+<td>WHR</td>
+<td>Waist-to-hip ratio</td>
+<td>numeric, 0.63–1.14</td>
+</tr>
+<tr class="odd">
+<td>glucose</td>
+<td>Fasting glucose (mg/dL)</td>
+<td>numeric, 62–264</td>
+</tr>
+<tr class="even">
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric, 43.1–116 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>BMI1</td>
+<td>BMI at year 1 (kg/m²)</td>
+<td>numeric, 18.1–45.0 (13 missing)</td>
+</tr>
+<tr class="even">
+<td>waist1</td>
+<td>Waist circumference at year 1 (cm)</td>
+<td>numeric, 62–135.8 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>WHR1</td>
+<td>Waist-to-hip ratio at year 1</td>
+<td>numeric, 0.70–1.11 (13 missing)</td>
+</tr>
+<tr class="even">
+<td>glucose1</td>
+<td>Fasting glucose at year 1 (mg/dL)</td>
+<td>numeric, 42–409 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>tchol</td>
+<td>Total cholesterol (mg/dL)</td>
+<td>numeric, 110–437</td>
+</tr>
+<tr class="even">
+<td>LDL</td>
+<td>LDL cholesterol (mg/dL)</td>
+<td>numeric, 49.8–365.2 (1 missing)</td>
+</tr>
+<tr class="odd">
+<td>HDL</td>
+<td>HDL cholesterol (mg/dL)</td>
+<td>numeric, 26–119 (1 missing)</td>
+</tr>
+<tr class="even">
+<td>TG</td>
+<td>Triglycerides (mg/dL)</td>
+<td>numeric, 40–332</td>
+</tr>
+<tr class="odd">
+<td>tchol1</td>
+<td>Total cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 92–411 (13 missing)</td>
+</tr>
+<tr class="even">
+<td>LDL1</td>
+<td>LDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 34.6–237.6 (14 missing)</td>
+</tr>
+<tr class="odd">
+<td>HDL1</td>
+<td>HDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 22–88 (14 missing)</td>
+</tr>
+<tr class="even">
+<td>TG1</td>
+<td>Triglycerides at year 1 (mg/dL)</td>
+<td>numeric, 45–675 (13 missing)</td>
+</tr>
+<tr class="odd">
+<td>SBP</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 87–198</td>
+</tr>
+<tr class="even">
+<td>DBP</td>
+<td>Diastolic blood pressure (mmHg)</td>
+<td>numeric, 51–100</td>
+</tr>
+<tr class="odd">
+<td>age10</td>
+<td>Age in decades (age / 10)</td>
+<td>numeric, 4.5–7.9</td>
+</tr>
+</tbody>
+</table>
+
+<p>Variables ending in <code>1</code> are the same measurement repeated at the year-1
+follow-up visit; the 13–14 missing values are women without a year-1
+measurement.</p>
 </div>
 <div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/hers_subset.md" target="_blank" rel="noopener">View on GitHub</a></div>
 </div></div></div>
