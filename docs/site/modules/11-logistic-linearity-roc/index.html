@@ -1,0 +1,2098 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.6.43">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>Module 11: Logistic regression: linearity, discrimination and calibration – Regression Modelling for Biostatistics 1</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../modules/12-logistic-model-building/index.html" rel="next">
+<link href="../../modules/10-logistic-interaction-diagnostics/index.html" rel="prev">
+<script src="../../site_libs/quarto-html/quarto.js"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-d4d76bf8491c20bad77d141916dc28e1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-e4f66b63655b812ec94e2fa9160a5ca7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../quiz.css">
+</head>
+
+<body class="nav-sidebar docked slimcontent">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">Modules</a></li><li class="breadcrumb-item"><a href="../../modules/11-logistic-linearity-roc/index.html">11. Logistic: linearity, ROC, calibration</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+      <a href="../../index.html" class="sidebar-logo-link">
+      <img src="../../images/bca.png" alt="" class="sidebar-logo py-0 d-lg-inline d-none">
+      </a>
+      <div class="sidebar-tools-main">
+  <a href="" class="quarto-reader-toggle quarto-navigation-tool px-1" onclick="window.quartoToggleReader(); return false;" title="Toggle reader mode">
+  <div class="quarto-reader-toggle-btn">
+  <i class="bi"></i>
+  </div>
+</a>
+</div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Unit home</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Modules</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/01-simple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Simple linear regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/02-checking-assumptions/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2. Checking assumptions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/03-binary-covariates-outliers/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3. Binary covariates and outliers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/04-multiple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4. Multiple linear regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/05-multiple-regression-theory/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5. Multiple regression theory</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/06-interaction-collinearity/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">6. Interaction and collinearity</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/07-non-linear-effects/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">7. Non-linear effects</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/08-model-building/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">8. Model building</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/09-logistic-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">9. Logistic regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/10-logistic-interaction-diagnostics/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">10. Logistic: interaction and diagnostics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/11-logistic-linearity-roc/index.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">11. Logistic: linearity, ROC, calibration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/12-logistic-model-building/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">12. Building and validating models</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Exercise solutions</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#learning-objectives" id="toc-learning-objectives" class="nav-link active" data-scroll-target="#learning-objectives">Learning objectives</a></li>
+  <li><a href="#this-weeks-activities" id="toc-this-weeks-activities" class="nav-link" data-scroll-target="#this-weeks-activities">This week’s activities</a></li>
+  <li><a href="#diagnostics" id="toc-diagnostics" class="nav-link" data-scroll-target="#diagnostics">1. More diagnostic tools</a>
+  <ul class="collapse">
+  <li><a href="#video-1-diagnostics-and-linearity" id="toc-video-1-diagnostics-and-linearity" class="nav-link" data-scroll-target="#video-1-diagnostics-and-linearity">Video 1: diagnostics and linearity</a></li>
+  </ul></li>
+  <li><a href="#linearity" id="toc-linearity" class="nav-link" data-scroll-target="#linearity">2. Checking linearity</a>
+  <ul class="collapse">
+  <li><a href="#categorising" id="toc-categorising" class="nav-link" data-scroll-target="#categorising">Categorising</a></li>
+  <li><a href="#polynomials" id="toc-polynomials" class="nav-link" data-scroll-target="#polynomials">Polynomials</a></li>
+  <li><a href="#rcs" id="toc-rcs" class="nav-link" data-scroll-target="#rcs">Restricted cubic splines</a></li>
+  <li><a href="#quick-check" id="toc-quick-check" class="nav-link" data-scroll-target="#quick-check">Quick check</a></li>
+  </ul></li>
+  <li><a href="#roc" id="toc-roc" class="nav-link" data-scroll-target="#roc">3. Discrimination: the ROC curve</a>
+  <ul class="collapse">
+  <li><a href="#video-2-roc-curves-and-goodness-of-fit" id="toc-video-2-roc-curves-and-goodness-of-fit" class="nav-link" data-scroll-target="#video-2-roc-curves-and-goodness-of-fit">Video 2: ROC curves and goodness of fit</a></li>
+  <li><a href="#try-roc" id="toc-try-roc" class="nav-link" data-scroll-target="#try-roc">Try it: the ROC simulation</a></li>
+  <li><a href="#auc" id="toc-auc" class="nav-link" data-scroll-target="#auc">The ROC curve for the CHD model</a></li>
+  <li><a href="#quick-check-1" id="toc-quick-check-1" class="nav-link" data-scroll-target="#quick-check-1">Quick check</a></li>
+  </ul></li>
+  <li><a href="#calibration" id="toc-calibration" class="nav-link" data-scroll-target="#calibration">4. Calibration and goodness of fit</a>
+  <ul class="collapse">
+  <li><a href="#the-hosmerlemeshow-test" id="toc-the-hosmerlemeshow-test" class="nav-link" data-scroll-target="#the-hosmerlemeshow-test">The Hosmer–Lemeshow test</a></li>
+  <li><a href="#try-calibration" id="toc-try-calibration" class="nav-link" data-scroll-target="#try-calibration">Try it: the calibration explorer</a></li>
+  <li><a href="#the-link-test" id="toc-the-link-test" class="nav-link" data-scroll-target="#the-link-test">The link test</a></li>
+  <li><a href="#quick-check-2" id="toc-quick-check-2" class="nav-link" data-scroll-target="#quick-check-2">Quick check</a></li>
+  </ul></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises">5. Exercises</a>
+  <ul class="collapse">
+  <li><a href="#practice-in-your-browser" id="toc-practice-in-your-browser" class="nav-link" data-scroll-target="#practice-in-your-browser">Practice in your browser</a></li>
+  <li><a href="#investigation" id="toc-investigation" class="nav-link" data-scroll-target="#investigation">Investigation: the medcare data</a></li>
+  </ul></li>
+  <li><a href="#summary" id="toc-summary" class="nav-link" data-scroll-target="#summary">Summary</a></li>
+  <li><a href="#live-tutorial-and-discussion" id="toc-live-tutorial-and-discussion" class="nav-link" data-scroll-target="#live-tutorial-and-discussion">Live tutorial and discussion</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">Modules</a></li><li class="breadcrumb-item"><a href="../../modules/11-logistic-linearity-roc/index.html">11. Logistic: linearity, ROC, calibration</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">Module 11: Logistic regression: linearity, discrimination and calibration</h1>
+<p class="subtitle lead">Week 11</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="learning-objectives" class="level2">
+<h2 class="anchored" data-anchor-id="learning-objectives">Learning objectives</h2>
+<p>By the end of this week you should be able to:</p>
+<ol type="1">
+<li>Use dfbetas and other diagnostic tools to find influential observations in a logistic regression</li>
+<li>Check the linearity of a continuous covariate on the log-odds scale, using categories, polynomials or splines</li>
+<li>Draw and interpret a ROC curve, and explain what the AUC measures</li>
+<li>Distinguish discrimination from calibration, and use the Hosmer–Lemeshow and link tests with their limitations in mind</li>
+</ol>
+</section>
+<section id="this-weeks-activities" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="this-weeks-activities">This week’s activities</h2>
+<p>Work through these in order. Tick them off as you go.</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th></th>
+<th>Activity</th>
+<th>Where</th>
+<th style="text-align: center;">Objectives</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>☐</td>
+<td>Video 1: diagnostics and linearity</td>
+<td><a href="#diagnostics">§1</a></td>
+<td style="text-align: center;">1, 2</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Reading: Book Chapter 5, on influential points and checking linearity</td>
+<td><a href="#linearity">§2</a></td>
+<td style="text-align: center;">1, 2</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Optional reading: Wand (2012), semiparametric regression</td>
+<td><a href="#rcs">§2</a></td>
+<td style="text-align: center;">2</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Video 2: ROC curves and goodness of fit</td>
+<td><a href="#roc">§3</a></td>
+<td style="text-align: center;">3, 4</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Try it: the ROC simulation</td>
+<td><a href="#try-roc">§3</a></td>
+<td style="text-align: center;">3</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Watch the derivation: the AUC as a probability</td>
+<td><a href="#auc">§3</a></td>
+<td style="text-align: center;">3</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Try it: the calibration explorer</td>
+<td><a href="#try-calibration">§4</a></td>
+<td style="text-align: center;">4</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Practice in your browser</td>
+<td><a href="#practice-in-your-browser">§5</a></td>
+<td style="text-align: center;">2–4</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td>Investigation: the medcare data</td>
+<td><a href="#investigation">§5</a></td>
+<td style="text-align: center;">2</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td>Live tutorial and discussion</td>
+<td>Canvas</td>
+<td style="text-align: center;">All</td>
+</tr>
+</tbody>
+</table>
+
+<div class="no-row-height column-margin column-container"><div class="">
+<p>“Book” in these notes means <em>Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models</em>, Vittinghoff et al., 2nd edition.</p>
+</div></div></section>
+<section id="diagnostics" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="diagnostics">1. More diagnostic tools</h2>
+<div class="key-idea">
+<p>A <strong>dfbeta</strong> measures how much one coefficient changes, in standard errors, when one observation is left out. There is one dfbeta per coefficient per observation, so it tells you <em>which</em> estimate an influential observation is pulling on.</p>
+</div>
+<section id="video-1-diagnostics-and-linearity" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="video-1-diagnostics-and-linearity">Video 1: diagnostics and linearity</h3>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" aria-current="page">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-1-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-1-1-tab">
+<div class="quarto-video ratio ratio-16x9"><iframe data-external="1" src="https://www.youtube.com/embed/JEaqK_18Qow" title="Diagnostics and linearity in logistic regression, R" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen=""></iframe></div>
+</div>
+<div id="tabset-1-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-1-2-tab">
+<div class="quarto-video ratio ratio-16x9"><iframe data-external="1" src="https://www.youtube.com/embed/pk3aENLqU3o" title="Diagnostics and linearity in logistic regression, Stata" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen=""></iframe></div>
+</div>
+</div>
+</div>
+<p>Residuals, leverage and Cook’s distance (Week 10) aren’t the only diagnostic tools. As in linear regression (Week 3), you can compute dfbetas for each coefficient: <span class="math display">\[
+\text{dfbeta}_{ij} = \frac{\hat\beta_j - \hat\beta_{j(i)}}{\text{SE}(\hat\beta_j)},
+\]</span> where <span class="math inline">\(\hat\beta_{j(i)}\)</span> is the estimate with observation <span class="math inline">\(i\)</span> left out. In logistic regression these are computed with a one-step approximation rather than by refitting the model <span class="math inline">\(n\)</span> times, so they are fast to get.</p>
+<p>We go back to the book’s final model for CHD in <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-wcgs" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>wcgs.csv</button>, but this time we <strong>keep</strong> man 12237, whose cholesterol was recorded as 645 mg/dL (16.7 mmol/L).</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-2-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-1" role="tab" aria-controls="tabset-2-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-2-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-2-2" role="tab" aria-controls="tabset-2-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-2-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-2-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>wcgs <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv"</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="co"># centre at the sample means and rescale, as in the book</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>wcgs<span class="sc">$</span>age_10  <span class="ot">&lt;-</span> (wcgs<span class="sc">$</span>age <span class="sc">-</span> <span class="fu">mean</span>(wcgs<span class="sc">$</span>age)) <span class="sc">/</span> <span class="dv">10</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>wcgs<span class="sc">$</span>bmi_10  <span class="ot">&lt;-</span> (wcgs<span class="sc">$</span>bmi <span class="sc">-</span> <span class="fu">mean</span>(wcgs<span class="sc">$</span>bmi)) <span class="sc">/</span> <span class="dv">10</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>wcgs<span class="sc">$</span>sbp_50  <span class="ot">&lt;-</span> (wcgs<span class="sc">$</span>sbp <span class="sc">-</span> <span class="fu">mean</span>(wcgs<span class="sc">$</span>sbp)) <span class="sc">/</span> <span class="dv">50</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>wcgs<span class="sc">$</span>chol_50 <span class="ot">&lt;-</span> (wcgs<span class="sc">$</span>chol <span class="sc">-</span> <span class="fu">mean</span>(wcgs<span class="sc">$</span>chol, <span class="at">na.rm =</span> <span class="cn">TRUE</span>)) <span class="sc">/</span> <span class="dv">50</span></span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>vars <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="st">"id"</span>, <span class="st">"chd69"</span>, <span class="st">"age"</span>, <span class="st">"bmi"</span>, <span class="st">"chol"</span>, <span class="st">"sbp"</span>, <span class="st">"smoke"</span>, <span class="st">"dibpat"</span>,</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>          <span class="st">"age_10"</span>, <span class="st">"bmi_10"</span>, <span class="st">"chol_50"</span>, <span class="st">"sbp_50"</span>)</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>wcgs3 <span class="ot">&lt;-</span> <span class="fu">na.omit</span>(wcgs[, vars])          <span class="co"># complete cases: man 12237 is still in</span></span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>wcgs3<span class="sc">$</span>bmichol <span class="ot">&lt;-</span> wcgs3<span class="sc">$</span>bmi_10 <span class="sc">*</span> wcgs3<span class="sc">$</span>chol_50</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>wcgs3<span class="sc">$</span>bmisbp  <span class="ot">&lt;-</span> wcgs3<span class="sc">$</span>bmi_10 <span class="sc">*</span> wcgs3<span class="sc">$</span>sbp_50</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>out5 <span class="ot">&lt;-</span> <span class="fu">glm</span>(chd69 <span class="sc">~</span> age_10 <span class="sc">+</span> chol_50 <span class="sc">+</span> sbp_50 <span class="sc">+</span> bmi_10 <span class="sc">+</span> smoke <span class="sc">+</span> dibpat <span class="sc">+</span> bmichol <span class="sc">+</span> bmisbp,</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>            <span class="at">family =</span> binomial, <span class="at">data =</span> wcgs3)</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>dfb <span class="ot">&lt;-</span> <span class="fu">dfbetas</span>(out5)                     <span class="co"># one column per coefficient</span></span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="fu">dim</span>(dfb)</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a><span class="do">## [1] 3142    9</span></span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a><span class="co"># The man with the largest dfbeta for the BMI x cholesterol interaction</span></span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>i <span class="ot">&lt;-</span> <span class="fu">which.max</span>(<span class="fu">abs</span>(dfb[, <span class="st">"bmichol"</span>]))</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>wcgs3[i, <span class="fu">c</span>(<span class="st">"id"</span>, <span class="st">"chol"</span>, <span class="st">"bmi"</span>)]</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="do">##         id chol      bmi</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a><span class="do">## 1356 12237  645 30.12857</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(dfb[i, <span class="fu">c</span>(<span class="st">"chol_50"</span>, <span class="st">"bmichol"</span>)], <span class="dv">2</span>)</span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a><span class="do">## chol_50 bmichol </span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a><span class="do">##    0.38    1.26</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="fu">cooks.distance</span>(out5)[i], <span class="fu">hatvalues</span>(out5)[i])</span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a><span class="do">##      1356      1356 </span></span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a><span class="do">## 0.1068157 0.2966866</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(dfb[, <span class="st">"chol_50"</span>], <span class="at">ylab =</span> <span class="st">"dfbeta for chol_50"</span>)</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(dfb[, <span class="st">"bmichol"</span>], <span class="at">ylab =</span> <span class="st">"dfbeta for bmi x chol"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><a href="index_files/figure-html/unnamed-chunk-2-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1"><img src="index_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid figure-img" style="width:85.0%"></a></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div id="tabset-2-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-2-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta"</span>, <span class="kw">clear</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>* centre <span class="fu">at</span> the <span class="kw">sample</span> <span class="kw">means</span> and rescale, <span class="kw">as</span> <span class="kw">in</span> the book</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">foreach</span> v <span class="kw">in</span> age bmi sbp chol {</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">quietly</span> <span class="kw">summarize</span> <span class="ot">`v'</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>    <span class="kw">gen</span> <span class="ot">`v'</span>_c = <span class="ot">`v'</span> - <span class="fu">r</span>(<span class="kw">mean</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> age10 = age_c/10</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> bmi10 = bmi_c/10</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> chol50 = chol_c/50</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> sbp50 = sbp_c/50</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> bmichol = bmi10*chol50</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> bmisbp = bmi10*sbp50</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">drop</span> <span class="kw">if</span> <span class="fu">missing</span>(chd69, age, bmi, chol, sbp, smoke, dibpat)   <span class="co">// n = 3142, man 12237 kept</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="kw">logistic</span> chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp, coef</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>* ldfbeta creates one <span class="kw">variable</span> DF&lt;<span class="bn">name</span>&gt; per coefficient</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>* (<span class="kw">if</span> Stata can't find it, <span class="dv">type</span>: <span class="kw">search</span> ldfbeta, and install it)</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>ldfbeta</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> <span class="fu">index</span> = <span class="dt">_n</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="kw">scatter</span> DFchol50 <span class="fu">index</span>, <span class="bn">name</span>(g1) <span class="bn">mlabel</span>(id)</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="kw">scatter</span> DFbmicho <span class="fu">index</span>, <span class="bn">name</span>(g2) <span class="bn">mlabel</span>(id)</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="kw">graph</span> <span class="bn">combine</span> g1 g2</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>pdf1 <span class="ot">&lt;-</span> <span class="cf">function</span>(col, lab) {</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">ggplot</span>(dfbD, <span class="fu">aes</span>(idx, .data[[col]])) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.6</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>, <span class="at">colour =</span> rm1_blue) <span class="sc">+</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_point</span>(<span class="at">data =</span> dfbD[iout, ], <span class="at">colour =</span> rm1_orange, <span class="at">size =</span> <span class="fl">2.5</span>) <span class="sc">+</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>    <span class="fu">geom_text</span>(<span class="at">data =</span> dfbD[iout, ], <span class="fu">aes</span>(<span class="at">label =</span> id), <span class="at">colour =</span> rm1_orange, <span class="at">hjust =</span> <span class="fl">1.2</span>, <span class="at">size =</span> <span class="fl">3.3</span>) <span class="sc">+</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>    <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Observation number"</span>, <span class="at">y =</span> lab)</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a><span class="fu">pdf1</span>(<span class="st">"chol_50"</span>, <span class="st">"dfbeta for chol_50"</span>) <span class="sc">+</span> <span class="fu">pdf1</span>(<span class="st">"bmichol"</span>, <span class="st">"dfbeta for bmi × chol"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-dfbeta" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Two scatter plots of dfbeta against observation number. Nearly all points lie between -0.25 and 0.25. One point, labelled 12237, is at about 0.38 for cholesterol and 1.26 for the interaction.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-dfbeta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-dfbeta-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2" title="Figure&nbsp;1: dfbetas for the cholesterol coefficient and for the BMI × cholesterol interaction, with man 12237 (cholesterol 645 mg/dL) kept in the data. He stands out on both, and is extreme for the interaction."><img src="index_files/figure-html/fig-dfbeta-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Two scatter plots of dfbeta against observation number. Nearly all points lie between -0.25 and 0.25. One point, labelled 12237, is at about 0.38 for cholesterol and 1.26 for the interaction."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-dfbeta-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: dfbetas for the cholesterol coefficient and for the BMI × cholesterol interaction, with man 12237 (cholesterol 645 mg/dL) kept in the data. He stands out on both, and is extreme for the interaction.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Man 12237 has the largest dfbeta on both plots: 0.38 for cholesterol and 1.26 for the interaction, when nearly everyone else is within ±0.25. Leaving him out moves the interaction coefficient by more than one standard error, from -0.69 to -0.89. Cook’s distance and leverage pick him out too (Cook’s D = 0.107, leverage = 0.297), which is the book’s justification for removing him. A cholesterol of 645 mg/dL is possible (familial hypercholesterolaemia) but would be a striking value in a cohort of employed men, so checking the original record is the first step.</p>
+<div class="callout callout-style-simple callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Collinearity
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Collinearity arises in logistic regression for the same reasons as in linear regression (Week 6), and is diagnosed the same way. In R, <code>car::vif()</code> works on a <code>glm</code> fit and gives generalised VIFs when a covariate has several terms. In Stata, <code>estat vif</code> works only after <code>regress</code>; you can run it after fitting the same covariates with <code>regress</code>, since the VIF depends only on the covariates, or install <code>collin</code> (<code>net install collin</code>). The interpretation is unchanged.</p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="linearity" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="linearity">2. Checking linearity</h2>
+<div class="key-idea">
+<p>The logistic model assumes each continuous covariate has a <strong>linear effect on the log-odds</strong>. Scatter plots and residual plots can’t check this with a 0/1 outcome. Instead, fit a more flexible curve (categories, a polynomial or a spline) and compare it with the straight line, by eye, with a likelihood ratio test, or with AIC/BIC.</p>
+</div>
+
+<div class="no-row-height column-margin column-container"><div class="reading">
+<p><strong>Reading:</strong> Book Chapter 5, the sections on outlying and influential points and on checking linearity in logistic regression.</p>
+</div></div><section id="categorising" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="categorising">Categorising</h3>
+<p>The simplest check is the one we used in Week 9: group the covariate (age into five-year groups, <code>agec</code>), fit it as a categorical covariate and plot the log-odds of each group. If the effect is linear, the log-odds rise (or fall) by roughly the same amount from one group to the next.</p>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a>ca <span class="ot">&lt;-</span> <span class="fu">coef</span>(agec_fit); V <span class="ot">&lt;-</span> <span class="fu">vcov</span>(agec_fit)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>lo <span class="ot">&lt;-</span> <span class="fu">c</span>(ca[<span class="dv">1</span>], ca[<span class="dv">1</span>] <span class="sc">+</span> ca[<span class="sc">-</span><span class="dv">1</span>])</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>se <span class="ot">&lt;-</span> <span class="fu">sqrt</span>(<span class="fu">c</span>(V[<span class="dv">1</span>, <span class="dv">1</span>], V[<span class="dv">1</span>, <span class="dv">1</span>] <span class="sc">+</span> <span class="fu">diag</span>(V)[<span class="sc">-</span><span class="dv">1</span>] <span class="sc">+</span> <span class="dv">2</span> <span class="sc">*</span> V[<span class="dv">1</span>, <span class="sc">-</span><span class="dv">1</span>]))</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>mage <span class="ot">&lt;-</span> <span class="fu">tapply</span>(wcgs<span class="sc">$</span>age, wcgs<span class="sc">$</span>agec, mean)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>dc <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">age =</span> mage, <span class="at">lo =</span> lo, <span class="at">l =</span> lo <span class="sc">-</span> <span class="fl">1.96</span> <span class="sc">*</span> se, <span class="at">u =</span> lo <span class="sc">+</span> <span class="fl">1.96</span> <span class="sc">*</span> se)</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>dl <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">age =</span> <span class="dv">39</span><span class="sc">:</span><span class="dv">59</span>); dl<span class="sc">$</span>lp <span class="ot">&lt;-</span> <span class="fu">predict</span>(age_lin, dl)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(dc, <span class="fu">aes</span>(age, lo)) <span class="sc">+</span> <span class="fu">geom_line</span>(<span class="at">data =</span> dl, <span class="fu">aes</span>(age, lp), <span class="at">colour =</span> rm1_blue, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_errorbar</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> l, <span class="at">ymax =</span> u), <span class="at">width =</span> <span class="fl">0.4</span>, <span class="at">colour =</span> rm1_orange) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="dv">3</span>, <span class="at">colour =</span> rm1_orange) <span class="sc">+</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Age (years)"</span>, <span class="at">y =</span> <span class="st">"Log-odds of CHD"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-agec" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Five points rising from about -3.3 at age 38 to -1.7 at age 58, with error bars, close to a straight rising line.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-agec-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-agec-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3" title="Figure&nbsp;2: Log-odds of CHD by age group (points with 95% CIs, at the mean age of each group) and the straight line from the model with age as continuous. The categories follow the line closely: no sign of non-linearity."><img src="index_files/figure-html/fig-agec-1.png" class="img-fluid figure-img" style="width:70.0%" alt="Five points rising from about -3.3 at age 38 to -1.7 at age 58, with error bars, close to a straight rising line."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-agec-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Log-odds of CHD by age group (points with 95% CIs, at the mean age of each group) and the straight line from the model with age as continuous. The categories follow the line closely: no sign of non-linearity.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Categorising has real drawbacks. The choice of cut points is arbitrary, some groups may be small, the step function throws away information within each group, and an effect can be masked by cut points that don’t match its shape. Use it as a quick look, not as the final model.</p>
+</section>
+<section id="polynomials" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="polynomials">Polynomials</h3>
+<p>Whether a newborn is admitted to neonatal intensive care matters for hospital resources. The <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-birth" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>birth.csv</button> data record admission (<code>admit.nc</code>, 0 = no, 1 = yes; <code>admitnc</code> in Stata, which doesn’t allow a full stop in a name) and birth weight in kg (<code>weight</code>) for 141 babies. A simple logistic regression gives <span class="math inline">\(\hat\beta_1 = -1.64\)</span> (<span class="math inline">\(p = 7.7\times 10^{-5}\)</span>): the probability of admission falls as birth weight rises. Per 500 g, the OR is <span class="math inline">\(e^{0.5 \times (-1.64)} = 0.44\)</span>, a 56% decrease in the odds of admission, if the model is right.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-3-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-1" role="tab" aria-controls="tabset-3-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-3-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-3-2" role="tab" aria-controls="tabset-3-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-3-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-3-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>birth <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.csv"</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>model1 <span class="ot">&lt;-</span> <span class="fu">glm</span>(admit.nc <span class="sc">~</span> weight, <span class="at">family =</span> binomial, <span class="at">data =</span> birth)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(model1)<span class="sc">$</span>coefficients</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a><span class="do">##              Estimate Std. Error   z value     Pr(&gt;|z|)</span></span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept)  3.887806  1.2864622  3.022091 2.510349e-03</span></span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="do">## weight      -1.639373  0.4147194 -3.952969 7.718753e-05</span></span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a><span class="fu">exp</span>(<span class="fl">0.5</span> <span class="sc">*</span> <span class="fu">coef</span>(model1)[<span class="st">"weight"</span>])     <span class="co"># OR for a 500 g (0.5 kg) increase</span></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a><span class="do">##    weight </span></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="do">## 0.4405698</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a><span class="co"># Quadratic and cubic: keep all lower-order terms in the model</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>model2 <span class="ot">&lt;-</span> <span class="fu">glm</span>(admit.nc <span class="sc">~</span> weight <span class="sc">+</span> <span class="fu">I</span>(weight<span class="sc">^</span><span class="dv">2</span>), <span class="at">family =</span> binomial, <span class="at">data =</span> birth)</span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>model3 <span class="ot">&lt;-</span> <span class="fu">glm</span>(admit.nc <span class="sc">~</span> weight <span class="sc">+</span> <span class="fu">I</span>(weight<span class="sc">^</span><span class="dv">2</span>) <span class="sc">+</span> <span class="fu">I</span>(weight<span class="sc">^</span><span class="dv">3</span>), <span class="at">family =</span> binomial, <span class="at">data =</span> birth)</span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a><span class="fu">AIC</span>(model1, model2, model3)</span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a><span class="do">##        df      AIC</span></span>
+<span id="cb5-16"><a href="#cb5-16" aria-hidden="true" tabindex="-1"></a><span class="do">## model1  2 133.8765</span></span>
+<span id="cb5-17"><a href="#cb5-17" aria-hidden="true" tabindex="-1"></a><span class="do">## model2  3 130.4421</span></span>
+<span id="cb5-18"><a href="#cb5-18" aria-hidden="true" tabindex="-1"></a><span class="do">## model3  4 131.4079</span></span>
+<span id="cb5-19"><a href="#cb5-19" aria-hidden="true" tabindex="-1"></a><span class="fu">BIC</span>(model1, model2, model3)</span>
+<span id="cb5-20"><a href="#cb5-20" aria-hidden="true" tabindex="-1"></a><span class="do">##        df      BIC</span></span>
+<span id="cb5-21"><a href="#cb5-21" aria-hidden="true" tabindex="-1"></a><span class="do">## model1  2 139.7740</span></span>
+<span id="cb5-22"><a href="#cb5-22" aria-hidden="true" tabindex="-1"></a><span class="do">## model2  3 139.2884</span></span>
+<span id="cb5-23"><a href="#cb5-23" aria-hidden="true" tabindex="-1"></a><span class="do">## model3  4 143.2030</span></span>
+<span id="cb5-24"><a href="#cb5-24" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(model1, model2, <span class="at">test =</span> <span class="st">"Chisq"</span>)  <span class="co"># LRT: is the quadratic term needed?</span></span>
+<span id="cb5-25"><a href="#cb5-25" aria-hidden="true" tabindex="-1"></a><span class="do">## Analysis of Deviance Table</span></span>
+<span id="cb5-26"><a href="#cb5-26" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb5-27"><a href="#cb5-27" aria-hidden="true" tabindex="-1"></a><span class="do">## Model 1: admit.nc ~ weight</span></span>
+<span id="cb5-28"><a href="#cb5-28" aria-hidden="true" tabindex="-1"></a><span class="do">## Model 2: admit.nc ~ weight + I(weight^2)</span></span>
+<span id="cb5-29"><a href="#cb5-29" aria-hidden="true" tabindex="-1"></a><span class="do">##   Resid. Df Resid. Dev Df Deviance Pr(&gt;Chi)  </span></span>
+<span id="cb5-30"><a href="#cb5-30" aria-hidden="true" tabindex="-1"></a><span class="do">## 1       139     129.88                       </span></span>
+<span id="cb5-31"><a href="#cb5-31" aria-hidden="true" tabindex="-1"></a><span class="do">## 2       138     124.44  1   5.4344  0.01974 *</span></span>
+<span id="cb5-32"><a href="#cb5-32" aria-hidden="true" tabindex="-1"></a><span class="do">## ---</span></span>
+<span id="cb5-33"><a href="#cb5-33" aria-hidden="true" tabindex="-1"></a><span class="do">## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-3-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-3-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.dta"</span>, <span class="kw">clear</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="kw">logistic</span> admitnc <span class="kw">weight</span>, coef</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="kw">lincom</span> 0.5*<span class="kw">weight</span>, <span class="kw">or</span>                 <span class="co">// OR for a 500 g (0.5 kg) increase</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> m1</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">estat</span> <span class="kw">ic</span></span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> weight2 = <span class="kw">weight</span>^2</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> weight3 = <span class="kw">weight</span>^3</span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="kw">logistic</span> admitnc <span class="kw">weight</span> weight2, coef</span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a><span class="kw">estimates</span> <span class="kw">store</span> m2</span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a><span class="kw">estat</span> <span class="kw">ic</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="kw">logistic</span> admitnc <span class="kw">weight</span> weight2 weight3, coef</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a><span class="kw">estat</span> <span class="kw">ic</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a><span class="kw">lrtest</span> m1 m2                          <span class="co">// LRT: is the quadratic term needed?</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>* smoother and the <span class="kw">fitted</span> curve from the quadratic <span class="kw">model</span></span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">logistic</span> admitnc <span class="kw">weight</span> weight2</span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> p2, pr</span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a><span class="kw">sort</span> <span class="kw">weight</span></span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> (<span class="kw">scatter</span> admitnc <span class="kw">weight</span>) (lpoly admitnc <span class="kw">weight</span>, degree(1) bwidth(0.8)) (<span class="kw">line</span> p2 <span class="kw">weight</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>gr <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">weight =</span> <span class="fu">seq</span>(<span class="fu">min</span>(birth<span class="sc">$</span>weight), <span class="fu">max</span>(birth<span class="sc">$</span>weight), <span class="at">length =</span> <span class="dv">200</span>))</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>gr<span class="sc">$</span>lin <span class="ot">&lt;-</span> <span class="fu">predict</span>(bm1, gr, <span class="at">type =</span> <span class="st">"response"</span>); gr<span class="sc">$</span>quad <span class="ot">&lt;-</span> <span class="fu">predict</span>(bm2, gr, <span class="at">type =</span> <span class="st">"response"</span>)</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>ss <span class="ot">&lt;-</span> <span class="fu">smooth.spline</span>(birth<span class="sc">$</span>weight, birth<span class="sc">$</span>admit.nc, <span class="at">df =</span> <span class="dv">5</span>); gr<span class="sc">$</span>ss <span class="ot">&lt;-</span> <span class="fu">pmin</span>(<span class="dv">1</span>, <span class="fu">pmax</span>(<span class="dv">0</span>, <span class="fu">predict</span>(ss, gr<span class="sc">$</span>weight)<span class="sc">$</span>y))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(birth, <span class="fu">aes</span>(weight, admit.nc)) <span class="sc">+</span> <span class="fu">geom_jitter</span>(<span class="at">width =</span> <span class="dv">0</span>, <span class="at">height =</span> <span class="fl">0.03</span>, <span class="at">alpha =</span> <span class="fl">0.5</span>, <span class="at">size =</span> <span class="fl">1.4</span>) <span class="sc">+</span></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> gr, <span class="fu">aes</span>(weight, ss), <span class="at">colour =</span> <span class="st">"grey55"</span>, <span class="at">linewidth =</span> <span class="fl">1.6</span>) <span class="sc">+</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> gr, <span class="fu">aes</span>(weight, lin), <span class="at">colour =</span> rm1_blue, <span class="at">linewidth =</span> <span class="dv">1</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">data =</span> gr, <span class="fu">aes</span>(weight, quad), <span class="at">colour =</span> rm1_orange, <span class="at">linewidth =</span> <span class="fl">1.1</span>) <span class="sc">+</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">4.1</span>, <span class="at">y =</span> <span class="fl">0.9</span>, <span class="at">label =</span> <span class="st">"linear"</span>, <span class="at">colour =</span> rm1_blue, <span class="at">size =</span> <span class="fl">3.5</span>) <span class="sc">+</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">4.1</span>, <span class="at">y =</span> <span class="fl">0.42</span>, <span class="at">label =</span> <span class="st">"quadratic"</span>, <span class="at">colour =</span> rm1_orange, <span class="at">size =</span> <span class="fl">3.5</span>) <span class="sc">+</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Birth weight (kg)"</span>, <span class="at">y =</span> <span class="st">"Admitted (0/1) and fitted probability"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-birth" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Points at 0 and 1 against weight from 0.9 to 4.4 kg. A grey smoother falls from near 1 at low weights to about 0.1 around 3 kg and then levels off and rises slightly. A dashed blue S-curve falls steadily; an orange curve follows the grey one.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-birth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-birth-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;3: Admission to neonatal intensive care against birth weight (points jittered vertically), with a smoothing spline (grey) as a model-free guide. The linear logistic model (blue, dashed) misses the curvature; the quadratic (orange) follows the smoother closely."><img src="index_files/figure-html/fig-birth-1.png" class="img-fluid figure-img" style="width:80.0%" alt="Points at 0 and 1 against weight from 0.9 to 4.4 kg. A grey smoother falls from near 1 at low weights to about 0.1 around 3 kg and then levels off and rises slightly. A dashed blue S-curve falls steadily; an orange curve follows the grey one."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-birth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Admission to neonatal intensive care against birth weight (points jittered vertically), with a smoothing spline (grey) as a model-free guide. The linear logistic model (blue, dashed) misses the curvature; the quadratic (orange) follows the smoother closely.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<div id="tbl-birth" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<figcaption class="quarto-float-caption-top quarto-float-caption quarto-float-tbl" id="tbl-birth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: AIC and BIC for the three polynomial models (smaller is better).
+</figcaption>
+<div aria-describedby="tbl-birth-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Model</th>
+<th style="text-align: right;">AIC</th>
+<th style="text-align: right;">BIC</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Linear</td>
+<td style="text-align: right;">133.9</td>
+<td style="text-align: right;">139.8</td>
+</tr>
+<tr class="even">
+<td>Quadratic</td>
+<td style="text-align: right;"><strong>130.4</strong></td>
+<td style="text-align: right;"><strong>139.3</strong></td>
+</tr>
+<tr class="odd">
+<td>Cubic</td>
+<td style="text-align: right;">131.4</td>
+<td style="text-align: right;">143.2</td>
+</tr>
+</tbody>
+</table>
+</div>
+</figure>
+</div>
+<p>Both criteria favour the quadratic model, and the LRT comparing linear with quadratic gives <span class="math inline">\(p = 0.020\)</span>. The fitted quadratic curve has a minimum at about 3.7 kg and rises slightly above it; with only 28 babies heavier than 3.7 kg, that upturn is weakly supported by the data and shouldn’t be over-interpreted. For higher-order polynomials, <code>poly()</code> in R gives orthogonal polynomials, which avoid numerical problems and give the same fitted curve. Whatever the basis, keep all the lower-order terms in the model, even if they aren’t significant.</p>
+</section>
+<section id="rcs" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="rcs">Restricted cubic splines</h3>
+<p>Polynomials often aren’t flexible enough, or bend where the data don’t. Restricted cubic splines (RCS) and fractional polynomials (Week 7) work for logistic regression exactly as they did for linear regression: use <code>lrm()</code> instead of <code>ols()</code> from the <code>rms</code> package in R, and <code>logistic</code> instead of <code>regress</code> in Stata.</p>
+<p>The <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-medcare" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>medcare.csv</button> data come from a public insurance programme for 4406 people aged 66 and over. The outcome is self-reported poor health (<code>healthpoor</code>, 1 = poor, 0 = average). Age is stored in decades, so we multiply by 10. With 4 knots, the model is <span class="math display">\[
+\text{logit}\,p = \beta_0 + \beta_1\,\text{age} + \beta_2 S_2(\text{age}) + \beta_3 S_3(\text{age}),
+\]</span> and linearity in age is the null hypothesis <span class="math inline">\(H_0: \beta_2 = \beta_3 = 0\)</span>.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-4-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-1" role="tab" aria-controls="tabset-4-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-4-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-4-2" role="tab" aria-controls="tabset-4-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-4-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-4-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(rms)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>medcare <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.csv"</span>)</span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>medcare<span class="sc">$</span>age <span class="ot">&lt;-</span> medcare<span class="sc">$</span>age <span class="sc">*</span> <span class="dv">10</span>          <span class="co"># age is stored in decades</span></span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>dd <span class="ot">&lt;-</span> <span class="fu">datadist</span>(medcare); <span class="fu">options</span>(<span class="at">datadist =</span> <span class="st">"dd"</span>)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>model1 <span class="ot">&lt;-</span> <span class="fu">lrm</span>(healthpoor <span class="sc">~</span> <span class="fu">rcs</span>(age, <span class="dv">4</span>), <span class="at">data =</span> medcare)</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="fu">anova</span>(model1)                            <span class="co"># the "Nonlinear" line tests beta2 = beta3 = 0</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="do">##                 Wald Statistics          Response: healthpoor </span></span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a><span class="do">##  Factor     Chi-Square d.f. P     </span></span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a><span class="do">##  age        46.32      3    &lt;.0001</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a><span class="do">##   Nonlinear  2.67      2    0.2636</span></span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="do">##  TOTAL      46.32      3    &lt;.0001</span></span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>model0 <span class="ot">&lt;-</span> <span class="fu">lrm</span>(healthpoor <span class="sc">~</span> age, <span class="at">data =</span> medcare)</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">linear =</span> <span class="fu">AIC</span>(model0), <span class="at">rcs4 =</span> <span class="fu">AIC</span>(model1))</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a><span class="do">##   linear     rcs4 </span></span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a><span class="do">## 3294.678 3296.017</span></span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">Predict</span>(model1, age))               <span class="co"># on the log-odds scale by default</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><a href="index_files/figure-html/unnamed-chunk-9-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-5"><img src="index_files/figure-html/unnamed-chunk-9-1.png" class="img-fluid figure-img" style="width:85.0%"></a></p>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<div id="tabset-4-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-4-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.dta"</span>, <span class="kw">clear</span></span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a><span class="kw">replace</span> age = age*10                     <span class="co">// age is stored in decades</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a><span class="kw">mkspline</span> agespl = age, cubic nknots(4) displayknots</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a><span class="kw">logistic</span> healthpoor agespl*, coef</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="kw">test</span> agespl2 agespl3                     <span class="co">// H0: linear in age</span></span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a><span class="kw">estat</span> <span class="kw">ic</span></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a><span class="kw">logistic</span> healthpoor age, coef</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a><span class="kw">estat</span> <span class="kw">ic</span></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>* plot <span class="kw">on</span> the <span class="fu">log</span>-odds <span class="kw">scale</span> (adjustrcspline needs mkspline2: <span class="kw">ssc</span> install postrcspline)</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a><span class="kw">drop</span> agespl*</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>mkspline2 agespl = age, cubic nknots(4)</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a><span class="kw">logistic</span> healthpoor agespl*, coef</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>adjustrcspline, custominvlink(<span class="st">"xb()"</span>) <span class="bn">ytitle</span>(<span class="st">"log-odds"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>pr1 <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">Predict</span>(mc1, <span class="at">age =</span> <span class="fu">seq</span>(<span class="dv">66</span>, <span class="dv">102</span>, <span class="at">by =</span> <span class="fl">0.5</span>)))</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>pr0 <span class="ot">&lt;-</span> <span class="fu">as.data.frame</span>(<span class="fu">Predict</span>(mc0, <span class="at">age =</span> <span class="fu">seq</span>(<span class="dv">66</span>, <span class="dv">102</span>, <span class="at">by =</span> <span class="fl">0.5</span>)))</span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>kn <span class="ot">&lt;-</span> <span class="fu">attr</span>(<span class="fu">rcs</span>(medcare<span class="sc">$</span>age, <span class="dv">4</span>), <span class="st">"parms"</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(pr1, <span class="fu">aes</span>(age, yhat)) <span class="sc">+</span> <span class="fu">geom_ribbon</span>(<span class="fu">aes</span>(<span class="at">ymin =</span> lower, <span class="at">ymax =</span> upper), <span class="at">fill =</span> <span class="st">"grey85"</span>) <span class="sc">+</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> rm1_orange, <span class="at">linewidth =</span> <span class="fl">1.2</span>) <span class="sc">+</span> <span class="fu">geom_line</span>(<span class="at">data =</span> pr0, <span class="at">colour =</span> rm1_blue, <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_rug</span>(<span class="at">data =</span> <span class="fu">data.frame</span>(<span class="at">age =</span> kn), <span class="fu">aes</span>(age), <span class="at">inherit.aes =</span> <span class="cn">FALSE</span>, <span class="at">sides =</span> <span class="st">"b"</span>, <span class="at">linewidth =</span> <span class="fl">1.2</span>, <span class="at">length =</span> <span class="fu">unit</span>(<span class="fl">0.06</span>, <span class="st">"npc"</span>)) <span class="sc">+</span></span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Age (years)"</span>, <span class="at">y =</span> <span class="st">"Log-odds of poor health"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-rcs-medcare" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="An orange curve with a grey band rising from about -2.2 at age 66 to -1.0 at age 100, close to a straight dashed blue line. The band widens above age 90.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-rcs-medcare-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-rcs-medcare-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-6" title="Figure&nbsp;4: Log-odds of poor health against age: the 4-knot restricted cubic spline (orange, with 95% band) and the straight line (blue, dashed). Ticks at the bottom mark the knots. The spline is close to the line wherever the data are dense; the band widens at older ages where there are few people."><img src="index_files/figure-html/fig-rcs-medcare-1.png" class="img-fluid figure-img" style="width:75.0%" alt="An orange curve with a grey band rising from about -2.2 at age 66 to -1.0 at age 100, close to a straight dashed blue line. The band widens above age 90."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-rcs-medcare-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Log-odds of poor health against age: the 4-knot restricted cubic spline (orange, with 95% band) and the straight line (blue, dashed). Ticks at the bottom mark the knots. The spline is close to the line wherever the data are dense; the band widens at older ages where there are few people.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>We don’t interpret the spline coefficients one by one: we plot the curve they describe and test whether the extra terms are needed. The test of non-linearity gives <span class="math inline">\(p = 0.26\)</span>, and AIC is 3294.7 for the straight line against 3296.0 for the spline. Both point to the simpler model: linearity in age is plausible here. The plot, the test and AIC agree, which isn’t always the case; AIC is the only one of the three that can compare models that aren’t nested.</p>
+<p>Four knots was an arbitrary choice; 3 to 5 is typical, and you can place the knots yourself if you have a reason to. The Week 7 simulation of non-linear effects applies equally on the log-odds scale.</p>
+
+<div class="no-row-height column-margin column-container"><div class="reading">
+<p><strong>Optional reading:</strong> Wand (2012), <em>Using semiparametric regression and parametric regression models: how to use data to get the (right) answer?</em> AIDS and Behavior (<a href="https://link.springer.com/article/10.1007/s10461-011-0118-5">link</a>). Shows a semiparametric (smoothing spline) model finding a U-shape that categorising missed. It uses ROC curves, so read it after §3.</p>
+</div></div></section>
+<section id="quick-check" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check">Quick check</h3>
+<p><strong>1.</strong> In the medcare example the test of <span class="math inline">\(H_0: \beta_2 = \beta_3 = 0\)</span> gives <span class="math inline">\(p = 0.26\)</span>. What does it tell you?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="1"> <span>The cubic spline terms are all significantly different from zero</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="1" data-k="2"> <span>The non-linear spline terms together are not needed, so a straight line on the log-odds scale is adequate</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="3"> <span>Age has no effect on poor health</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> The test is of the <em>non-linear</em> terms only, and a large <span class="math inline">\(p\)</span>-value is evidence of no non-linearity, not of significance.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> The test of non-linearity compares the spline with the straight line; <span class="math inline">\(p = 0.26\)</span> gives little evidence that the curve is needed.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> The overall test of age (including the linear term) is highly significant. Only the non-linear part isn’t.
+</div>
+</div>
+</section>
+</section>
+<section id="roc" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="roc">3. Discrimination: the ROC curve</h2>
+<div class="key-idea">
+<p>A model <strong>discriminates</strong> well if people with the outcome get higher predicted probabilities than people without it. Each cutoff on <span class="math inline">\(\hat p\)</span> gives a sensitivity and a specificity; the ROC curve plots sensitivity against 1 − specificity over all cutoffs. The <strong>AUC</strong> (C-statistic) is the probability that a random person with the outcome has a higher <span class="math inline">\(\hat p\)</span> than a random person without it.</p>
+</div>
+<section id="video-2-roc-curves-and-goodness-of-fit" class="level3">
+<h3 class="anchored" data-anchor-id="video-2-roc-curves-and-goodness-of-fit">Video 2: ROC curves and goodness of fit</h3>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-5-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-1" role="tab" aria-controls="tabset-5-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-5-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-5-2" role="tab" aria-controls="tabset-5-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-5-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-5-1-tab">
+<div class="quarto-video ratio ratio-16x9"><iframe data-external="1" src="https://www.youtube.com/embed/lcXJ6BnwdSM" title="ROC curves and goodness of fit, R" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen=""></iframe></div>
+</div>
+<div id="tabset-5-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-5-2-tab">
+<div class="quarto-video ratio ratio-16x9"><iframe data-external="1" src="https://www.youtube.com/embed/oZQL7Eh2TWM" title="ROC curves and goodness of fit, Stata" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen=""></iframe></div>
+</div>
+</div>
+</div>
+<p>A logistic regression can be used to classify people: call someone “positive” if <span class="math inline">\(\hat p_i \ge c\)</span> for a cutoff <span class="math inline">\(c\)</span>. Comparing with what happened gives</p>
+<ul>
+<li><strong>sensitivity</strong>: the proportion of people with the outcome classified positive (true positive rate),</li>
+<li><strong>specificity</strong>: the proportion of people without the outcome classified negative; 1 − specificity is the false positive rate.</li>
+</ul>
+<p>Both depend on <span class="math inline">\(c\)</span>. A low cutoff catches most events at the cost of many false positives; a high cutoff does the reverse. The <strong>ROC curve</strong> (receiver operating characteristic, a name from signal detection) shows every cutoff at once.</p>
+</section>
+<section id="try-roc" class="level3">
+<h3 class="anchored" data-anchor-id="try-roc">Try it: the ROC simulation</h3>
+<p>This simulation uses a single biomarker rather than a model, but the logic is identical: a predicted probability from a logistic regression is just a score, like NGAL, and the ROC curve is built the same way. Move the cutoff and add points to the ROC curve. Then make the two groups overlap less (raise the median NGAL in AKI patients, or lower the variability) and watch the curve move towards the top-left corner.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="sim-embed"><iframe src="https://atpinto.github.io/ROC/ROC_AUC.html" title="Building a ROC curve: urinary NGAL and acute kidney injury (interactive simulation)" loading="lazy" style="height:2450px"></iframe></div>
+<p class="sim-open"><a href="https://atpinto.github.io/ROC/ROC_AUC.html" target="_blank" rel="noopener">Open the simulation full screen ↗</a></p>
+</div>
+</div>
+</section>
+<section id="auc" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="auc">The ROC curve for the CHD model</h3>
+<p>Back to the book’s final model for CHD, now without man 12237.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-6-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-6-1" role="tab" aria-controls="tabset-6-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-6-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-6-2" role="tab" aria-controls="tabset-6-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-6-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-6-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb11"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb11-1"><a href="#cb11-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(pROC)</span>
+<span id="cb11-2"><a href="#cb11-2" aria-hidden="true" tabindex="-1"></a>wcgs4 <span class="ot">&lt;-</span> wcgs3[wcgs3<span class="sc">$</span>chol <span class="sc">&lt;</span> <span class="dv">645</span>, ]       <span class="co"># drop the outlier: n = 3141</span></span>
+<span id="cb11-3"><a href="#cb11-3" aria-hidden="true" tabindex="-1"></a>out6 <span class="ot">&lt;-</span> <span class="fu">glm</span>(chd69 <span class="sc">~</span> age_10 <span class="sc">+</span> chol_50 <span class="sc">+</span> sbp_50 <span class="sc">+</span> bmi_10 <span class="sc">+</span> smoke <span class="sc">+</span> dibpat <span class="sc">+</span> bmichol <span class="sc">+</span> bmisbp,</span>
+<span id="cb11-4"><a href="#cb11-4" aria-hidden="true" tabindex="-1"></a>            <span class="at">family =</span> binomial, <span class="at">data =</span> wcgs4)</span>
+<span id="cb11-5"><a href="#cb11-5" aria-hidden="true" tabindex="-1"></a>wcgs4<span class="sc">$</span>pred.prob <span class="ot">&lt;-</span> <span class="fu">fitted</span>(out6)</span>
+<span id="cb11-6"><a href="#cb11-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb11-7"><a href="#cb11-7" aria-hidden="true" tabindex="-1"></a>roc6 <span class="ot">&lt;-</span> <span class="fu">roc</span>(wcgs4<span class="sc">$</span>chd69, wcgs4<span class="sc">$</span>pred.prob, <span class="at">ci =</span> <span class="cn">TRUE</span>)   <span class="co"># outcome first, then the score</span></span>
+<span id="cb11-8"><a href="#cb11-8" aria-hidden="true" tabindex="-1"></a>roc6                                                    <span class="co"># AUC with a 95% CI</span></span>
+<span id="cb11-9"><a href="#cb11-9" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb11-10"><a href="#cb11-10" aria-hidden="true" tabindex="-1"></a><span class="do">## Call:</span></span>
+<span id="cb11-11"><a href="#cb11-11" aria-hidden="true" tabindex="-1"></a><span class="do">## roc.default(response = wcgs4$chd69, predictor = wcgs4$pred.prob,     ci = TRUE)</span></span>
+<span id="cb11-12"><a href="#cb11-12" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb11-13"><a href="#cb11-13" aria-hidden="true" tabindex="-1"></a><span class="do">## Data: wcgs4$pred.prob in 2885 controls (wcgs4$chd69 0) &lt; 256 cases (wcgs4$chd69 1).</span></span>
+<span id="cb11-14"><a href="#cb11-14" aria-hidden="true" tabindex="-1"></a><span class="do">## Area under the curve: 0.7535</span></span>
+<span id="cb11-15"><a href="#cb11-15" aria-hidden="true" tabindex="-1"></a><span class="do">## 95% CI: 0.7243-0.7827 (DeLong)</span></span>
+<span id="cb11-16"><a href="#cb11-16" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(roc6, <span class="at">legacy.axes =</span> <span class="cn">TRUE</span>)                          <span class="co"># x-axis = 1 - specificity</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div>
+<figure class="figure">
+<p><a href="index_files/figure-html/unnamed-chunk-14-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-7"><img src="index_files/figure-html/unnamed-chunk-14-1.png" class="img-fluid figure-img" style="width:85.0%"></a></p>
+</figure>
+</div>
+</div>
+<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="co"># sensitivity and specificity at chosen cutoffs</span></span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">coords</span>(roc6, <span class="fu">c</span>(<span class="fl">0.05</span>, <span class="fl">0.10</span>, <span class="fl">0.20</span>), <span class="at">input =</span> <span class="st">"threshold"</span>,</span>
+<span id="cb12-3"><a href="#cb12-3" aria-hidden="true" tabindex="-1"></a>       <span class="at">ret =</span> <span class="fu">c</span>(<span class="st">"threshold"</span>, <span class="st">"sensitivity"</span>, <span class="st">"specificity"</span>))</span>
+<span id="cb12-4"><a href="#cb12-4" aria-hidden="true" tabindex="-1"></a><span class="do">##   threshold sensitivity specificity</span></span>
+<span id="cb12-5"><a href="#cb12-5" aria-hidden="true" tabindex="-1"></a><span class="do">## 1      0.05   0.8593750   0.4693241</span></span>
+<span id="cb12-6"><a href="#cb12-6" aria-hidden="true" tabindex="-1"></a><span class="do">## 2      0.10   0.6523438   0.7452340</span></span>
+<span id="cb12-7"><a href="#cb12-7" aria-hidden="true" tabindex="-1"></a><span class="do">## 3      0.20   0.2226562   0.9372617</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-6-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-6-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta"</span>, <span class="kw">clear</span></span>
+<span id="cb13-2"><a href="#cb13-2" aria-hidden="true" tabindex="-1"></a><span class="kw">foreach</span> v <span class="kw">in</span> age bmi sbp chol {</span>
+<span id="cb13-3"><a href="#cb13-3" aria-hidden="true" tabindex="-1"></a>    <span class="kw">quietly</span> <span class="kw">summarize</span> <span class="ot">`v'</span></span>
+<span id="cb13-4"><a href="#cb13-4" aria-hidden="true" tabindex="-1"></a>    <span class="kw">gen</span> <span class="ot">`v'</span>_c = <span class="ot">`v'</span> - <span class="fu">r</span>(<span class="kw">mean</span>)</span>
+<span id="cb13-5"><a href="#cb13-5" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb13-6"><a href="#cb13-6" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> age10 = age_c/10</span>
+<span id="cb13-7"><a href="#cb13-7" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> bmi10 = bmi_c/10</span>
+<span id="cb13-8"><a href="#cb13-8" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> chol50 = chol_c/50</span>
+<span id="cb13-9"><a href="#cb13-9" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> sbp50 = sbp_c/50</span>
+<span id="cb13-10"><a href="#cb13-10" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> bmichol = bmi10*chol50</span>
+<span id="cb13-11"><a href="#cb13-11" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> bmisbp = bmi10*sbp50</span>
+<span id="cb13-12"><a href="#cb13-12" aria-hidden="true" tabindex="-1"></a><span class="kw">drop</span> <span class="kw">if</span> <span class="fu">missing</span>(chd69, age, bmi, chol, sbp, smoke, dibpat) | chol &gt;= 645   <span class="co">// n = 3141</span></span>
+<span id="cb13-13"><a href="#cb13-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb13-14"><a href="#cb13-14" aria-hidden="true" tabindex="-1"></a><span class="kw">logistic</span> chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp</span>
+<span id="cb13-15"><a href="#cb13-15" aria-hidden="true" tabindex="-1"></a><span class="kw">lroc</span>                                     <span class="co">// ROC curve and AUC</span></span>
+<span id="cb13-16"><a href="#cb13-16" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> <span class="kw">p</span>, pr</span>
+<span id="cb13-17"><a href="#cb13-17" aria-hidden="true" tabindex="-1"></a><span class="kw">roctab</span> chd69 <span class="kw">p</span>                           <span class="co">// AUC with a 95% CI</span></span>
+<span id="cb13-18"><a href="#cb13-18" aria-hidden="true" tabindex="-1"></a><span class="kw">estat</span> classification, cutoff(0.1)        <span class="co">// sensitivity and specificity at 0.1</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb14"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb14-1"><a href="#cb14-1" aria-hidden="true" tabindex="-1"></a>rd <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">fpr =</span> <span class="dv">1</span> <span class="sc">-</span> roc6<span class="sc">$</span>specificities, <span class="at">tpr =</span> roc6<span class="sc">$</span>sensitivities)</span>
+<span id="cb14-2"><a href="#cb14-2" aria-hidden="true" tabindex="-1"></a>rd <span class="ot">&lt;-</span> rd[<span class="fu">order</span>(rd<span class="sc">$</span>fpr, rd<span class="sc">$</span>tpr), ]</span>
+<span id="cb14-3"><a href="#cb14-3" aria-hidden="true" tabindex="-1"></a>cp <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">fpr =</span> <span class="dv">1</span> <span class="sc">-</span> cut3<span class="sc">$</span>specificity, <span class="at">tpr =</span> cut3<span class="sc">$</span>sensitivity, <span class="at">lab =</span> <span class="fu">paste0</span>(<span class="st">"c = "</span>, cut3<span class="sc">$</span>threshold))</span>
+<span id="cb14-4"><a href="#cb14-4" aria-hidden="true" tabindex="-1"></a>ra <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(w4, <span class="fu">aes</span>(p, <span class="at">fill =</span> <span class="fu">factor</span>(chd69), <span class="at">colour =</span> <span class="fu">factor</span>(chd69))) <span class="sc">+</span> <span class="fu">geom_density</span>(<span class="at">alpha =</span> <span class="fl">0.25</span>, <span class="at">adjust =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb14-5"><a href="#cb14-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="fu">c</span>(<span class="fl">0.05</span>, <span class="fl">0.1</span>, <span class="fl">0.2</span>), <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">colour =</span> <span class="st">"grey40"</span>) <span class="sc">+</span></span>
+<span id="cb14-6"><a href="#cb14-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_fill_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">`</span><span class="at">0</span><span class="st">`</span> <span class="ot">=</span> rm1_blue, <span class="st">`</span><span class="at">1</span><span class="st">`</span> <span class="ot">=</span> rm1_orange), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"No CHD"</span>, <span class="st">"CHD"</span>), <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb14-7"><a href="#cb14-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">`</span><span class="at">0</span><span class="st">`</span> <span class="ot">=</span> rm1_blue, <span class="st">`</span><span class="at">1</span><span class="st">`</span> <span class="ot">=</span> rm1_orange), <span class="at">labels =</span> <span class="fu">c</span>(<span class="st">"No CHD"</span>, <span class="st">"CHD"</span>), <span class="at">name =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb14-8"><a href="#cb14-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">xlim =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="fl">0.45</span>)) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Predicted probability of CHD"</span>, <span class="at">y =</span> <span class="st">"Density"</span>) <span class="sc">+</span> <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"top"</span>)</span>
+<span id="cb14-9"><a href="#cb14-9" aria-hidden="true" tabindex="-1"></a>rb <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(rd, <span class="fu">aes</span>(fpr, tpr)) <span class="sc">+</span> <span class="fu">geom_area</span>(<span class="at">fill =</span> rm1_green, <span class="at">alpha =</span> <span class="fl">0.15</span>) <span class="sc">+</span> <span class="fu">geom_abline</span>(<span class="at">linetype =</span> <span class="st">"dotted"</span>, <span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span></span>
+<span id="cb14-10"><a href="#cb14-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_step</span>(<span class="at">colour =</span> rm1_green, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">data =</span> cp, <span class="at">colour =</span> rm1_orange, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb14-11"><a href="#cb14-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> cp, <span class="fu">aes</span>(<span class="at">label =</span> lab), <span class="at">hjust =</span> <span class="sc">-</span><span class="fl">0.2</span>, <span class="at">vjust =</span> <span class="fl">1.2</span>, <span class="at">size =</span> <span class="fl">3.2</span>) <span class="sc">+</span></span>
+<span id="cb14-12"><a href="#cb14-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> <span class="fl">0.62</span>, <span class="at">y =</span> <span class="fl">0.3</span>, <span class="at">label =</span> <span class="fu">sprintf</span>(<span class="st">"AUC = %.3f"</span>, <span class="fu">auc</span>(roc6)), <span class="at">size =</span> <span class="dv">4</span>) <span class="sc">+</span></span>
+<span id="cb14-13"><a href="#cb14-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_equal</span>() <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"1 − specificity"</span>, <span class="at">y =</span> <span class="st">"Sensitivity"</span>)</span>
+<span id="cb14-14"><a href="#cb14-14" aria-hidden="true" tabindex="-1"></a>ra <span class="sc">+</span> rb</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-roc" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Left: two overlapping density curves, the CHD curve shifted to the right, with dashed vertical lines at 0.05, 0.10 and 0.20. Right: a ROC curve bowed towards the top left, with three labelled points; the area under it is shaded.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-roc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="index_files/figure-html/fig-roc-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-8" title="Figure&nbsp;5: Left: predicted probabilities of CHD for men who did (orange) and did not (blue) have a CHD event; the dashed lines are three cutoffs. Right: the ROC curve, with the same three cutoffs marked. The shaded area is the AUC."><img src="index_files/figure-html/fig-roc-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Left: two overlapping density curves, the CHD curve shifted to the right, with dashed vertical lines at 0.05, 0.10 and 0.20. Right: a ROC curve bowed towards the top left, with three labelled points; the area under it is shaded."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-roc-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Left: predicted probabilities of CHD for men who did (orange) and did not (blue) have a CHD event; the dashed lines are three cutoffs. Right: the ROC curve, with the same three cutoffs marked. The shaded area is the AUC.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>At a cutoff of 0.10, the model flags 65% of the men who went on to have CHD, and 25% of those who didn’t. The AUC is 0.753 (95% CI 0.72 to 0.78). A rough guide: 0.5 to 0.6 is no discrimination, 0.6 to 0.7 poor, 0.7 to 0.8 fair, 0.8 to 0.9 good and 0.9 to 1 excellent. So this model is fair, which is typical for a cardiovascular risk model with a handful of risk factors.</p>
+<div class="deriv-link">
+<p><span class="deriv-text"><span class="deriv-prompt">&gt;_</span> Watch the derivation: why the area under the ROC curve is the probability that a random case is ranked above a random non-case</span> <a href="auc-derivation.html" class="deriv-btn" target="_blank">Open the animation</a></p>
+</div>
+<p>The AUC isn’t the only measure of predictive performance. Others are the Brier score (the mean squared difference between <span class="math inline">\(y_i\)</span> and <span class="math inline">\(\hat p_i\)</span>) and Somers’ <span class="math inline">\(D_{xy} = 2(\text{AUC} - 0.5)\)</span>, which <code>lrm()</code> prints. Whatever the measure, the same data were used to build the model and to assess it, so the estimate is <strong>optimistic</strong>: on new data the model will usually do a little worse. Week 12 corrects for this optimism with the bootstrap and cross-validation.</p>
+</section>
+<section id="quick-check-1" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-1">Quick check</h3>
+<p><strong>2.</strong> The AUC is 0.75. Which statement is correct?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="1"> <span>75% of the men are correctly classified</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="1" data-k="2"> <span>For a random man with CHD and a random man without, the model gives the man with CHD the higher probability 75% of the time</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="3"> <span>The predicted probabilities are within 0.25 of the truth</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> The proportion correctly classified depends on the cutoff; the AUC summarises all cutoffs.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> That’s the pairwise interpretation of the AUC (the derivation shows why).
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> That would be about calibration or accuracy of the probabilities, which the AUC doesn’t measure.
+</div>
+</div>
+</section>
+</section>
+<section id="calibration" class="level2 page-columns page-full">
+<h2 class="anchored" data-anchor-id="calibration">4. Calibration and goodness of fit</h2>
+<div class="key-idea">
+<p>A model is <strong>calibrated</strong> if its predicted probabilities match the observed proportions: among people given <span class="math inline">\(\hat p \approx 0.2\)</span>, about 20% should have the outcome. Calibration and discrimination are different properties. The Hosmer–Lemeshow test compares observed and expected events in groups of predicted risk, but its power depends heavily on the sample size, so a calibration plot is more informative.</p>
+</div>
+<section id="the-hosmerlemeshow-test" class="level3">
+<h3 class="anchored" data-anchor-id="the-hosmerlemeshow-test">The Hosmer–Lemeshow test</h3>
+<p>Sort the people by <span class="math inline">\(\hat p_i\)</span> and form <span class="math inline">\(g\)</span> groups (usually 10, by deciles of risk). In group <span class="math inline">\(k\)</span>, compare the observed number of events <span class="math inline">\(O_k\)</span> with the expected number <span class="math inline">\(E_k = \sum_{i \in k} \hat p_i\)</span>: <span class="math display">\[
+X^2_{HL} = \sum_{k=1}^{g} \frac{(O_k - E_k)^2}{E_k(1 - E_k/n_k)},
+\]</span> which is compared with a <span class="math inline">\(\chi^2\)</span> distribution on <span class="math inline">\(g - 2\)</span> degrees of freedom. A small <span class="math inline">\(p\)</span>-value is evidence of poor calibration. In R the <code>ResourceSelection</code> package has <code>hoslem.test()</code>, but the statistic is short enough to compute yourself, which shows what it does.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-7-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-7-1" role="tab" aria-controls="tabset-7-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-7-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-7-2" role="tab" aria-controls="tabset-7-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-7-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-7-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Hosmer-Lemeshow test by hand: groups by quantiles of the predicted probability</span></span>
+<span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>hosmer <span class="ot">&lt;-</span> <span class="cf">function</span>(y, p, <span class="at">g =</span> <span class="dv">10</span>, <span class="at">show =</span> <span class="cn">TRUE</span>) {</span>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a>  grp <span class="ot">&lt;-</span> <span class="fu">cut</span>(p, <span class="fu">unique</span>(<span class="fu">quantile</span>(p, <span class="dv">0</span><span class="sc">:</span>g <span class="sc">/</span> g)), <span class="at">include.lowest =</span> <span class="cn">TRUE</span>)</span>
+<span id="cb15-4"><a href="#cb15-4" aria-hidden="true" tabindex="-1"></a>  O <span class="ot">&lt;-</span> <span class="fu">tapply</span>(y, grp, sum)        <span class="co"># observed events in each group</span></span>
+<span id="cb15-5"><a href="#cb15-5" aria-hidden="true" tabindex="-1"></a>  E <span class="ot">&lt;-</span> <span class="fu">tapply</span>(p, grp, sum)        <span class="co"># expected events: the sum of the p-hats</span></span>
+<span id="cb15-6"><a href="#cb15-6" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">tapply</span>(y, grp, length)</span>
+<span id="cb15-7"><a href="#cb15-7" aria-hidden="true" tabindex="-1"></a>  X2 <span class="ot">&lt;-</span> <span class="fu">sum</span>((O <span class="sc">-</span> E)<span class="sc">^</span><span class="dv">2</span> <span class="sc">/</span> (E <span class="sc">*</span> (<span class="dv">1</span> <span class="sc">-</span> E <span class="sc">/</span> n)))</span>
+<span id="cb15-8"><a href="#cb15-8" aria-hidden="true" tabindex="-1"></a>  df <span class="ot">&lt;-</span> <span class="fu">nlevels</span>(grp) <span class="sc">-</span> <span class="dv">2</span></span>
+<span id="cb15-9"><a href="#cb15-9" aria-hidden="true" tabindex="-1"></a>  <span class="cf">if</span> (show) <span class="fu">print</span>(<span class="fu">data.frame</span>(<span class="at">n =</span> <span class="fu">as.vector</span>(n), <span class="at">observed =</span> <span class="fu">as.vector</span>(O), <span class="at">expected =</span> <span class="fu">round</span>(<span class="fu">as.vector</span>(E), <span class="dv">1</span>)))</span>
+<span id="cb15-10"><a href="#cb15-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">c</span>(<span class="at">X2 =</span> X2, <span class="at">df =</span> df, <span class="at">p =</span> <span class="fu">pchisq</span>(X2, df, <span class="at">lower.tail =</span> <span class="cn">FALSE</span>))</span>
+<span id="cb15-11"><a href="#cb15-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb15-12"><a href="#cb15-12" aria-hidden="true" tabindex="-1"></a><span class="fu">hosmer</span>(wcgs4<span class="sc">$</span>chd69, wcgs4<span class="sc">$</span>pred.prob, <span class="at">g =</span> <span class="dv">10</span>)</span>
+<span id="cb15-13"><a href="#cb15-13" aria-hidden="true" tabindex="-1"></a><span class="do">##      n observed expected</span></span>
+<span id="cb15-14"><a href="#cb15-14" aria-hidden="true" tabindex="-1"></a><span class="do">## 1  315        1      3.3</span></span>
+<span id="cb15-15"><a href="#cb15-15" aria-hidden="true" tabindex="-1"></a><span class="do">## 2  314        6      6.5</span></span>
+<span id="cb15-16"><a href="#cb15-16" aria-hidden="true" tabindex="-1"></a><span class="do">## 3  314       11      9.3</span></span>
+<span id="cb15-17"><a href="#cb15-17" aria-hidden="true" tabindex="-1"></a><span class="do">## 4  314       12     12.5</span></span>
+<span id="cb15-18"><a href="#cb15-18" aria-hidden="true" tabindex="-1"></a><span class="do">## 5  314       18     16.0</span></span>
+<span id="cb15-19"><a href="#cb15-19" aria-hidden="true" tabindex="-1"></a><span class="do">## 6  314       10     20.4</span></span>
+<span id="cb15-20"><a href="#cb15-20" aria-hidden="true" tabindex="-1"></a><span class="do">## 7  314       28     26.5</span></span>
+<span id="cb15-21"><a href="#cb15-21" aria-hidden="true" tabindex="-1"></a><span class="do">## 8  314       44     34.7</span></span>
+<span id="cb15-22"><a href="#cb15-22" aria-hidden="true" tabindex="-1"></a><span class="do">## 9  314       50     46.7</span></span>
+<span id="cb15-23"><a href="#cb15-23" aria-hidden="true" tabindex="-1"></a><span class="do">## 10 314       76     80.3</span></span>
+<span id="cb15-24"><a href="#cb15-24" aria-hidden="true" tabindex="-1"></a><span class="do">##         X2         df          p </span></span>
+<span id="cb15-25"><a href="#cb15-25" aria-hidden="true" tabindex="-1"></a><span class="do">## 11.3554961  8.0000000  0.1823583</span></span>
+<span id="cb15-26"><a href="#cb15-26" aria-hidden="true" tabindex="-1"></a><span class="fu">hosmer</span>(wcgs4<span class="sc">$</span>chd69, wcgs4<span class="sc">$</span>pred.prob, <span class="at">g =</span> <span class="dv">20</span>, <span class="at">show =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb15-27"><a href="#cb15-27" aria-hidden="true" tabindex="-1"></a><span class="do">##         X2         df          p </span></span>
+<span id="cb15-28"><a href="#cb15-28" aria-hidden="true" tabindex="-1"></a><span class="do">## 19.6692961 18.0000000  0.3517424</span></span>
+<span id="cb15-29"><a href="#cb15-29" aria-hidden="true" tabindex="-1"></a><span class="co"># the same with the package: ResourceSelection::hoslem.test(wcgs4$chd69, wcgs4$pred.prob, g = 10)</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-7-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-7-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb16"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb16-1"><a href="#cb16-1" aria-hidden="true" tabindex="-1"></a>* continuing from the <span class="kw">model</span> above</span>
+<span id="cb16-2"><a href="#cb16-2" aria-hidden="true" tabindex="-1"></a><span class="kw">estat</span> gof, <span class="fu">group</span>(10) <span class="kw">table</span>               <span class="co">// Hosmer-Lemeshow (lfit in older versions)</span></span>
+<span id="cb16-3"><a href="#cb16-3" aria-hidden="true" tabindex="-1"></a><span class="kw">estat</span> gof, <span class="fu">group</span>(20)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>The test gives <span class="math inline">\(X^2 = 11.4\)</span> on 8 df (<span class="math inline">\(p = 0.18\)</span>) with 10 groups and <span class="math inline">\(p = 0.35\)</span> with 20 groups: no evidence of poor calibration. The table of observed and expected counts is more useful than the <span class="math inline">\(p\)</span>-value, and its graphical version is the <strong>calibration plot</strong>.</p>
+<p>Two weaknesses limit the test. The number of groups is arbitrary, and the <span class="math inline">\(p\)</span>-value can change with it. And, like any goodness-of-fit test, its power depends on <span class="math inline">\(n\)</span>: in a small study it misses real miscalibration, and in a very large study it rejects models whose miscalibration is too small to matter. The explorer shows both.</p>
+</section>
+<section id="try-calibration" class="level3 activity try-it column-page-right">
+<h3 class="anchored" data-anchor-id="try-calibration">Try it: the calibration explorer</h3>
+<p>The points are the observed proportion of men with CHD against the mean predicted probability, in groups of predicted risk, for the CHD model above (the bars are 95% CIs). The sliders distort the predictions: <span class="math inline">\(a\)</span> adds the same amount to every predicted log-odds, and the slope <span class="math inline">\(s\)</span> stretches (<span class="math inline">\(s &gt; 1\)</span>) or shrinks (<span class="math inline">\(s &lt; 1\)</span>) the log-odds around their mean.</p>
+<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="calw" role="group" aria-label="Calibration explorer" data-p="[0.23774,0.0996,0.2426,0.02732,0.03484,0.11203,0.02059,0.0609,0.04536,0.12836,0.23079,0.06262,0.12703,0.038,0.17343,0.06233,0.10764,0.29313,0.0601,0.02793,0.03869,0.18024,0.05949,0.11324,0.05594,0.03518,0.05588,0.07828,0.07113,0.19215,0.03543,0.06554,0.23543,0.02086,0.13921,0.04341,0.07655,0.07455,0.01868,0.06645,0.04661,0.01999,0.08391,0.0605,0.23979,0.13488,0.35805,0.10868,0.1407,0.23247,0.23866,0.0645,0.11038,0.32906,0.0428,0.10716,0.06594,0.08322,0.01141,0.07799,0.13624,0.27855,0.09329,0.34819,0.14108,0.17703,0.1086,0.06445,0.0935,0.15308,0.11603,0.16833,0.11156,0.15386,0.13623,0.11458,0.1208,0.09388,0.05085,0.08037,0.06306,0.16097,0.18792,0.02912,0.07017,0.02787,0.29913,0.09597,0.21506,0.16561,0.20023,0.13326,0.0956,0.018,0.07488,0.30692,0.18878,0.04101,0.19334,0.14593,0.04271,0.04198,0.16982,0.27171,0.021,0.03179,0.0251,0.09409,0.0395,0.09648,0.22697,0.20575,0.15016,0.15128,0.30459,0.02034,0.12093,0.01427,0.04023,0.01837,0.02998,0.24586,0.15807,0.08638,0.16803,0.16391,0.05148,0.04644,0.14515,0.08416,0.18354,0.11029,0.09377,0.14059,0.03472,0.13814,0.27515,0.12113,0.01644,0.15163,0.07433,0.02253,0.08234,0.14546,0.10569,0.11331,0.05423,0.09823,0.04776,0.25104,0.10959,0.22757,0.24476,0.09221,0.04207,0.12694,0.06656,0.03296,0.05614,0.04508,0.19534,0.25082,0.14526,0.09995,0.24744,0.03247,0.10345,0.0831,0.06305,0.20235,0.03693,0.11643,0.16191,0.15568,0.09685,0.04641,0.06524,0.05978,0.20624,0.10634,0.09447,0.07797,0.06633,0.15223,0.07953,0.11763,0.1786,0.28162,0.20684,0.29757,0.20421,0.05554,0.03513,0.04217,0.0389,0.27736,0.11691,0.14061,0.19102,0.03141,0.07597,0.23932,0.0213,0.12182,0.18735,0.4586,0.1325,0.38419,0.51986,0.0646,0.08188,0.03151,0.11787,0.14455,0.03035,0.0691,0.05169,0.04765,0.04685,0.04225,0.02494,0.255,0.07832,0.15412,0.02396,0.18794,0.01877,0.12136,0.07177,0.09545,0.09448,0.03744,0.11742,0.06417,0.29792,0.08802,0.17018,0.1635,0.07105,0.07003,0.06219,0.04665,0.06567,0.15403,0.13226,0.14516,0.08078,0.06499,0.07284,0.08947,0.33683,0.08783,0.05176,0.03049,0.05634,0.11811,0.04552,0.22441,0.18946,0.08182,0.19994,0.0794,0.12473,0.21142,0.05986,0.02798,0.03191,0.25827,0.04087,0.05958,0.12072,0.038,0.09245,0.10758,0.08872,0.0511,0.07602,0.0434,0.27801,0.2487,0.23238,0.02234,0.05044,0.1044,0.20781,0.05916,0.03856,0.23458,0.05082,0.11877,0.15269,0.07732,0.02854,0.02058,0.03368,0.05061,0.09603,0.02586,0.03457,0.09116,0.12006,0.14814,0.07587,0.23823,0.05498,0.03764,0.59506,0.29033,0.11025,0.0343,0.0895,0.05079,0.10639,0.11676,0.01684,0.30192,0.08934,0.14481,0.09346,0.13616,0.2112,0.07081,0.02834,0.11417,0.04321,0.09685,0.03447,0.2489,0.14855,0.05919,0.2782,0.04485,0.20088,0.06759,0.0664,0.08253,0.16617,0.16272,0.05162,0.05817,0.02373,0.04193,0.13542,0.13216,0.05323,0.08962,0.04461,0.03102,0.0678,0.15762,0.18089,0.04956,0.13203,0.20962,0.13626,0.0461,0.08752,0.06475,0.08297,0.26528,0.05793,0.123,0.029,0.06348,0.05684,0.2048,0.21092,0.01901,0.19342,0.08431,0.05548,0.40315,0.07266,0.17608,0.06697,0.0451,0.1205,0.13348,0.36898,0.07765,0.1862,0.04675,0.1037,0.21987,0.15286,0.04013,0.22688,0.05625,0.03954,0.1728,0.19432,0.25847,0.23844,0.10539,0.17278,0.04069,0.01839,0.30483,0.05029,0.28254,0.00928,0.04192,0.02452,0.09719,0.10578,0.12254,0.01314,0.15769,0.13115,0.06676,0.12235,0.1371,0.08832,0.0531,0.02707,0.02727,0.18002,0.15189,0.02544,0.02862,0.06118,0.06765,0.26971,0.06214,0.11321,0.02292,0.03178,0.02437,0.04431,0.0487,0.07904,0.13557,0.07639,0.12435,0.12393,0.05456,0.04435,0.06132,0.11224,0.05721,0.09211,0.16904,0.1509,0.01429,0.08006,0.06016,0.10007,0.10256,0.22372,0.13315,0.03887,0.20542,0.48553,0.11412,0.07184,0.09692,0.12758,0.11726,0.36495,0.05507,0.13116,0.13138,0.12185,0.08806,0.47738,0.04204,0.25666,0.11297,0.11519,0.13571,0.09939,0.10834,0.26676,0.15195,0.1315,0.0265,0.0537,0.06447,0.0716,0.06205,0.0543,0.0391,0.13235,0.04142,0.07083,0.01745,0.30194,0.15578,0.11651,0.35609,0.16511,0.07943,0.18278,0.06787,0.15507,0.15574,0.0285,0.29308,0.10033,0.04429,0.12939,0.0989,0.06499,0.12235,0.02714,0.14302,0.04217,0.0663,0.10524,0.02345,0.23715,0.28626,0.11896,0.07965,0.08911,0.24905,0.14912,0.10688,0.07979,0.04607,0.00966,0.1098,0.48927,0.08117,0.23947,0.04046,0.1349,0.17558,0.02379,0.03562,0.06592,0.12092,0.07227,0.06354,0.07899,0.33421,0.11199,0.10497,0.09397,0.21659,0.13397,0.16213,0.20155,0.06591,0.19243,0.06231,0.15873,0.09243,0.04734,0.14289,0.34353,0.13159,0.10737,0.08442,0.01822,0.28631,0.02916,0.13196,0.06632,0.14019,0.07646,0.13164,0.11904,0.18214,0.11187,0.28395,0.05691,0.03307,0.1518,0.27326,0.06481,0.04733,0.18417,0.07,0.17406,0.05369,0.02605,0.10532,0.11527,0.07936,0.08163,0.03642,0.30396,0.11737,0.33804,0.0715,0.12525,0.08495,0.02379,0.16376,0.02543,0.1965,0.03246,0.02435,0.12499,0.12983,0.26687,0.04511,0.0224,0.22908,0.12588,0.25342,0.06448,0.17915,0.19678,0.15053,0.01153,0.0195,0.20376,0.25945,0.08683,0.13576,0.31324,0.06563,0.07458,0.14139,0.07946,0.10926,0.09029,0.1331,0.08096,0.01713,0.04631,0.10119,0.13246,0.10766,0.05911,0.02642,0.06838,0.14106,0.03881,0.04681,0.02686,0.11853,0.10755,0.0665,0.14013,0.0694,0.07212,0.05292,0.02968,0.11441,0.06778,0.04654,0.16435,0.02206,0.05216,0.01831,0.1288,0.10866,0.10176,0.10334,0.19145,0.073,0.11156,0.07083,0.18727,0.03267,0.0681,0.05534,0.21623,0.01287,0.00902,0.13388,0.12741,0.16643,0.04211,0.08786,0.05282,0.0404,0.04083,0.01415,0.11251,0.24688,0.11103,0.07768,0.08661,0.08493,0.04892,0.05854,0.13542,0.10931,0.08364,0.02701,0.10332,0.06333,0.08056,0.08676,0.08988,0.01366,0.13068,0.35326,0.39051,0.07805,0.20984,0.14946,0.23728,0.05069,0.11176,0.20272,0.24835,0.0256,0.04918,0.01066,0.07829,0.11443,0.04039,0.03943,0.32747,0.11427,0.04541,0.06257,0.00359,0.17137,0.132,0.44788,0.01788,0.04537,0.33958,0.04039,0.17187,0.20962,0.1008,0.13751,0.20416,0.05176,0.15529,0.04574,0.06105,0.02323,0.06981,0.02978,0.22524,0.15321,0.03511,0.0685,0.10726,0.05532,0.10122,0.02211,0.03627,0.10096,0.10956,0.01983,0.04295,0.0169,0.09204,0.17053,0.14392,0.02213,0.12744,0.16385,0.09208,0.04172,0.0602,0.18157,0.10279,0.14109,0.3021,0.1198,0.13445,0.03455,0.15034,0.13254,0.23896,0.10773,0.05135,0.18897,0.12587,0.06614,0.10281,0.08494,0.0501,0.12402,0.14661,0.03449,0.10357,0.1038,0.06432,0.12401,0.11038,0.36748,0.09903,0.06448,0.21248,0.14196,0.17099,0.21529,0.17184,0.07587,0.06274,0.08966,0.18334,0.02619,0.06507,0.01769,0.14593,0.07596,0.07674,0.3871,0.08789,0.19715,0.1193,0.07422,0.32756,0.13196,0.21295,0.15167,0.05193,0.10301,0.03363,0.16807,0.02709,0.06103,0.19255,0.0321,0.10131,0.04288,0.05148,0.14963,0.10582,0.12878,0.18958,0.08742,0.02224,0.02155,0.03627,0.18511,0.02005,0.09281,0.049,0.05943,0.04103,0.03755,0.0244,0.09319,0.01387,0.12874,0.09017,0.34088,0.14376,0.06521,0.0055,0.11581,0.05577,0.12323,0.02889,0.08884,0.02538,0.31226,0.09978,0.04456,0.04973,0.12368,0.03841,0.05422,0.11122,0.01173,0.01777,0.16073,0.02076,0.15635,0.10997,0.13771,0.02823,0.13238,0.07879,0.12871,0.18118,0.05909,0.07062,0.03245,0.0802,0.02309,0.06634,0.20601,0.39483,0.04241,0.04606,0.06008,0.11327,0.09743,0.06818,0.14453,0.15932,0.0314,0.07018,0.03896,0.10393,0.09904,0.073,0.0579,0.09728,0.08955,0.06425,0.13198,0.11572,0.02839,0.09219,0.10929,0.02596,0.06285,0.21933,0.0622,0.11849,0.08714,0.01947,0.10286,0.02452,0.18359,0.09264,0.05682,0.10682,0.03991,0.06205,0.2248,0.02083,0.10282,0.05298,0.17275,0.08384,0.07226,0.18042,0.13754,0.09241,0.59958,0.10874,0.03509,0.23421,0.08653,0.27181,0.03527,0.1456,0.09952,0.11864,0.24352,0.02542,0.06616,0.09378,0.03193,0.1555,0.12744,0.06859,0.09842,0.12748,0.04759,0.06455,0.08498,0.16444,0.19555,0.14815,0.17549,0.19678,0.06991,0.04866,0.08397,0.07356,0.34522,0.28535,0.0217,0.01905,0.08326,0.09036,0.04601,0.22275,0.207,0.06736,0.02189,0.03545,0.073,0.03058,0.28923,0.15166,0.04581,0.08978,0.03138,0.06331,0.05762,0.08629,0.06903,0.06535,0.01515,0.17475,0.05694,0.18222,0.07347,0.33505,0.09614,0.17179,0.31902,0.12352,0.02958,0.04616,0.09772,0.03212,0.0223,0.1921,0.09878,0.01327,0.03865,0.1984,0.02277,0.03895,0.11695,0.05679,0.02853,0.06603,0.1021,0.07752,0.1035,0.39379,0.09194,0.10308,0.10515,0.12576,0.04113,0.06821,0.03929,0.14961,0.03848,0.05195,0.0398,0.07519,0.08731,0.05774,0.02407,0.02872,0.18357,0.03282,0.05914,0.07491,0.06469,0.16686,0.11387,0.04757,0.18956,0.09018,0.26639,0.17894,0.11782,0.05947,0.04171,0.09605,0.25616,0.09838,0.01132,0.02259,0.05894,0.19126,0.07122,0.17277,0.20485,0.01859,0.22807,0.20772,0.05535,0.04555,0.04908,0.0333,0.0409,0.14588,0.0786,0.07714,0.04309,0.20833,0.14189,0.09087,0.02928,0.0642,0.04077,0.04575,0.05161,0.00585,0.03047,0.03602,0.07169,0.05686,0.0664,0.259,0.09583,0.01045,0.13213,0.24027,0.16583,0.04716,0.17308,0.12656,0.06427,0.14039,0.03934,0.03215,0.10183,0.03851,0.00451,0.15854,0.06257,0.14225,0.08058,0.05,0.09623,0.06768,0.22277,0.04259,0.02448,0.15691,0.02439,0.01224,0.19154,0.11203,0.03587,0.08726,0.0221,0.02607,0.03394,0.07159,0.07723,0.26321,0.15946,0.05249,0.09939,0.10427,0.04646,0.26083,0.1024,0.12814,0.16233,0.02222,0.07373,0.08028,0.06136,0.04684,0.04991,0.03223,0.03469,0.02364,0.0465,0.06781,0.12794,0.1001,0.30355,0.30605,0.17158,0.05457,0.04565,0.23938,0.07177,0.13093,0.05588,0.13247,0.21029,0.09384,0.05244,0.27285,0.09679,0.11764,0.22362,0.24016,0.02587,0.02854,0.06708,0.17278,0.14936,0.10572,0.05528,0.16044,0.08479,0.13723,0.04074,0.09867,0.21245,0.02736,0.07142,0.06984,0.08052,0.05911,0.18265,0.07342,0.033,0.14904,0.05661,0.17669,0.18273,0.23667,0.16663,0.08446,0.05487,0.18158,0.05572,0.10637,0.28614,0.10966,0.23039,0.12182,0.02729,0.12614,0.22387,0.0378,0.26107,0.11158,0.06491,0.17941,0.14119,0.01108,0.31361,0.11962,0.15136,0.06683,0.07778,0.0426,0.02974,0.06809,0.30328,0.13803,0.17598,0.00797,0.0209,0.07409,0.04986,0.13644,0.16384,0.02992,0.02613,0.21378,0.11081,0.36297,0.1677,0.04667,0.10182,0.20697,0.07887,0.23086,0.06292,0.30251,0.13669,0.2003,0.1106,0.03725,0.05831,0.01991,0.21009,0.12507,0.13974,0.02185,0.31808,0.05311,0.15774,0.09672,0.09848,0.04235,0.0237,0.09034,0.1577,0.2883,0.13122,0.17751,0.06504,0.23798,0.05472,0.13937,0.0385,0.02139,0.06268,0.08427,0.07516,0.0266,0.08009,0.06045,0.19528,0.18217,0.11472,0.08694,0.03625,0.0757,0.04853,0.28904,0.19937,0.14064,0.10425,0.09526,0.07229,0.06664,0.27422,0.04712,0.06961,0.02031,0.07765,0.1341,0.05266,0.05155,0.08656,0.00542,0.24093,0.15058,0.05463,0.12981,0.02165,0.12896,0.06138,0.09781,0.13487,0.05638,0.04379,0.05284,0.08647,0.27979,0.09656,0.10734,0.07892,0.0402,0.14991,0.05662,0.01881,0.04211,0.08818,0.02082,0.06217,0.16962,0.11326,0.13533,0.06062,0.1159,0.03005,0.08501,0.0391,0.03693,0.05851,0.04356,0.11014,0.25098,0.38014,0.11048,0.17339,0.18214,0.02782,0.04194,0.09407,0.24964,0.05319,0.37024,0.10683,0.19106,0.11524,0.07894,0.08889,0.16767,0.02206,0.17515,0.04214,0.03168,0.12826,0.05964,0.09323,0.16494,0.05053,0.00385,0.04265,0.04491,0.04468,0.19269,0.0549,0.2541,0.05021,0.08166,0.20348,0.10995,0.15974,0.2155,0.17568,0.1034,0.04943,0.12719,0.06109,0.10815,0.05182,0.22478,0.04381,0.1135,0.30858,0.09393,0.09034,0.36697,0.12671,0.03661,0.00654,0.21003,0.08568,0.38342,0.01022,0.03396,0.04087,0.18773,0.0756,0.02232,0.12969,0.03761,0.042,0.04286,0.11649,0.08337,0.21608,0.08004,0.03929,0.02706,0.16536,0.05186,0.12884,0.04164,0.05958,0.03194,0.12152,0.08469,0.46299,0.14279,0.17007,0.19764,0.25172,0.08297,0.07074,0.06825,0.3731,0.138,0.09527,0.01945,0.06282,0.109,0.12639,0.04597,0.03379,0.28256,0.15378,0.13231,0.03898,0.20373,0.13659,0.18183,0.11691,0.04022,0.1241,0.18462,0.04902,0.13303,0.27264,0.03284,0.18229,0.12685,0.03455,0.03838,0.06282,0.22402,0.02603,0.03673,0.35568,0.12731,0.12517,0.06041,0.01367,0.11421,0.07091,0.10652,0.06962,0.0629,0.19026,0.12578,0.06564,0.529,0.26781,0.05737,0.01529,0.01477,0.01437,0.08002,0.03038,0.07222,0.07568,0.0941,0.06208,0.36122,0.04014,0.03048,0.039,0.18435,0.26898,0.12388,0.22623,0.16724,0.07116,0.03702,0.10314,0.35514,0.04239,0.05099,0.09536,0.06113,0.10326,0.05662,0.08917,0.19185,0.01751,0.13819,0.01772,0.03564,0.10327,0.17754,0.03907,0.08273,0.0418,0.10015,0.12681,0.35449,0.09506,0.16162,0.22332,0.05967,0.01779,0.04826,0.27651,0.02841,0.02735,0.09279,0.19939,0.06863,0.04347,0.35578,0.08378,0.01477,0.07765,0.06345,0.07639,0.17312,0.10094,0.04564,0.01624,0.06205,0.04523,0.38484,0.19518,0.17863,0.09455,0.12373,0.1259,0.02677,0.03239,0.11965,0.09357,0.13676,0.09393,0.01023,0.01792,0.07894,0.19375,0.16329,0.16761,0.11015,0.02478,0.06876,0.01847,0.16743,0.11155,0.22498,0.10884,0.03029,0.08745,0.03956,0.03761,0.16672,0.30929,0.21054,0.01734,0.03671,0.05735,0.20651,0.04989,0.2029,0.07008,0.02401,0.03955,0.03509,0.05105,0.02933,0.06871,0.1841,0.12362,0.12975,0.05761,0.10415,0.03232,0.06167,0.06112,0.11855,0.02479,0.02613,0.0471,0.08149,0.01466,0.01263,0.02365,0.01437,0.01196,0.00819,0.03606,0.02431,0.07629,0.02943,0.02546,0.03111,0.03262,0.01609,0.07262,0.07037,0.05338,0.01134,0.05952,0.02638,0.03632,0.04295,0.01494,0.05074,0.03543,0.18259,0.02988,0.1199,0.06151,0.04424,0.01758,0.13461,0.02656,0.04287,0.06166,0.04497,0.06952,0.02213,0.02539,0.03026,0.01134,0.05496,0.10567,0.01435,0.0307,0.04106,0.13823,0.00519,0.06903,0.01825,0.04987,0.02311,0.08449,0.02125,0.11213,0.01154,0.01671,0.0363,0.07612,0.05435,0.05589,0.02338,0.06596,0.04474,0.08765,0.01288,0.03742,0.08649,0.0148,0.29163,0.01886,0.00274,0.01413,0.00604,0.03282,0.04834,0.01877,0.05587,0.0464,0.02735,0.02601,0.01742,0.04943,0.04184,0.01525,0.02622,0.01045,0.00639,0.00408,0.00949,0.00912,0.07407,0.09366,0.00747,0.13917,0.10909,0.06353,0.0206,0.00899,0.0698,0.07443,0.06403,0.01233,0.01196,0.13613,0.11246,0.02123,0.01915,0.04472,0.04792,0.00929,0.05064,0.06922,0.14972,0.02642,0.02653,0.02271,0.02052,0.03094,0.00433,0.0297,0.02064,0.06035,0.03697,0.04697,0.04443,0.01181,0.00485,0.00675,0.02797,0.02856,0.0446,0.03293,0.01883,0.03783,0.02085,0.01281,0.02474,0.01419,0.03423,0.10264,0.03436,0.03442,0.05821,0.05689,0.08736,0.03169,0.02477,0.01545,0.04573,0.0177,0.0228,0.0084,0.06016,0.02277,0.02246,0.03846,0.02337,0.09056,0.13003,0.01189,0.04385,0.02558,0.01752,0.10954,0.09448,0.02581,0.01165,0.04768,0.0881,0.0681,0.0176,0.10486,0.03154,0.1569,0.11693,0.01602,0.00842,0.00508,0.0134,0.04443,0.05679,0.03873,0.01364,0.03937,0.01433,0.05572,0.05725,0.02677,0.03929,0.00885,0.03147,0.00691,0.05175,0.03314,0.00929,0.07231,0.0628,0.05409,0.01785,0.0776,0.08768,0.0096,0.02743,0.03241,0.03794,0.01145,0.03298,0.01453,0.02172,0.05656,0.10052,0.122,0.01435,0.06135,0.03969,0.09203,0.04181,0.01276,0.08055,0.04259,0.04677,0.11464,0.01894,0.02727,0.05179,0.02604,0.01114,0.00747,0.07633,0.04495,0.06592,0.04778,0.04753,0.04796,0.04189,0.09186,0.03286,0.01101,0.02568,0.03369,0.02498,0.01611,0.17286,0.10107,0.02933,0.06152,0.03965,0.0141,0.01552,0.04595,0.0167,0.02735,0.03273,0.00927,0.01589,0.03819,0.06864,0.0116,0.00659,0.03849,0.31121,0.05877,0.32228,0.01993,0.03429,0.0038,0.03023,0.11919,0.02285,0.06269,0.11941,0.01342,0.00391,0.165,0.02636,0.02942,0.03547,0.02401,0.08871,0.03867,0.04446,0.0517,0.00654,0.13014,0.10221,0.04824,0.05665,0.02103,0.10545,0.01383,0.035,0.05777,0.05151,0.0238,0.02865,0.01176,0.1535,0.04614,0.05649,0.03321,0.02951,0.07895,0.04298,0.04283,0.02323,0.19751,0.00848,0.05241,0.01012,0.0348,0.08665,0.17133,0.03308,0.02789,0.10757,0.14442,0.0221,0.03845,0.01675,0.01564,0.1252,0.03655,0.01911,0.01316,0.01215,0.19419,0.02282,0.12196,0.01444,0.02371,0.16691,0.03523,0.08178,0.01565,0.0114,0.03937,0.07079,0.07103,0.12214,0.02525,0.03762,0.04144,0.01565,0.0079,0.02961,0.03957,0.20155,0.0334,0.07769,0.00244,0.00536,0.03729,0.01815,0.24975,0.10113,0.0762,0.10677,0.11501,0.10391,0.08745,0.01304,0.016,0.00565,0.03543,0.04978,0.05123,0.06763,0.12766,0.02532,0.05006,0.0413,0.0333,0.0066,0.04393,0.03104,0.06382,0.06604,0.09016,0.05132,0.09789,0.03236,0.0129,0.03336,0.01838,0.06509,0.00999,0.11546,0.06396,0.08659,0.1325,0.03161,0.00905,0.02752,0.03233,0.0327,0.04022,0.03405,0.14711,0.07427,0.07232,0.07077,0.04059,0.01752,0.02726,0.02081,0.10949,0.05746,0.1097,0.09364,0.02481,0.02398,0.00734,0.01257,0.00466,0.05179,0.02939,0.03097,0.03045,0.05195,0.05365,0.11709,0.04568,0.02507,0.03004,0.03392,0.08847,0.06372,0.05413,0.01377,0.10445,0.02819,0.03539,0.04306,0.05489,0.06983,0.04651,0.0555,0.0683,0.09656,0.01395,0.03288,0.02453,0.03536,0.05635,0.05916,0.04139,0.09834,0.02456,0.0549,0.03005,0.01725,0.01112,0.16362,0.01597,0.04501,0.08159,0.08167,0.05614,0.02386,0.09087,0.01622,0.0527,0.0214,0.10615,0.03122,0.02852,0.02044,0.02653,0.00942,0.06197,0.0249,0.07635,0.10138,0.03216,0.03231,0.17815,0.01695,0.11512,0.0448,0.07151,0.06964,0.05913,0.00688,0.1029,0.06212,0.053,0.03581,0.19126,0.04432,0.0272,0.0077,0.16184,0.06775,0.01354,0.02209,0.0125,0.03869,0.0215,0.01773,0.06679,0.02672,0.01281,0.01657,0.01118,0.02074,0.03454,0.01197,0.01806,0.08327,0.01413,0.02811,0.01057,0.0188,0.04529,0.03064,0.0764,0.02438,0.10048,0.16324,0.06735,0.04381,0.07727,0.01602,0.03644,0.05604,0.05902,0.02818,0.028,0.02853,0.02103,0.08235,0.14074,0.09347,0.01364,0.27672,0.0118,0.05133,0.03148,0.03932,0.03488,0.00706,0.10321,0.03446,0.08391,0.11745,0.0498,0.05622,0.09634,0.11122,0.01786,0.03149,0.04096,0.07599,0.14979,0.0078,0.04668,0.04972,0.02974,0.07629,0.07619,0.03155,0.01529,0.03167,0.12758,0.0886,0.02278,0.02831,0.09004,0.02927,0.09692,0.00505,0.02953,0.01795,0.00821,0.03792,0.02164,0.05595,0.03802,0.02595,0.02423,0.04578,0.03103,0.19101,0.00307,0.04823,0.03622,0.05555,0.01909,0.03121,0.06967,0.01451,0.03766,0.03397,0.07476,0.10793,0.01932,0.02908,0.20593,0.07192,0.04163,0.01773,0.01305,0.00823,0.10765,0.06016,0.03236,0.00289,0.0272,0.01432,0.11518,0.02422,0.0699,0.06737,0.03219,0.02042,0.02253,0.03763,0.00836,0.14059,0.04337,0.0123,0.12962,0.02691,0.01915,0.03071,0.08522,0.1211,0.0125,0.06475,0.01723,0.01511,0.04701,0.04794,0.06287,0.0352,0.03348,0.03561,0.05466,0.03738,0.06448,0.01275,0.03856,0.086,0.02779,0.0258,0.04248,0.04078,0.02653,0.12721,0.16673,0.05593,0.02448,0.159,0.0328,0.04804,0.04568,0.02227,0.05934,0.00866,0.01812,0.03254,0.01535,0.03878,0.05245,0.02267,0.06811,0.05244,0.01465,0.01906,0.03775,0.03327,0.11522,0.03446,0.05736,0.05902,0.02621,0.02329,0.01985,0.04485,0.13225,0.03204,0.00691,0.03213,0.01248,0.01967,0.04406,0.01408,0.01716,0.0187,0.24118,0.05611,0.08721,0.35362,0.10312,0.0148,0.1056,0.05435,0.13278,0.03943,0.05495,0.0411,0.08653,0.05995,0.02033,0.00936,0.01717,0.06494,0.09962,0.04377,0.1513,0.06227,0.0186,0.07161,0.0092,0.0207,0.03113,0.02315,0.0681,0.07983,0.09252,0.04576,0.16743,0.03446,0.0837,0.0061,0.05649,0.13882,0.09328,0.08876,0.08491,0.03877,0.04759,0.10248,0.11807,0.01962,0.04654,0.00187,0.06359,0.0502,0.02168,0.02391,0.03822,0.0191,0.06019,0.05805,0.09698,0.01634,0.02025,0.02738,0.03557,0.01814,0.01398,0.05036,0.02754,0.02292,0.02755,0.01564,0.02848,0.10591,0.15469,0.03161,0.0992,0.03271,0.03969,0.0278,0.00891,0.05821,0.05344,0.0396,0.04176,0.03129,0.06949,0.02581,0.07042,0.0829,0.01561,0.01145,0.04586,0.05528,0.10358,0.02149,0.12995,0.01859,0.16058,0.09056,0.01918,0.02118,0.00981,0.00825,0.22503,0.03682,0.01224,0.03085,0.01203,0.09026,0.05035,0.00907,0.07003,0.00858,0.08009,0.12881,0.01754,0.01343,0.06657,0.05188,0.01057,0.03771,0.09433,0.05087,0.05227,0.05952,0.00614,0.06656,0.03874,0.02676,0.02695,0.00147,0.00299,0.03047,0.1926,0.03417,0.02134,0.0138,0.08195,0.06454,0.121,0.02978,0.14318,0.00973,0.04945,0.0144,0.01764,0.00083,0.0487,0.04209,0.03517,0.05253,0.01179,0.0208,0.03058,0.016,0.06674,0.00331,0.01007,0.08677,0.01374,0.00362,0.12321,0.05736,0.00953,0.06328,0.04552,0.04752,0.05566,0.03614,0.04804,0.0908,0.11876,0.06877,0.01707,0.02613,0.01319,0.03208,0.02424,0.05117,0.01831,0.11433,0.02733,0.04093,0.00813,0.11873,0.04829,0.01421,0.08413,0.0661,0.07993,0.01272,0.02953,0.13455,0.04045,0.16576,0.04246,0.11679,0.01114,0.03133,0.11841,0.02454,0.02698,0.04852,0.01575,0.00642,0.12968,0.15134,0.11258,0.02811,0.05007,0.19687,0.03014,0.01833,0.01396,0.06404,0.01399,0.01506,0.05923,0.09248,0.05528,0.00904,0.01347,0.07452,0.01202,0.05373,0.03324,0.02041,0.03973,0.01723,0.05019,0.01869,0.02231,0.06767,0.01935,0.04709,0.06264,0.04505,0.06233,0.10351,0.25239,0.06393,0.05181,0.05968,0.00791,0.03495,0.0205,0.02491,0.06438,0.03359,0.06419,0.0621,0.0181,0.0135,0.01647,0.04355,0.02289,0.05361,0.02128,0.00695,0.01067,0.03221,0.06245,0.06428,0.0574,0.01104,0.21008,0.02814,0.00683,0.1043,0.02856,0.0823,0.03761,0.01467,0.05444,0.05707,0.04031,0.07382,0.0138,0.02663,0.01241,0.00944,0.05113,0.13408,0.1548,0.01125,0.02971,0.04717,0.07202,0.04773,0.10835,0.03106,0.01102,0.05224,0.15401,0.0982,0.08828,0.12894,0.00559,0.01052,0.03293,0.04681,0.00173,0.01087,0.05149,0.02007,0.06089,0.02013,0.053,0.11837,0.01475,0.05036,0.08232,0.07736,0.08211,0.07326,0.01302,0.02151,0.05763,0.08145,0.08819,0.05628,0.09155,0.36638,0.09722,0.0936,0.03244,0.08436,0.02605,0.11901,0.111,0.02056,0.02575,0.03906,0.01231,0.00865,0.09677,0.0584,0.04036,0.037,0.06292,0.04946,0.05181,0.01734,0.0171,0.03072,0.02477,0.08194,0.29552,0.01184,0.02339,0.01718,0.01686,0.03926,0.01626,0.05244,0.02765,0.15753,0.00391,0.11269,0.04897,0.05539,0.0781,0.00743,0.03057,0.0245,0.03769,0.04011,0.01731,0.12757,0.01995,0.07283,0.16354,0.11954,0.03528,0.09891,0.06613,0.01951,0.00945,0.08403,0.00641,0.04793,0.04031,0.14919,0.0196,0.05252,0.04684,0.02592,0.04904,0.0949,0.0261,0.01945,0.00782,0.02621,0.0196,0.01775,0.0719,0.08699,0.01626,0.08948,0.06477,0.01346,0.03813,0.03001,0.07756,0.11112,0.00955,0.07953,0.02067,0.0846,0.02782,0.01758,0.05213,0.04622,0.04435,0.03311,0.04232,0.02316,0.07737,0.0386,0.12467,0.02814,0.02567,0.02234,0.01058,0.01965,0.03449,0.03777,0.02354,0.07531,0.02449,0.05543,0.07748,0.06595,0.03987,0.06737,0.01201,0.0424,0.02144,0.06906,0.02795,0.05913,0.08214,0.04867,0.012,0.04007,0.01792,0.00535,0.02391,0.0204,0.01286,0.15648,0.08343,0.01406,0.01018,0.07063,0.07869,0.01728,0.05937,0.04699,0.04816,0.03404,0.10682,0.01992,0.03551,0.00259,0.03728,0.02801,0.20432,0.01002,0.16872,0.0866,0.02554,0.018,0.02509,0.00672,0.09728,0.03841,0.00236,0.01489,0.01678,0.02431,0.07155,0.13047,0.0821,0.02586,0.05253,0.0601,0.18897,0.0662,0.02471,0.10268,0.01932,0.01635,0.01706,0.01635,0.04107,0.01458,0.13176,0.07374,0.01351,0.07803,0.03617,0.01117,0.02764,0.10768,0.13915,0.03375,0.25511,0.01469,0.05542,0.08266,0.01113,0.03995,0.19469,0.02334,0.04044,0.01915,0.1597,0.04545,0.00694,0.0533,0.05771,0.03437,0.04842,0.03731,0.01171,0.0385,0.00893,0.04722,0.06183,0.01513,0.02564,0.00394,0.06334,0.02551,0.079,0.09376,0.01039,0.05545,0.08421,0.04054,0.13843,0.00941,0.03285,0.02273,0.01045,0.01276,0.00882,0.03477,0.0229,0.01609,0.04228,0.05137,0.02673,0.00509,0.02447,0.19356,0.02622,0.08577,0.01116,0.00522,0.04418,0.03098,0.02082,0.04357,0.00855,0.05417,0.05217,0.09759,0.02693,0.03396,0.04873,0.01176,0.13128,0.07522,0.04941,0.12079,0.01154,0.03295,0.04092,0.02441,0.0411,0.02276,0.04987,0.17807,0.03871,0.03778,0.36972,0.04848,0.00605,0.03329,0.04368,0.08835,0.06285,0.02912,0.15382,0.04432,0.03021,0.02126,0.06183,0.04033,0.015,0.04086,0.00803,0.07681,0.00609,0.01569,0.06995,0.01087,0.02757,0.04679,0.02139,0.04248,0.06905,0.13346,0.03026,0.20652,0.16,0.21186,0.02056,0.02414,0.01275,0.01657,0.03759,0.16475,0.01445,0.00856,0.04397,0.03336,0.01298,0.00666,0.0147,0.15756,0.02167,0.07062,0.0607,0.01614,0.03486,0.0671,0.02268,0.12012,0.08137,0.03949,0.016,0.02923,0.05293,0.01112,0.0212,0.02189,0.01217,0.00882,0.04409,0.04742,0.01786,0.12872,0.01487,0.06276,0.08478,0.05351,0.04191,0.01015,0.06441,0.01161,0.03853,0.00829,0.03231,0.11532,0.03791,0.03221,0.00966,0.02138,0.04616,0.04905,0.01732,0.02723,0.07564,0.08039,0.02576,0.03969,0.04091,0.03191,0.03366,0.00591,0.02765,0.03525,0.05507,0.00567,0.04757,0.00922,0.08914,0.0585,0.0501,0.12808,0.02642,0.02112,0.06107,0.07807,0.0236,0.02953,0.04624,0.01349,0.12041,0.0609,0.01806,0.0234,0.13065,0.05688,0.02416,0.03375,0.02634,0.06578,0.03359,0.05651,0.05594,0.07765,0.02194,0.04688,0.01793,0.01702,0.02612,0.0481,0.00387,0.04439,0.02295,0.03875,0.1663,0.00692,0.03386,0.10369,0.04282,0.03771,0.0227,0.01933,0.06589,0.00551,0.09397,0.01421,0.1306,0.06358,0.06622,0.02707,0.05738,0.01123,0.10089,0.07666,0.02571,0.01341,0.05481,0.01653,0.32718,0.1293,0.03739,0.00766,0.0387,0.02737,0.14002,0.10684,0.06765,0.02394,0.015,0.0267,0.03605,0.03065,0.05207,0.05235,0.04461,0.02487,0.03633,0.02194,0.01141,0.02556,0.00899,0.04298,0.05877,0.03777,0.09622,0.1708,0.00798,0.0053,0.04024,0.02664,0.00956,0.06118,0.05216,0.03139,0.00835,0.06869,0.06381,0.02729,0.0228,0.01425,0.08522,0.04931,0.0091,0.21156,0.00976,0.00691,0.00942,0.04734,0.01663,0.02055,0.13378,0.04527,0.06538,0.02203,0.0495,0.08248,0.0209,0.04935,0.0494,0.03613,0.08509,0.10845,0.07933,0.02409,0.02775,0.119,0.05982,0.12168,0.04544,0.03162,0.03849,0.02254,0.04313,0.03276,0.04128,0.01221,0.06136,0.05879,0.00939,0.0067,0.0223,0.01823,0.10533,0.00706,0.01297,0.05248,0.06662,0.02667,0.01986,0.00814,0.03758,0.04997,0.03513,0.01511,0.02451,0.03847,0.01958,0.04964,0.05838,0.02667,0.0411,0.02799,0.04178,0.08066,0.02751,0.03422,0.01453,0.02731,0.06373,0.06701]" data-y="000000000000010000000000010000000100000000000001000010000000010000000000000000000000000001000000100000000000000100100000001001000000000100000000000001000010000001100000000000000010000001101010000000001000010010000000000001000000000000100000000001000000000000101001000000000000000000000000000000000000000000100000000010000000000000000000100000000000000000010000000000101001010000000000001000100110000100000000000100000100000000001000000000001100000000000100000000000000000100000000001000000010000000100000100000000000000000010001000000000000000000010000000000000000000000001000000000011000000000001000000000000001000100000000000001000000000000000000000000000010100011000000000000010000100000000010000000000000001000010000010000000000010100000000000000000001010001000000000110000100000010100000000000001100001000000000000001000000000000000000000101000010000000000100001100000000100001001000000000000001000011000000010101010010010000000000000000000000001000010000000010000000000000000000000000000000000100000000000001000000100000000000000000000000000000000100000000000000000000000000000000100000000000000000100100000000100000100000000000000000100010100010000000001000000001000010000001000000000010000110000000010101000000000000000000000110000010011000000001000000001000010000000000000100001000000000000000000001000100000100100000000000000010101000000000000000100110001000001000000100000000000000000000100000000000010001000000001000000000100000100000000000000000100100110000000000000000100000000000000000010000000101000100000000000000000010000000000000000010000000100000100000000000001010000000001000000000000000000000000000010010000000000000000000000000010000000000000000000000000000000000000000010000000000001000000000000000000010000000000000000000000000000000000100000000001100000000000000000000100000000000000000000000100010000000000000000000000000000000001000000000000001000000000000000000100000000000000000000000000000010000000000000000000000000000000000001000000000001001000000000100000000000000000110000000000000000000010000001000000000000000000000000000000000000000000000000001000000000000000000000000000100010000000000000000000000000010100000010000000000010000000010000010000000000000000000000001000000000010000000100000000000000000000000000000000000000000000100000000000000000000100000000000000001000000000000000000000011000000010000000000000000000000000000000000000000000000000000000000000000000000000000010000000100000000000000000000000000001000000000000000000000000000000000000010000000000000000000010000000010010000000000000000000000000010000000000000000000000000000000000000000000000000100000010010000000000000000000000000100000000000000000000100000000000000000000000001000000000000000000000000000000000000000100000000000010000000100000000000000000000000000000010000000000000000000000010000000000000000001000000000000000000000000000000000000000000000000000000000010000000000000000000000100000000000000000000010000000000000000000000000000001000000011000000000000000000000000000010000000000000000001000000000000000010001100001000000000000000000000000000100000000000000000000000000000000000000001000100000000010000000000000000000000">
+  <svg viewbox="0 0 560 330" role="img" aria-label="Calibration plot: observed proportion against mean predicted probability in groups of risk"></svg>
+  <div class="calw-ctl">
+    <label>Number of groups <span data-show="g"></span><input type="range" data-c="g" min="4" max="20" step="1" value="10"></label>
+    <label>Shift on the log-odds scale, a <span data-show="a"></span><input type="range" data-c="a" min="-1" max="1" step="0.05" value="0"></label>
+    <label>Calibration slope, s <span data-show="s"></span><input type="range" data-c="s" min="0.4" max="1.8" step="0.05" value="1"></label>
+    <label>Sample size: copies of the data <span data-show="k"></span><input type="range" data-c="k" min="1" max="20" step="1" value="1"></label>
+  </div>
+  <button type="button" class="calw-btn" data-reset="">Reset</button>
+  <div class="calw-out" data-r="out"></div>
+</div>
+<script src="../../assets/calib-widget.js"></script>
+<p>Things to try:</p>
+<ul>
+<li>With <span class="math inline">\(a = 0\)</span> and <span class="math inline">\(s = 1\)</span> (the real model) the points sit near the diagonal. Move the number of groups from 4 to 20 and watch the Hosmer–Lemeshow <span class="math inline">\(p\)</span>-value move, although the model hasn’t changed.</li>
+<li>Set <span class="math inline">\(a = 0.3\)</span>: every prediction is too high. The points drop below the line, the test detects it, and the <strong>AUC doesn’t change</strong>, because the ranking of the men is the same. Discrimination and calibration are different things.</li>
+<li>Set <span class="math inline">\(s = 1.4\)</span>: predictions are too extreme (too low at low risk, too high at high risk), and the points lie on a line flatter than the diagonal. This is what overfitting does, and it’s the topic of Week 12.</li>
+<li>Go back to the real model and set copies of the data to 10. The same small discrepancies now give a much smaller <span class="math inline">\(p\)</span>-value: with a large enough sample the test rejects any model.</li>
+</ul>
+</section>
+<section id="the-link-test" class="level3">
+<h3 class="anchored" data-anchor-id="the-link-test">The link test</h3>
+<p>A <strong>specification (link) test</strong> asks whether the model has missed some structure. Fit a second logistic regression of the outcome on the linear predictor <span class="math inline">\(\hat\eta_i = x_i'\hat\beta\)</span> and its square <span class="math inline">\(\hat\eta_i^2\)</span>. If the model is correctly specified, the squared term shouldn’t add anything. A significant <span class="math inline">\(\hat\eta^2\)</span> suggests a missing non-linear term, interaction or covariate, or the wrong link function. Stata does this with <code>linktest</code> (naming the terms <code>_hat</code> and <code>_hatsq</code>); in R it takes three lines.</p>
+<div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
+<ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-8-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-8-1" role="tab" aria-controls="tabset-8-1" aria-selected="true">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-8-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-8-2" role="tab" aria-controls="tabset-8-2" aria-selected="false">Stata</a></li></ul>
+<div class="tab-content" data-group="language">
+<div id="tabset-8-1" class="tab-pane active" role="tabpanel" aria-labelledby="tabset-8-1-tab">
+<div class="cell">
+<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>wcgs4<span class="sc">$</span>linpred  <span class="ot">&lt;-</span> <span class="fu">predict</span>(out6, <span class="at">type =</span> <span class="st">"link"</span>)   <span class="co"># the linear predictor x'beta-hat</span></span>
+<span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>wcgs4<span class="sc">$</span>linpred2 <span class="ot">&lt;-</span> wcgs4<span class="sc">$</span>linpred<span class="sc">^</span><span class="dv">2</span></span>
+<span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(<span class="fu">glm</span>(chd69 <span class="sc">~</span> linpred <span class="sc">+</span> linpred2, <span class="at">family =</span> binomial, <span class="at">data =</span> wcgs4))<span class="sc">$</span>coefficients</span>
+<span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a><span class="do">##               Estimate Std. Error   z value   Pr(&gt;|z|)</span></span>
+<span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept) -0.3983754 0.32304997 -1.233170 0.21751250</span></span>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a><span class="do">## linpred      0.5646788 0.30605648  1.845015 0.06503538</span></span>
+<span id="cb17-7"><a href="#cb17-7" aria-hidden="true" tabindex="-1"></a><span class="do">## linpred2    -0.1002356 0.06889022 -1.455004 0.14566804</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+</div>
+<div id="tabset-8-2" class="tab-pane" role="tabpanel" aria-labelledby="tabset-8-2-tab">
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb18"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb18-1"><a href="#cb18-1" aria-hidden="true" tabindex="-1"></a>* continuing from the <span class="kw">model</span> above</span>
+<span id="cb18-2"><a href="#cb18-2" aria-hidden="true" tabindex="-1"></a><span class="kw">linktest</span>, <span class="kw">nolog</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+</div>
+</div>
+</div>
+<p>The squared term isn’t significant (<span class="math inline">\(p = 0.15\)</span>), so the test finds no evidence of misspecification. It looks for only one kind of departure, though, so a non-significant result is weak reassurance. (The coefficient of <span class="math inline">\(\hat\eta\)</span> itself is usually close to 1 and significant, but here <span class="math inline">\(\hat\eta\)</span> and <span class="math inline">\(\hat\eta^2\)</span> are strongly correlated and its <span class="math inline">\(p\)</span>-value is 0.07; it’s the squared term that matters.)</p>
+</section>
+<section id="quick-check-2" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check-2">Quick check</h3>
+<p><strong>3.</strong> A model’s predicted odds are all multiplied by 2. What happens to the AUC?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="1"> <span>It roughly doubles, because AUC depends on calibration</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="1" data-k="2"> <span>It doesn’t change</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="3"> <span>It falls, because the model now overestimates risk</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> Doubling the odds changes the predicted probabilities, but not their order.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> Multiplying everyone’s odds by 2 adds log 2 to every linear predictor, so the ranking of the people, and the AUC, are unchanged. Calibration gets worse.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> The model does overestimate risk (calibration), but the AUC only uses the ranking.
+</div>
+</div>
+</section>
+</section>
+<section id="exercises" class="level2">
+<h2 class="anchored" data-anchor-id="exercises">5. Exercises</h2>
+<div class="key-idea">
+<p>Start with the short practice exercises, which run in your browser. Then do the investigation in R or Stata. Solutions are released at the end of the week.</p>
+</div>
+<section id="practice-in-your-browser" class="level3">
+<h3 class="anchored" data-anchor-id="practice-in-your-browser">Practice in your browser</h3>
+<p>These exercises run R for you, with nothing to install. Edit the code, press <strong>Run Code</strong>, then <strong>Submit Answer</strong> to check it. Use the hints if you get stuck.</p>
+<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module11/" title="Module 11 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
+<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module11/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+</section>
+<section id="investigation" class="level3">
+<h3 class="anchored" data-anchor-id="investigation">Investigation: the medcare data</h3>
+<p>Using <button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#ds-medcare" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>medcare.csv</button> (remember to multiply <code>age</code> by 10), we check whether linearity holds for the other continuous covariates.</p>
+<ol type="1">
+<li>Fit a model for <code>healthpoor</code> with <code>male</code>, <code>married</code>, <code>age</code>, <code>school</code> (years of education) and <code>ofp</code> (number of physician office visits). Keep all of them for now, and note the AIC.</li>
+<li>Age is assumed to be linear. Fit a model with a 4-knot RCS for both <code>school</code> and <code>ofp</code>. Plot the two splines on the log-odds scale. Are the spline terms needed? Compare the AIC with the first model’s. What would you recommend at this stage?</li>
+<li>There seems to be some downward curvature in the effect of <code>school</code>. Replace its spline with a quadratic polynomial (<code>poly(school, 2)</code> in R, or <code>pol(school, 2)</code> in <code>lrm()</code>), keeping the RCS for <code>ofp</code>. Is the quadratic appropriate?</li>
+<li>Which model fits best by AIC? By BIC?</li>
+<li>Can you lower the AIC or BIC further? What would you try?</li>
+<li>Write your conclusions.</li>
+</ol>
+<div class="callout callout-style-simple callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Plotting two splines in Stata
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Stata users need to repeat the spline definition and refit (<code>mkspline2</code>, then <code>logistic</code>, then <code>adjustrcspline</code>) for each spline they plot, and set the other covariates at fixed values, such as their medians. In R, <code>plot(Predict(fit, school))</code> and <code>plot(Predict(fit, ofp))</code> do this for you.</p>
+</div>
+</div>
+<p>As in linear regression, we interpret splines qualitatively, through plots, and present them on the log-odds scale where linearity is assessed. Other flexible methods exist, notably smoothing splines (generalised additive models, in the R package <code>mgcv</code>), which avoid choosing knots.</p>
+</section>
+</section>
+<section id="summary" class="level2">
+<h2 class="anchored" data-anchor-id="summary">Summary</h2>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This week’s key concepts
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ol type="1">
+<li>Most diagnostic tools for linear regression extend to logistic regression. Dfbetas show which coefficients an influential observation changes.</li>
+<li>Linearity on the log-odds scale should be checked for each continuous covariate: with categories as a quick look, and with polynomials or restricted cubic splines compared to the straight line by a test or by AIC/BIC.</li>
+<li>AIC can compare models that aren’t nested.</li>
+<li>The ROC curve and its AUC measure discrimination: the probability that a random case is ranked above a random non-case. Estimates from the data used to fit the model are optimistic.</li>
+<li>Calibration is a separate property. The Hosmer–Lemeshow test depends on the number of groups and on the sample size, so look at the calibration plot; the link test checks for one kind of misspecification.</li>
+</ol>
+</div>
+</div>
+</section>
+<section id="live-tutorial-and-discussion" class="level2">
+<h2 class="anchored" data-anchor-id="live-tutorial-and-discussion">Live tutorial and discussion</h2>
+<p>The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can’t, the recording will be on Canvas.</p>
+<div class="modal fade ds-modal" id="ds-wcgs" tabindex="-1" aria-labelledby="ds-wcgs-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-wcgs-title">WCGS — Western Collaborative Group Study</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>Files:</strong> <code>wcgs.csv</code>, <code>wcgs.dta</code><br>
+<strong>Dimensions:</strong> 3154 rows × 18–19 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Data from the Western Collaborative Group Study, a classic prospective cohort
+study of coronary heart disease (CHD) risk factors in healthy middle-aged
+working men, famous for establishing the "Type A behaviour pattern" as a risk
+factor for CHD. Also used extensively in Vittinghoff et al., <em>Regression
+Methods in Biostatistics</em>, to teach logistic regression.</p>
+<h3 class="anchored">Data dictionary</h3>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 39–59</td>
+</tr>
+<tr class="odd">
+<td>height</td>
+<td>Height (inches)</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>weight</td>
+<td>Weight (lbs)</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>bmi</td>
+<td>Body mass index</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>sbp</td>
+<td>Systolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>dbp</td>
+<td>Diastolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>chol</td>
+<td>Cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>ncigs</td>
+<td>Cigarettes smoked per day</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>smoke</td>
+<td>Current smoker</td>
+<td>0/1</td>
+</tr>
+<tr class="odd">
+<td>arcus</td>
+<td>Corneal arcus senilis present</td>
+<td>0/1</td>
+</tr>
+<tr class="even">
+<td>behpat / behpat_type</td>
+<td>Behaviour pattern (4-level)</td>
+<td>A1, A2, B3, B4</td>
+</tr>
+<tr class="odd">
+<td>dibpat / dibpat_type</td>
+<td>Dichotomized behaviour pattern</td>
+<td>Type A, Type B</td>
+</tr>
+<tr class="even">
+<td>agec / agec_type</td>
+<td>Age category</td>
+<td>bands, e.g. 35-40 … 56-60</td>
+</tr>
+<tr class="odd">
+<td>chd69</td>
+<td>CHD event by end of follow-up (1969)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+</tbody>
+</table>
+
+<p><code>behpat</code>/<code>dibpat</code> and <code>agec</code> are the numeric codes underlying the <code>_type</code> label
+columns.</p>
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/wcgs.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+<div class="modal fade ds-modal" id="ds-birth" tabindex="-1" aria-labelledby="ds-birth-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-birth-title">Birth outcomes</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>Files:</strong> <code>birth.csv</code>, <code>birth.dta</code><br>
+<strong>Dimensions:</strong> 141 rows × 15 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Obstetric dataset of 141 deliveries recording maternal, labour and neonatal
+characteristics — used to teach multiple linear regression (e.g. birth weight
+vs. gestational age/parity) and logistic regression (e.g. admission to a
+neonatal care unit).</p>
+<h3 class="anchored">Data dictionary</h3>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>age</td>
+<td>Maternal age (years)</td>
+<td>numeric, 17–43</td>
+</tr>
+<tr class="even">
+<td>parity</td>
+<td>Number of previous pregnancies</td>
+<td>numeric, 0–7</td>
+</tr>
+<tr class="odd">
+<td>gestage</td>
+<td>Gestational age (weeks)</td>
+<td>numeric, 30.4–44.7</td>
+</tr>
+<tr class="even">
+<td>apgar1</td>
+<td>Apgar score at 1 minute</td>
+<td>numeric, 1–9</td>
+</tr>
+<tr class="odd">
+<td>apgar5</td>
+<td>Apgar score at 5 minutes</td>
+<td>numeric, 4–10</td>
+</tr>
+<tr class="even">
+<td>weight</td>
+<td>Birth weight (kg)</td>
+<td>numeric, 0.86–4.4</td>
+</tr>
+<tr class="odd">
+<td>head</td>
+<td>Head circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>length</td>
+<td>Birth length (cm)</td>
+<td>numeric</td>
+</tr>
+<tr class="odd">
+<td>gender</td>
+<td>Baby's sex</td>
+<td>1/2</td>
+</tr>
+<tr class="even">
+<td>induct</td>
+<td>Labour induced</td>
+<td>0/1</td>
+</tr>
+<tr class="odd">
+<td>mecliqur</td>
+<td>Meconium liquor present</td>
+<td>0/1</td>
+</tr>
+<tr class="even">
+<td>normal.del</td>
+<td>Normal (vaginal, non-instrumental) delivery</td>
+<td>0/1</td>
+</tr>
+<tr class="odd">
+<td>forceps</td>
+<td>Forceps delivery</td>
+<td>0/1</td>
+</tr>
+<tr class="even">
+<td>admit.nc</td>
+<td>Admitted to neonatal care</td>
+<td>0/1</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/birth.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+<div class="modal fade ds-modal" id="ds-medcare" tabindex="-1" aria-labelledby="ds-medcare-title" aria-hidden="true">
+<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-medcare-title">Medical care utilization (office visits)</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+<div class="modal-body"><p><strong>Files:</strong> <code>medcare.csv</code>, <code>medcare.dta</code><br>
+<strong>Dimensions:</strong> 4406 rows × 7 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Health-care utilization counts for elderly individuals, in the style of the
+well-known Deb &amp; Trivedi (1997) US National Medical Expenditure Survey
+analysis — the classic dataset for teaching Poisson and negative-binomial
+regression for count outcomes (number of physician office visits). Note:
+<code>age</code> here is coded in decades (range 6.6–10.9, i.e. ages ~66–109 /10), so
+rescale (<code>age*10</code>) if you want age in years.</p>
+<h3 class="anchored">Data dictionary</h3>
+
+<table class="table table-sm ds-dict caption-top" data-quarto-postprocess="true">
+<thead>
+<tr class="header">
+<th data-quarto-table-cell-role="th">Variable</th>
+<th data-quarto-table-cell-role="th">Description</th>
+<th data-quarto-table-cell-role="th">Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>PID / pid</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr class="even">
+<td>ofp</td>
+<td>Number of office-based physician visits</td>
+<td>numeric, 0–89 (count outcome)</td>
+</tr>
+<tr class="odd">
+<td>healthpoor</td>
+<td>Self-reported poor health</td>
+<td>0/1</td>
+</tr>
+<tr class="even">
+<td>male</td>
+<td>Sex</td>
+<td>0 = female, 1 = male</td>
+</tr>
+<tr class="odd">
+<td>age</td>
+<td>Age in decades (age/10)</td>
+<td>numeric, 6.6–10.9</td>
+</tr>
+<tr class="even">
+<td>married</td>
+<td>Married</td>
+<td>0/1</td>
+</tr>
+<tr class="odd">
+<td>school</td>
+<td>Years of education</td>
+<td>numeric, 0–18</td>
+</tr>
+</tbody>
+</table>
+
+</div>
+<div class="modal-footer"><a href="https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.csv">Download CSV</a><a href="https://github.com/atpinto/Datasets/blob/main/RM1/medcare.md" target="_blank" rel="noopener">View on GitHub</a></div>
+</div></div></div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // Multiple choice: colour the pick and show the explanation for that option
+  document.querySelectorAll(".rm1-mcq input[type=radio]").forEach(function (r) {
+    r.addEventListener("change", function () {
+      var box = r.closest(".rm1-mcq");
+      box.querySelectorAll(".rm1-quiz-opt").forEach(function (l) { l.classList.remove("correct", "wrong"); });
+      r.closest(".rm1-quiz-opt").classList.add(r.value === "1" ? "correct" : "wrong");
+      box.querySelectorAll(".rm1-why").forEach(function (w) {
+        w.classList.toggle("show", w.dataset.k === r.dataset.k);
+      });
+    });
+  });
+  // Number box: colour as the student types; explain once they commit an answer
+  document.querySelectorAll(".rm1-num input").forEach(function (inp) {
+    var wrap = inp.closest(".rm1-num"), why = wrap.querySelector(".rm1-why");
+    function check() {
+      var v = parseFloat(inp.value), a = parseFloat(inp.dataset.answer), t = parseFloat(inp.dataset.tol);
+      inp.classList.remove("correct", "wrong");
+      if (inp.value.trim() === "" || isNaN(v)) return null;
+      var ok = Math.abs(v - a) <= t;
+      inp.classList.add(ok ? "correct" : "wrong");
+      return ok;
+    }
+    inp.addEventListener("input", function () {
+      var ok = check();
+      if (why && why.classList.contains("show")) {
+        if (ok === null) why.classList.remove("show");
+        else why.classList.toggle("ok", ok);
+      }
+    });
+    function commit() {
+      var ok = check();
+      if (!why || ok === null) return;
+      why.classList.add("show");
+      why.classList.toggle("ok", ok);
+    }
+    inp.addEventListener("change", commit);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); commit(); } });
+  });
+});
+</script>
+<!-- Module page helpers: key-idea boxes, margin readings, section progress -->
+<style>
+.key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
+            padding: .8rem 1.1rem; margin: .4rem 0 1.4rem; font-size: 1.02rem; }
+.key-idea::before { content: "Key idea"; display: block; font-weight: 700; color: #637238;
+                    font-size: .85rem; margin-bottom: .2rem; }
+.key-idea p:last-child { margin-bottom: 0; }
+.column-margin.reading, .reading { font-size: .88rem; border-top: 3px solid #0072B2;
+                                   padding-top: .4rem; color: #333; }
+.sec-count { display: block; color: #6c757d; font-size: .8rem; font-weight: 500;
+             letter-spacing: .02em; margin-top: -.6rem; margin-bottom: .8rem; }
+#rm1-progress { position: fixed; bottom: 0; left: 0; right: 0; z-index: 2000; height: 34px;
+                background: rgba(255,255,255,.96); border-top: 1px solid #e3e6df; box-shadow: 0 -2px 8px rgba(0,0,0,.05);
+                display: flex; align-items: center; gap: 12px; padding: 0 16px;
+                font-size: .88rem; transform: translateY(100%); transition: transform .2s; }
+#rm1-progress.show { transform: none; }
+#rm1-progress .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333; }
+#rm1-progress .lbl b { color: #637238; }
+#rm1-progress .dots { display: flex; gap: 6px; flex: none; }
+#rm1-progress .dots a { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #637238;
+                        color: #637238; font-size: .72rem; font-weight: 700; display: flex;
+                        align-items: center; justify-content: center; text-decoration: none; }
+#rm1-progress .dots a.done { background: #dfe6cf; }
+#rm1-progress .dots a.cur { background: #637238; color: #fff; }
+#rm1-progress .bar { position: absolute; left: 0; top: -1px; height: 3px; background: #637238; width: 0; }
+@media (prefers-reduced-motion: reduce) { #rm1-progress { transition: none; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var secs = Array.prototype.filter.call(document.querySelectorAll("main h2"), function (h) {
+    return /^\s*\d+\.\s/.test(h.textContent);
+  });
+  if (secs.length < 2) return;
+  var n = secs.length;
+  secs.forEach(function (h, i) {
+    var s = document.createElement("span");
+    s.className = "sec-count"; s.textContent = "Section " + (i + 1) + " of " + n;
+    h.insertAdjacentElement("afterend", s);
+  });
+  var bar = document.createElement("div"); bar.id = "rm1-progress";
+  var dots = secs.map(function (h, i) {
+    var id = h.id || (h.closest("section") || {}).id || "";
+    return '<a href="#' + id + '" title="' + h.textContent.replace(/"/g, "&quot;") + '">' + (i + 1) + "</a>";
+  }).join("");
+  bar.innerHTML = '<span class="dots">' + dots + '</span><span class="lbl"></span><span class="bar"></span>';
+  document.body.appendChild(bar);
+  var lbl = bar.querySelector(".lbl"), fill = bar.querySelector(".bar"), links = bar.querySelectorAll(".dots a");
+  function update() {
+    var y = window.scrollY + 80, cur = -1;
+    secs.forEach(function (h, i) { if (h.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    bar.classList.toggle("show", cur >= 0);
+    links.forEach(function (a, i) { a.classList.toggle("cur", i === cur); a.classList.toggle("done", i < cur); });
+    if (cur >= 0) lbl.innerHTML = "<b>" + (cur + 1) + " of " + n + "</b> · " +
+      secs[cur].textContent.replace(/^\s*\d+\.\s*/, "").replace(/[<>&]/g, "");
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0) + "%";
+  }
+  window.addEventListener("scroll", update, {passive: true});
+  window.addEventListener("resize", update);
+  update();
+});
+</script>
+<style>
+/* Activity boxes: "Try it" and "Quick check" set apart from the main text */
+.activity { border: 1px solid; border-radius: 12px; padding: .2rem 1.2rem 1rem; margin: 1.8rem 0;
+            font-size: .95rem; position: relative; }
+.activity > h3, .activity > section > h3 { margin-top: 1rem; font-size: 1.05rem; font-weight: 700;
+            display: flex; align-items: center; gap: .5rem; }
+.activity > h3::before, .activity > section > h3::before {
+            font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+            padding: .15rem .55rem; border-radius: 99px; color: #fff; }
+.activity.try-it { background: #eef5fb; border-color: #b9d6ec; }
+.activity.try-it > h3::before, .activity.try-it > section > h3::before { content: "Interactive"; background: #0072B2; }
+.activity.quick-check { background: #fdf6ea; border-color: #ecd3a4; }
+.activity.quick-check > h3::before, .activity.quick-check > section > h3::before { content: "Check yourself"; background: #b9770e; }
+.activity .olsw { margin-bottom: .6rem; }
+.activity .rm1-quiz-opt { background: #fff; }
+</style>
+<style>
+.column-margin.notation { font-size: .8rem; border-top: 3px solid #637238; padding-top: .4rem; }
+.column-margin.notation ul { padding-left: 0; list-style: none; margin: .2rem 0 0; }
+.column-margin.notation li { margin-bottom: .35rem; overflow-wrap: anywhere; }
+</style>
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../modules/10-logistic-interaction-diagnostics/index.html" class="pagination-link" aria-label="10. Logistic: interaction and diagnostics">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">10. Logistic: interaction and diagnostics</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../modules/12-logistic-model-building/index.html" class="pagination-link" aria-label="12. Building and validating models">
+        <span class="nav-page-text">12. Building and validating models</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Regression Modelling for Biostatistics 1 · Schlub T, Heritier S, Teixeira-Pinto A</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>

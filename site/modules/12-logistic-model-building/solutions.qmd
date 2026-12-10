@@ -1,0 +1,189 @@
+---
+title: "Module 12: Building and validating logistic regression models"
+subtitle: "Week 12 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages({library(pROC); library(patchwork)})
+knitr::opts_chunk$set(message = FALSE)
+f2 <- function(x) sprintf("%.2f", x); f3 <- function(x) sprintf("%.3f", x)
+fci <- function(r) { ci <- ci.auc(r); sprintf("%.3f (95%% CI %.2f to %.2f)", ci[2], ci[1], ci[3]) }
+
+# Investigation
+infarct <- read.csv(paste0(data_url, "infarct.csv"))
+fi <- glm(mi ~ age + smoke + oral, family = binomial, data = infarct)
+r_naive <- roc(infarct$mi, fitted(fi), quiet = TRUE)
+set.seed(1001); vi <- rbinom(nrow(infarct), 1, 0.5)
+fid <- glm(mi ~ age + smoke + oral, family = binomial, data = infarct[vi == 0, ])
+r_split <- roc(infarct$mi[vi == 1], predict(fid, infarct[vi == 1, ]), quiet = TRUE)
+cvfold <- function(y, h = 10) { f <- integer(length(y)); for (v in 0:1) { i <- which(y == v); f[i] <- sample(rep(1:h, length.out = length(i))) }; f }
+set.seed(1001); fo <- cvfold(infarct$mi)
+cvp <- numeric(nrow(infarct))
+for (k in 1:10) cvp[fo == k] <- predict(glm(mi ~ age + smoke + oral, family = binomial, data = infarct[fo != k, ]), infarct[fo == k, ])
+r_cv <- roc(infarct$mi, cvp, quiet = TRUE)
+
+# Practice: simple vs complex CHD model, split sample
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+w <- na.omit(wcgs[, c("age", "chol", "sbp", "bmi", "smoke", "dibpat", "chd69")]); w <- w[w$chol < 645, ]
+for (v in c("age", "bmi")) w[[paste0(v, "_10")]] <- (w[[v]] - mean(w[[v]])) / 10
+for (v in c("chol", "sbp")) w[[paste0(v, "_50")]] <- (w[[v]] - mean(w[[v]])) / 50
+w$bmichol <- w$bmi_10 * w$chol_50; w$bmisbp <- w$bmi_10 * w$sbp_50
+f_s <- chd69 ~ age + chol + sbp + bmi + smoke
+f_c <- chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp
+calib <- function(formula, pdev = 0.5, g = 10, seed = 1001) {
+  set.seed(seed); val <- rbinom(nrow(w), 1, 1 - pdev)
+  fit <- glm(formula, family = binomial, data = w[val == 0, ])
+  d <- w[val == 1, ]; d$p <- predict(fit, d, type = "response"); d$lp <- qlogis(d$p)
+  d$grp <- cut(d$p, quantile(d$p, 0:g / g), include.lowest = TRUE)
+  tab <- do.call(rbind, lapply(split(d, d$grp), function(x) { o <- mean(x$chd69); s <- sqrt(o * (1 - o) / nrow(x))
+    data.frame(pred = mean(x$p), obs = o, lo = max(0, o - 1.96 * s), hi = o + 1.96 * s) }))
+  list(tab = tab, n = nrow(d), auc = auc(roc(d$chd69, d$p, quiet = TRUE)),
+       large = unname(coef(glm(chd69 ~ offset(lp), family = binomial, data = d))[1]),
+       slope = unname(coef(glm(chd69 ~ lp, family = binomial, data = d))[2]))
+}
+cs <- calib(f_s); cc <- calib(f_c); cc20 <- calib(f_c, g = 20); cc23 <- calib(f_c, pdev = 2/3)
+calplot <- function(cl, title) {
+  ggplot(cl$tab, aes(pred, obs)) + geom_abline(linetype = "dashed", colour = "grey50") +
+    geom_errorbar(aes(ymin = lo, ymax = hi), width = 0, colour = rm1_blue, alpha = 0.6) + geom_point(colour = rm1_blue, size = 2.3) +
+    coord_cartesian(xlim = c(0, 0.45), ylim = c(0, 0.45)) +
+    labs(title = title, subtitle = sprintf("slope %.2f, in-the-large %.2f, AUC %.3f", cl$slope, cl$large, cl$auc),
+         x = "Predicted probability", y = "Observed proportion") +
+    theme(plot.title = element_text(size = 11), plot.subtitle = element_text(size = 9))
+}
+```
+
+The data are in `r dataset("infarct")` and `r dataset("wcgs")`.
+
+## Example code
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+library(pROC)
+infarct <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/infarct.csv")
+
+# 1. naive AUC
+fit <- glm(mi ~ age + smoke + oral, family = binomial, data = infarct)
+r <- roc(infarct$mi, fitted(fit), ci = TRUE); r
+plot(r, legacy.axes = TRUE)
+
+# 2. split sample
+set.seed(1001)
+val <- rbinom(nrow(infarct), 1, 0.5)
+fit.dev <- glm(mi ~ age + smoke + oral, family = binomial, data = infarct[val == 0, ])
+roc(infarct$mi[val == 1], predict(fit.dev, infarct[val == 1, ]), ci = TRUE)
+
+# 3. 10-fold cross-validation (folds stratified by outcome)
+set.seed(1001)
+fold <- integer(nrow(infarct))
+for (y in 0:1) { i <- which(infarct$mi == y); fold[i] <- sample(rep(1:10, length.out = length(i))) }
+cv.lp <- numeric(nrow(infarct))
+for (k in 1:10) {
+  f <- glm(mi ~ age + smoke + oral, family = binomial, data = infarct[fold != k, ])
+  cv.lp[fold == k] <- predict(f, infarct[fold == k, ])
+}
+roc(infarct$mi, cv.lp, ci = TRUE)
+
+# Practice: calibration of the complex WCGS model in the validation half
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+w <- na.omit(wcgs[, c("age", "chol", "sbp", "bmi", "smoke", "dibpat", "chd69")])
+w <- w[w$chol < 645, ]
+set.seed(1001)
+w$val <- rbinom(nrow(w), 1, 0.5)               # use rbinom(nrow(w), 1, 1/3) for a 2/3 development set
+fit.c <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat + bmi:chol + bmi:sbp,
+             family = binomial, data = w[w$val == 0, ])
+v <- w[w$val == 1, ]
+v$p <- predict(fit.c, v, type = "response")
+rms::val.prob(v$p, v$chd69, g = 10)            # g = 20 for 20 groups
+```
+
+## Stata
+
+```{stata}
+#| eval: false
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/infarct.dta", clear
+* 1. naive AUC
+logistic mi age smoke oral
+lroc
+* 2. split sample
+set seed 1001
+gen val = runiform() < 0.5
+logistic mi age smoke oral if val == 0
+predict p, pr
+roctab mi p if val == 1
+* 3. 10-fold cross-validation
+xtile group = runiform(), nq(10)
+gen cvp = .
+forvalues i = 1/10 {
+    quietly logistic mi age smoke oral if group != `i'
+    quietly predict pi, pr
+    quietly replace cvp = pi if group == `i'
+    drop pi
+}
+roctab mi cvp
+
+* Practice
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+drop if missing(chd69, age, chol, sbp, bmi, smoke, dibpat) | chol >= 645
+gen bmichol = bmi*chol
+gen bmisbp = bmi*sbp
+set seed 1001
+gen val = runiform() < 0.5                   // runiform() < 1/3 for a 2/3 development set
+logistic chd69 age chol sbp bmi smoke dibpat bmichol bmisbp if val == 0
+predict pc, pr
+pmcalplot pc chd69 if val == 1, ci           // bin(20) for 20 groups
+```
+:::
+
+## Investigation
+
+### Question 1
+
+All three covariates are strongly associated with MI. The naive AUC is `r fci(r_naive)`: on the usual scale, good discrimination.
+
+### Question 2
+
+With a 50:50 split (seed 1001), the model is fitted to `r sum(vi == 0)` women and evaluated on `r sum(vi == 1)`. The validation AUC is `r fci(r_split)`. It is lower than the naive AUC, as expected, but its CI is very wide. With only `r sum(infarct$mi)` women with MI in total, about 20 events are left to fit the model and 20 to evaluate it: the estimate depends heavily on the particular split (try other seeds), and the model is fitted to half the data. Split-sample validation is a poor choice for a dataset this small.
+
+### Question 3
+
+The 10-fold cross-validated AUC is `r fci(r_cv)`, compared with `r f3(auc(r_naive))` naively. The optimism is small (`r f3(auc(r_naive) - auc(r_cv))`): with three strong predictors and few parameters, the model is not badly overfitted, and it discriminates well. Cross-validation uses all the data and gives a narrower, more stable estimate than the split sample. Different seeds give slightly different values; repeating the cross-validation several times and averaging removes most of that variation.
+
+## Practice
+
+### Questions 1 and 2
+
+```{r}
+#| label: fig-sol-cal
+#| fig-cap: "Calibration in the validation half (seed 1001, 50:50 split), 10 groups of predicted risk. Left: the simpler model (age, cholesterol, SBP, BMI, smoking). Right: the more complex model with behaviour pattern and two BMI interactions."
+#| fig-alt: "Two calibration plots, each with ten points with error bars around the diagonal. In both, the highest-risk point lies below the diagonal."
+#| fig-height: 3.4
+calplot(cs, "Simpler model") + calplot(cc, "Complex model")
+```
+
+For the complex model, the points follow the diagonal reasonably well, with the highest-risk group again somewhat overestimated. Its calibration slope is `r f2(cc$slope)` (simpler model `r f2(cs$slope)`) and calibration-in-the-large `r f2(cc$large)` (`r f2(cs$large)`). The complex model discriminates a little better in the validation half (AUC `r f3(cc$auc)` against `r f3(cs$auc)`), mostly thanks to behaviour pattern. Calibration is similar for the two models: with about 130 events in each half, the plot can only detect large differences, and the confidence intervals overlap the diagonal for almost every group.
+
+### Question 3
+
+```{r}
+#| label: fig-sol-cal2
+#| fig-cap: "Calibration of the complex model. Left: 20 groups, 50:50 split. Right: 10 groups, 2/3 of the men in the development set."
+#| fig-alt: "Left: twenty points scattered more widely around the diagonal with wider error bars. Right: ten points around the diagonal with wider error bars than with a 50:50 split."
+#| fig-height: 3.4
+calplot(cc20, "20 groups") + calplot(cc23, "2/3 development")
+```
+
+With 20 groups each point rests on about 75 men and 6 events, so the points scatter more and the intervals are wider: more detail, less precision. With 2/3 of the men in the development set, the model is estimated more precisely, but only `r cc23$n` men are left for validation, so the calibration plot is noisier (slope `r f2(cc23$slope)`). This is the trade-off built into any split sample, and one more reason to prefer the bootstrap or cross-validation for performance measures, keeping a split sample mainly for the plot.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```

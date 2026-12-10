@@ -1,0 +1,154 @@
+---
+title: "Module 11: Logistic regression: linearity, discrimination and calibration"
+subtitle: "Week 11 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages({library(rms); library(patchwork)})
+knitr::opts_chunk$set(message = FALSE)
+medcare <- read.csv(paste0(data_url, "medcare.csv"))
+medcare$age <- medcare$age * 10
+dd <- datadist(medcare); options(datadist = "dd")
+m0 <- lrm(healthpoor ~ male + married + age + school + ofp, data = medcare)
+m1 <- lrm(healthpoor ~ male + married + age + rcs(school, 4) + rcs(ofp, 4), data = medcare)
+m2 <- lrm(healthpoor ~ male + married + age + pol(school, 2) + rcs(ofp, 4), data = medcare)
+m3 <- lrm(healthpoor ~ age + pol(school, 2) + rcs(ofp, 4), data = medcare)
+m4 <- lrm(healthpoor ~ age + school + rcs(ofp, 4), data = medcare)
+m5 <- lrm(healthpoor ~ age + pol(school, 2) + log(ofp + 1), data = medcare)
+a1 <- anova(m1); a2 <- anova(m2)
+nl <- function(a, v) { r <- grep("Nonlinear", rownames(a)); r <- r[which(r > grep(paste0("^ *", v), rownames(a))[1])[1]]; a[r, "P"] }
+fp <- function(p) ifelse(p < 0.001, "< 0.001", sprintf("= %.3f", p))
+f1 <- function(x) sprintf("%.1f", x)
+mods <- list(m0, m1, m2, m3, m4, m5)
+tab <- data.frame(
+  Model = c("1. All covariates linear", "2. RCS(4) for school and ofp", "3. Quadratic school, RCS(4) ofp",
+            "4. As 3, without male and married", "5. Linear school, RCS(4) ofp, without male and married",
+            "6. Quadratic school, log(ofp + 1), without male and married"),
+  df = sapply(mods, function(m) length(coef(m)) - 1),
+  AIC = sapply(mods, AIC), BIC = sapply(mods, BIC))
+```
+
+The data are in `r dataset("medcare")`.
+
+## Example code
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+library(rms)
+medcare <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.csv")
+medcare$age <- medcare$age * 10                  # age in years
+dd <- datadist(medcare); options(datadist = "dd")
+
+# 1. all covariates linear
+m0 <- lrm(healthpoor ~ male + married + age + school + ofp, data = medcare)
+m0; AIC(m0)
+
+# 2. RCS with 4 knots for school and ofp
+m1 <- lrm(healthpoor ~ male + married + age + rcs(school, 4) + rcs(ofp, 4), data = medcare)
+anova(m1)                                        # "Nonlinear" rows test the spline terms
+AIC(m1)
+plot(Predict(m1, school)); plot(Predict(m1, ofp))
+
+# 3. quadratic in school (pol() is the rms version of poly())
+m2 <- lrm(healthpoor ~ male + married + age + pol(school, 2) + rcs(ofp, 4), data = medcare)
+anova(m2)
+
+# 4.-5. compare AIC and BIC, then simplify
+m3 <- lrm(healthpoor ~ age + pol(school, 2) + rcs(ofp, 4), data = medcare)
+m4 <- lrm(healthpoor ~ age + school + rcs(ofp, 4), data = medcare)
+m5 <- lrm(healthpoor ~ age + pol(school, 2) + log(ofp + 1), data = medcare)
+sapply(list(m0, m1, m2, m3, m4, m5), AIC)
+sapply(list(m0, m1, m2, m3, m4, m5), BIC)
+```
+
+## Stata
+
+```{stata}
+#| eval: false
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.dta", clear
+replace age = age*10
+
+* 1. all covariates linear
+logistic healthpoor male married age school ofp, coef
+estat ic
+
+* 2. RCS with 4 knots for school and ofp
+mkspline2 schspl = school, cubic nknots(4)
+mkspline2 ofpspl = ofp, cubic nknots(4)
+logistic healthpoor male married age schspl* ofpspl*, coef
+test schspl2 schspl3                     // non-linearity in school
+test ofpspl2 ofpspl3                     // non-linearity in ofp
+estat ic
+adjustrcspline, custominvlink("xb()")    // plots the last spline created (ofp)
+* to plot school: recreate its spline last, refit, then adjustrcspline
+
+* 3. quadratic in school
+gen school2 = school^2
+logistic healthpoor male married age school school2 ofpspl*, coef
+estat ic
+
+* 4.-5. simplify
+logistic healthpoor age school school2 ofpspl*, coef
+estat ic
+gen logofp = log(ofp + 1)
+logistic healthpoor age school school2 logofp, coef
+estat ic
+```
+:::
+
+## Question 1
+
+In the model with all covariates linear, `male` and `married` are far from significant; age, education and office visits are strongly associated with poor health. Each extra year of education is associated with lower odds of poor health (OR `r sprintf("%.3f", exp(coef(m0)["school"]))` per year), and each extra office visit with higher odds (OR `r sprintf("%.3f", exp(coef(m0)["ofp"]))` per visit). AIC = `r f1(AIC(m0))`.
+
+## Question 2
+
+```{r}
+#| label: fig-sol-splines
+#| fig-cap: "Log-odds of poor health against years of education and number of office visits, from the model with 4-knot splines for both (other covariates at their medians or most common values)."
+#| fig-alt: "Left: log-odds falling with years of education, slightly curved downwards, steeper above 12 years. Right: log-odds rising steeply from 0 to about 15 visits, then flattening, with a wide band at high counts."
+#| fig-height: 3.2
+pa <- ggplot(as.data.frame(Predict(m1, school)), aes(school, yhat)) + geom_ribbon(aes(ymin = lower, ymax = upper), fill = "grey85") +
+  geom_line(colour = rm1_orange, linewidth = 1.2) + labs(x = "Years of education", y = "Log-odds of poor health")
+pb <- ggplot(as.data.frame(Predict(m1, ofp = 0:60)), aes(ofp, yhat)) + geom_ribbon(aes(ymin = lower, ymax = upper), fill = "grey85") +
+  geom_line(colour = rm1_orange, linewidth = 1.2) + labs(x = "Office visits", y = "Log-odds of poor health")
+pa + pb
+```
+
+The spline for `ofp` shows a clear departure from linearity: the log-odds rise steeply over the first 10 to 15 visits and then flatten (test of non-linearity $p `r fp(nl(a1, "ofp"))`$). For `school` the departure is modest (non-linearity $p `r fp(nl(a1, "school"))`$). AIC falls from `r f1(AIC(m0))` to `r f1(AIC(m1))`, a large improvement. At this stage keep the spline for `ofp`; the evidence for curvature in `school` is weak, so either a straight line or a simple curve is reasonable.
+
+## Question 3
+
+A quadratic in `school` is a sensible compromise: it uses one extra parameter instead of two, and the spline plot shows a smooth, single bend. The quadratic term is significant (non-linearity $p `r fp(nl(a2, "school"))`$), and AIC falls to `r f1(AIC(m2))`. With one bend and one parameter, the quadratic captures what the spline showed.
+
+## Questions 4 and 5
+
+```{r}
+#| echo: false
+knitr::kable(transform(tab, AIC = f1(AIC), BIC = f1(BIC)), align = "lrrr", row.names = FALSE,
+             col.names = c("Model", "Parameters", "AIC", "BIC"))
+```
+
+Of the three models in Questions 1–3, model 3 (quadratic school, RCS for ofp) has the lowest AIC and the lowest BIC. AIC and BIC can be lowered further:
+
+- Removing `male` and `married`, which add nothing, lowers both criteria (model 4). BIC, which penalises parameters more heavily, then prefers a straight line for `school` (model 5), while AIC keeps the quadratic.
+- The shape of the `ofp` spline (steep then flat) suggests a log transformation. `log(ofp + 1)` (model 6) uses one parameter instead of three, but it fits worse than the spline by both criteria (AIC `r f1(AIC(m5))` against `r f1(AIC(m3))`): the curve isn't quite logarithmic. It is still a large improvement on a straight line, and easier to explain.
+
+Overall, AIC picks model 4 and BIC picks model 5; they differ only in whether `school` has a small curvature.
+
+## Question 6
+
+Poor self-reported health is associated with older age, fewer years of education and more office visits. Office visits have a clearly non-linear effect on the log-odds: the risk rises quickly over the first visits and then levels off. A spline captures this best; a log transformation is a simpler approximation. Both fit much better than a straight line. Education has a mildly curved effect; a quadratic is supported by AIC but not by BIC, so the curvature is small and a linear term is a defensible simplification. Sex and marital status are not associated with poor health once these are accounted for. The choice among the last few models makes little practical difference; what matters is not forcing `ofp` to be linear. Office visits may also be a consequence of poor health rather than a cause, which matters if the aim is explanation rather than prediction (Week 12).
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```

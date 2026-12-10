@@ -1,0 +1,149 @@
+---
+title: "Module 10: Logistic regression: interaction, prediction and diagnostics"
+subtitle: "Week 10 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(multcomp))
+knitr::opts_chunk$set(message = FALSE)
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+fit <- glm(chd69 ~ age * arcus, family = binomial, data = wcgs)
+b <- coef(fit); sc <- summary(fit)$coefficients
+lci <- function(L) { s <- summary(glht(fit, linfct = L))$test; exp(c(s$coefficients, s$coefficients + c(-1, 1) * 1.96 * s$sigma)) }
+or0 <- lci("age = 0"); or1 <- lci("age + age:arcus = 0")
+wcgs$age50 <- wcgs$age - 50
+fitc <- glm(chd69 ~ age50 * arcus, family = binomial, data = wcgs)
+orc <- exp(c(coef(fitc)["arcus"], confint.default(fitc)["arcus", ]))
+w1 <- na.omit(wcgs[, c("chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")]); w1 <- w1[w1$chol < 645, ]
+fp <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = w1)
+pci <- function(nd) { o <- predict(fp, nd, type = "link", se.fit = TRUE); plogis(o$fit + c(0, -1.96, 1.96) * o$se.fit) }
+p1 <- pci(data.frame(age = 50, bmi = 27, chol = 200, sbp = 150, smoke = 1, dibpat = 0))
+p0 <- pci(data.frame(age = 50, bmi = 27, chol = 200, sbp = 150, smoke = 0, dibpat = 0))
+f2 <- function(v) sprintf("%.2f", v); f3 <- function(v) sprintf("%.3f", v)
+```
+
+The data are in `r dataset("wcgs")`.
+
+## Example code
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+library(multcomp)
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+
+# Exercise 1
+fit <- glm(chd69 ~ age * arcus, family = binomial, data = wcgs)
+summary(fit)
+# OR per year without arcus: exp(beta_age); with arcus: exp(beta_age + beta_age:arcus)
+for (L in c("age = 0", "age + age:arcus = 0")) {
+  s <- summary(glht(fit, linfct = L))$test
+  print(exp(c(OR = s$coefficients, lower = s$coefficients - 1.96 * s$sigma,
+              upper = s$coefficients + 1.96 * s$sigma)))
+}
+# Centring age at 50 makes the arcus coefficient the arcus OR at age 50
+wcgs$age50 <- wcgs$age - 50
+fitc <- glm(chd69 ~ age50 * arcus, family = binomial, data = wcgs)
+exp(cbind(coef(fitc), confint.default(fitc)))
+
+# Exercise 2
+wcgs1 <- na.omit(wcgs[, c("chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")])
+wcgs1 <- wcgs1[wcgs1$chol < 645, ]
+fit.p <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+
+new <- data.frame(age = 50, bmi = 27, chol = 200, sbp = 150, smoke = 1, dibpat = 0)
+lp <- predict(fit.p, new, type = "link", se.fit = TRUE)
+plogis(lp$fit + c(0, -1.96, 1.96) * lp$se.fit)
+
+# Curves against age, for smokers and non-smokers
+grid <- expand.grid(age = 39:59, bmi = 27, chol = 200, sbp = 150, smoke = c(0, 1), dibpat = 0)
+lp <- predict(fit.p, grid, type = "link", se.fit = TRUE)
+grid$p  <- plogis(lp$fit)
+grid$lo <- plogis(lp$fit - 1.96 * lp$se.fit)
+grid$hi <- plogis(lp$fit + 1.96 * lp$se.fit)
+library(ggplot2)
+ggplot(grid, aes(age, p)) + geom_ribbon(aes(ymin = lo, ymax = hi), alpha = 0.2) + geom_line() +
+  facet_wrap(~ smoke, labeller = label_both) + labs(y = "Predicted probability of CHD")
+```
+
+## Stata
+
+```{stata}
+#| eval: false
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+
+* Exercise 1
+logistic chd69 c.age##i.arcus, coef
+lincom age, or                       // OR per year without arcus
+lincom age + 1.arcus#c.age, or       // OR per year with arcus
+
+* Exercise 2
+drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat) | chol >= 645
+logistic chd69 age chol sbp bmi smoke dibpat
+margins, at(age = 50 bmi = 27 chol = 200 sbp = 150 smoke = 1 dibpat = 0) predict(xb)
+* back-transform: display invlogit(estimate) etc.
+
+margins, at(age = (39(1)59) bmi = 27 chol = 200 sbp = 150 smoke = (0 1) dibpat = 0)
+marginsplot, by(smoke)
+```
+:::
+
+## Exercise 1
+
+### Question 1
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(Term = rownames(sc), Coefficient = sprintf("%.4f", sc[, 1]), SE = sprintf("%.4f", sc[, 2]),
+                        `p-value` = ifelse(sc[, 4] < 0.001, "< 0.001", sprintf("%.3f", sc[, 4])), check.names = FALSE),
+             row.names = FALSE, align = "lrrr")
+```
+
+### Question 2
+
+In men without arcus the OR per year of age is $e^{\hat\beta_\text{age}} = `r f3(or0[1])`$ (95% CI `r f3(or0[2])` to `r f3(or0[3])`): each extra year of age multiplies the odds of CHD by about `r f2(or0[1])`, a `r sprintf("%.1f%%", 100 * (or0[1] - 1))` increase per year.
+
+### Question 3
+
+In men with arcus it is $e^{\hat\beta_\text{age} + \hat\beta_\text{age:arcus}} = `r f3(or1[1])`$ (95% CI `r f3(or1[2])` to `r f3(or1[3])`), a `r sprintf("%.1f%%", 100 * (or1[1] - 1))` increase per year. The interaction is statistically significant ($p = `r f3(sc[4, 4])`$): age is more strongly associated with CHD in men without arcus. A plausible explanation is that arcus is itself a marker of age-related vascular change, so among men who already have it, age adds less. The interaction is worth keeping if this question matters, but it is modest, and it was found in one of many possible tests.
+
+### Question 4
+
+The arcus coefficient, `r f3(b["arcus"])` (OR $e^{`r f3(b["arcus"])`} = `r f2(exp(b["arcus"]))`$), is the log OR for arcus in men **aged 0**: an extrapolation far outside the data (ages 39–59), and meaningless. Centre age first. With age centred at 50, the arcus coefficient becomes the OR for arcus in men aged 50: `r f2(orc[1])` (95% CI `r f2(orc[2])` to `r f2(orc[3])`). The other coefficients and the fit don't change.
+
+## Exercise 2
+
+### Question 1
+
+For a 50-year-old smoker with type B behaviour, BMI 27, cholesterol 200 and SBP 150, the predicted probability of CHD is `r f3(p1[1])` (95% CI `r f3(p1[2])` to `r f3(p1[3])`).
+
+### Questions 2 and 3
+
+```{r}
+#| label: fig-sol-pred
+#| fig-cap: "Predicted probability of CHD against age with 95% confidence bands, for men with BMI 27, cholesterol 200, SBP 150 and type B behaviour, by smoking status."
+#| fig-alt: "Two panels of predicted probability against age, both rising with age; the smokers' curve is higher, at about 0.09 at age 50 against 0.05 for non-smokers."
+#| fig-height: 3.2
+grid <- expand.grid(age = 39:59, bmi = 27, chol = 200, sbp = 150, smoke = c(0, 1), dibpat = 0)
+lp <- predict(fp, grid, type = "link", se.fit = TRUE)
+grid$p <- plogis(lp$fit); grid$lo <- plogis(lp$fit - 1.96 * lp$se.fit); grid$hi <- plogis(lp$fit + 1.96 * lp$se.fit)
+grid$smk <- factor(grid$smoke, labels = c("Non-smoker", "Smoker"))
+ggplot(grid, aes(age, p)) + geom_ribbon(aes(ymin = lo, ymax = hi), fill = rm1_blue, alpha = 0.2) +
+  geom_line(colour = rm1_blue, linewidth = 1.2) + facet_wrap(~ smk) +
+  labs(x = "Age (years)", y = "Predicted probability of CHD")
+```
+
+The non-smoker aged 50 has a predicted probability of `r f3(p0[1])` (`r f3(p0[2])` to `r f3(p0[3])`). The curves have the same shape: smoking adds the same amount to the log-odds at every age (the model has no smoking × age interaction), which corresponds to a larger absolute difference in probability at older ages, where the baseline risk is higher.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```

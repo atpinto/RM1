@@ -1,0 +1,173 @@
+---
+title: "RM1 Module 11: Practice"
+output:
+  learnr::tutorial:
+    progressive: false
+    allow_skip: true
+    theme: cosmo
+runtime: shiny_prerendered
+description: >
+  Interactive practice for Module 11 (logistic regression: linearity,
+  discrimination and calibration) of Regression Modelling for Biostatistics 1.
+---
+
+```{r setup, include=FALSE}
+library(learnr)
+
+# Data: read straight from the course data repository, as in the notes.
+birth <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.csv")
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+# complete cases without the cholesterol outlier, and the book's final model
+wcgs4 <- na.omit(wcgs[, c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")])
+wcgs4 <- wcgs4[wcgs4$chol < 645, ]
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat + bmi:chol + bmi:sbp,
+           family = binomial, data = wcgs4)
+wcgs4$p <- fitted(fit)
+
+# A small checker, so the tutorial needs no package beyond learnr.
+# Each exercise's "-check" chunk is R code that sees the student's last
+# result as `.result` and returns list(correct = TRUE/FALSE, message = "...").
+rm1_checker <- function(label, user_code, solution_code, check_code,
+                        envir_result, evaluate_result, envir_prep,
+                        last_value, stage, ...) {
+  if (!identical(stage, "check") || is.null(check_code) || !nzchar(check_code)) return(NULL)
+  env <- new.env(parent = if (is.null(envir_result)) envir_prep else envir_result)
+  assign(".result", last_value, envir = env)
+  res <- tryCatch(eval(parse(text = check_code), envir = env),
+                  error = function(e) list(correct = FALSE, message = "Your code did not give a result I can check yet."))
+  list(message = res$message, correct = isTRUE(res$correct),
+       type = if (isTRUE(res$correct)) "success" else "error", location = "append")
+}
+
+tutorial_options(exercise.checker = rm1_checker,
+                 exercise.timelimit = 30,
+                 exercise.reveal_solution = TRUE)
+```
+
+
+## Practice: linearity, discrimination and calibration
+
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution.
+
+The birth data are loaded as `birth`. `wcgs4` holds the WCGS complete cases without the cholesterol outlier, with `p`, the predicted probabilities from the book's final model for CHD (`fit`, with BMI × cholesterol and BMI × SBP interactions).
+
+### Exercise 1: is a quadratic needed?
+
+Fit the linear and quadratic models for admission to neonatal care (`admit.nc`) against birth weight, and return the AIC of the quadratic model minus the AIC of the linear one. A negative value favours the quadratic.
+
+```{r ex1, exercise=TRUE, exercise.lines=4}
+m1 <- glm(admit.nc ~ weight, family = binomial, data = birth)
+m2 <- glm(admit.nc ~ weight + ______, family = binomial, data = birth)
+AIC(m2) - AIC(m1)
+```
+
+```{r ex1-hint-1}
+# In a formula, wrap a power in I(): I(weight^2)
+```
+
+```{r ex1-solution}
+m1 <- glm(admit.nc ~ weight, family = binomial, data = birth)
+m2 <- glm(admit.nc ~ weight + I(weight^2), family = binomial, data = birth)
+AIC(m2) - AIC(m1)
+```
+
+```{r ex1-check}
+a1 <- AIC(glm(admit.nc ~ weight, family = binomial, data = birth))
+a2 <- AIC(glm(admit.nc ~ weight + I(weight^2), family = binomial, data = birth))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - (a2 - a1)) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! AIC falls by %.1f (from %.1f to %.1f): the quadratic fits better, even after the penalty for its extra parameter.", a1 - a2, a1, a2))
+} else {
+  list(correct = FALSE, message = "Add I(weight^2) to the second model, then subtract the AICs.")
+}
+```
+
+### Exercise 2: the AUC by counting pairs
+
+The AUC is the proportion of (case, non-case) pairs in which the case has the higher predicted probability. Compute it for the CHD model by comparing every case with every non-case.
+
+```{r ex2, exercise=TRUE, exercise.lines=5}
+p1 <- wcgs4$p[wcgs4$chd69 == 1]    # predicted probabilities of the cases
+p0 <- wcgs4$p[wcgs4$chd69 == 0]    # ... and of the non-cases
+# outer() makes the matrix of all comparisons p1[i] > p0[j]
+mean(outer(p1, p0, "______"))
+```
+
+```{r ex2-hint-1}
+# The comparison you want is "case higher than non-case": ">"
+```
+
+```{r ex2-solution}
+p1 <- wcgs4$p[wcgs4$chd69 == 1]
+p0 <- wcgs4$p[wcgs4$chd69 == 0]
+mean(outer(p1, p0, ">"))
+```
+
+```{r ex2-check}
+p1 <- wcgs4$p[wcgs4$chd69 == 1]; p0 <- wcgs4$p[wcgs4$chd69 == 0]
+target <- mean(outer(p1, p0, ">"))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! AUC = %.3f, from %s pairs. This is the same number roc() reports: the area under the ROC curve is this probability.", target, format(length(p1) * length(p0), big.mark = ",")))
+} else {
+  list(correct = FALSE, message = "Use \">\": the proportion of pairs in which the case's probability is higher.")
+}
+```
+
+### Exercise 3: the Hosmer–Lemeshow statistic
+
+The code groups the men into deciles of predicted risk and counts observed (`O`) and expected (`E`) events in each. Complete the statistic and return its p-value on 8 degrees of freedom.
+
+```{r ex3, exercise=TRUE, exercise.lines=8}
+grp <- cut(wcgs4$p, quantile(wcgs4$p, 0:10 / 10), include.lowest = TRUE)
+O <- tapply(wcgs4$chd69, grp, sum)   # observed events
+E <- tapply(wcgs4$p, grp, sum)       # expected events
+n <- tapply(wcgs4$p, grp, length)
+X2 <- sum((O - E)^2 / (E * (1 - ______)))
+pchisq(X2, df = 8, lower.tail = FALSE)
+```
+
+```{r ex3-hint-1}
+# The denominator is E * (1 - E/n): the binomial variance of the count in each group
+```
+
+```{r ex3-solution}
+grp <- cut(wcgs4$p, quantile(wcgs4$p, 0:10 / 10), include.lowest = TRUE)
+O <- tapply(wcgs4$chd69, grp, sum)
+E <- tapply(wcgs4$p, grp, sum)
+n <- tapply(wcgs4$p, grp, length)
+X2 <- sum((O - E)^2 / (E * (1 - E / n)))
+pchisq(X2, df = 8, lower.tail = FALSE)
+```
+
+```{r ex3-check}
+grp <- cut(wcgs4$p, quantile(wcgs4$p, 0:10 / 10), include.lowest = TRUE)
+O <- tapply(wcgs4$chd69, grp, sum); E <- tapply(wcgs4$p, grp, sum); n <- tapply(wcgs4$p, grp, length)
+X2 <- sum((O - E)^2 / (E * (1 - E / n))); target <- pchisq(X2, 8, lower.tail = FALSE)
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! X2 = %.1f on 8 df, p = %.2f: no evidence of poor calibration. Look at O and E too: they tell you where any miscalibration is.", X2, target))
+} else {
+  list(correct = FALSE, message = "Use E / n inside the brackets.")
+}
+```
+
+### Check your understanding
+
+```{r quiz1, echo=FALSE}
+quiz(
+  question("Adding 0.5 to every predicted log-odds of a model changes...",
+    answer("its AUC but not its calibration"),
+    answer("its calibration but not its AUC", correct = TRUE),
+    answer("both"),
+    allow_retry = TRUE,
+    correct = "Right. The ranking of the people is unchanged, so the AUC is the same, but every predicted risk is now too high.",
+    incorrect = "Not quite. The AUC depends only on the order of the predicted probabilities."
+  ),
+  question("In a study of 200,000 people the Hosmer-Lemeshow test gives p < 0.001. What should you do?",
+    answer("Abandon the model"),
+    answer("Look at the calibration plot to see whether the miscalibration is large enough to matter", correct = TRUE),
+    answer("Ignore it: the test is always wrong in large samples"),
+    allow_retry = TRUE,
+    correct = "Right. With so much data the test detects tiny discrepancies; the plot shows how big they are.",
+    incorrect = "Not quite. The test's power grows with the sample size."
+  )
+)
+```

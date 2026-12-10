@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From the likelihood to AIC and BIC · RM1 Module 8</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; aic.derive()&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#aic-bic">&larr; back to Module 8, §2</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* From the normal log-likelihood of a linear regression to AIC and BIC.
+   Numbers: straight-line fit to the triceps data (n = 892). */
+const STEPS = [
+  [ ["c", "> loading model ..."],
+    ["e", "Yᵢ = xᵢ'β + εᵢ,     εᵢ ~ N(0, σ²) independent,     i = 1, …, n"],
+    ["c", "> goal: one number that rewards fit and penalises complexity."] ],
+
+  [ ["h", "// STEP 1 · the log-likelihood"],
+    ["e", "L(β, σ²) = Πᵢ (2πσ²)^(−1/2) exp{ −(yᵢ − xᵢ'β)² / (2σ²) }"],
+    ["r", "ℓ(β, σ²) = −(n/2) log(2πσ²) − Σᵢ (yᵢ − xᵢ'β)² / (2σ²)", true] ],
+
+  [ ["h", "// STEP 2 · maximise over β"],
+    ["e", "β appears only in −Σ(yᵢ − xᵢ'β)²/(2σ²): maximising ℓ = minimising the sum of squares"],
+    ["r", "β̂ (maximum likelihood) = β̂ (least squares),   leaving RSS = Σ(yᵢ − ŷᵢ)²", true] ],
+
+  [ ["h", "// STEP 3 · maximise over σ²"],
+    ["e", "∂ℓ/∂σ² = −n/(2σ²) + RSS/(2σ⁴) = 0"],
+    ["r", "σ̂² = RSS / n          (divides by n, not n − p − 1)", true] ],
+
+  [ ["h", "// STEP 4 · the maximised log-likelihood"],
+    ["e", "ℓ̂ = −(n/2) log(2π·RSS/n) − (RSS)/(2·RSS/n)"],
+    ["r", "ℓ̂ = −(n/2) [ log(2π·RSS/n) + 1 ]       smaller RSS → larger ℓ̂", true],
+    ["c", "// adding any covariate can only lower RSS, so ℓ̂ never falls: it can't choose between models alone"] ],
+
+  [ ["h", "// STEP 5 · add a penalty for each parameter"],
+    ["e", "k = number of estimated parameters = (p + 1) coefficients + σ"],
+    ["r", "AIC = −2ℓ̂ + 2k  =  n log(RSS/n) + n(log 2π + 1) + 2k", true],
+    ["r", "BIC = −2ℓ̂ + k·log(n)", true],
+    ["c", "// log(n) > 2 once n ≥ 8: BIC penalises extra parameters more, and more so as n grows"] ],
+
+  [ ["h", "// STEP 6 · run it on the triceps data (logthick ~ age)"],
+    ["e", "n = 892,   RSS = 108.812,   k = 3"],
+    ["e", "n log(RSS/n)    = 892 × log(0.12199) = −1876.6"],
+    ["e", "n(log 2π + 1)   = 892 × 2.8379       =  2531.4"],
+    ["r", "AIC = −1876.6 + 2531.4 + 6 = 660.8         BIC = −1876.6 + 2531.4 + 3·log(892) = 675.1", true],
+    ["c", "> same as AIC(fit) and BIC(fit) in R, estat ic in Stata  ✓"] ],
+
+  [ ["h", "// STEP 7 · comparing two models on the same data"],
+    ["e", "ΔAIC = n log(RSS₁/RSS₀) + 2(k₁ − k₀)"],
+    ["c", "// the constant n(log 2π + 1) cancels: only differences in AIC mean anything"],
+    ["c", "// the models must use the same outcome and the same observations"] ],
+
+  [ ["c", ""],
+    ["c", "> derivation complete. fit (−2ℓ̂) + price of complexity (2k or k·log n)."] ]
+];
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>

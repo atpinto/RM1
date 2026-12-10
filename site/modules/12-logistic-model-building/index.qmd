@@ -1,0 +1,531 @@
+---
+title: "Module 12: Building and validating logistic regression models"
+subtitle: "Week 12"
+engine: knitr
+fig-cap-location: margin
+include-after-body: ../../_progress.html
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages({library(patchwork); library(rms); library(pROC)})
+knitr::opts_chunk$set(message = FALSE)
+f2 <- function(x) sprintf("%.2f", x); f3 <- function(x) sprintf("%.3f", x)
+fci <- function(r) { ci <- ci.auc(r); sprintf("%.3f (95%% CI %.2f to %.2f)", ci[2], ci[1], ci[3]) }
+
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+w1 <- na.omit(wcgs[, c("age", "chol", "sbp", "bmi", "smoke", "chd69")]); w1 <- w1[w1$chol < 645, ]
+n1 <- nrow(w1)
+fml <- chd69 ~ age + chol + sbp + bmi + smoke
+
+# §3 split sample
+set.seed(1001); w1$val <- rbinom(n1, 1, 0.5)
+dev <- w1[w1$val == 0, ]; vld <- w1[w1$val == 1, ]
+fit.dev <- glm(fml, family = binomial, data = dev)
+vld$pred <- predict(fit.dev, vld, type = "response")
+roc_dev <- roc(dev$chd69, fitted(fit.dev), quiet = TRUE)
+roc_val <- roc(vld$chd69, vld$pred, quiet = TRUE)
+fit.all <- glm(fml, family = binomial, data = w1)
+roc_all <- roc(w1$chd69, fitted(fit.all), quiet = TRUE)
+
+# §3 10-fold cross-validation
+set.seed(1001)
+fold <- integer(n1)
+for (y in 0:1) { i <- which(w1$chd69 == y); fold[i] <- sample(rep(1:10, length.out = length(i))) }
+cvp <- numeric(n1); fold_auc <- numeric(10)
+for (k in 1:10) {
+  f <- glm(fml, family = binomial, data = w1[fold != k, ])
+  cvp[fold == k] <- predict(f, w1[fold == k, ], type = "response")
+  fold_auc[k] <- auc(roc(w1$chd69[fold == k], cvp[fold == k], quiet = TRUE))
+}
+roc_cv <- roc(w1$chd69, cvp, quiet = TRUE)
+
+# §3 bootstrap optimism
+dd <- datadist(w1); options(datadist = "dd")
+L <- lrm(fml, data = w1, x = TRUE, y = TRUE)
+set.seed(1001); vb <- validate(L, B = 200)
+auc_boot <- 0.5 + vb["Dxy", "index.corrected"] / 2
+
+# §4 calibration in the validation half
+vld$lp <- qlogis(vld$pred)
+cal_large <- coef(glm(chd69 ~ offset(lp), family = binomial, data = vld))[1]
+cal_slope <- coef(glm(chd69 ~ lp, family = binomial, data = vld))[2]
+vld$g <- cut(vld$pred, quantile(vld$pred, 0:10 / 10), include.lowest = TRUE)
+calg <- do.call(rbind, lapply(split(vld, vld$g), function(d) {
+  o <- mean(d$chd69); data.frame(pred = mean(d$pred), obs = o, n = nrow(d),
+    lo = max(0, o - 1.96 * sqrt(o * (1 - o) / nrow(d))), hi = o + 1.96 * sqrt(o * (1 - o) / nrow(d)))
+}))
+
+# optimism explorer data
+sim_json <- paste(readLines("optimism-sim.json", warn = FALSE), collapse = "")
+```
+
+## Learning objectives
+
+By the end of this week you should be able to:
+
+1. Explain the difference between models built to explain and models built to predict, using the bias–variance decomposition
+2. Describe the steps in developing and validating a clinical prediction model
+3. Explain optimism, and correct for it with split-sample validation, cross-validation or the bootstrap
+4. Draw and interpret a calibration plot, with the calibration intercept and slope
+5. Apply the model-building principles of the course to explanatory logistic regression
+
+## This week's activities
+
+Work through these in order. Tick them off as you go.
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Watch the derivation: bias, variance and prediction error | [§1](#prediction-explanation) | 1 |
+| ☐ | Reading: Steyerberg and Vergouwe (2014) | [§2](#seven-steps) | 2, 3, 4 |
+| ☐ | Video 1: optimism and cross-validation | [§3](#optimism) | 3 |
+| ☐ | Try it: the optimism explorer | [§3](#try-optimism) | 3 |
+| ☐ | Video 2: calibration | [§4](#calibration) | 4 |
+| ☐ | Try it: propensity score matching (optional) | [§5](#explanation) | 5 |
+| ☐ | Practice in your browser | [§6](#practice-in-your-browser) | 3, 4 |
+| ☐ | Investigation and practice exercises | [§6](#investigation) | 3, 4 |
+| ☐ | Live tutorial and discussion | Canvas | All |
+
+::: {.column-margin}
+"Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
+:::
+
+*"Successful modeling of a complex data set is part science, part statistical methods, and part experience and common sense."* That is Hosmer, Lemeshow and Sturdivant (2013), in *Applied Logistic Regression*, and it applies to any model. Model building has attracted a lot of controversy and still does. This last week revisits Week 8 for logistic regression and adds the tools you need to build and validate a prediction model.
+
+## 1. Explanation or prediction? {#prediction-explanation}
+
+::: {.key-idea}
+An **explanatory** model aims to estimate the effect of particular covariates without bias. A **predictive** model aims to predict new outcomes accurately, and accepts some bias if that reduces the variance more. The expected prediction error is irreducible error + bias² + variance, so a simpler, slightly wrong model can predict better than the true one.
+:::
+
+To predict an outcome $y$ from covariates $x$ we want a function $f(x)$ close to $y$. With squared error as the measure of closeness, the best possible choice is the regression function $f(x) = E(y \mid x)$. From data we get an estimate $\hat f$, and its **expected prediction error** for a new person is
+$$
+\text{EPE}(x_0) = E\big[(y_0 - \hat f(x_0))^2\big] = \underbrace{\sigma^2}_{\text{irreducible}} + \underbrace{\big[E\hat f(x_0) - f(x_0)\big]^2}_{\text{bias}^2} + \underbrace{\text{var}\,\hat f(x_0)}_{\text{variance}},
+$$
+where the expectation is over the new outcome and over the samples used to estimate $\hat f$. The irreducible error $\sigma^2 = \text{var}(y \mid x)$ remains even with the true model estimated perfectly. Bias comes from a misspecified model; variance from estimating it from a finite sample.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: the three terms of the prediction error, and what adding a covariate does to each]{.deriv-text} [Open the animation](epe-derivation.html){.deriv-btn target="_blank"}
+:::
+
+This is the source of the difference between the two kinds of modelling (Shmueli, 2010, *To explain or to predict?*, Statistical Science). Explanatory modelling focuses on minimising bias, to get the most accurate estimate of an effect. Predictive modelling minimises bias² + variance together, and may sacrifice some correctness for precision. For a binary outcome the same decomposition holds for the Brier score, $E[(y_0 - \hat p(x_0))^2]$, with $p(1 - p)$ as the irreducible part; the AUC and calibration (Week 11) are measures adapted to binary outcomes, but the distinction is the same.
+
+The overfitting explorer in Week 8 showed the variance term at work for a continuous outcome. §3 shows it for logistic regression.
+
+## 2. How to build a prediction model {#seven-steps}
+
+::: {.column-margin .reading}
+**Reading:** Steyerberg EW, Vergouwe Y (2014). Towards better clinical prediction models: seven steps for development and an ABCD for validation. *European Heart Journal* 35: 1925–1931. [DOI: 10.1093/eurheartj/ehu207](https://doi.org/10.1093/eurheartj/ehu207)
+:::
+
+The reading sets out seven steps for developing a clinical prediction model:
+
+1. Define the problem and inspect the data
+2. Code the predictors
+3. Specify the model
+4. Estimate the model
+5. Evaluate model performance
+6. Validate the model
+7. Present the model
+
+Steps 1–4 use what you have learnt this semester (Weeks 7–11 in particular). This week concentrates on steps 5 and 6, and the reading's "ABCD" for validation: **A**, calibration-in-the-large (the intercept); **B**, the calibration slope; **C**, the concordance statistic (the AUC); and **D**, decision-curve analysis of clinical usefulness, which is beyond this course.
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Sample size for a prediction model
+A rule of thumb used to be at least 10 events per candidate parameter. Riley et al. (2020, *BMJ* 368: m441) replaced it with a calculation based on the expected optimism, the outcome prevalence and the anticipated performance; the R package `pmsampsize` and the Stata command `pmsampsize` implement it. The explorer in §3 shows why it matters: with too few events, a model is overfitted however carefully it is built.
+:::
+
+## 3. Optimism and internal validation {#optimism}
+
+::: {.key-idea}
+Performance measured on the data used to build a model is **optimistic**: the model is tuned to the quirks of that sample. Estimate performance on data the model hasn't seen: a held-out validation set, cross-validation, or the bootstrap. External validation, on data from another source, is the toughest test.
+:::
+
+### Video 1: optimism and cross-validation
+
+::: {.panel-tabset group="language"}
+## R
+
+{{< video https://www.youtube.com/embed/HOTV5huA748 title="Optimism and cross-validation, R" aspect-ratio="16x9" >}}
+
+## Stata
+
+{{< video https://www.youtube.com/embed/msaKzd-8ync title="Optimism and cross-validation, Stata" aspect-ratio="16x9" >}}
+:::
+
+We use the AUC as the measure of performance, but everything here applies equally to the Brier score or any other measure. Evaluating the AUC on the data used to fit the model uses the data twice, and overestimates it on average: this is **optimism bias**. Optimism is worst when the model is large relative to the information in the data, because a large model fits the noise in the sample as well as the signal. The same problem affects machine learning methods such as neural networks.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: the optimism explorer {#try-optimism}
+
+This explorer summarises a simulation in which the "true" model is the WCGS model for CHD with age, cholesterol, SBP, BMI and smoking. Each simulated study draws a development sample of size $n$ from the population, adds some covariates that are pure noise, fits the model, and measures the AUC three ways: on the same data (apparent), by 10-fold cross-validation, and on a large new sample from the same population. Lines are means over `r jsonlite::fromJSON(sim_json)$reps` studies; bands cover the middle 80%.
+
+```{r}
+#| echo: false
+#| results: asis
+fence <- strrep("`", 3)
+cat(fence, "{=html}\n", sep = "")
+cat(sprintf(
+'<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="opw" role="group" aria-label="Optimism explorer" data-sim=\'%s\'>
+  <svg viewBox="0 0 640 300" role="img" aria-label="Apparent, cross-validated and new-data AUC against the number of noise covariates"></svg>
+  <div class="opw-ctl">
+    <label>Development sample size, n <span data-show="n"></span><input type="range" data-c="n" min="0" max="4" step="1" value="1"></label>
+    <label>Noise covariates (highlighted) <span data-show="k"></span><input type="range" data-c="k" min="0" max="5" step="1" value="3"></label>
+  </div>
+  <div class="opw-out" data-r="out"></div>
+</div>
+<script src="../../assets/optimism-widget.js"></script>
+', sim_json))
+cat(fence, "\n", sep = "")
+```
+
+Things to try:
+
+- With $n = 500$ (about 40 events), add noise covariates. The apparent AUC **rises**, although the extra covariates are useless; the AUC in new data falls. The gap is the optimism.
+- The cross-validated AUC tracks the new-data AUC: it is an honest estimate, from the development data alone.
+- Look at the calibration slope in new data. Below 1 means the predictions are too extreme, exactly the pattern you created by hand with the slope slider in Week 11.
+- Move to $n = 3141$. With the five real covariates alone, optimism almost disappears: a model with few parameters relative to the number of events is barely overfitted.
+:::::
+
+### Split-sample validation
+
+The simplest approach is to split the data at random into a **development** (training) set and a **validation** (test) set, fit the model on the first and evaluate it on the second. We reproduce the book's analysis (Book Chapter 10) for CHD in `r dataset("wcgs")`, with age, cholesterol, SBP, BMI and smoking, after removing the cholesterol outlier (n = `r n1`).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+library(pROC)
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+wcgs1 <- na.omit(wcgs[, c("age", "chol", "sbp", "bmi", "smoke", "chd69")])
+wcgs1 <- wcgs1[wcgs1$chol < 645, ]                 # remove the cholesterol outlier
+n <- nrow(wcgs1)
+
+set.seed(1001)
+wcgs1$val <- rbinom(n, 1, 0.5)                     # a coin toss: 0 = development, 1 = validation
+table(wcgs1$val)
+
+# fit on the development set only
+dev <- wcgs1[wcgs1$val == 0, ]
+fit.dev <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = dev)
+
+# predict for the validation set with that fit, and compare the AUCs
+vld <- wcgs1[wcgs1$val == 1, ]
+vld$pred <- predict(fit.dev, vld, type = "response")
+ci.auc(roc(dev$chd69, fitted(fit.dev)))            # development set: optimistic
+ci.auc(roc(vld$chd69, vld$pred))                   # validation set: the one we want
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+drop if missing(chd69, age, chol, sbp, bmi, smoke) | chol >= 645
+set seed 1001
+gen val = runiform() < 0.5                         // 0 = development, 1 = validation
+
+logistic chd69 age chol sbp bmi smoke if val == 0  // fit on the development set
+predict fitted, pr                                 // predictions for everyone
+
+roctab chd69 fitted if val == 0                    // development set: optimistic
+roctab chd69 fitted if val == 1                    // validation set: the one we want
+```
+:::
+
+In the development half (n = `r nrow(dev)`) the AUC is `r fci(roc_dev)`; in the validation half (n = `r nrow(vld)`) it is `r fci(roc_val)`, lower as expected. Stata's random numbers differ from R's, so its split, and its AUCs, are slightly different (the book reports 0.739 and 0.720).
+
+Change the seed, or the proportion in each half, and the validation AUC changes noticeably. That variability, the arbitrary split, and the waste of fitting the model to only half the data make split-sample validation a weak form of internal validation.
+
+### Cross-validation
+
+**$h$-fold cross-validation** uses all the data for both development and validation:
+
+::: {.callout-tip appearance="simple"}
+## 10-fold cross-validation
+1. Divide the data at random into $h = 10$ subsets (folds) of about equal size, usually stratified so that each fold has a similar proportion of events.
+2. Set one fold aside and fit the model to the other nine (about 90% of the data).
+3. Use that fit to predict the outcome for the fold set aside.
+4. Repeat for each of the 10 folds, so that every person gets a prediction from a model that didn't use them. Compute the AUC from these cross-validated predictions.
+:::
+
+Values of $h$ between 5 and 20 are common, and the whole procedure can be repeated with different random folds and the results averaged.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Naive AUC: the model fitted to all the data, evaluated on the same data
+fit.all <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = wcgs1)
+ci.auc(roc(wcgs1$chd69, fitted(fit.all)))
+
+# 10-fold cross-validation, folds stratified by outcome
+set.seed(1001)
+fold <- integer(n)
+for (y in 0:1) {
+  i <- which(wcgs1$chd69 == y)
+  fold[i] <- sample(rep(1:10, length.out = length(i)))   # deal the events and non-events into 10 folds
+}
+cv.pred <- numeric(n)
+for (k in 1:10) {
+  fit.k <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial,
+               data = wcgs1[fold != k, ])                 # fit without fold k ...
+  cv.pred[fold == k] <- predict(fit.k, wcgs1[fold == k, ], type = "response")  # ... predict fold k
+}
+ci.auc(roc(wcgs1$chd69, cv.pred))                         # cross-validated AUC
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+drop if missing(chd69, age, chol, sbp, bmi, smoke) | chol >= 645
+logistic chd69 age chol sbp bmi smoke
+lroc, nograph                                      // naive AUC
+
+set seed 1001
+xtile group = runiform(), nq(10)                   // 10 random folds
+gen cvfitted = .
+forvalues i = 1/10 {
+    quietly logistic chd69 age chol sbp bmi smoke if group != `i'   // fit without fold i
+    quietly predict p_i, pr
+    quietly replace cvfitted = p_i if group == `i'                  // keep predictions for fold i
+    drop p_i
+}
+roctab chd69 cvfitted                              // cross-validated AUC
+```
+:::
+
+The naive AUC is `r fci(roc_all)` and the 10-fold cross-validated AUC is `r fci(roc_cv)`. (The average of the 10 within-fold AUCs, which the R package `cvAUC` reports, is `r f3(mean(fold_auc))`.) The cross-validated CI is narrower than the split-sample one because all the data are used. The optimism is small, which says this five-covariate model, with `r sum(w1$chd69)` events, is not badly overfitted.
+
+### The bootstrap
+
+The bootstrap (Week 7) gives another optimism correction. Draw a bootstrap sample, fit the model to it, and compute the AUC both in the bootstrap sample and in the original data; the average difference over many bootstrap samples estimates the optimism, which is subtracted from the naive AUC. In R, `validate()` in the `rms` package does this. It reports Somers' $D_{xy} = 2(\text{AUC} - 0.5)$ rather than the AUC.
+
+```{r}
+#| code-fold: false
+#| collapse: true
+library(rms)
+fit.lrm <- lrm(chd69 ~ age + chol + sbp + bmi + smoke, data = wcgs1, x = TRUE, y = TRUE)
+set.seed(1001)
+v <- validate(fit.lrm, B = 200)              # 200 bootstrap samples
+v[c("Dxy", "Slope"), c("index.orig", "optimism", "index.corrected")]
+0.5 + v["Dxy", "index.corrected"] / 2        # optimism-corrected AUC
+```
+
+The bootstrap-corrected AUC is `r f3(auc_boot)`, close to the cross-validated value. The corrected calibration slope, `r f2(vb["Slope", "index.corrected"])`, estimates how much the coefficients should be shrunk for use in new patients.
+
+### External validation
+
+Split samples, cross-validation and the bootstrap are **internal** validation: they use only the data at hand, and estimate how well the model would do in new people from the same population. **External** validation uses data from a different source (another hospital, country or period). It tests whether the model transports to a new setting, not only whether it reproduces, and is the stronger test.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("The noise covariates explain part of the outcome",
+        answer = "The model is fitting the noise in this sample, and will do worse in new data",
+        "AUC always increases with sample size")
+why1 <- c("They are unrelated to the outcome by construction; any apparent contribution is chance.",
+          "Extra parameters let the model adapt to chance features of the sample: the apparent AUC goes up, performance in new data goes down.",
+          "Sample size isn't changing here; the number of covariates is.")
+cat("**1.** In the optimism explorer, adding pure-noise covariates raises the apparent AUC. Why?", quiz_mcq(q1, why1))
+```
+:::::
+
+## 4. Calibration {#calibration}
+
+::: {.key-idea}
+A calibration plot compares predicted probabilities with observed proportions across the range of risk, ideally in validation data. Summarise it with the **calibration-in-the-large** (are predictions too high or too low on average? ideal 0) and the **calibration slope** (are they too extreme or too modest? ideal 1).
+:::
+
+### Video 2: calibration
+
+::: {.panel-tabset group="language"}
+## R
+
+{{< video https://www.youtube.com/embed/mFZSkriV6Gc title="Calibration plots, R" aspect-ratio="16x9" >}}
+
+## Stata
+
+{{< video https://www.youtube.com/embed/blw8FfWCrts title="Calibration plots, Stata" aspect-ratio="16x9" >}}
+:::
+
+A model can discriminate well and still predict the wrong risks (Week 11). Poorly calibrated risks mislead patients and clinicians, so a prediction model must be checked over the whole range of predicted values: perhaps the WCGS model is right for men at low risk but not for those at high risk. Calibration plots are also affected by optimism, so draw them on validation data. Cross-validation is awkward here (there is no simple way to combine 10 calibration plots), so we use the split sample.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+#| fig-show: hide
+# Calibration of the development-set model in the validation half
+vld$lp <- qlogis(vld$pred)                          # predicted log-odds
+
+# calibration-in-the-large: intercept with the predicted log-odds as an offset (ideal 0)
+coef(glm(chd69 ~ offset(lp), family = binomial, data = vld))
+# calibration slope: coefficient of the predicted log-odds (ideal 1)
+coef(glm(chd69 ~ lp, family = binomial, data = vld))["lp"]
+
+# observed vs predicted in 10 groups of predicted risk
+g <- cut(vld$pred, quantile(vld$pred, 0:10 / 10), include.lowest = TRUE)
+cbind(predicted = tapply(vld$pred, g, mean), observed = tapply(vld$chd69, g, mean))
+
+# rms draws the plot with a smoother and grouped points. Its "Slope" is the
+# calibration slope; its "Intercept" is estimated together with the slope, so it is
+# not the calibration-in-the-large computed above
+library(rms)
+val.prob(vld$pred, vld$chd69, g = 10)
+```
+
+## Stata
+
+```{stata}
+#| collectcode: true
+#| collapse: true
+* continuing from the split-sample example: fitted = predictions from the development fit
+* pmcalplot: ssc install pmcalplot (it needs the package sed9_2: findit sed9_2)
+pmcalplot fitted chd69 if val == 0, ci           // apparent: development set
+pmcalplot fitted chd69 if val == 1, ci           // validation set: the one we want
+* groups defined by clinical risk thresholds, useful for decision making
+pmcalplot fitted chd69 if val == 1, cut(.05 .10 .15 .20) ci
+```
+:::
+
+```{r}
+#| label: fig-cal
+#| fig-cap: "Calibration of the CHD model in the validation half: observed proportion against mean predicted probability in tenths of predicted risk (points with 95% CIs), a smoother through the individual outcomes (green), and the line of perfect calibration (dashed). Ticks at the bottom show the predicted risks of men with (up) and without (down) CHD."
+#| fig-alt: "Ten points close to the dashed diagonal up to a predicted risk of about 0.15, then one point at predicted 0.25 with observed 0.18, below the line. A green smoother follows the points. Rug marks along the bottom."
+#| fig-height: 3.8
+#| out-width: "75%"
+sm <- as.data.frame(lowess(vld$pred, vld$chd69, iter = 0)); names(sm) <- c("pred", "obs")
+ggplot(calg, aes(pred, obs)) + geom_abline(linetype = "dashed", colour = "grey50") +
+  geom_line(data = sm, colour = rm1_green, linewidth = 1) +
+  geom_errorbar(aes(ymin = lo, ymax = hi), width = 0, colour = rm1_blue, alpha = 0.6) + geom_point(colour = rm1_blue, size = 2.8) +
+  geom_rug(data = vld[vld$chd69 == 0, ], aes(pred), inherit.aes = FALSE, sides = "b", alpha = 0.15, colour = rm1_blue) +
+  geom_rug(data = vld[vld$chd69 == 1, ], aes(pred), inherit.aes = FALSE, sides = "t", alpha = 0.3, colour = rm1_orange) +
+  coord_cartesian(xlim = c(0, 0.4), ylim = c(0, 0.4)) +
+  labs(x = "Predicted probability (development model)", y = "Observed proportion with CHD")
+```
+
+The plot is close to the diagonal, except in the highest tenth of risk, where the model overestimates CHD (the 95% CI just reaches the line). The calibration-in-the-large is `r f2(cal_large)`, close to 0: on average the predictions are about right and the calibration slope is `r f2(cal_slope)`: the predictions are a little too extreme, the usual sign of mild overfitting. In external validation we'd fit the model to all the WCGS data and draw the plot in the new data.
+
+What if calibration is poor? This happens most often in external validation, for example when the baseline risk in the new population is higher. There is no single fix. The options are, in increasing order of change: re-estimate the intercept (recalibration-in-the-large); re-estimate the intercept and a common slope applied to the linear predictor (logistic recalibration); re-estimate some or all coefficients; or build a different model. The Steyerberg and Vergouwe reading discusses these.
+
+::: {.column-margin .reading}
+**Optional reading:** Van Calster B et al. (2019). Calibration: the Achilles heel of predictive analytics. *BMC Medicine* 17: 230. [DOI: 10.1186/s12916-019-1466-7](https://doi.org/10.1186/s12916-019-1466-7). Clear examples and plots of the levels of calibration.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q2 <- c("The predictions are too high on average",
+        answer = "The predictions are too extreme: too low for low-risk and too high for high-risk patients",
+        "The model discriminates poorly")
+why2 <- c("Too high on average shows up as a negative calibration-in-the-large, not a slope below 1.",
+          "A slope below 1 means the observed log-odds change less than the predicted ones: the model spreads the predictions too far, the signature of overfitting.",
+          "Discrimination is measured by the AUC; the slope is about calibration.")
+cat("**2.** In external validation the calibration slope is 0.7. What does that mean?", quiz_mcq(q2, why2))
+```
+:::::
+
+## 5. Building models to explain {#explanation}
+
+::: {.key-idea}
+For explanation the goal is an unbiased estimate of the effect of interest, so the choice of covariates is driven by subject-matter knowledge (for example a DAG), not by prediction performance. The Week 8 recommendations apply to logistic regression unchanged.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book Chapter 10, pp. 395–402.
+:::
+
+Prediction is one of two purposes of a regression analysis. The other is explanation, which itself splits into two cases (Week 8): evaluating one exposure of primary interest, and identifying which factors are associated with the outcome.
+
+**Evaluating an exposure.** In a randomised trial, randomisation removes confounding, so adjustment isn't needed to avoid bias. Adjusting for a small number of strongly prognostic covariates, pre-specified in the statistical analysis plan, is now recommended by regulators (FDA guidance, 2023) because it increases power. With a binary outcome the adjusted OR is a **conditional** OR: because the OR is non-collapsible (Week 9), it is further from 1 than the unadjusted, **marginal** OR even without confounding, and the difference grows with the strength of the covariates. Report which you estimated. In non-randomised comparisons, adjustment for confounders is essential. An alternative to putting the confounders in the outcome model is the **propensity score**, the probability of exposure given the confounders, usually estimated by a logistic regression; you'll meet it in later units.
+
+::::: {.activity .try-it}
+### Try it (optional): propensity score matching
+
+This simulation estimates whether preeclampsia raises the risk of end-stage renal disease, with BMI and age as confounders. Step through the tabs: the propensity score is estimated, women with and without preeclampsia are matched on it, and the balance of the confounders and the risk ratio are compared before and after matching. Switch to IPW (inverse probability weighting) for the other main use of the score.
+
+```{r}
+#| echo: false
+sim_embed("https://atpinto.github.io/propensity/", "Propensity score matching and weighting (interactive simulation)", height = 880)
+```
+:::::
+
+**Identifying associated factors.** Model building is hard and there is no consensus on the best approach. We don't recommend automated selection (stepwise, forward or backward) for the reasons given in Week 8, although the book uses backward selection; if an automated procedure is used, backward is preferable to forward. The STRATOS initiative reviewed the state of the art in 2020 (Sauerbrei et al., *Diagnostic and Prognostic Research* 4: 3) and concluded:
+
+> *Our overview revealed that there is not yet enough evidence on which to base recommendations for the selection of variables and functional forms in multivariable analysis. Such evidence may come from comparisons between alternative methods.*
+
+They list seven topics for further research. The paper is worth reading after you finish RM1 and RM2.
+
+## 6. Exercises {#exercises}
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser. Then do the investigation and the practice exercise in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
+
+```{=html}
+<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module12/" title="Module 12 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
+<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module12/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+```
+
+### Investigation: validating a model for MI {#investigation}
+
+The `r dataset("infarct")` data hold information on 200 women, some of whom had a myocardial infarction (`mi`, 0 = no, 1 = yes), with `age` in years, `smoke` (0/1) and oral contraceptive use, `oral` (0/1). All three covariates are associated with MI, and a linear effect of age is reasonable (check it if you like).
+
+1. Fit a logistic regression for `mi` on `age`, `smoke` and `oral`. Give the naive AUC with its 95% CI and draw the ROC curve. Does the model seem to predict well?
+2. The same data were used to build and evaluate the model, so the AUC may be optimistic. Use split-sample validation to compute an optimism-adjusted AUC. Is this a good approach here?
+3. Compute a 10-fold cross-validated AUC and compare it with the naive estimate. What do you conclude?
+
+Cross-validation is general: it works for linear regression too, with a measure of prediction error such as the mean squared error.
+
+### Practice: calibration of the more complex CHD model {#practice-calibration}
+
+1. In Week 10 we arrived at a more complex model for CHD, after removing the cholesterol outlier: age, cholesterol, SBP, BMI, smoking, behaviour pattern, and the BMI × cholesterol and BMI × SBP interactions (Book Table 5.18). Use the split-sample approach to draw a calibration plot for this model, and interpret it.
+2. Is the calibration better than for the simpler model? Use the same seed, for a fair comparison.
+3. Repeat with 20 groups in the calibration plot, and with 2/3 of the men in the development set (as in Book p. 399).
+
+## Summary
+
+::: {.callout-tip}
+## This week's key concepts
+
+1. Models built to predict and models built to explain have different goals: prediction trades bias against variance, explanation aims for an unbiased effect estimate.
+2. Evaluating a prediction model means assessing its discrimination (AUC) and its calibration (plot, intercept and slope).
+3. Performance on the development data is optimistic. Cross-validation and the bootstrap correct for optimism using all the data; split samples are simpler but wasteful and variable.
+4. External validation is a sterner test than internal validation, but isn't always possible.
+5. Calibration plots show whether a model predicts well across the whole range of risk.
+6. The model-building principles of earlier weeks extend to logistic regression; automated variable selection is not recommended.
+:::
+
+## Live tutorial and discussion
+
+The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```

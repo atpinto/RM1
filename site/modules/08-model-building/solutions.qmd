@@ -1,0 +1,144 @@
+---
+title: "Module 8: Model building"
+subtitle: "Week 8 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(rms))
+hers <- read.csv(paste0(data_url, "hersdata.csv"), na.strings = c("", "NA"))
+h <- na.omit(hers[, c("HDL", "BMI", "age", "nonwhite", "smoking", "drinkany")])
+h$BMIcat <- cut(h$BMI, c(-Inf, 25, 30, 35, Inf), right = FALSE,
+                labels = c("<25", "25-29.9", "30-34.9", ">=35"))
+adj <- "+ age + nonwhite + smoking + drinkany"
+fits <- list(
+  `Linear` = lm(as.formula(paste("HDL ~ BMI", adj)), data = h),
+  `Quadratic` = lm(as.formula(paste("HDL ~ BMI + I(BMI^2)", adj)), data = h),
+  `RCS, 3 knots` = lm(as.formula(paste("HDL ~ rcs(BMI, 3)", adj)), data = h),
+  `RCS, 4 knots` = lm(as.formula(paste("HDL ~ rcs(BMI, 4)", adj)), data = h),
+  `RCS, 5 knots` = lm(as.formula(paste("HDL ~ rcs(BMI, 5)", adj)), data = h),
+  `RCS, 6 knots` = lm(as.formula(paste("HDL ~ rcs(BMI, 6)", adj)), data = h),
+  `4 categories` = lm(as.formula(paste("HDL ~ BMIcat", adj)), data = h))
+tab <- do.call(rbind, lapply(names(fits), function(nm) {
+  f <- fits[[nm]]; s <- summary(f)
+  data.frame(Model = nm, Coefficients = length(coef(f)), R2 = s$r.squared, adjR2 = s$adj.r.squared, AIC = AIC(f), BIC = BIC(f))
+}))
+ft <- anova(fits$Linear, fits$`RCS, 4 knots`)
+fq <- anova(fits$Linear, fits$Quadratic)
+```
+
+The data are in `r dataset("hersdata", label = "hersdata.csv")`. All models use the `r nrow(h)` women with complete data.
+
+## Example code
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+library(rms)    # for rcs(), which also works inside lm()
+hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+h <- na.omit(hers[, c("HDL", "BMI", "age", "nonwhite", "smoking", "drinkany")])
+
+# BMI categories: <25, 25-29.9, 30-34.9, >=35
+h$BMIcat <- cut(h$BMI, c(-Inf, 25, 30, 35, Inf), right = FALSE)
+
+m.lin  <- lm(HDL ~ BMI + age + nonwhite + smoking + drinkany, data = h)
+m.quad <- lm(HDL ~ BMI + I(BMI^2) + age + nonwhite + smoking + drinkany, data = h)
+m.rcs3 <- lm(HDL ~ rcs(BMI, 3) + age + nonwhite + smoking + drinkany, data = h)
+m.rcs4 <- lm(HDL ~ rcs(BMI, 4) + age + nonwhite + smoking + drinkany, data = h)
+m.rcs5 <- lm(HDL ~ rcs(BMI, 5) + age + nonwhite + smoking + drinkany, data = h)
+m.rcs6 <- lm(HDL ~ rcs(BMI, 6) + age + nonwhite + smoking + drinkany, data = h)
+m.cat  <- lm(HDL ~ BMIcat + age + nonwhite + smoking + drinkany, data = h)
+
+# R-squared and adjusted R-squared are in summary(); AIC and BIC directly
+models <- list(m.lin, m.quad, m.rcs3, m.rcs4, m.rcs5, m.rcs6, m.cat)
+data.frame(R2    = sapply(models, function(m) summary(m)$r.squared),
+           adjR2 = sapply(models, function(m) summary(m)$adj.r.squared),
+           AIC   = sapply(models, AIC),
+           BIC   = sapply(models, BIC))
+
+# A nested comparison: the linear model is nested in the spline model
+anova(m.lin, m.rcs4)
+```
+
+## Stata
+
+```{stata}
+#| eval: false
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+keep if !missing(HDL, BMI, age, nonwhite, smoking, drinkany)
+
+regress HDL BMI age nonwhite smoking drinkany
+estat ic                                   // AIC and BIC; R2 and adj R2 are in the output
+estimates store lin
+
+regress HDL c.BMI##c.BMI age nonwhite smoking drinkany
+estat ic
+
+forvalues k = 3/6 {
+    capture drop bmi_spl*
+    mkspline bmi_spl = BMI, cubic nknots(`k')
+    regress HDL bmi_spl* age nonwhite smoking drinkany
+    estat ic
+}
+
+egen BMIcat = cut(BMI), at(0 25 30 35 100) icodes
+regress HDL i.BMIcat age nonwhite smoking drinkany
+estat ic
+
+* A nested comparison: linear BMI against the 4-knot spline
+drop bmi_spl*
+mkspline bmi_spl = BMI, cubic nknots(4)
+regress HDL bmi_spl* age nonwhite smoking drinkany
+test bmi_spl2 bmi_spl3
+```
+:::
+
+## Questions 1 and 2
+
+```{r}
+#| echo: false
+b <- function(v, best, d) ifelse(abs(v - best) < 1e-9, paste0("**", sprintf(d, v), "**"), sprintf(d, v))
+knitr::kable(data.frame(Model = tab$Model, Coefficients = tab$Coefficients,
+                        R2 = b(tab$R2, max(tab$R2), "%.4f"), adjR2 = b(tab$adjR2, max(tab$adjR2), "%.4f"),
+                        AIC = b(tab$AIC, min(tab$AIC), "%.1f"), BIC = b(tab$BIC, min(tab$BIC), "%.1f")),
+             col.names = c("Model", "Coefficients", "$R^2$", "Adjusted $R^2$", "AIC", "BIC"), align = "lrrrrr")
+```
+
+Best values are in bold. Note how small the differences in $R^2$ are: BMI and the other covariates explain only about 8% of the variation in HDL whichever form BMI takes. The differences in AIC and BIC between the non-linear models are a few units at most.
+
+## Question 3
+
+The $F$-test needs nested models. The linear model is nested in the quadratic and in every spline (set the extra coefficients to 0). The quadratic is not nested in a spline, splines with different numbers of knots are not nested in each other, and the categorised model is not nested in any of the others. For example, linear against the 4-knot spline: $F = `r sprintf("%.2f", ft$F[2])`$ on `r ft$Df[2]` and `r ft$Res.Df[2]` degrees of freedom, $p$ `r ifelse(ft[2, "Pr(>F)"] < 0.001, "< 0.001", sprintf("= %.3f", ft[2, "Pr(>F)"]))`. Linear against quadratic: $p$ `r ifelse(fq[2, "Pr(>F)"] < 0.001, "< 0.001", sprintf("= %.3f", fq[2, "Pr(>F)"]))`. Both say a straight line isn't enough.
+
+## Question 4
+
+```{r}
+#| label: fig-sol-knots
+#| fig-cap: "Fitted mean HDL against BMI for a white 67-year-old who doesn't smoke or drink, from the quadratic, the 3-knot spline and the 4-category models."
+#| fig-alt: "Three falling curves, almost on top of each other from BMI 20 to 35; the quadratic rises slightly above BMI 40. The categorised model is a step function with four steps following the same trend."
+#| fig-height: 3.6
+#| out-width: "75%"
+nd <- data.frame(BMI = seq(18, 46, by = 0.25), age = 67, nonwhite = "no", smoking = "no", drinkany = "no")
+nd$BMIcat <- cut(nd$BMI, c(-Inf, 25, 30, 35, Inf), right = FALSE, labels = levels(h$BMIcat))
+pd <- rbind(data.frame(nd, fit = predict(fits$Quadratic, nd), model = "Quadratic"),
+            data.frame(nd, fit = predict(fits$`RCS, 3 knots`, nd), model = "RCS, 3 knots"),
+            data.frame(nd, fit = predict(fits$`4 categories`, nd), model = "4 categories"))
+ggplot(pd, aes(BMI, fit, colour = model)) + geom_line(linewidth = 1.2) +
+  scale_colour_manual(values = c(Quadratic = rm1_blue, `RCS, 3 knots` = rm1_green, `4 categories` = rm1_orange), name = NULL) +
+  labs(x = expression("BMI (kg/m"^2*")"), y = "Mean HDL (mg/dL)") + theme(legend.position = "top")
+```
+
+Adjusted $R^2$, AIC and BIC all favour the 3-knot spline. The quadratic and the 3-knot spline are close, and their curves agree over almost the whole range of BMI, departing only above about 40 kg/m², where there are few women (the quadratic turns up, which is a feature of a parabola rather than of the data). Either is a reasonable choice; the 3-knot spline avoids the artificial upturn. The categorised model fits worse than every non-linear model and loses information, though its steps are easy to report. Whatever you choose, the conclusion is the same: HDL falls with increasing BMI, steeply up to about 30 kg/m² and little beyond.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```

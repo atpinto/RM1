@@ -1,0 +1,141 @@
+---
+title: "Module 9: Introduction to logistic regression"
+subtitle: "Week 9 · Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+knitr::opts_chunk$set(message = FALSE)
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+t1 <- table(smoke = wcgs$smoke, chd69 = wcgs$chd69)
+ch <- chisq.test(t1, correct = FALSE)
+a <- t1["1", "1"]; b <- t1["1", "0"]; c <- t1["0", "1"]; d <- t1["0", "0"]
+or <- a * d / (b * c); se <- sqrt(1 / a + 1 / b + 1 / c + 1 / d)
+ci_hand <- exp(log(or) + c(-1, 1) * 1.96 * se)
+m <- glm(chd69 ~ smoke, family = binomial, data = wcgs)
+ci_prof <- exp(confint(m))["smoke", ]; ci_wald <- exp(confint.default(m))["smoke", ]
+ta <- table(age = wcgs$agec_type, chd69 = wcgs$chd69)
+odds <- ta[, "1"] / ta[, "0"]
+g <- glm(chd69 ~ factor(agec_type), family = binomial, data = wcgs)
+g0 <- glm(chd69 ~ 1, family = binomial, data = wcgs)
+lr <- anova(g0, g, test = "Chisq")
+f2 <- function(v) sprintf("%.2f", v); f3 <- function(v) sprintf("%.3f", v)
+```
+
+The data are in `r dataset("wcgs")`.
+
+## Example code
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+
+# Exercise 1
+t1 <- table(smoke = wcgs$smoke, chd69 = wcgs$chd69)
+t1
+chisq.test(t1, correct = FALSE)               # Pearson chi-squared test
+
+a <- t1["1", "1"]; b <- t1["1", "0"]          # smokers: with and without CHD
+c <- t1["0", "1"]; d <- t1["0", "0"]          # non-smokers: with and without CHD
+OR <- (a * d) / (b * c)
+se <- sqrt(1/a + 1/b + 1/c + 1/d)             # SE of log(OR)
+exp(log(OR) + c(-1, 1) * 1.96 * se)           # 95% CI for the OR
+
+m <- glm(chd69 ~ smoke, family = binomial, data = wcgs)
+exp(coef(m))
+exp(confint(m))            # profile likelihood CI
+exp(confint.default(m))    # Wald CI: same as the hand calculation
+
+# Exercise 2
+ta <- table(wcgs$agec_type, wcgs$chd69)
+ta
+odds <- ta[, "1"] / ta[, "0"]
+odds / odds[1]                                # ORs against the youngest group
+
+g  <- glm(chd69 ~ factor(agec_type), family = binomial, data = wcgs)
+exp(coef(g))
+g0 <- glm(chd69 ~ 1, family = binomial, data = wcgs)
+anova(g0, g, test = "Chisq")                  # LRT for age group, 4 df
+```
+
+## Stata
+
+```{stata}
+#| eval: false
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+
+* Exercise 1
+tabulate smoke chd69, chi2 row
+cc chd69 smoke, woolf             // OR with the Woolf (log OR) confidence interval
+logistic chd69 smoke
+
+* Exercise 2
+tabulate agec chd69, row
+logistic chd69 i.agec
+testparm i.agec                   // Wald test of all 4 indicators
+quietly logistic chd69
+estimates store null
+quietly logistic chd69 i.agec
+lrtest null                       // LRT, 4 df
+```
+:::
+
+## Exercise 1
+
+### Question 1
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(Smoker = c("No (0)", "Yes (1)"), `No CHD` = c(d, b), CHD = c(c, a),
+                        `% with CHD` = sprintf("%.1f%%", 100 * c(c / (c + d), a / (a + b))), check.names = FALSE),
+             align = "lrrr")
+```
+
+$\chi^2 = `r sprintf("%.1f", ch$statistic)`$ on 1 degree of freedom, $p < 0.001$: smokers were more likely to have a CHD event.
+
+### Question 2
+
+$$\widehat{\text{OR}} = \frac{a d}{b c} = \frac{`r a` \times `r d`}{`r b` \times `r c`} = `r f3(or)`.$$
+
+The logistic regression gives $\hat\beta_1 = `r f3(coef(m)[2])`$ and $e^{\hat\beta_1} = `r f3(exp(coef(m)[2]))`$: exactly the same.
+
+### Question 3
+
+$\text{SE}(\log\widehat{\text{OR}}) = \sqrt{1/`r a` + 1/`r b` + 1/`r c` + 1/`r d`} = `r sprintf("%.4f", se)`$. The 95% CI for the log OR is $`r f3(log(or))` \pm 1.96 \times `r sprintf("%.4f", se)`$ = (`r f3(log(or) - 1.96 * se)`, `r f3(log(or) + 1.96 * se)`), so for the OR it is (`r f3(ci_hand[1])`, `r f3(ci_hand[2])`).
+
+This is the same as the Wald interval from the logistic regression (`r f3(ci_wald[1])`, `r f3(ci_wald[2])`; Stata's default, `confint.default()` in R), because the SE from the model is the same formula. R's `confint()` gives a profile likelihood interval, (`r f3(ci_prof[1])`, `r f3(ci_prof[2])`), very slightly different. Smokers had about `r f2(or)` times the odds of CHD of non-smokers.
+
+## Exercise 2
+
+### Questions 1 and 2
+
+```{r}
+#| echo: false
+knitr::kable(data.frame(`Age group` = rownames(ta), `No CHD` = ta[, "0"], CHD = ta[, "1"],
+                        Odds = f3(odds), `OR (from table)` = f3(odds / odds[1]),
+                        `OR (logistic)` = f3(c(1, exp(coef(g))[-1])), check.names = FALSE),
+             row.names = FALSE, align = "lrrrrr")
+```
+
+To get these from logistic regression, treat age group as categorical: `factor(agec_type)` in R, `i.agec` in Stata, with the youngest group as the reference. Each coefficient is the log OR for that group against 35–40, and $e^{\hat\beta}$ reproduces the table ORs exactly (the model has one parameter per group, so it fits the five observed proportions perfectly).
+
+### Question 3
+
+The overall test of age group is a test of all four coefficients together: LRT $= `r sprintf("%.1f", lr$Deviance[2])`$ on 4 degrees of freedom, $p < 0.001$. (Stata's `testparm i.agec` gives the corresponding Wald test, which is very similar.)
+
+### Question 4
+
+The odds of CHD rise steadily with age after 45, except for a slight dip in the 41–45 group. The steady increase suggests trying age as a continuous covariate (one parameter instead of four), compared with the categorical model by AIC, or checked for linearity (Week 11). The analysis is unadjusted. If age is the exposure of interest, the next step is to adjust for confounders; more commonly, age is itself a confounder that should be included when studying other risk factors such as behaviour pattern.
+
+```{r}
+#| echo: false
+#| results: asis
+dataset_modals()
+```

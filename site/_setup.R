@@ -155,3 +155,16 @@ quiz_num <- function(answer, tol = 0, why = NULL) {
   sprintf('<span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="%s" data-tol="%s" aria-label="your answer"><span class="rm1-num-mark"></span>%s</span>',
           answer, tol, fb)
 }
+
+# ---- Simulations from atpinto.github.io ------------------------------------
+# sim_embed(url, title, height) embeds one of the interactive simulations as an
+# iframe, with a link to open it full screen. Use in an asis chunk or inline.
+sim_embed <- function(url, title, height = 900, note = NULL) {
+  knitr::asis_output(paste0(
+    "\n\n```{=html}\n",
+    sprintf('<div class="sim-embed"><iframe src="%s" title="%s" loading="lazy" style="height:%dpx"></iframe></div>\n',
+            url, htmltools::htmlEscape(title), height),
+    sprintf('<p class="sim-open"><a href="%s" target="_blank" rel="noopener">Open the simulation full screen ↗</a>%s</p>\n',
+            url, if (is.null(note)) "" else paste0("<span>", htmltools::htmlEscape(note), "</span>")),
+    "```\n\n"))
+}
