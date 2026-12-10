@@ -191,3 +191,49 @@ div.sidebar.sidebar-navigation.rollup.quarto-sidebar-toggle-contents {
 .sim-embed iframe { display: block; width: 100%; border: 0; }
 .sim-open { font-size: .9rem; display: flex; flex-wrap: wrap; gap: 4px 14px; margin-bottom: 1rem; }
 .sim-open span { color: #6c757d; }
+
+/* Keep the left menu visible on medium screens too (tablets, narrow windows).
+   Quarto normally hides it below 992px behind a toggle in a top bar; here it
+   stays docked as a fixed column and the page content moves right. On phones
+   (under 600px) there isn't room for a column, so the toggle is kept. */
+@media (min-width: 600px) and (max-width: 991.98px) {
+  #quarto-sidebar.sidebar.collapse,
+  #quarto-sidebar.sidebar.collapsing {
+    display: flex !important;
+    flex-direction: column;
+    position: fixed !important;
+    top: 0 !important; left: 0 !important; bottom: 0;
+    width: 200px !important; min-width: 200px; max-width: 200px;
+    height: 100vh !important; max-height: 100vh;
+    overflow-y: auto !important;
+    z-index: 1030;
+    padding: 0 .9rem;
+    visibility: visible !important;
+    transform: none !important;
+  }
+  #quarto-sidebar .sidebar-header { display: block !important; }
+  #quarto-sidebar .sidebar-logo { display: inline !important; max-width: 100%; }
+  #quarto-sidebar .sidebar-item-text, #quarto-sidebar .sidebar-link,
+  #quarto-sidebar .menu-text { white-space: normal !important; overflow-wrap: break-word; min-width: 0; }
+  #quarto-sidebar .sidebar-item-container { min-width: 0; }
+  #quarto-content { margin-left: 205px !important; width: calc(100% - 205px) !important; max-width: calc(100% - 205px); }
+  .quarto-secondary-nav { display: none !important; }
+  /* one fluid text column: margin notes and wide panels flow in the text */
+  #quarto-content.page-columns, #quarto-content main.content, #quarto-content .page-columns {
+    grid-template-columns: [screen-start] 1rem [screen-start-inset page-start page-start-inset body-start-outset body-start body-content-start] minmax(0, 1fr) [body-content-end body-end body-end-outset page-end-inset page-end screen-end-inset] 1rem [screen-end] !important;
+  }
+  #quarto-margin-sidebar { display: none !important; }
+  /* Quarto gives margin notes a 1em-high wrapper so they float beside the text;
+     in one column that makes them sit on top of the paragraph */
+  #quarto-content .no-row-height { height: auto !important; margin: .5rem 0 1rem !important; }
+  #quarto-sidebar .sidebar-menu-container, #quarto-sidebar .sidebar-menu-container > ul { width: 100% !important; min-width: 0 !important; max-width: 100% !important; }
+  #quarto-sidebar .sidebar-item { width: 100%; }
+  #quarto-sidebar .sidebar-item-container, #quarto-sidebar .sidebar-link { display: flex; width: 100%; }
+  #quarto-sidebar .sidebar-item-text { flex: 1 1 auto; text-overflow: clip !important; overflow: visible !important; }
+  #quarto-content .column-margin, #quarto-content .margin-caption, #quarto-content .column-page-right,
+  #quarto-content .column-page, #quarto-content .column-screen-inset-right {
+    grid-column: body-content-start / body-content-end !important;
+    float: none !important; width: auto !important; margin-left: 0 !important; margin-right: 0 !important;
+    grid-row: auto !important; position: static !important; transform: none !important; top: auto !important;
+  }
+}
