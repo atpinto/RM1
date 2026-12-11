@@ -541,8 +541,8 @@ document.addEventListener("DOMContentLoaded", function () {
 // Quarto folds each code chunk separately, so a folded example shows the R and
 // Stata tabs with a "Show the code" toggle inside each tab. Here:
 //  - every R/Stata tabset with folded code is put inside one "Show the code"
-//    fold and the per-chunk folds are removed. If some of its code was meant to
-//    be visible (code-fold: false), the fold starts open ("Hide the code");
+//    fold and the per-chunk folds are removed. The fold always starts closed
+//    (Armando, Dec 2026), also where the code was visible (code-fold: false);
 //  - results (printed output, figures) move below the fold so they stay
 //    visible, and follow the language tab that is selected. Output printed
 //    inside the code block (collapse: true) stays with the code.
@@ -558,16 +558,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (ts.closest(".rm1-code-group") || ts.closest(".modal")) return;
     var code = ts.querySelectorAll("div.sourceCode");
     if (!code.length) return;
-    var folds = ts.querySelectorAll("details.code-fold");
-    if (!folds.length) return;
-    var allFolded = Array.prototype.every.call(code, function (c) { return c.closest("details.code-fold"); });
-    folds.forEach(unwrap);
+    ts.querySelectorAll("details.code-fold").forEach(unwrap);
 
     var group = document.createElement("details");
     group.className = "code-fold rm1-code-group";
     group.innerHTML = "<summary>Show the code</summary>";
-    // code that was meant to be visible stays visible: the fold starts open
-    if (!allFolded) group.open = true;
     var sum = group.firstChild;
     var langs = Array.prototype.map.call(ts.querySelectorAll(".nav-link"), function (a) { return a.textContent.trim(); })
       .filter(function (t) { return t; }).join("/");
