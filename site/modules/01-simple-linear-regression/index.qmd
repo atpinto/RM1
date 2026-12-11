@@ -37,7 +37,7 @@ By the end of this week you should be able to:
 
 1. Describe the different motivations for regression modelling
 2. Formulate a simple linear regression model
-3. Understand the least squares method of parameter estimation and its equivalence to maximum likelihood
+3. Understand the least squares method of parameter estimation, and when it gives the same coefficient estimates as maximum likelihood (independent, normally distributed errors with a common variance)
 4. Interpret statistical output for a simple linear regression model
 5. Calculate and interpret confidence intervals and prediction intervals for simple linear regression
 
@@ -177,24 +177,16 @@ ggplot(hers_subset, aes(age, SBP)) +
   labs(x = "Age (years)", y = "SBP (mmHg)")
 ```
 
-@fig-error shows what the model says about the data. At every age there is a whole population of women, and their SBP values are normally distributed around the line. The line passes through the **mean** of each of these distributions. The error $\varepsilon_i$ is how far one woman sits from the mean for her age.
+@fig-error shows what the model says about the data. At every age there is a whole population of women, and the line passes through the **mean** SBP of the women of that age. The error $\varepsilon_i$ is how far one woman sits from the mean for her age. The model also assumes that, at every age, SBP varies around the line with the same spread $\sigma$; for tests and confidence intervals in small samples, we also assume that this variation follows a normal distribution (Module 2).
 
 ```{r}
 #| label: fig-error
-#| fig-cap: "What the model assumes. At each age, SBP follows a normal distribution (orange curves) centred on the regression line, with the same spread $\\sigma$ at every age. The error $\\varepsilon_i$ is the vertical distance from an observation to the line."
-#| fig-alt: "Regression line with sideways normal density curves drawn at ages 50, 60, 70 and 80, all the same width, centred on the line."
-sigma <- summary(fit)$sigma
-ages <- c(50, 60, 70, 80)
-dens <- do.call(rbind, lapply(ages, function(a) {
-  mu <- b[1] + b[2] * a
-  y <- seq(mu - 3 * sigma, mu + 3 * sigma, length.out = 200)
-  data.frame(age = a, y = y, x = a - 7 * dnorm(y, mu, sigma) / dnorm(0, 0, sigma))
-}))
+#| fig-cap: "The regression line gives the mean SBP at each age. The error $\\varepsilon_i$ is the vertical distance from an observation to the line: how far one woman sits from the mean SBP of women her age."
+#| fig-alt: "Scatterplot of SBP against age with the fitted regression line; one point is highlighted with a vertical segment to the line labelled epsilon i."
 pt <- hers_subset[which.max(resid(fit)), ]
 ggplot(hers_subset, aes(age, SBP)) +
   geom_point(colour = rm1_grey, alpha = 0.3) +
   geom_abline(intercept = b[1], slope = b[2], colour = rm1_green, linewidth = 1.2) +
-  geom_path(data = dens, aes(x, y, group = age), colour = rm1_orange, linewidth = 1) +
   geom_segment(data = pt, aes(xend = age, yend = b[1] + b[2] * age),
                colour = rm1_blue, linewidth = 1) +
   geom_point(data = pt, colour = rm1_blue, size = 3) +
@@ -240,7 +232,7 @@ regress SBP age
 ::: {.callout-tip collapse="true"}
 ## Interpretation of results
 
-Among women with heart disease, for every one-year increase in age, mean SBP increases by 0.64 mmHg (95% CI: 0.27 to 1.01 mmHg).
+Among women with heart disease, mean SBP was 0.64 mmHg higher for each additional year of age (95% CI: 0.27 to 1.01 mmHg).
 :::
 
 ::::: {.activity .quick-check}
@@ -274,7 +266,7 @@ cat("\n\n**Q.** ", "The estimated slope is 0.64 mmHg per year of age. By how muc
 ## 3. Estimating the line: least squares {#least-squares}
 
 ::: {.key-idea}
-Least squares chooses the line that makes the sum of squared vertical distances (residuals) as small as possible. When the assumptions hold, it is the best linear unbiased estimator (BLUE), and with normal errors it equals the maximum likelihood estimator.
+Least squares chooses the line that makes the sum of squared vertical distances (residuals) as small as possible. When the assumptions hold, it is the best linear unbiased estimator (BLUE). When the errors are also independent and normally distributed with a common variance, the least squares coefficients are the maximum likelihood estimates. The two methods still estimate $\sigma^2$ differently: SSE/$(n-2)$, which is unbiased, against SSE/$n$ for maximum likelihood.
 :::
 
 There are many ways to draw a straight line through a scatterplot. Linear regression uses **ordinary least squares** (OLS): it chooses the $\hat\beta_0$ and $\hat\beta_1$ that minimise the sum of squared *vertical* distances between each point and the line,
@@ -350,7 +342,9 @@ Things to try:
 
 ### Why least squares? BLUE
 
-When the regression assumptions hold (more on this in Module 2), the least squares estimator is **BLUE**, the *Best Linear Unbiased Estimator*. The result is the **Gauss–Markov theorem**. When the errors are also normally distributed, the least squares estimator is identical to the maximum likelihood estimator.
+When the regression assumptions hold (more on this in Module 2), the least squares estimator is **BLUE**, the *Best Linear Unbiased Estimator*. The result is the **Gauss–Markov theorem**. BLUE needs errors with mean zero and a common variance that are uncorrelated with each other; it does not need normality.
+
+When the errors are also independent and **normally distributed** with a common variance, the least squares estimates of $\beta_0$ and $\beta_1$ are identical to the maximum likelihood estimates: maximising the normal likelihood means minimising the sum of squared residuals. The estimates of the error variance $\sigma^2$ are **not** the same. Regression software reports $\hat\sigma^2 = \text{SSE}/(n-2)$, which is unbiased; maximum likelihood gives $\text{SSE}/n$, which is slightly too small on average. The difference is negligible in large samples ([Module 5, §7](../05-multiple-regression-theory/index.qmd#likelihood) shows why).
 
 ::: {.callout-note collapse="true"}
 ## What "best", "linear" and "unbiased" mean
@@ -509,7 +503,7 @@ ggplot(hers_subset, aes(age, SBP)) +
 ::: {.callout-tip collapse="true"}
 ## Interpretation of results
 
-In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p < 0.001). For every one-year increase in age, mean SBP increases by 0.64 mmHg (95% CI: 0.27 to 1.01 mmHg). Age explains only a small proportion of the variability in SBP ($R^2 = 0.04$).
+In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p < 0.001). Mean SBP was 0.64 mmHg higher for each additional year of age (95% CI: 0.27 to 1.01 mmHg). This compares women of different ages; it does not show how SBP changes as one woman gets older. Age explains only a small proportion of the variability in SBP ($R^2 = 0.04$).
 
 For women aged 60, we estimate the **mean** SBP to be `r num(at60_ci[1], 0)` mmHg (95% CI: `r num(at60_ci[2], 0)` to `r num(at60_ci[3], 0)` mmHg).
 
@@ -534,9 +528,9 @@ q4 <- c("Both intervals would become much narrower",
         answer = "The confidence interval would become much narrower; the prediction interval would barely change",
         "The prediction interval would become much narrower; the confidence interval would barely change")
 why4 <- c("Only part of the prediction interval shrinks. Its width is driven mostly by the spread of individual women around the line, $\\sigma$, which more data estimate better but do not reduce.",
-          "With 100 times the data the uncertainty in the line falls, and the confidence interval narrows roughly 10-fold ($\\sqrt{100}$). The prediction interval is dominated by the scatter of women around the line, which stays the same.",
+          "With 100 times the data the uncertainty in the line falls, and the confidence interval shrinks to about a tenth of its width ($1/\\sqrt{100}$). The prediction interval is dominated by the scatter of women around the line, which stays the same.",
           "It is the other way round. More data pin down the mean (the confidence interval), but women still vary around that mean, so the prediction interval barely changes.")
-cat("\n\n**4.** If the sample were 100 times larger, what would happen to the two intervals at age 60?", quiz_mcq(q4, why4))
+cat("\n\n**4.** If the sample were 100 times as large, what would happen to the two intervals at age 60?", quiz_mcq(q4, why4))
 
 cat("\n\n**5.** Using the fitted line, what is the estimated mean SBP for women aged 70, to the nearest whole mmHg?",
     quiz_num(round(b[1] + b[2] * 70), tol = 1,
