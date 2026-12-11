@@ -25,7 +25,8 @@ c1 <- lc(c(0, 0, -1, 0, 0, 1))
 c2 <- lc(c(0, 0, 0, 0, -1, 1))
 c3 <- lc(c(0, 0, -1/2, -1/2, 1/2, 1/2))
 f2 <- function(v) sprintf("%.2f", v)
-pr <- function(p) if (p < 0.001) "p < 0.001" else sprintf("p = %.3f", p)
+f1 <- function(v) num(v, 1)
+pr <- function(p) p_is(p)
 ```
 
 The data are in `r dataset("hers_subset")`.
@@ -106,13 +107,15 @@ $$
 
 ```{r}
 #| echo: false
-tab <- data.frame(Coefficient = names(b), Estimate = f2(b),
-                  `95% CI` = paste(f2(ci[, 1]), "to", f2(ci[, 2])),
-                  `p-value` = ifelse(pv < 0.001, "< 0.001", sprintf("%.3f", pv)), check.names = FALSE)
+# BMI differences to 1 decimal; the small per-year age slope keeps 2
+fd <- function(v) ifelse(names(b) == "age", f2(v), f1(v))
+tab <- data.frame(Coefficient = names(b), Estimate = fd(b),
+                  `95% CI` = paste(fd(ci[, 1]), "to", fd(ci[, 2])),
+                  `p-value` = pval(pv), check.names = FALSE)
 knitr::kable(tab, row.names = FALSE, align = "lrrr")
 ```
 
-There was no evidence that mean BMI changes with age once physical activity is accounted for (`r f2(b["age"])` kg/m² per year, 95% CI `r f2(ci["age", 1])` to `r f2(ci["age", 2])`). Compared with women who were about as active as others their age, and at the same age, the somewhat more active had a mean BMI `r f2(abs(b[5]))` kg/m² lower (95% CI `r f2(abs(ci[5, 2]))` to `r f2(abs(ci[5, 1]))` lower), and the much more active `r f2(abs(b[6]))` kg/m² lower (95% CI from `r f2(abs(ci[6, 1]))` lower to `r f2(ci[6, 2])` higher). The less active groups had higher mean BMIs, by `r f2(b[3])` (much less) and `r f2(b[4])` (somewhat less) kg/m², with confidence intervals that just include 0. Taken together there is good evidence that BMI differs between the activity groups: $F = `r f2(aov_pa$F[2])`$ on (4, `r aov_pa$Res.Df[2]`) df, `r pr(aov_pa[["Pr(>F)"]][2])`. The pattern is roughly what you would expect: less active women tend to have a higher BMI. The model explains only `r round(100 * summary(fit)$r.squared)`% of the variation in BMI.
+There was no evidence that mean BMI changes with age once physical activity is accounted for (`r f2(b["age"])` kg/m² per year, 95% CI `r f2(ci["age", 1])` to `r f2(ci["age", 2])`). Compared with women who were about as active as others their age, and at the same age, the somewhat more active had a mean BMI `r f1(abs(b[5]))` kg/m² lower (95% CI `r f1(abs(ci[5, 2]))` to `r f1(abs(ci[5, 1]))` lower), and the much more active `r f1(abs(b[6]))` kg/m² lower (95% CI from `r f1(abs(ci[6, 1]))` lower to `r f1(ci[6, 2])` higher). The less active groups had higher mean BMIs, by `r f1(b[3])` (much less) and `r f1(b[4])` (somewhat less) kg/m², with confidence intervals that just include 0. Taken together there is good evidence that BMI differs between the activity groups: $F = `r f2(aov_pa$F[2])`$ on (4, `r aov_pa$Res.Df[2]`) df, `r pr(aov_pa[["Pr(>F)"]][2])`. The pattern is roughly what you would expect: less active women tend to have a higher BMI. The model explains only `r round(100 * summary(fit)$r.squared)`% of the variation in BMI.
 
 ## Question 3
 
@@ -131,9 +134,9 @@ The residual vs fitted plot shows no curvature and no fanning. The normal quanti
 
 ## Question 4
 
-a. Much more minus much less active, $\beta_5 - \beta_2$: `r f2(c1$est)` kg/m² (95% CI `r f2(c1$lo)` to `r f2(c1$hi)`, `r pr(c1$p)`). The much more active women had a mean BMI about `r sprintf("%.1f", abs(c1$est))` kg/m² lower than the much less active, at the same age.
-b. Much more minus somewhat more active, $\beta_5 - \beta_4$: `r f2(c2$est)` kg/m² (95% CI `r f2(c2$lo)` to `r f2(c2$hi)`, `r pr(c2$p)`). No evidence of a difference.
-c. The average of the two more active groups minus the average of the two less active groups, $\tfrac12(\beta_4 + \beta_5) - \tfrac12(\beta_2 + \beta_3)$: `r f2(c3$est)` kg/m² (95% CI `r f2(c3$lo)` to `r f2(c3$hi)`, `r pr(c3$p)`). The more active groups had a mean BMI about `r sprintf("%.1f", abs(c3$est))` kg/m² lower. The weights $\pm\tfrac12$ give each group equal weight, whatever its size.
+a. Much more minus much less active, $\beta_5 - \beta_2$: `r f1(c1$est)` kg/m² (95% CI `r f1(c1$lo)` to `r f1(c1$hi)`, `r pr(c1$p)`). The much more active women had a mean BMI about `r sprintf("%.1f", abs(c1$est))` kg/m² lower than the much less active, at the same age.
+b. Much more minus somewhat more active, $\beta_5 - \beta_4$: `r f1(c2$est)` kg/m² (95% CI `r f1(c2$lo)` to `r f1(c2$hi)`, `r pr(c2$p)`). No evidence of a difference.
+c. The average of the two more active groups minus the average of the two less active groups, $\tfrac12(\beta_4 + \beta_5) - \tfrac12(\beta_2 + \beta_3)$: `r f1(c3$est)` kg/m² (95% CI `r f1(c3$lo)` to `r f1(c3$hi)`, `r pr(c3$p)`). The more active groups had a mean BMI about `r sprintf("%.1f", abs(c3$est))` kg/m² lower. The weights $\pm\tfrac12$ give each group equal weight, whatever its size.
 
 ```{r}
 #| echo: false

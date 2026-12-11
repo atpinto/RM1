@@ -47,6 +47,7 @@ fit_4  <- lm(SBP ~ age + weight + BMI + waist, data = hers_subset)
 vars <- c("age", "weight", "BMI", "waist")
 vif4 <- sapply(vars, function(v) 1 / (1 - summary(lm(reformulate(setdiff(vars, v), v), data = hers_subset))$r.squared))
 f2 <- function(v) sprintf("%.2f", v)
+f1 <- function(v) num(v, 1)
 ```
 
 ## Learning objectives
@@ -253,7 +254,7 @@ ggplot(dm, aes(statins, LDL, colour = HT, group = HT)) +
   labs(x = NULL, y = "Mean LDL (mg/dL)") + theme(legend.position = "top")
 ```
 
-In the placebo group, statin users had a mean LDL `r f2(abs(b_ht["statinsyes"]))` mg/dL lower than non-users. In the HT group the difference was `r f2(abs(b_ht["statinsyes"] + b_ht[4]))` mg/dL, the interaction coefficient (`r f2(b_ht[4])` mg/dL, 95% CI `r f2(ci_ht[4, 1])` to `r f2(ci_ht[4, 2])`) being the difference between those two differences. There is no evidence of interaction ($p = `r f2(p_ht)`$). With no evidence of interaction you would usually go back to the model without it, which gives one statin effect and one HT effect.
+In the placebo group, statin users had a mean LDL `r f1(abs(b_ht["statinsyes"]))` mg/dL lower than non-users. In the HT group the difference was `r f1(abs(b_ht["statinsyes"] + b_ht[4]))` mg/dL, the interaction coefficient (`r f1(b_ht[4])` mg/dL, 95% CI `r f1(ci_ht[4, 1])` to `r f1(ci_ht[4, 2])`) being the difference between those two differences. There is no evidence of interaction (`r p_is(p_ht)`). With no evidence of interaction you would usually go back to the model without it, which gives one statin effect and one HT effect.
 
 The signs of the coefficients depend on the reference groups, which is why we made placebo the reference in R, as in Stata. The interaction $p$-value doesn't depend on that choice.
 
@@ -264,7 +265,7 @@ If one of the covariates has more than two categories, the interaction has sever
 
 ### Example 2: a binary and a continuous covariate
 
-Does the association between BMI and LDL differ between statin users and non-users? The model adjusts for age, ethnicity (`nonwhite`), smoking and alcohol use. BMI is **centred** at its mean, `r sprintf("%.2f", bmi_mean)` kg/m², so that $\text{BMIc} = 0$ means an average BMI rather than an impossible BMI of 0.
+Does the association between BMI and LDL differ between statin users and non-users? The model adjusts for age, ethnicity (`nonwhite`), smoking and alcohol use. BMI is **centred** at its mean, `r num(bmi_mean, 1)` kg/m², so that $\text{BMIc} = 0$ means an average BMI rather than an impossible BMI of 0.
 
 ::: {.panel-tabset group="language"}
 ## R
@@ -294,9 +295,9 @@ regress LDL i.statins##c.BMIc age i.nonwhite i.smoking i.drinkany
 ```
 :::
 
-There is strong evidence of interaction ($p = `r sprintf("%.3f", p_int)`$), so we keep it. The other coefficients now have to be read with the interaction in mind:
+There is strong evidence of interaction (`r p_is(p_int)`), so we keep it. The other coefficients now have to be read with the interaction in mind:
 
-- **`statins`** ($`r f2(b2["statinsyes"])`$): at the mean BMI (BMIc = 0), statin users had a mean LDL `r f2(abs(b2["statinsyes"]))` mg/dL lower than non-users, with the same age, ethnicity, smoking and alcohol use. Without centring, this coefficient would be the statin difference at a BMI of 0.
+- **`statins`** ($`r f1(b2["statinsyes"])`$): at the mean BMI (BMIc = 0), statin users had a mean LDL `r f1(abs(b2["statinsyes"]))` mg/dL lower than non-users, with the same age, ethnicity, smoking and alcohol use. Without centring, this coefficient would be the statin difference at a BMI of 0.
 - **`BMIc`** ($`r f2(b2["BMIc"])`$): **among non-users**, mean LDL increased by `r f2(b2["BMIc"])` mg/dL per 1 kg/m² of BMI.
 - **`statins:BMIc`** ($`r f2(b2["statinsyes:BMIc"])`$): the BMI slope is `r f2(abs(b2["statinsyes:BMIc"]))` mg/dL per kg/m² lower in statin users. Equivalently, the statin difference grows by `r f2(abs(b2["statinsyes:BMIc"]))` mg/dL for each extra kg/m² of BMI.
 

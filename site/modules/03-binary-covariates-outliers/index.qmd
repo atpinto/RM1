@@ -120,9 +120,9 @@ ggplot(d, aes(xj, SBP)) +
   annotate("segment", x = 0, xend = 1.2, y = m_dm[["no"]], yend = m_dm[["no"]],
            linetype = "dotted", colour = "grey40") +
   annotate("text", x = 1.25, y = mean(m_dm), hjust = 0, size = 4,
-           label = sprintf("hat(beta)[1] == %.2f", b_dm[2]), parse = TRUE) +
+           label = sprintf("hat(beta)[1] == %.1f", b_dm[2]), parse = TRUE) +
   annotate("text", x = -0.2, y = m_dm[["no"]], hjust = 1, size = 4,
-           label = sprintf("hat(beta)[0] == %.2f", b_dm[1]), parse = TRUE) +
+           label = sprintf("hat(beta)[0] == %.0f", b_dm[1]), parse = TRUE) +
   scale_x_continuous(breaks = c(0, 1), labels = c("x = 0\nNo diabetes", "x = 1\nDiabetes"),
                      limits = c(-0.6, 1.6)) +
   coord_cartesian(ylim = c(90, 200)) +
@@ -174,7 +174,7 @@ ttest SBP, by(diabetes)
 ```
 :::
 
-**Interpretation.** The intercept, $\hat\beta_0 = `r sprintf("%.2f", b_dm[1])`$ mmHg, is the mean SBP of the `r n_dm[["no"]]` women without diabetes. The slope, $\hat\beta_1 = `r sprintf("%.2f", b_dm[2])`$ mmHg, is the difference in means: women with diabetes had a mean SBP `r sprintf("%.1f", b_dm[2])` mmHg higher than women without diabetes (95% CI `r sprintf("%.1f", ci_dm[2, 1])` to `r sprintf("%.1f", ci_dm[2, 2])` mmHg, $p = `r sprintf("%.3f", p_dm)`$). Their mean is $\hat\beta_0 + \hat\beta_1 = `r sprintf("%.2f", sum(b_dm))`$ mmHg. Note the careful wording: this is an association in a cross-sectional comparison, not the effect of diabetes on blood pressure.
+**Interpretation.** The intercept, $\hat\beta_0 = `r num(b_dm[1], 0)`$ mmHg, is the mean SBP of the `r n_dm[["no"]]` women without diabetes. The slope, $\hat\beta_1 = `r num(b_dm[2], 1)`$ mmHg, is the difference in means: women with diabetes had a mean SBP `r sprintf("%.1f", b_dm[2])` mmHg higher than women without diabetes (95% CI `r sprintf("%.1f", ci_dm[2, 1])` to `r sprintf("%.1f", ci_dm[2, 2])` mmHg, `r p_is(p_dm)`). Their mean is $\hat\beta_0 + \hat\beta_1 = `r num(sum(b_dm), 0)`$ mmHg. Note the careful wording: this is an association in a cross-sectional comparison, not the effect of diabetes on blood pressure.
 
 ### Same answer as the t-test
 
@@ -196,8 +196,8 @@ The equivalence holds only for the $t$-test that assumes **equal variances** in 
 
 The slope is a difference between groups, so it only depends on **which** group is the reference. The intercept depends on the coding itself.
 
-- Swap the reference group (code diabetes = 0, no diabetes = 1) and the slope changes sign, $-`r sprintf("%.2f", b_dm[2])`$, while the intercept becomes the mean of the women with diabetes.
-- Code the groups 1 and 2 instead of 0 and 1 and the slope is unchanged, because the groups are still one unit apart. But the intercept is now the "mean at $x = 0$", a group that doesn't exist: $`r sprintf("%.2f", b_dm[1])` - `r sprintf("%.2f", b_dm[2])` = `r sprintf("%.2f", b_dm[1] - b_dm[2])`$. That number is meaningless.
+- Swap the reference group (code diabetes = 0, no diabetes = 1) and the slope changes sign, $-`r num(b_dm[2], 1)`$, while the intercept becomes the mean of the women with diabetes.
+- Code the groups 1 and 2 instead of 0 and 1 and the slope is unchanged, because the groups are still one unit apart. But the intercept is now the "mean at $x = 0$", a group that doesn't exist: $`r num(b_dm[1], 1)` - `r num(b_dm[2], 1)` = `r num(b_dm[1] - b_dm[2], 1)`$. That number is meaningless.
 
 ::: {.callout-tip collapse="true"}
 ## Choosing the reference group in R and Stata
@@ -210,16 +210,16 @@ R makes the first level in alphabetical order the reference, so "no" before "yes
 ```{r}
 #| echo: false
 #| results: asis
-cat("**1.** Using the regression above, what is the estimated mean SBP (mmHg) of women **with** diabetes? Give two decimal places.",
-    quiz_num(round(sum(b_dm), 2), tol = 0.02,
-             why = sprintf("Women with diabetes have $x = 1$, so their mean is $\\hat\\beta_0 + \\hat\\beta_1 = %.2f + %.2f = %.2f$ mmHg, the same as the sample mean of that group.",
+cat("**1.** Using the regression above, what is the estimated mean SBP (mmHg) of women **with** diabetes, to the nearest whole mmHg?",
+    quiz_num(round(sum(b_dm)), tol = 0.5,
+             why = sprintf("Women with diabetes have $x = 1$, so their mean is $\\hat\\beta_0 + \\hat\\beta_1 = %.1f + %.1f = %.0f$ mmHg, the same as the sample mean of that group.",
                            b_dm[1], b_dm[2], sum(b_dm))))
 
-q2 <- c("The slope would change to $-7.76$",
-        answer = "The slope would stay at 7.76, but the intercept would no longer be a group mean",
+q2 <- c("The slope would change to $-7.8$",
+        answer = "The slope would stay at 7.8, but the intercept would no longer be a group mean",
         "Both the slope and the intercept would be unchanged")
 why2 <- c("The sign flips only if you swap which group is the reference. Here the women with diabetes still have the higher code.",
-          sprintf("The groups are still one unit apart, so the slope is unchanged. The intercept is now the mean at $x = 0$, which no one has: $%.2f - %.2f = %.2f$.", b_dm[1], b_dm[2], b_dm[1] - b_dm[2]),
+          sprintf("The groups are still one unit apart, so the slope is unchanged. The intercept is now the mean at $x = 0$, which no one has: $%.1f - %.1f = %.1f$.", b_dm[1], b_dm[2], b_dm[1] - b_dm[2]),
           "The line through the two group means is the same, but it now crosses $x = 0$ one unit to the left of the no-diabetes group, so the intercept changes.")
 cat("\n\n**2.** Suppose diabetes was coded 1 = no and 2 = yes instead of 0 and 1. What happens?", quiz_mcq(q2, why2))
 

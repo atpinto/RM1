@@ -19,7 +19,7 @@ top <- which.max(cd)
 fit2 <- lm(bwt ~ age, data = lowbwt[-top, ])
 ci2  <- confint(fit2)
 p2   <- summary(fit2)$coefficients[2, 4]
-f1 <- function(v) format(round(v, 1), nsmall = 1)
+f1 <- function(v) num(v, 0)  # grams: whole numbers
 ```
 
 The data are in `r dataset("lowbwt")`.
@@ -94,7 +94,7 @@ plot(fit, which = 2)
 
 **Assumptions.** The residuals form a reasonably even band around zero, with no fan, so there is no evidence against equal variance. The smooth curve rises at the far right, but that is driven by a single point (row 130), which we come back to in Question 2; there is no clear evidence against linearity. The normal quantile plot follows the line closely, apart from a few very low birth weights in the lower tail (rows 131–133), so normality is reasonable. Each baby is a separate birth to a different mother, so independence is reasonable.
 
-**Interpretation.** Mean birth weight increased by `r f1(coef(fit)[2])` g for each additional year of the mother's age (95% CI `r f1(ci[2, 1])` to `r f1(ci[2, 2])` g; $p = `r sprintf("%.2f", p1)`$). The confidence interval is wide and includes zero: there is no evidence of an association between mother's age and birth weight. Age explains less than 1% of the variation in birth weight ($R^2 = `r sprintf("%.3f", summary(fit)$r.squared)`$).
+**Interpretation.** Mean birth weight increased by `r f1(coef(fit)[2])` g for each additional year of the mother's age (95% CI `r f1(ci[2, 1])` to `r f1(ci[2, 2])` g; `r p_is(p1)`). The confidence interval is wide and includes zero: there is no evidence of an association between mother's age and birth weight. Age explains less than 1% of the variation in birth weight ($R^2 = `r sprintf("%.3f", summary(fit)$r.squared)`$).
 
 ## Question 2
 
@@ -121,7 +121,7 @@ knitr::kable(data.frame(lowbwt[big, c("id", "age", "bwt")], `Cook's D` = round(c
 
 One stands out: the mother with id `r lowbwt$id[top]` (row `r top`) was the oldest in the study (`r lowbwt$age[top]` years) and had the heaviest baby (`r format(lowbwt$bwt[top], big.mark = ",")` g). Her leverage is high ($h = `r sprintf("%.3f", hatvalues(fit)[top])`$, about `r round(hatvalues(fit)[top] / (2/nrow(lowbwt)))` times the average $2/n$), her standardised residual is `r sprintf("%.2f", rstandard(fit)[top])`, and her Cook's distance is `r sprintf("%.2f", cd[top])`, more than three times the next largest. Her standardised DFBETA for the slope is `r sprintf("%.2f", dfbetas(fit)[top, 2])`, well above $2/\sqrt{n} = `r sprintf("%.2f", 2/sqrt(nrow(lowbwt)))`$. The values are plausible, so there is no reason to think they are errors.
 
-**Sensitivity analysis.** Without this mother the slope falls from `r f1(coef(fit)[2])` to `r f1(coef(fit2)[2])` g per year (95% CI `r f1(ci2[2, 1])` to `r f1(ci2[2, 2])`; $p = `r sprintf("%.2f", p2)`$). One mother out of `r nrow(lowbwt)` accounts for about two-thirds of the estimated association. The conclusion does not change, since neither analysis shows evidence of an association, but the size of the estimate depends heavily on her.
+**Sensitivity analysis.** Without this mother the slope falls from `r f1(coef(fit)[2])` to `r f1(coef(fit2)[2])` g per year (95% CI `r f1(ci2[2, 1])` to `r f1(ci2[2, 2])` g; `r p_is(p2)`). One mother out of `r nrow(lowbwt)` accounts for about two-thirds of the estimated association. The conclusion does not change, since neither analysis shows evidence of an association, but the size of the estimate depends heavily on her.
 
 **What to report.** Report the analysis of all `r nrow(lowbwt)` births, because there is no reason to exclude a genuine observation, and add the sensitivity analysis: "Excluding one influential observation (a 45-year-old mother with a 4990 g baby) reduced the estimated slope from `r f1(coef(fit)[2])` to `r f1(coef(fit2)[2])` g per year; neither analysis showed evidence of an association." The other flagged observations have much smaller Cook's distances; removing them one at a time changes the slope much less.
 

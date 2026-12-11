@@ -47,3 +47,24 @@ anywhere (including CI) without Stata.
 
 Each `solutions.qmd` has `draft: true`, so it is left out of the built site.
 Delete that line (or set it to false) and re-render to release it.
+
+## Rounding
+
+Results we write ourselves (prose, tables, inline `r` values, figure labels,
+quick checks, solutions) are rounded to what the measurement supports. Raw
+R/Stata output is left as printed. Helpers in `_setup.R`: `num(x, d)`,
+`pval(p)`, `p_is(p)`.
+
+- Blood pressure, glucose, cholesterol (mmHg, mg/dL) and birth weight (g):
+  levels, means and predictions as whole numbers.
+- Differences and slopes: about 2–3 significant figures, at most 1 decimal
+  unless the value is small (a slope of 0.64 mmHg per year keeps 2).
+- BMI, ages, percentages: 1 decimal.
+- Odds ratios and their CIs: 2 decimals. Log-odds coefficients: 2 decimals
+  (3 when small).
+- p-values: "< 0.001", otherwise 3 decimals below 0.1 and 2 decimals above.
+- Test statistics (t, F, chi-squared, LRT): 1 decimal (2 if below 10).
+  AIC/BIC: 1 decimal. R²: 2 decimals or a whole-number percentage.
+- AUC: 2 decimals; 3 only when comparing values that differ in the third.
+- Worked arithmetic keeps enough digits for the steps to reproduce the answer.
+- Quick-check tolerances accept the answer rounded as the question asks.

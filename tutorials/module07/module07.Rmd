@@ -101,7 +101,7 @@ anova(fit.rcs)
 if (is.matrix(.result) && any(grepl("Nonlinear", rownames(.result)))) {
   df <- .result[grep("Nonlinear", rownames(.result))[1], "d.f."]
   if (df == 3) {
-    list(correct = TRUE, message = "Correct! With 5 knots the spline has 4 coefficients: age and 3 non-linear terms, tested together on 3 df (p < 0.0001).")
+    list(correct = TRUE, message = "Correct! With 5 knots the spline has 4 coefficients: age and 3 non-linear terms, tested together on 3 df (p < 0.001).")
   } else {
     list(correct = FALSE, message = sprintf("Your non-linear test has %d df. With 5 knots it should have 3.", df))
   }
@@ -138,7 +138,7 @@ sd(b$t)
 
 ```{r ex3-check}
 if (is.numeric(.result) && length(.result) == 1 && .result > 0.045 && .result < 0.066) {
-  list(correct = TRUE, message = sprintf("Correct! The bootstrap SE is %.4f, close to the model-based 0.0571. With 2021 women the normal theory works well.", .result))
+  list(correct = TRUE, message = sprintf("Correct! The bootstrap SE is %.3f, close to the model-based 0.057. With 2021 women the normal theory works well.", .result))
 } else {
   list(correct = FALSE, message = "Use R = 500 and return sd(b$t). The answer should be close to 0.057.")
 }
@@ -166,7 +166,7 @@ coeftest(fit, vcov. = vcovHC(fit, type = "HC3"))
 fit0 <- lm(HDL ~ BMI + age + drinkany, data = hers.nd)
 target <- sqrt(diag(vcovHC(fit0, type = "HC3")))["BMI"]
 if (inherits(.result, "coeftest") && abs(.result["BMI", 2] - target) < 1e-8) {
-  list(correct = TRUE, message = sprintf("Correct! The robust SE of BMI is %.4f, against 0.0571 from lm(). The estimates themselves are unchanged.", target))
+  list(correct = TRUE, message = sprintf("Correct! The robust SE of BMI is %.3f, against 0.057 from lm(). The estimates themselves are unchanged.", target))
 } else {
   list(correct = FALSE, message = "Use type = \"HC3\" inside vcovHC().")
 }

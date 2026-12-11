@@ -27,7 +27,7 @@ ana <- anova(fita)
 pr <- Predict(fit4, BMI = c(20, 25, 30, 35, 40), age = round(age_m), nonwhite = "no", smoking = "no", drinkany = "no")
 aic <- sapply(list(`3 knots` = fit3, `4 knots (default)` = fit4, `5 knots` = fit5, `4 knots at 22, 26, 30, 36` = fitm), function(f) unname(AIC(f)))
 f2 <- function(v) sprintf("%.2f", v); f3 <- function(v) sprintf("%.3f", v)
-pv <- function(p) ifelse(p < 0.001, "< 0.001", sprintf("= %.3f", p))
+pv <- function(p) ifelse(p < 0.001, "< 0.001", paste("=", pval(p)))
 ```
 
 The data are in `r dataset("hersdata", label = "hersdata.csv")`. All models use the `r nrow(h)` women with complete data on HDL, BMI, age, nonwhite, smoking and drinkany.
@@ -108,7 +108,7 @@ test age_spl2 age_spl3
 
 ## Question 1
 
-After centring at the means (BMI `r f2(bmi_m)` kg/m², age `r f2(age_m)` years):
+After centring at the means (BMI `r num(bmi_m, 1)` kg/m², age `r num(age_m, 1)` years):
 
 ```{r}
 #| echo: false
@@ -121,7 +121,7 @@ The coefficient of BMI² is positive (`r f3(sq[3, 1])`, $p$ `r pv(sq[3, 4])`): t
 
 ## Question 2
 
-The spline with 4 knots (at BMI `r paste(f2(fit4$Design$parms$BMI), collapse = ", ")`) gives $F = `r sprintf("%.2f", nl(an4)["F"])`$ on 2 and `r fit4$df.residual` degrees of freedom for the two non-linear terms, $p$ `r pv(nl(an4)["P"])`. The conclusion doesn't change: the relationship is not linear.
+The spline with 4 knots (at BMI `r paste(num(fit4$Design$parms$BMI, 1), collapse = ", ")`) gives $F = `r sprintf("%.1f", nl(an4)["F"])`$ on 2 and `r fit4$df.residual` degrees of freedom for the two non-linear terms, $p$ `r pv(nl(an4)["P"])`. The conclusion doesn't change: the relationship is not linear.
 
 ## Question 3
 
@@ -139,7 +139,7 @@ ggplot(pg, aes(BMI, yhat)) +
   labs(x = expression("BMI (kg/m"^2*")"), y = "Mean HDL (mg/dL)")
 ```
 
-For this woman, the estimated mean HDL is `r f2(pr$yhat[1])` mg/dL at BMI 20, `r f2(pr$yhat[2])` at 25, `r f2(pr$yhat[3])` at 30 and `r f2(pr$yhat[5])` at 40. The curve's shape is the same for any other choice of the covariates; only its height changes.
+For this woman, the estimated mean HDL is `r num(pr$yhat[1], 0)` mg/dL at BMI 20, `r num(pr$yhat[2], 0)` at 25, `r num(pr$yhat[3], 0)` at 30 and `r num(pr$yhat[5], 0)` at 40. The curve's shape is the same for any other choice of the covariates; only its height changes.
 
 ## Question 4
 

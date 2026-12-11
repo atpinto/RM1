@@ -148,7 +148,7 @@ ggplot(hers_subset, aes(age, SBP)) +
               colour = rm1_green, linewidth = 1.4) +
   annotate("point", x = 0, y = b[1], size = 4, colour = rm1_orange) +
   annotate("label", x = 3, y = b[1] + 12, hjust = 0, colour = rm1_orange,
-           label = sprintf("Intercept b0 = %.1f mmHg\n(mean SBP at age 0)", b[1])) +
+           label = sprintf("Intercept b0 = %.0f mmHg\n(mean SBP at age 0)", b[1])) +
   annotate("segment", x = x0, xend = x0 + run,
            y = b[1] + b[2] * x0, yend = b[1] + b[2] * x0,
            colour = rm1_blue, linewidth = 1) +
@@ -487,20 +487,20 @@ ggplot(hers_subset, aes(age, SBP)) +
   geom_line(data = ci, aes(age, fit), colour = rm1_green, linewidth = 1.2) +
   geom_vline(xintercept = 60, linetype = "dotted") +
   annotate("label", x = 61, y = at60_pi[3] + 4, hjust = 0, size = 3.5,
-           label = sprintf("Prediction interval at 60:\n%.1f to %.1f mmHg", at60_pi[2], at60_pi[3])) +
+           label = sprintf("Prediction interval at 60:\n%.0f to %.0f mmHg", at60_pi[2], at60_pi[3])) +
   annotate("label", x = 61, y = at60_ci[1] - 22, hjust = 0, size = 3.5,
-           label = sprintf("Confidence interval at 60:\n%.1f to %.1f mmHg", at60_ci[2], at60_ci[3])) +
+           label = sprintf("Confidence interval at 60:\n%.0f to %.0f mmHg", at60_ci[2], at60_ci[3])) +
   labs(x = "Age (years)", y = "SBP (mmHg)")
 ```
 
 ::: {.callout-tip collapse="true"}
 ## Interpretation of results
 
-In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p = 0.0007). For every one-year increase in age, mean SBP increases by 0.64 mmHg (95% CI: 0.27 to 1.01 mmHg). Age explains only a small proportion of the variability in SBP ($R^2 = 0.04$).
+In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p < 0.001). For every one-year increase in age, mean SBP increases by 0.64 mmHg (95% CI: 0.27 to 1.01 mmHg). Age explains only a small proportion of the variability in SBP ($R^2 = 0.04$).
 
-For women aged 60, we estimate the **mean** SBP to be `r sprintf("%.1f", at60_ci[1])` mmHg (95% CI: `r sprintf("%.1f", at60_ci[2])` to `r sprintf("%.1f", at60_ci[3])` mmHg).
+For women aged 60, we estimate the **mean** SBP to be `r num(at60_ci[1], 0)` mmHg (95% CI: `r num(at60_ci[2], 0)` to `r num(at60_ci[3], 0)` mmHg).
 
-For an **individual** woman aged 60, the 95% prediction interval is `r sprintf("%.1f", at60_pi[2])` to `r sprintf("%.1f", at60_pi[3])` mmHg: we expect about 95% of women aged 60 to have an SBP in this range.
+For an **individual** woman aged 60, the 95% prediction interval is `r num(at60_pi[2], 0)` to `r num(at60_pi[3], 0)` mmHg: we expect about 95% of women aged 60 to have an SBP in this range.
 :::
 
 ::::: {.activity .quick-check}
@@ -527,11 +527,11 @@ cat("\n\n**4.** If the sample were 100 times larger, what would happen to the tw
 
 cat("\n\n**5.** Using the fitted line, what is the estimated mean SBP for women aged 70, to the nearest whole mmHg?",
     quiz_num(round(b[1] + b[2] * 70), tol = 1,
-             why = sprintf("$\\hat Y = %.2f + %.3f \\times 70 = %.1f$, so about %d mmHg. This is the estimated *mean* SBP for women aged 70, not a prediction for any one woman.",
-                           b[1], b[2], b[1] + b[2] * 70, round(b[1] + b[2] * 70))))
+             why = sprintf("$\\hat Y = %.2f + %.3f \\times 70 = %.0f$ mmHg. This is the estimated *mean* SBP for women aged 70, not a prediction for any one woman.",
+                           b[1], b[2], b[1] + b[2] * 70)))
 
-cat("\n\n**Q.** ", "The model of SBP on age has $R^2 = 0.04$. What does this mean?", quiz_mcq(c(answer = "Age explains about 4% of the variation in SBP between women", "The slope is 0.04 mmHg per year", "There is no evidence of an association between age and SBP"), c("$R^2$ is the proportion of the variance of the outcome explained by the model. A significant slope can still explain little of the variation.", "The slope is 0.64 mmHg per year. $R^2$ has no units.", "The p-value is 0.0007: strong evidence of an association. $R^2$ measures how much variation is explained, not the strength of evidence.")), sep = "")
-cat("\n\n**Q.** ", "The 95% confidence interval for the slope is 0.27 to 1.01 mmHg per year. What does it tell you about the p-value for $H_0: \\beta_1 = 0$?", quiz_mcq(c(answer = "It is below 0.05", "It is above 0.05", "Nothing: the interval and the p-value are unrelated"), c("The interval excludes 0, so the two-sided test at the 5% level rejects $\\beta_1 = 0$. The output gives p = 0.0007.", "A 95% CI that excludes 0 goes with p < 0.05.", "They come from the same estimate and standard error. A 95% CI contains exactly the null values not rejected at the 5% level.")), sep = "")
+cat("\n\n**Q.** ", "The model of SBP on age has $R^2 = 0.04$. What does this mean?", quiz_mcq(c(answer = "Age explains about 4% of the variation in SBP between women", "The slope is 0.04 mmHg per year", "There is no evidence of an association between age and SBP"), c("$R^2$ is the proportion of the variance of the outcome explained by the model. A significant slope can still explain little of the variation.", "The slope is 0.64 mmHg per year. $R^2$ has no units.", "The p-value is below 0.001: strong evidence of an association. $R^2$ measures how much variation is explained, not the strength of evidence.")), sep = "")
+cat("\n\n**Q.** ", "The 95% confidence interval for the slope is 0.27 to 1.01 mmHg per year. What does it tell you about the p-value for $H_0: \\beta_1 = 0$?", quiz_mcq(c(answer = "It is below 0.05", "It is above 0.05", "Nothing: the interval and the p-value are unrelated"), c("The interval excludes 0, so the two-sided test at the 5% level rejects $\\beta_1 = 0$. The output gives p < 0.001.", "A 95% CI that excludes 0 goes with p < 0.05.", "They come from the same estimate and standard error. A 95% CI contains exactly the null values not rejected at the 5% level.")), sep = "")
 ```
 
 ::: {.callout-note collapse="true" appearance="simple"}

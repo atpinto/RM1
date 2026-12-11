@@ -80,7 +80,7 @@
       eq.innerHTML = `log(p / (1 − p)) = ${fmt(b0, 2)} ${b1 < 0 ? "−" : "+"} ${Math.abs(b1).toFixed(3)} × ${root.dataset.xname}`;
       const pa = expit(b0 + b1 * xa), pb = expit(b0 + b1 * xb);
       out.innerHTML =
-        `<div><small>OR per 1 unit = e<sup>β₁</sup></small><b>${Math.exp(b1).toFixed(3)}</b></div>` +
+        `<div><small>OR per 1 unit = e<sup>β₁</sup></small><b>${Math.exp(b1).toFixed(2)}</b></div>` +
         `<div><small>OR per 10 units = e<sup>10β₁</sup></small><b>${Math.exp(10 * b1).toFixed(2)}</b></div>` +
         `<div><small>p at ${root.dataset.xname} = ${xa}</small><b>${pa.toFixed(3)}</b><small>odds ${(pa / (1 - pa)).toFixed(3)}</small></div>` +
         `<div><small>p at ${root.dataset.xname} = ${xb}</small><b>${pb.toFixed(3)}</b><small>odds ${(pb / (1 - pb)).toFixed(3)}</small></div>` +

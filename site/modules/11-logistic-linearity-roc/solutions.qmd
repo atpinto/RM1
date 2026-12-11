@@ -21,7 +21,7 @@ m4 <- lrm(healthpoor ~ age + school + rcs(ofp, 4), data = medcare)
 m5 <- lrm(healthpoor ~ age + pol(school, 2) + log(ofp + 1), data = medcare)
 a1 <- anova(m1); a2 <- anova(m2)
 nl <- function(a, v) { r <- grep("Nonlinear", rownames(a)); r <- r[which(r > grep(paste0("^ *", v), rownames(a))[1])[1]]; a[r, "P"] }
-fp <- function(p) ifelse(p < 0.001, "< 0.001", sprintf("= %.3f", p))
+fp <- function(p) ifelse(p < 0.001, "< 0.001", paste("=", pval(p)))
 f1 <- function(x) sprintf("%.1f", x)
 mods <- list(m0, m1, m2, m3, m4, m5)
 tab <- data.frame(
@@ -106,7 +106,7 @@ estat ic
 
 ## Question 1
 
-In the model with all covariates linear, `male` and `married` are far from significant; age, education and office visits are strongly associated with poor health. Each extra year of education is associated with lower odds of poor health (OR `r sprintf("%.3f", exp(coef(m0)["school"]))` per year), and each extra office visit with higher odds (OR `r sprintf("%.3f", exp(coef(m0)["ofp"]))` per visit). AIC = `r f1(AIC(m0))`.
+In the model with all covariates linear, `male` and `married` are far from significant; age, education and office visits are strongly associated with poor health. Each extra year of education is associated with lower odds of poor health (OR `r sprintf("%.2f", exp(coef(m0)["school"]))` per year), and each extra office visit with higher odds (OR `r sprintf("%.2f", exp(coef(m0)["ofp"]))` per visit). AIC = `r f1(AIC(m0))`.
 
 ## Question 2
 
