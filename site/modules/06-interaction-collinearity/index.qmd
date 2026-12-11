@@ -128,7 +128,9 @@ plot_row <- function(binary) {
     p <- ggplot(d, aes(x, y, colour = if (k == 1) I(rm1_grey) else g)) +
       geom_line(linewidth = 1.2)
     if (binary) p <- p + geom_point(size = 3) + scale_x_continuous(breaks = c(0, 1), limits = c(-0.2, 1.2))
-    p + scale_colour_manual(values = c(A = rm1_blue, B = rm1_orange), name = "Group") +
+    # panel 1 has a fixed grey line, so it gets no group colour scale
+    if (k > 1) p <- p + scale_colour_manual(values = c(A = rm1_blue, B = rm1_orange), name = "Group")
+    p +
       coord_cartesian(ylim = c(0, 10)) +
       labs(title = if (binary) NULL else panels[[k]]$title, x = if (binary) "x (binary)" else "x (continuous)", y = "Y") +
       theme(axis.text.y = element_blank(), legend.position = "none")
