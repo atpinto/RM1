@@ -1,0 +1,90 @@
+<!-- Section 6. of Extra: Matrix algebra for statisticians. Included by quadratic.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A **quadratic form** $Y'AY$ is a single number built from a random vector. Every sum of squares in regression is one. Its mean is $\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu$, whatever the distribution of $Y$.
+:::
+
+For a symmetric $n \times n$ matrix $A$, $Y'AY = \sum_i\sum_j a_{ij}Y_iY_j$. The total, residual and regression sums of squares are all quadratic forms in $Y$:
+
+$$
+\text{SST} = Y'CY, \qquad \text{SSE} = Y'(I - H)Y, \qquad \text{SSR} = Y'(H - \tfrac1n J)Y.
+$$
+
+### The expected value
+
+Linearity alone doesn't give $\text{E}(Y'AY)$, because $Y$ appears twice. The trick is to turn the number into a trace: $Y'AY$ is $1 \times 1$, so $Y'AY = \text{tr}(Y'AY) = \text{tr}(AYY')$ by the cyclic rule. The trace and the expectation are both linear, so
+
+$$
+\text{E}(Y'AY) = \text{tr}\big(A\,\text{E}(YY')\big) = \text{tr}\big(A(\Sigma + \mu\mu')\big) = \text{tr}(A\Sigma) + \mu'A\mu.
+$$
+
+This is the matrix version of $\text{E}(Y^2) = \text{var}(Y) + [\text{E}(Y)]^2$, the case $n = 1$, $A = 1$.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: $\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu$ with the trace trick, then why $s^2$ divides by $n - 1$ and why the MSE divides by $n - p - 1$]{.deriv-text} [Open the animation](quadform-derivation.html){.deriv-btn target="_blank"}
+:::
+
+### Two applications
+
+**The sample variance is unbiased.** With $\mu = m1$ and $\Sigma = \sigma^2 I$, and $A = C$: $\text{tr}(C\sigma^2 I) = \sigma^2(n - 1)$ and $\mu'C\mu = m^2\, 1'C1 = 0$. So $\text{E}\big[\sum(Y_i - \bar Y)^2\big] = (n - 1)\sigma^2$ and $s^2 = \sum(Y_i - \bar Y)^2/(n - 1)$ has mean $\sigma^2$.
+
+**The MSE is unbiased.** With $\mu = X\beta$, $\Sigma = \sigma^2 I$ and $A = I - H$: $\text{tr}\big((I - H)\sigma^2\big) = \sigma^2(n - p - 1)$ and $\mu'(I - H)\mu = \beta'X'(I - H)X\beta = 0$. So
+
+$$
+\text{E}(\text{SSE}) = (n - p - 1)\,\sigma^2, \qquad \text{E}(\text{MSE}) = \text{E}\Big(\frac{\text{SSE}}{n - p - 1}\Big) = \sigma^2.
+$$
+
+For `test_data`, $n - p - 1 = 5$, SSE $= `r sprintf("%.1f", sse7)`$ and MSE $= `r sprintf("%.1f", sse7 / 5)`$, the same as the regression output in Module 5.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Check E(Y'AY) = tr(A Sigma) + mu' A mu by simulation
+set.seed(1)
+n  <- 5
+mu <- c(1, 2, 3, 4, 5)
+Sigma <- 0.5^abs(outer(1:n, 1:n, "-"))           # correlation 0.5^|i - j|
+A  <- diag(n) - matrix(1, n, n) / n              # the centring matrix
+L  <- t(chol(Sigma))
+qf <- replicate(1e5, { y <- mu + L %*% rnorm(n); drop(t(y) %*% A %*% y) })
+c(simulated = mean(qf),
+  formula   = sum(diag(A %*% Sigma)) + drop(t(mu) %*% A %*% mu))
+
+# SSE as a quadratic form for test_data
+X <- cbind(1, c(10, 20, 25, 18, 43, 13, 50))
+y <- c(100, 130, 125, 98, 149, 89, 149)
+H <- X %*% solve(crossprod(X)) %*% t(X)
+SSE <- drop(t(y) %*% (diag(7) - H) %*% y)
+c(SSE = SSE, MSE = SSE / (7 - 2))
+```
+
+## Stata
+
+```{stata}
+*| collapse: true
+mata:
+// SSE as a quadratic form for test_data
+X = J(7, 1, 1), (10 \ 20 \ 25 \ 18 \ 43 \ 13 \ 50)
+y = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)
+H = X * invsym(X' * X) * X'
+SSE = y' * (I(7) - H) * y
+SSE, SSE / (7 - 2)
+end
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**10.** Someone estimates $\\sigma^2$ in a regression with an intercept and 2 covariates as SSE$/n$, with $n = 20$. What is the expected value of their estimate as a multiple of $\\sigma^2$? Give two decimal places.",
+    quiz_num(0.85, tol = 0.005,
+             why = "$\\text{E}(\\text{SSE}) = (n - p - 1)\\sigma^2 = 17\\sigma^2$, so $\\text{E}(\\text{SSE}/20) = 17/20\\,\\sigma^2 = 0.85\\,\\sigma^2$. This is the maximum likelihood estimate of Module 5, §7, biased downwards by 15%."))
+```
+:::::

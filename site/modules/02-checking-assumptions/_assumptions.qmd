@@ -1,0 +1,201 @@
+<!-- Section 2.1 of Module 2: Checking assumptions. Included by assumptions.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Remember **LINE**: **L**inearity, **I**ndependence, **N**ormality and **E**qual variance. Linearity, normality and equal variance are checked by plotting the **residuals**. Independence is checked by thinking about how the data were collected.
+:::
+
+Before trusting the output of a regression we should check that the model is at least approximately right for the data. The simple linear regression model from Module 1 is
+
+$$
+Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma^2) \text{ independently.}
+$$
+
+Every assumption is hidden in that one line. They are all statements about the **errors** $\varepsilon_i$, which we never observe. We check them using the **residuals**, $e_i = Y_i - \hat Y_i = Y_i - (b_0 + b_1 x_i)$, which are our estimates of the errors.
+
+::: {.column-margin .notation}
+**Where each assumption lives in the model**
+
+- **Linearity:** the mean of $\varepsilon_i$ is 0 at every $x$, so the mean of $Y$ really is $\beta_0 + \beta_1 x$
+- **Independence:** "independently"
+- **Normality:** $\varepsilon_i \sim N(\cdot)$
+- **Equal variance:** the same $\sigma^2$ for every $i$, whatever $x_i$ is
+:::
+
+1. **Linearity.** The relationship between the mean outcome and the covariate is a straight line.
+2. **Independence.** The observations are independent of each other.
+3. **Normality.** The errors are normally distributed.
+4. **Equal variance** (homoscedasticity). The spread of the errors is the same for all values of $x$.
+
+Independence is a property of the study design, so no residual plot can prove it. It is also the assumption students most often forget, so always say something about it.
+
+### Video: The assumptions of linear regression
+
+{{< video https://www.youtube.com/embed/hFMqIA65Wkg title="The assumptions of linear regression" aspect-ratio="16x9" >}}
+
+The lecture explains each assumption using the HERS data from Module 1.
+
+### Linearity and equal variance: the residuals vs fitted plot
+
+The main tool is a plot of the residuals against the fitted values. If the model is right, the residuals form a structureless band around zero: no curve and no fan.
+
+```{r}
+#| label: fig-gallery
+#| fig-cap: "Three simulated datasets (rows). Left: the data and the least squares line. Right: the residuals against the fitted values, with a dashed line at zero and a smooth curve (orange) through the residuals. Top: assumptions met, an even band. Middle: a curved relationship, residuals above zero at both ends and below in the middle. Bottom: the spread grows with $x$, so the residuals fan out."
+#| fig-alt: "A grid of six plots in three rows. The top row shows a straight-line relationship and an even band of residuals. The middle row shows a curved relationship and a U-shaped residual pattern. The bottom row shows increasing spread and a fan-shaped residual pattern."
+#| fig-height: 7.5
+set.seed(11)
+nn <- 120
+xg <- runif(nn, 0, 10)
+make_case <- function(y, label) {
+  f <- lm(y ~ xg)
+  rbind(data.frame(case = label, panel = "Data and fitted line", h = xg, v = y, fit = fitted(f)),
+        data.frame(case = label, panel = "Residuals vs fitted", h = fitted(f), v = resid(f), fit = 0))
+}
+g <- rbind(
+  make_case(20 + 1.5 * xg + rnorm(nn, 0, 2),                         "Assumptions met"),
+  make_case(20 + 1.5 * xg + 0.6 * (xg - 5)^2 + rnorm(nn, 0, 2),      "Non-linear"),
+  make_case(20 + 1.5 * xg + rnorm(nn, 0, 0.4 + 0.6 * xg),            "Non-constant variance"))
+g$case <- factor(g$case, levels = c("Assumptions met", "Non-linear", "Non-constant variance"))
+ggplot(g, aes(h, v)) +
+  geom_hline(data = subset(g, panel == "Residuals vs fitted"), aes(yintercept = 0),
+             linetype = "dashed", colour = "grey50") +
+  geom_point(colour = rm1_blue, alpha = 0.55, size = 1.6) +
+  geom_line(data = subset(g, panel == "Data and fitted line"), aes(y = fit),
+            colour = "#c0392b", linewidth = 1) +
+  geom_smooth(data = subset(g, panel == "Residuals vs fitted"), method = "loess",
+              formula = y ~ x, se = FALSE, colour = rm1_orange, linewidth = 1) +
+  facet_wrap(~ case + panel, ncol = 2, scales = "free",
+             labeller = function(l) list(paste0(l$case, ": ", tolower(l$panel)))) +
+  labs(x = NULL, y = NULL) +
+  theme(strip.text = element_text(face = "bold", hjust = 0))
+```
+
+**Linearity.** In the middle row the relationship curves upwards. A straight line sits too low at both ends and too high in the middle, so the residuals are mostly positive, then negative, then positive. The curve is visible in the scatterplot, but it is much clearer in the residual plot. In terms of residuals, linearity means the residuals have **mean zero at every fitted value**.
+
+**Equal variance.** In the bottom row the spread around the line grows with $x$. In the residual plot this shows up as a **fan**.
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Why plot against fitted values rather than $x$?
+With one covariate the fitted values are just a rescaled copy of $x$ ($\hat Y = b_0 + b_1 x$), so the two plots look the same. Plotting against the fitted values extends directly to models with many covariates (Module 4), where there is no single $x$ to plot against.
+:::
+
+### Normality: histogram and normal quantile plot
+
+The normality assumption is about the **errors**, not about $Y$ or $x$. A skewed outcome is not by itself a problem; skewed residuals are. Check it with a histogram of the residuals or, better, a **normal quantile plot** (Q–Q plot): if the residuals are normal, the points lie close to a straight line.
+
+```{r}
+#| label: fig-normality
+#| fig-cap: "Top: residuals from a model where the errors are normal. The histogram is symmetric and the normal quantile plot is close to the straight line. Bottom: right-skewed errors. The histogram has a long right tail, and on the quantile plot the largest residuals curve far above the line."
+#| fig-alt: "Four plots. Top row: a symmetric histogram and a straight normal quantile plot. Bottom row: a right-skewed histogram and a quantile plot that bends upwards at the right end."
+#| fig-height: 5.5
+set.seed(5)
+rn <- rbind(data.frame(case = "Normal errors", r = rnorm(150)),
+            data.frame(case = "Right-skewed errors", r = as.numeric(scale(rexp(150)))))
+rn$case <- factor(rn$case, levels = c("Normal errors", "Right-skewed errors"))
+qq_df <- do.call(rbind, lapply(split(rn, rn$case), function(d) {
+  d <- d[order(d$r), ]; d$theo <- qnorm(ppoints(nrow(d))); d }))
+h1 <- ggplot(rn, aes(r)) +
+  geom_histogram(aes(y = after_stat(density)), bins = 18, fill = rm1_blue, alpha = 0.5, colour = "white") +
+  stat_function(fun = dnorm, colour = rm1_green, linewidth = 1) +
+  facet_wrap(~case, ncol = 1) + labs(x = "Standardised residual", y = "Density")
+h2 <- ggplot(qq_df, aes(theo, r)) +
+  geom_abline(colour = rm1_green, linewidth = 1) +
+  geom_point(colour = rm1_blue, alpha = 0.6, size = 1.6) +
+  facet_wrap(~case, ncol = 1, scales = "free_y") + labs(x = "Theoretical quantile", y = "Standardised residual")
+gridExtra::grid.arrange(h1, h2, ncol = 2)
+```
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Why not use a test, such as Shapiro–Wilk?
+The Shapiro–Wilk test measures how closely the ordered residuals agree with the values expected under a normal distribution. Its null hypothesis is that the errors are normal, so a small p-value is evidence against normality. It is not recommended for checking regression assumptions:
+
+- In **small** samples it has little power, so a non-significant result is weak evidence that the residuals are normal.
+- In **large** samples it flags small deviations that do not matter, because the estimates and confidence intervals are approximately valid anyway (central limit theorem).
+
+Look at the histogram or quantile plot and judge whether the departure is large enough to matter.
+:::
+
+### Independence
+
+Independence is checked by asking how the data were collected. It is violated when observations come in groups that are more alike than other observations, for example:
+
+- **repeated measurements** on the same person, over time or under different conditions (on the study drug, then on placebo)
+- **clustering**, such as patients treated in the same hospital, or children in the same family
+
+Sometimes the data give a clue, such as a participant ID that appears more than once. Models for dependent data are beyond RM1; they are covered in later units, such as Longitudinal and Correlated Data (LCD).
+
+::::: {.activity .try-it .column-page-right}
+### Try it: the assumption explorer {#try-assumptions}
+
+The data below are simulated. Each slider breaks one assumption. Watch how the three panels respond.
+
+{{< include _assumptions-widget.qmd >}}
+
+Things to try:
+
+- Raise **Curvature** slowly. At what point can you see the problem in the residual plot? Is it earlier than in the scatterplot?
+- Set **Unequal variance** to about halfway. The fan is clear in the residual plot, but the quantile plot also bends. Non-constant variance can look like non-normality.
+- With **Skewed errors** at maximum, compare a sample size of 30 with 400. Small samples make every plot noisy, so don't over-read one or two odd points.
+- With everything at zero, click **New sample** a few times. This is what "assumptions met" looks like, wobbles included.
+:::::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| label: fig-spot
+#| fig-cap: "Residuals against fitted values from three regressions. Which assumption, if any, looks violated in each?"
+#| fig-alt: "Three residual plots labelled A, B and C. A shows residuals fanning out to the right. B shows an even band around zero. C shows an inverted U shape."
+#| fig-height: 3
+set.seed(21)
+xs <- runif(100, 0, 10)
+spot <- rbind(
+  data.frame(p = "A", f = 10 + 2 * xs, r = rnorm(100, 0, 0.3 + 0.5 * xs)),
+  data.frame(p = "B", f = 10 + 2 * xs, r = rnorm(100, 0, 2)),
+  data.frame(p = "C", f = 10 + 2 * xs, r = -0.35 * (xs - 5)^2 + 2.9 + rnorm(100, 0, 1)))
+spot$r <- ave(spot$r, spot$p, FUN = function(v) v - mean(v))
+ggplot(spot, aes(f, r)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(colour = rm1_blue, alpha = 0.6, size = 1.5) +
+  facet_wrap(~p, nrow = 1, labeller = labeller(p = function(v) paste("Plot", v))) +
+  labs(x = "Fitted value", y = "Residual")
+```
+
+```{r}
+#| echo: false
+#| results: asis
+opts_spot <- c("Linearity", "Equal variance", "Neither: no violation")
+why_spot <- function(right) {
+  base <- c("Linearity" = "A linearity problem shows as a curve: residuals mostly on one side of zero for some fitted values and on the other side elsewhere.",
+            "Equal variance" = "An equal-variance problem shows as a fan: the vertical spread of the residuals changes along the plot.",
+            "Neither: no violation" = "With no violation the residuals form an even band around zero, with no curve and no fan.")
+  out <- base
+  out[[right]] <- switch(right,
+    "Linearity" = "The residuals are below zero at both ends and above it in the middle: an inverted U. The straight line misses a curve in the data.",
+    "Equal variance" = "The residuals are tightly packed at small fitted values and spread out at large ones: a fan. The variance is not constant.",
+    "Neither: no violation" = "An even band around zero with no curve and no fan. This is what you hope to see.")
+  unname(out)
+}
+mk <- function(right) { o <- opts_spot; names(o) <- ifelse(o == right, "answer", ""); o }
+cat("**1.** Plot A:", quiz_mcq(mk("Equal variance"), why_spot("Equal variance")))
+cat("\n\n**2.** Plot B:", quiz_mcq(mk("Neither: no violation"), why_spot("Neither: no violation")))
+cat("\n\n**3.** Plot C:", quiz_mcq(mk("Linearity"), why_spot("Linearity")))
+
+q4 <- c("The distribution of the outcome $Y$",
+        "The distribution of the covariate $x$",
+        answer = "The distribution of the errors, which we check with the residuals")
+why4 <- c("$Y$ can be skewed simply because $x$ is skewed and the relationship is linear. What matters is the scatter around the line.",
+          "The model takes the $x$ values as given and makes no assumption about their distribution. (Very skewed $x$ can cause influential points, which is Module 3.)",
+          "The model says $\\varepsilon_i \\sim N(0, \\sigma^2)$. The residuals estimate the errors, so we plot the residuals.")
+cat("\n\n**4.** The normality assumption is about:", quiz_mcq(q4, why4))
+
+q5 <- c("Stop: the residuals are not normal, so linear regression cannot be used",
+        answer = "Look at the quantile plot and judge whether the departure is big enough to matter",
+        "Take the log of the outcome, because that always fixes non-normality")
+why5 <- c("With 2,000 observations the test detects tiny departures that have almost no effect on the estimates or confidence intervals.",
+          "In large samples small departures from normality hardly matter, and the test cannot tell you whether a departure is large. A plot can.",
+          "A log transformation helps with right skew, but it can make other shapes worse, and it changes how you interpret the coefficients (§3). Decide from the plots first.")
+cat("\n\n**5.** A regression on 2,000 people gives a Shapiro–Wilk p-value of 0.01 for the residuals. What should you do?", quiz_mcq(q5, why5))
+```
+:::::

@@ -1,0 +1,208 @@
+<!-- Section 12.3 of Module 12: Building and validating logistic regression models. Included by optimism.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Performance measured on the data used to build a model is **optimistic**: the model is tuned to the quirks of that sample. Estimate performance on data the model hasn't seen: a held-out validation set, cross-validation, or the bootstrap. External validation, on data from another source, is the toughest test.
+:::
+
+### Video 1: optimism and cross-validation
+
+::: {.panel-tabset group="language"}
+## R
+
+{{< video https://www.youtube.com/embed/HOTV5huA748 title="Optimism and cross-validation, R" aspect-ratio="16x9" >}}
+
+## Stata
+
+{{< video https://www.youtube.com/embed/msaKzd-8ync title="Optimism and cross-validation, Stata" aspect-ratio="16x9" >}}
+:::
+
+We use the AUC as the measure of performance, but everything here applies equally to the Brier score or any other measure. Evaluating the AUC on the data used to fit the model uses the data twice, and overestimates it on average: this is **optimism bias**. Optimism is worst when the model is large relative to the information in the data, because a large model fits the noise in the sample as well as the signal. The same problem affects machine learning methods such as neural networks.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: the optimism explorer {#try-optimism}
+
+This explorer summarises a simulation in which the "true" model is the WCGS model for CHD with age, cholesterol, SBP, BMI and smoking. Each simulated study draws a development sample of size $n$ from the population, adds some covariates that are pure noise, fits the model, and measures the AUC three ways: on the same data (apparent), by 10-fold cross-validation, and on a large new sample from the same population. Lines are means over `r jsonlite::fromJSON(sim_json)$reps` studies; bands cover the middle 80%.
+
+```{r}
+#| echo: false
+#| results: asis
+fence <- strrep("`", 3)
+cat(fence, "{=html}\n", sep = "")
+cat(sprintf(
+'<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="opw" role="group" aria-label="Optimism explorer" data-sim=\'%s\'>
+  <svg viewBox="0 0 640 300" role="img" aria-label="Apparent, cross-validated and new-data AUC against the number of noise covariates"></svg>
+  <div class="opw-ctl">
+    <label>Development sample size, n <span data-show="n"></span><input type="range" data-c="n" min="0" max="4" step="1" value="1"></label>
+    <label>Noise covariates (highlighted) <span data-show="k"></span><input type="range" data-c="k" min="0" max="5" step="1" value="3"></label>
+  </div>
+  <div class="opw-out" data-r="out"></div>
+</div>
+<script src="../../assets/optimism-widget.js"></script>
+', sim_json))
+cat(fence, "\n", sep = "")
+```
+
+Things to try:
+
+- With $n = 500$ (about 40 events), add noise covariates. The apparent AUC **rises**, although the extra covariates are useless; the AUC in new data falls. The gap is the optimism.
+- The cross-validated AUC tracks the new-data AUC: it is an honest estimate, from the development data alone.
+- Look at the calibration slope in new data. Below 1 means the predictions are too extreme, exactly the pattern you created by hand with the slope slider in Week 11.
+- Move to $n = 3141$. With the five real covariates alone, optimism almost disappears: a model with few parameters relative to the number of events is barely overfitted.
+:::::
+
+### Split-sample validation
+
+The simplest approach is to split the data at random into a **development** (training) set and a **validation** (test) set, fit the model on the first and evaluate it on the second. We reproduce the book's analysis (Book Chapter 10) for CHD in `r dataset("wcgs")`, with age, cholesterol, SBP, BMI and smoking, after removing the cholesterol outlier (n = `r n1`).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+library(pROC)
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+wcgs1 <- na.omit(wcgs[, c("age", "chol", "sbp", "bmi", "smoke", "chd69")])
+wcgs1 <- wcgs1[wcgs1$chol < 645, ]                 # remove the cholesterol outlier
+n <- nrow(wcgs1)
+
+set.seed(1001)
+wcgs1$val <- rbinom(n, 1, 0.5)                     # a coin toss: 0 = development, 1 = validation
+table(wcgs1$val)
+
+# fit on the development set only
+dev <- wcgs1[wcgs1$val == 0, ]
+fit.dev <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = dev)
+
+# predict for the validation set with that fit, and compare the AUCs
+vld <- wcgs1[wcgs1$val == 1, ]
+vld$pred <- predict(fit.dev, vld, type = "response")
+ci.auc(roc(dev$chd69, fitted(fit.dev)))            # development set: optimistic
+ci.auc(roc(vld$chd69, vld$pred))                   # validation set: the one we want
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+drop if missing(chd69, age, chol, sbp, bmi, smoke) | chol >= 645
+set seed 1001
+gen val = runiform() < 0.5                         // 0 = development, 1 = validation
+
+logistic chd69 age chol sbp bmi smoke if val == 0  // fit on the development set
+predict fitted, pr                                 // predictions for everyone
+
+roctab chd69 fitted if val == 0                    // development set: optimistic
+roctab chd69 fitted if val == 1                    // validation set: the one we want
+```
+:::
+
+In the development half (n = `r nrow(dev)`) the AUC is `r fci(roc_dev)`; in the validation half (n = `r nrow(vld)`) it is `r fci(roc_val)`, lower as expected. Stata's random numbers differ from R's, so its split, and its AUCs, are slightly different (the book reports 0.739 and 0.720).
+
+Change the seed, or the proportion in each half, and the validation AUC changes noticeably. That variability, the arbitrary split, and the waste of fitting the model to only half the data make split-sample validation a weak form of internal validation.
+
+### Cross-validation
+
+**$h$-fold cross-validation** uses all the data for both development and validation:
+
+::: {.callout-tip appearance="simple"}
+## 10-fold cross-validation
+1. Divide the data at random into $h = 10$ subsets (folds) of about equal size, usually stratified so that each fold has a similar proportion of events.
+2. Set one fold aside and fit the model to the other nine (about 90% of the data).
+3. Use that fit to predict the outcome for the fold set aside.
+4. Repeat for each of the 10 folds, so that every person gets a prediction from a model that didn't use them. Compute the AUC from these cross-validated predictions.
+:::
+
+Values of $h$ between 5 and 20 are common, and the whole procedure can be repeated with different random folds and the results averaged.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Naive AUC: the model fitted to all the data, evaluated on the same data
+fit.all <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial, data = wcgs1)
+ci.auc(roc(wcgs1$chd69, fitted(fit.all)))
+
+# 10-fold cross-validation, folds stratified by outcome
+set.seed(1001)
+fold <- integer(n)
+for (y in 0:1) {
+  i <- which(wcgs1$chd69 == y)
+  fold[i] <- sample(rep(1:10, length.out = length(i)))   # deal the events and non-events into 10 folds
+}
+cv.pred <- numeric(n)
+for (k in 1:10) {
+  fit.k <- glm(chd69 ~ age + chol + sbp + bmi + smoke, family = binomial,
+               data = wcgs1[fold != k, ])                 # fit without fold k ...
+  cv.pred[fold == k] <- predict(fit.k, wcgs1[fold == k, ], type = "response")  # ... predict fold k
+}
+ci.auc(roc(wcgs1$chd69, cv.pred))                         # cross-validated AUC
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+drop if missing(chd69, age, chol, sbp, bmi, smoke) | chol >= 645
+logistic chd69 age chol sbp bmi smoke
+lroc, nograph                                      // naive AUC
+
+set seed 1001
+xtile group = runiform(), nq(10)                   // 10 random folds
+gen cvfitted = .
+forvalues i = 1/10 {
+    quietly logistic chd69 age chol sbp bmi smoke if group != `i'   // fit without fold i
+    quietly predict p_i, pr
+    quietly replace cvfitted = p_i if group == `i'                  // keep predictions for fold i
+    drop p_i
+}
+roctab chd69 cvfitted                              // cross-validated AUC
+```
+:::
+
+The naive AUC is `r fci(roc_all)` and the 10-fold cross-validated AUC is `r fci(roc_cv)`. (The average of the 10 within-fold AUCs, which the R package `cvAUC` reports, is `r f3(mean(fold_auc))`.) The cross-validated CI is narrower than the split-sample one because all the data are used. The optimism is small, which says this five-covariate model, with `r sum(w1$chd69)` events, is not badly overfitted.
+
+### The bootstrap
+
+The bootstrap (Week 7) gives another optimism correction. Draw a bootstrap sample, fit the model to it, and compute the AUC both in the bootstrap sample and in the original data; the average difference over many bootstrap samples estimates the optimism, which is subtracted from the naive AUC. In R, `validate()` in the `rms` package does this. It reports Somers' $D_{xy} = 2(\text{AUC} - 0.5)$ rather than the AUC.
+
+```{r}
+#| code-fold: false
+#| collapse: true
+library(rms)
+fit.lrm <- lrm(chd69 ~ age + chol + sbp + bmi + smoke, data = wcgs1, x = TRUE, y = TRUE)
+set.seed(1001)
+v <- validate(fit.lrm, B = 200)              # 200 bootstrap samples
+v[c("Dxy", "Slope"), c("index.orig", "optimism", "index.corrected")]
+0.5 + v["Dxy", "index.corrected"] / 2        # optimism-corrected AUC
+```
+
+The bootstrap-corrected AUC is `r f3(auc_boot)`, close to the cross-validated value. The corrected calibration slope, `r f2(vb["Slope", "index.corrected"])`, estimates how much the coefficients should be shrunk for use in new patients.
+
+### External validation
+
+Split samples, cross-validation and the bootstrap are **internal** validation: they use only the data at hand, and estimate how well the model would do in new people from the same population. **External** validation uses data from a different source (another hospital, country or period). It tests whether the model transports to a new setting, not only whether it reproduces, and is the stronger test.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("The noise covariates explain part of the outcome",
+        answer = "The model is fitting the noise in this sample, and will do worse in new data",
+        "AUC always increases with sample size")
+why1 <- c("They are unrelated to the outcome by construction; any apparent contribution is chance.",
+          "Extra parameters let the model adapt to chance features of the sample: the apparent AUC goes up, performance in new data goes down.",
+          "Sample size isn't changing here; the number of covariates is.")
+cat("**1.** In the optimism explorer, adding pure-noise covariates raises the apparent AUC. Why?", quiz_mcq(q1, why1))
+```
+:::::

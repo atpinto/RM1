@@ -1,0 +1,80 @@
+<!-- Section 9.4 of Module 9: Introduction to logistic regression. Included by multiple.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+With several covariates, $\text{logit}\, p = \beta_0 + \beta_1 x_1 + \dots + \beta_p x_p$. Each $e^{\beta_j}$ is an **adjusted** odds ratio: the OR for a one-unit increase in $x_j$ with the other covariates held fixed.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book section 5.2 (pp. 150–154), on multiple logistic regression for CHD with age, cholesterol, SBP, BMI and smoking, and how rescaling covariates changes the coefficients but not the conclusions.
+:::
+
+### Video 2: multiple logistic regression
+
+::: {.panel-tabset group="language"}
+## R
+
+{{< video https://www.youtube.com/embed/RlCbF0Mr8pQ title="Multiple logistic regression in R" aspect-ratio="16x9" >}}
+
+## Stata
+
+{{< video https://www.youtube.com/embed/ZmpAaCZE5dU title="Multiple logistic regression in Stata" aspect-ratio="16x9" >}}
+:::
+
+Following the book, we model CHD with age, cholesterol, BMI, systolic blood pressure and smoking. One man has a cholesterol of 645 mg/dL, far above everyone else, and is left out; so are the 12 men with missing cholesterol. To get odds ratios on a useful scale, the covariates are rescaled: age per 10 years, BMI per 10 kg/m², cholesterol and SBP per 50 units.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Keep the variables we need, drop the outlier and the rows with missing values
+vars <- c("chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat", "behpat_type")
+wcgs1 <- na.omit(wcgs[, vars])
+wcgs1 <- wcgs1[wcgs1$chol < 645, ]
+
+# Rescale so that each OR refers to a meaningful change
+wcgs1$age_10  <- wcgs1$age / 10
+wcgs1$bmi_10  <- wcgs1$bmi / 10
+wcgs1$chol_50 <- wcgs1$chol / 50
+wcgs1$sbp_50  <- wcgs1$sbp / 50
+
+reduced <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke,
+               family = binomial, data = wcgs1)
+summary(reduced)
+round(exp(cbind(OR = coef(reduced), confint(reduced))), 3)   # ORs with 95% CIs
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+gen age_10  = age/10
+gen chol_50 = chol/50
+gen bmi_10  = bmi/10
+gen sbp_50  = sbp/50
+
+* Leave out the man with cholesterol 645 (missing values are dropped automatically)
+logistic chd69 age_10 chol_50 bmi_10 sbp_50 i.smoke if chol < 645
+```
+:::
+
+```{r}
+#| label: fig-forest
+#| fig-cap: "Adjusted odds ratios for CHD with 95% confidence intervals (log scale). Each OR is adjusted for the other four covariates."
+#| fig-alt: "Forest plot of five odds ratios, all above 1: age per 10 years about 1.8, cholesterol per 50 mg/dL about 1.7, BMI per 10 about 1.8 with a wide interval, SBP per 50 mmHg about 2.6, smoking about 1.8."
+#| fig-height: 2.6
+#| out-width: "80%"
+orr <- exp(cbind(coef(reduced), confint(reduced)))[-1, ]
+fd <- data.frame(term = c("Age (per 10 years)", "Cholesterol (per 50 mg/dL)", "BMI (per 10 kg/m²)", "SBP (per 50 mmHg)", "Smoker vs non-smoker"),
+                 or = orr[, 1], lo = orr[, 2], hi = orr[, 3])
+fd$term <- factor(fd$term, levels = rev(fd$term))
+ggplot(fd, aes(or, term)) + geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.2, orientation = "y", colour = rm1_blue) + geom_point(size = 3, colour = rm1_blue) +
+  geom_text(aes(label = sprintf("%.2f", or)), vjust = -0.9, size = 3.2) +
+  scale_x_log10(breaks = c(0.8, 1, 1.5, 2, 3, 4)) + labs(x = "Adjusted odds ratio (log scale)", y = NULL)
+```
+
+For example, holding cholesterol, BMI, SBP and smoking fixed, the odds of CHD were `r f2(orr[1, 1])` times as high for each extra 10 years of age (95% CI `r f2(orr[1, 2])` to `r f2(orr[1, 3])`).

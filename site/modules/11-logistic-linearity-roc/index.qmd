@@ -82,7 +82,7 @@ w4$linpred <- predict(out6, type = "link"); w4$linpred2 <- w4$linpred^2
 lt <- summary(glm(chd69 ~ linpred + linpred2, family = binomial, data = w4))$coefficients
 ```
 
-::::: {.week-plan .column-page-right}
+::::: {.week-plan .week-plan-text}
 
 :::: {.plan-objectives}
 ## Learning objectives
@@ -103,15 +103,15 @@ Work through these in order. Tick them off as you go.
 
 | | Activity | Where | Objectives |
 |-|----------|-------|:----------:|
-| ☐ | Video 1: diagnostics and linearity | [§1](#diagnostics) | 1, 2 |
-| ☐ | Reading: Book Chapter 5, on influential points and checking linearity | [§2](#linearity) | 1, 2 |
-| ☐ | Optional reading: Wand (2012), semiparametric regression | [§2](#rcs) | 2 |
-| ☐ | Video 2: ROC curves and goodness of fit | [§3](#roc) | 3, 4 |
-| ☐ | Try it: the ROC simulation | [§3](#try-roc) | 3 |
-| ☐ | Watch the derivation: the AUC as a probability | [§3](#auc) | 3 |
-| ☐ | Try it: the calibration explorer | [§4](#try-calibration) | 4 |
-| ☐ | Practice in your browser | [§5](#practice-in-your-browser) | 2–4 |
-| ☐ | Investigation: the medcare data | [§5](#investigation) | 2 |
+| ☐ | Video 1: diagnostics and linearity | [11.1](diagnostics.qmd) | 1, 2 |
+| ☐ | Reading: Book Chapter 5, on influential points and checking linearity | [11.2](linearity.qmd) | 1, 2 |
+| ☐ | Optional reading: Wand (2012), semiparametric regression | [11.2](linearity.qmd#rcs) | 2 |
+| ☐ | Video 2: ROC curves and goodness of fit | [11.3](roc.qmd) | 3, 4 |
+| ☐ | Try it: the ROC simulation | [11.3](roc.qmd#try-roc) | 3 |
+| ☐ | Watch the derivation: the AUC as a probability | [11.3](roc.qmd#auc) | 3 |
+| ☐ | Try it: the calibration explorer | [11.4](calibration.qmd#try-calibration) | 4 |
+| ☐ | Practice in your browser | [11.5](exercises.qmd#practice-in-your-browser) | 2–4 |
+| ☐ | Investigation: the medcare data | [11.5](exercises.qmd#investigation) | 2 |
 | ☐ | Live tutorial and discussion | Canvas | All |
 
 ::::
@@ -122,631 +122,58 @@ Work through these in order. Tick them off as you go.
 "Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
 :::
 
-## 1. More diagnostic tools {#diagnostics}
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
 
-::: {.key-idea}
-A **dfbeta** measures how much one coefficient changes, in standard errors, when one observation is left out. There is one dfbeta per coefficient per observation, so it tells you *which* estimate an influential observation is pulling on.
+::: {.subpage-list}
+1. [**11.1** More diagnostic tools](diagnostics.qmd)
+2. [**11.2** Checking linearity](linearity.qmd)
+3. [**11.3** Discrimination: the ROC curve](roc.qmd)
+4. [**11.4** Calibration and goodness of fit](calibration.qmd)
+5. [**11.5** Exercises](exercises.qmd)
 :::
 
-### Video 1: diagnostics and linearity
-
-::: {.panel-tabset group="language"}
-## R
-
-{{< video https://www.youtube.com/embed/JEaqK_18Qow title="Diagnostics and linearity in logistic regression, R" aspect-ratio="16x9" >}}
-
-## Stata
-
-{{< video https://www.youtube.com/embed/pk3aENLqU3o title="Diagnostics and linearity in logistic regression, Stata" aspect-ratio="16x9" >}}
-:::
-
-Residuals, leverage and Cook's distance (Week 10) aren't the only diagnostic tools. As in linear regression (Week 3), you can compute dfbetas for each coefficient:
-$$
-\text{dfbeta}_{ij} = \frac{\hat\beta_j - \hat\beta_{j(i)}}{\text{SE}(\hat\beta_j)},
-$$
-where $\hat\beta_{j(i)}$ is the estimate with observation $i$ left out. In logistic regression these are computed with a one-step approximation rather than by refitting the model $n$ times, so they are fast to get.
-
-We go back to the book's final model for CHD in `r dataset("wcgs")`, but this time we **keep** man 12237, whose cholesterol was recorded as 645 mg/dL (16.7 mmol/L).
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
-# centre at the sample means and rescale, as in the book
-wcgs$age_10  <- (wcgs$age - mean(wcgs$age)) / 10
-wcgs$bmi_10  <- (wcgs$bmi - mean(wcgs$bmi)) / 10
-wcgs$sbp_50  <- (wcgs$sbp - mean(wcgs$sbp)) / 50
-wcgs$chol_50 <- (wcgs$chol - mean(wcgs$chol, na.rm = TRUE)) / 50
-vars <- c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat",
-          "age_10", "bmi_10", "chol_50", "sbp_50")
-wcgs3 <- na.omit(wcgs[, vars])          # complete cases: man 12237 is still in
-wcgs3$bmichol <- wcgs3$bmi_10 * wcgs3$chol_50
-wcgs3$bmisbp  <- wcgs3$bmi_10 * wcgs3$sbp_50
-
-out5 <- glm(chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp,
-            family = binomial, data = wcgs3)
-dfb <- dfbetas(out5)                     # one column per coefficient
-dim(dfb)
-
-# The man with the largest dfbeta for the BMI x cholesterol interaction
-i <- which.max(abs(dfb[, "bmichol"]))
-wcgs3[i, c("id", "chol", "bmi")]
-round(dfb[i, c("chol_50", "bmichol")], 2)
-c(cooks.distance(out5)[i], hatvalues(out5)[i])
-
-par(mfrow = c(1, 2))
-plot(dfb[, "chol_50"], ylab = "dfbeta for chol_50")
-plot(dfb[, "bmichol"], ylab = "dfbeta for bmi x chol")
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
-* centre at the sample means and rescale, as in the book
-foreach v in age bmi sbp chol {
-    quietly summarize `v'
-    gen `v'_c = `v' - r(mean)
-}
-gen age10 = age_c/10
-gen bmi10 = bmi_c/10
-gen chol50 = chol_c/50
-gen sbp50 = sbp_c/50
-gen bmichol = bmi10*chol50
-gen bmisbp = bmi10*sbp50
-drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat)   // n = 3142, man 12237 kept
-
-logistic chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp, coef
-* ldfbeta creates one variable DF<name> per coefficient
-* (if Stata can't find it, type: search ldfbeta, and install it)
-ldfbeta
-gen index = _n
-scatter DFchol50 index, name(g1) mlabel(id)
-scatter DFbmicho index, name(g2) mlabel(id)
-graph combine g1 g2
-```
-:::
-
-```{r}
-#| label: fig-dfbeta
-#| fig-cap: "dfbetas for the cholesterol coefficient and for the BMI × cholesterol interaction, with man 12237 (cholesterol 645 mg/dL) kept in the data. He stands out on both, and is extreme for the interaction."
-#| fig-alt: "Two scatter plots of dfbeta against observation number. Nearly all points lie between -0.25 and 0.25. One point, labelled 12237, is at about 0.38 for cholesterol and 1.26 for the interaction."
-#| fig-height: 3.2
-pdf1 <- function(col, lab) {
-  ggplot(dfbD, aes(idx, .data[[col]])) + geom_point(size = 0.6, alpha = 0.5, colour = rm1_blue) +
-    geom_point(data = dfbD[iout, ], colour = rm1_orange, size = 2.5) +
-    geom_text(data = dfbD[iout, ], aes(label = id), colour = rm1_orange, hjust = 1.2, size = 3.3) +
-    labs(x = "Observation number", y = lab)
-}
-pdf1("chol_50", "dfbeta for chol_50") + pdf1("bmichol", "dfbeta for bmi × chol")
-```
-
-Man 12237 has the largest dfbeta on both plots: `r f2(dfbD[iout, "chol_50"])` for cholesterol and `r f2(dfbD[iout, "bmichol"])` for the interaction, when nearly everyone else is within ±0.25. Leaving him out moves the interaction coefficient by more than one standard error, from `r f2(coef(out5)["bmichol"])` to `r f2(coef(out6)["bmichol"])`. Cook's distance and leverage pick him out too (Cook's D = `r f3(cooks.distance(out5)[iout])`, leverage = `r f3(hatvalues(out5)[iout])`), which is the book's justification for removing him. A cholesterol of 645 mg/dL is possible (familial hypercholesterolaemia) but would be a striking value in a cohort of employed men, so checking the original record is the first step.
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Collinearity
-Collinearity arises in logistic regression for the same reasons as in linear regression (Week 6), and is diagnosed the same way. In R, `car::vif()` works on a `glm` fit and gives generalised VIFs when a covariate has several terms. In Stata, `estat vif` works only after `regress`; you can run it after fitting the same covariates with `regress`, since the VIF depends only on the covariates, or install `collin` (`net install collin`). The interpretation is unchanged.
-:::
-
-## 2. Checking linearity {#linearity}
-
-::: {.key-idea}
-The logistic model assumes each continuous covariate has a **linear effect on the log-odds**. Scatter plots and residual plots can't check this with a 0/1 outcome. Instead, fit a more flexible curve (categories, a polynomial or a spline) and compare it with the straight line, by eye, with a likelihood ratio test, or with AIC/BIC.
-:::
-
-::: {.column-margin .reading}
-**Reading:** Book Chapter 5, the sections on outlying and influential points and on checking linearity in logistic regression.
-:::
-
-### Categorising
-
-The simplest check is the one we used in Week 9: group the covariate (age into five-year groups, `agec`), fit it as a categorical covariate and plot the log-odds of each group. If the effect is linear, the log-odds rise (or fall) by roughly the same amount from one group to the next.
-
-```{r}
-#| label: fig-agec
-#| fig-cap: "Log-odds of CHD by age group (points with 95% CIs, at the mean age of each group) and the straight line from the model with age as continuous. The categories follow the line closely: no sign of non-linearity."
-#| fig-alt: "Five points rising from about -3.3 at age 38 to -1.7 at age 58, with error bars, close to a straight rising line."
-#| fig-height: 3
-#| out-width: "70%"
-ca <- coef(agec_fit); V <- vcov(agec_fit)
-lo <- c(ca[1], ca[1] + ca[-1])
-se <- sqrt(c(V[1, 1], V[1, 1] + diag(V)[-1] + 2 * V[1, -1]))
-mage <- tapply(wcgs$age, wcgs$agec, mean)
-dc <- data.frame(age = mage, lo = lo, l = lo - 1.96 * se, u = lo + 1.96 * se)
-dl <- data.frame(age = 39:59); dl$lp <- predict(age_lin, dl)
-ggplot(dc, aes(age, lo)) + geom_line(data = dl, aes(age, lp), colour = rm1_blue, linewidth = 1) +
-  geom_errorbar(aes(ymin = l, ymax = u), width = 0.4, colour = rm1_orange) + geom_point(size = 3, colour = rm1_orange) +
-  labs(x = "Age (years)", y = "Log-odds of CHD")
-```
-
-Categorising has real drawbacks. The choice of cut points is arbitrary, some groups may be small, the step function throws away information within each group, and an effect can be masked by cut points that don't match its shape. Use it as a quick look, not as the final model.
-
-### Polynomials
-
-Whether a newborn is admitted to neonatal intensive care matters for hospital resources. The `r dataset("birth")` data record admission (`admit.nc`, 0 = no, 1 = yes; `admitnc` in Stata, which doesn't allow a full stop in a name) and birth weight in kg (`weight`) for 141 babies. A simple logistic regression gives $\hat\beta_1 = `r f2(coef(bm1)[2])`$ (`r p_is(summary(bm1)$coefficients[2, 4])`): the probability of admission falls as birth weight rises. Per 500 g, the OR is $e^{0.5 \times (`r f2(coef(bm1)[2])`)} = `r f2(exp(0.5 * coef(bm1)[2]))`$, a `r round(100 * (1 - exp(0.5 * coef(bm1)[2])))`% decrease in the odds of admission, if the model is right.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-birth <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.csv")
-model1 <- glm(admit.nc ~ weight, family = binomial, data = birth)
-summary(model1)$coefficients
-exp(0.5 * coef(model1)["weight"])     # OR for a 500 g (0.5 kg) increase
-
-# Quadratic and cubic: keep all lower-order terms in the model
-model2 <- glm(admit.nc ~ weight + I(weight^2), family = binomial, data = birth)
-model3 <- glm(admit.nc ~ weight + I(weight^2) + I(weight^3), family = binomial, data = birth)
-AIC(model1, model2, model3)
-BIC(model1, model2, model3)
-anova(model1, model2, test = "Chisq")  # LRT: is the quadratic term needed?
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.dta", clear
-logistic admitnc weight, coef
-lincom 0.5*weight, or                 // OR for a 500 g (0.5 kg) increase
-estimates store m1
-estat ic
-
-gen weight2 = weight^2
-gen weight3 = weight^3
-logistic admitnc weight weight2, coef
-estimates store m2
-estat ic
-logistic admitnc weight weight2 weight3, coef
-estat ic
-lrtest m1 m2                          // LRT: is the quadratic term needed?
-
-* smoother and the fitted curve from the quadratic model
-quietly logistic admitnc weight weight2
-predict p2, pr
-sort weight
-twoway (scatter admitnc weight) (lpoly admitnc weight, degree(1) bwidth(0.8)) (line p2 weight)
-```
-:::
-
-```{r}
-#| label: fig-birth
-#| fig-cap: "Admission to neonatal intensive care against birth weight (points jittered vertically), with a smoothing spline (grey) as a model-free guide. The linear logistic model (blue, dashed) misses the curvature; the quadratic (orange) follows the smoother closely."
-#| fig-alt: "Points at 0 and 1 against weight from 0.9 to 4.4 kg. A grey smoother falls from near 1 at low weights to about 0.1 around 3 kg and then levels off and rises slightly. A dashed blue S-curve falls steadily; an orange curve follows the grey one."
-#| fig-height: 3.4
-#| out-width: "80%"
-gr <- data.frame(weight = seq(min(birth$weight), max(birth$weight), length = 200))
-gr$lin <- predict(bm1, gr, type = "response"); gr$quad <- predict(bm2, gr, type = "response")
-ss <- smooth.spline(birth$weight, birth$admit.nc, df = 5); gr$ss <- pmin(1, pmax(0, predict(ss, gr$weight)$y))
-set.seed(1)
-ggplot(birth, aes(weight, admit.nc)) + geom_jitter(width = 0, height = 0.03, alpha = 0.5, size = 1.4) +
-  geom_line(data = gr, aes(weight, ss), colour = "grey55", linewidth = 1.6) +
-  geom_line(data = gr, aes(weight, lin), colour = rm1_blue, linewidth = 1, linetype = "dashed") +
-  geom_line(data = gr, aes(weight, quad), colour = rm1_orange, linewidth = 1.1) +
-  annotate("text", x = 4.1, y = 0.9, label = "linear", colour = rm1_blue, size = 3.5) +
-  annotate("text", x = 4.1, y = 0.42, label = "quadratic", colour = rm1_orange, size = 3.5) +
-  labs(x = "Birth weight (kg)", y = "Admitted (0/1) and fitted probability")
-```
-
-| Model | AIC | BIC |
-|-------|----:|----:|
-| Linear | `r f1(b_aic[1])` | `r f1(b_bic[1])` |
-| Quadratic | **`r f1(b_aic[2])`** | **`r f1(b_bic[2])`** |
-| Cubic | `r f1(b_aic[3])` | `r f1(b_bic[3])` |
-
-: AIC and BIC for the three polynomial models (smaller is better). {#tbl-birth}
-
-Both criteria favour the quadratic model, and the LRT comparing linear with quadratic gives $p = `r f3(b_lrt)`$. The fitted quadratic curve has a minimum at about `r f1(-coef(bm2)[2] / (2 * coef(bm2)[3]))` kg and rises slightly above it; with only `r sum(birth$weight > 3.7)` babies heavier than 3.7 kg, that upturn is weakly supported by the data and shouldn't be over-interpreted. For higher-order polynomials, `poly()` in R gives orthogonal polynomials, which avoid numerical problems and give the same fitted curve. Whatever the basis, keep all the lower-order terms in the model, even if they aren't significant.
-
-### Restricted cubic splines {#rcs}
-
-Polynomials often aren't flexible enough, or bend where the data don't. Restricted cubic splines (RCS) and fractional polynomials (Week 7) work for logistic regression exactly as they did for linear regression: use `lrm()` instead of `ols()` from the `rms` package in R, and `logistic` instead of `regress` in Stata.
-
-The `r dataset("medcare")` data come from a public insurance programme for 4406 people aged 66 and over. The outcome is self-reported poor health (`healthpoor`, 1 = poor, 0 = average). Age is stored in decades, so we multiply by 10. With 4 knots, the model is
-$$
-\text{logit}\,p = \beta_0 + \beta_1\,\text{age} + \beta_2 S_2(\text{age}) + \beta_3 S_3(\text{age}),
-$$
-and linearity in age is the null hypothesis $H_0: \beta_2 = \beta_3 = 0$.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-library(rms)
-medcare <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.csv")
-medcare$age <- medcare$age * 10          # age is stored in decades
-dd <- datadist(medcare); options(datadist = "dd")
-
-model1 <- lrm(healthpoor ~ rcs(age, 4), data = medcare)
-anova(model1)                            # the "Nonlinear" line tests beta2 = beta3 = 0
-model0 <- lrm(healthpoor ~ age, data = medcare)
-c(linear = AIC(model0), rcs4 = AIC(model1))
-plot(Predict(model1, age))               # on the log-odds scale by default
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.dta", clear
-replace age = age*10                     // age is stored in decades
-mkspline agespl = age, cubic nknots(4) displayknots
-logistic healthpoor agespl*, coef
-test agespl2 agespl3                     // H0: linear in age
-estat ic
-logistic healthpoor age, coef
-estat ic
-
-* plot on the log-odds scale (adjustrcspline needs mkspline2: ssc install postrcspline)
-drop agespl*
-mkspline2 agespl = age, cubic nknots(4)
-logistic healthpoor agespl*, coef
-adjustrcspline, custominvlink("xb()") ytitle("log-odds")
-```
-:::
-
-```{r}
-#| label: fig-rcs-medcare
-#| fig-cap: "Log-odds of poor health against age: the 4-knot restricted cubic spline (orange, with 95% band) and the straight line (blue, dashed). Ticks at the bottom mark the knots. The spline is close to the line wherever the data are dense; the band widens at older ages where there are few people."
-#| fig-alt: "An orange curve with a grey band rising from about -2.2 at age 66 to -1.0 at age 100, close to a straight dashed blue line. The band widens above age 90."
-#| fig-height: 3.2
-#| out-width: "75%"
-pr1 <- as.data.frame(Predict(mc1, age = seq(66, 102, by = 0.5)))
-pr0 <- as.data.frame(Predict(mc0, age = seq(66, 102, by = 0.5)))
-kn <- attr(rcs(medcare$age, 4), "parms")
-ggplot(pr1, aes(age, yhat)) + geom_ribbon(aes(ymin = lower, ymax = upper), fill = "grey85") +
-  geom_line(colour = rm1_orange, linewidth = 1.2) + geom_line(data = pr0, colour = rm1_blue, linetype = "dashed", linewidth = 1) +
-  geom_rug(data = data.frame(age = kn), aes(age), inherit.aes = FALSE, sides = "b", linewidth = 1.2, length = unit(0.06, "npc")) +
-  labs(x = "Age (years)", y = "Log-odds of poor health")
-```
-
-We don't interpret the spline coefficients one by one: we plot the curve they describe and test whether the extra terms are needed. The test of non-linearity gives $p = `r f2(p_nl)`$, and AIC is `r f1(AIC(mc0))` for the straight line against `r f1(AIC(mc1))` for the spline. Both point to the simpler model: linearity in age is plausible here. The plot, the test and AIC agree, which isn't always the case; AIC is the only one of the three that can compare models that aren't nested.
-
-Four knots was an arbitrary choice; 3 to 5 is typical, and you can place the knots yourself if you have a reason to. The Week 7 simulation of non-linear effects applies equally on the log-odds scale.
-
-::: {.column-margin .reading}
-**Optional reading:** Wand (2012), *Using semiparametric regression and parametric regression models: how to use data to get the (right) answer?* AIDS and Behavior ([link](https://link.springer.com/article/10.1007/s10461-011-0118-5)). Shows a semiparametric (smoothing spline) model finding a U-shape that categorising missed. It uses ROC curves, so read it after §3.
-:::
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q1 <- c("The cubic spline terms are all significantly different from zero",
-        answer = "The non-linear spline terms together are not needed, so a straight line on the log-odds scale is adequate",
-        "Age has no effect on poor health")
-why1 <- c("The test is of the *non-linear* terms only, and a large $p$-value is evidence of no non-linearity, not of significance.",
-          "The test of non-linearity compares the spline with the straight line; $p = 0.26$ gives little evidence that the curve is needed.",
-          "The overall test of age (including the linear term) is highly significant. Only the non-linear part isn't.")
-cat("**1.** In the medcare example the test of $H_0: \\beta_2 = \\beta_3 = 0$ gives $p = 0.26$. What does it tell you?", quiz_mcq(q1, why1))
-```
-:::::
-
-## 3. Discrimination: the ROC curve {#roc}
-
-::: {.key-idea}
-A model **discriminates** well if people with the outcome get higher predicted probabilities than people without it. Each cutoff on $\hat p$ gives a sensitivity and a specificity; the ROC curve plots sensitivity against 1 − specificity over all cutoffs. The **AUC** (C-statistic) is the probability that a random person with the outcome has a higher $\hat p$ than a random person without it.
-:::
-
-### Video 2: ROC curves and goodness of fit
-
-::: {.panel-tabset group="language"}
-## R
-
-{{< video https://www.youtube.com/embed/lcXJ6BnwdSM title="ROC curves and goodness of fit, R" aspect-ratio="16x9" >}}
-
-## Stata
-
-{{< video https://www.youtube.com/embed/oZQL7Eh2TWM title="ROC curves and goodness of fit, Stata" aspect-ratio="16x9" >}}
-:::
-
-A logistic regression can be used to classify people: call someone "positive" if $\hat p_i \ge c$ for a cutoff $c$. Comparing with what happened gives
-
-- **sensitivity**: the proportion of people with the outcome classified positive (true positive rate),
-- **specificity**: the proportion of people without the outcome classified negative; 1 − specificity is the false positive rate.
-
-Both depend on $c$. A low cutoff catches most events at the cost of many false positives; a high cutoff does the reverse. The **ROC curve** (receiver operating characteristic, a name from signal detection) shows every cutoff at once.
-
-### Try it: the ROC simulation {#try-roc}
-
-This simulation uses a single biomarker rather than a model, but the logic is identical: a predicted probability from a logistic regression is just a score, like NGAL, and the ROC curve is built the same way. Move the cutoff and add points to the ROC curve. Then make the two groups overlap less (raise the median NGAL in AKI patients, or lower the variability) and watch the curve move towards the top-left corner.
-
-```{r}
-#| echo: false
-sim_embed("https://atpinto.github.io/ROC/ROC_AUC.html", "Building a ROC curve: urinary NGAL and acute kidney injury (interactive simulation)", height = 2450)
-```
-
-### The ROC curve for the CHD model {#auc}
-
-Back to the book's final model for CHD, now without man 12237.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-library(pROC)
-wcgs4 <- wcgs3[wcgs3$chol < 645, ]       # drop the outlier: n = 3141
-out6 <- glm(chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp,
-            family = binomial, data = wcgs4)
-wcgs4$pred.prob <- fitted(out6)
-
-roc6 <- roc(wcgs4$chd69, wcgs4$pred.prob, ci = TRUE)   # outcome first, then the score
-roc6                                                    # AUC with a 95% CI
-plot(roc6, legacy.axes = TRUE)                          # x-axis = 1 - specificity
-# sensitivity and specificity at chosen cutoffs
-coords(roc6, c(0.05, 0.10, 0.20), input = "threshold",
-       ret = c("threshold", "sensitivity", "specificity"))
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
-foreach v in age bmi sbp chol {
-    quietly summarize `v'
-    gen `v'_c = `v' - r(mean)
-}
-gen age10 = age_c/10
-gen bmi10 = bmi_c/10
-gen chol50 = chol_c/50
-gen sbp50 = sbp_c/50
-gen bmichol = bmi10*chol50
-gen bmisbp = bmi10*sbp50
-drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat) | chol >= 645   // n = 3141
-
-logistic chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp
-lroc                                     // ROC curve and AUC
-predict p, pr
-roctab chd69 p                           // AUC with a 95% CI
-estat classification, cutoff(0.1)        // sensitivity and specificity at 0.1
-```
-:::
-
-```{r}
-#| label: fig-roc
-#| fig-cap: "Left: predicted probabilities of CHD for men who did (orange) and did not (blue) have a CHD event; the dashed lines are three cutoffs. Right: the ROC curve, with the same three cutoffs marked. The shaded area is the AUC."
-#| fig-alt: "Left: two overlapping density curves, the CHD curve shifted to the right, with dashed vertical lines at 0.05, 0.10 and 0.20. Right: a ROC curve bowed towards the top left, with three labelled points; the area under it is shaded."
-#| fig-height: 3.4
-rd <- data.frame(fpr = 1 - roc6$specificities, tpr = roc6$sensitivities)
-rd <- rd[order(rd$fpr, rd$tpr), ]
-cp <- data.frame(fpr = 1 - cut3$specificity, tpr = cut3$sensitivity, lab = paste0("c = ", cut3$threshold))
-ra <- ggplot(w4, aes(p, fill = factor(chd69), colour = factor(chd69))) + geom_density(alpha = 0.25, adjust = 1.2) +
-  geom_vline(xintercept = c(0.05, 0.1, 0.2), linetype = "dashed", colour = "grey40") +
-  scale_fill_manual(values = c(`0` = rm1_blue, `1` = rm1_orange), labels = c("No CHD", "CHD"), name = NULL) +
-  scale_colour_manual(values = c(`0` = rm1_blue, `1` = rm1_orange), labels = c("No CHD", "CHD"), name = NULL) +
-  coord_cartesian(xlim = c(0, 0.45)) + labs(x = "Predicted probability of CHD", y = "Density") + theme(legend.position = "top")
-rb <- ggplot(rd, aes(fpr, tpr)) + geom_area(fill = rm1_green, alpha = 0.15) + geom_abline(linetype = "dotted", colour = "grey50") +
-  geom_step(colour = rm1_green, linewidth = 1) + geom_point(data = cp, colour = rm1_orange, size = 3) +
-  geom_text(data = cp, aes(label = lab), hjust = -0.2, vjust = 1.2, size = 3.2) +
-  annotate("text", x = 0.62, y = 0.3, label = sprintf("AUC = %.2f", auc(roc6)), size = 4) +
-  coord_equal() + labs(x = "1 − specificity", y = "Sensitivity")
-ra + rb
-```
-
-At a cutoff of 0.10, the model flags `r round(100 * cut3$sensitivity[2])`% of the men who went on to have CHD, and `r round(100 * (1 - cut3$specificity[2]))`% of those who didn't. The AUC is `r f2(auc(roc6))` (95% CI `r f2(ci(roc6)[1])` to `r f2(ci(roc6)[3])`). A rough guide: 0.5 to 0.6 is no discrimination, 0.6 to 0.7 poor, 0.7 to 0.8 fair, 0.8 to 0.9 good and 0.9 to 1 excellent. So this model is fair, which is typical for a cardiovascular risk model with a handful of risk factors.
-
-::: {.deriv-link}
-[<span class="deriv-prompt">&gt;_</span> Watch the derivation: why the area under the ROC curve is the probability that a random case is ranked above a random non-case]{.deriv-text} [Open the animation](auc-derivation.html){.deriv-btn target="_blank"}
-:::
-
-The AUC isn't the only measure of predictive performance. Others are the Brier score (the mean squared difference between $y_i$ and $\hat p_i$) and Somers' $D_{xy} = 2(\text{AUC} - 0.5)$, which `lrm()` prints. Whatever the measure, the same data were used to build the model and to assess it, so the estimate is **optimistic**: on new data the model will usually do a little worse. Week 12 corrects for this optimism with the bootstrap and cross-validation.
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q2 <- c("75% of the men are correctly classified",
-        answer = "For a random man with CHD and a random man without, the model gives the man with CHD the higher probability 75% of the time",
-        "The predicted probabilities are within 0.25 of the truth")
-why2 <- c("The proportion correctly classified depends on the cutoff; the AUC summarises all cutoffs.",
-          "That's the pairwise interpretation of the AUC (the derivation shows why).",
-          "That would be about calibration or accuracy of the probabilities, which the AUC doesn't measure.")
-cat("**2.** The AUC is 0.75. Which statement is correct?", quiz_mcq(q2, why2))
-```
-:::::
-
-## 4. Calibration and goodness of fit {#calibration}
-
-::: {.key-idea}
-A model is **calibrated** if its predicted probabilities match the observed proportions: among people given $\hat p \approx 0.2$, about 20% should have the outcome. Calibration and discrimination are different properties. The Hosmer–Lemeshow test compares observed and expected events in groups of predicted risk, but its power depends heavily on the sample size, so a calibration plot is more informative.
-:::
-
-### The Hosmer–Lemeshow test
-
-Sort the people by $\hat p_i$ and form $g$ groups (usually 10, by deciles of risk). In group $k$, compare the observed number of events $O_k$ with the expected number $E_k = \sum_{i \in k} \hat p_i$:
-$$
-X^2_{HL} = \sum_{k=1}^{g} \frac{(O_k - E_k)^2}{E_k(1 - E_k/n_k)},
-$$
-which is compared with a $\chi^2$ distribution on $g - 2$ degrees of freedom. A small $p$-value is evidence of poor calibration. In R the `ResourceSelection` package has `hoslem.test()`, but the statistic is short enough to compute yourself, which shows what it does.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# Hosmer-Lemeshow test by hand: groups by quantiles of the predicted probability
-hosmer <- function(y, p, g = 10, show = TRUE) {
-  grp <- cut(p, unique(quantile(p, 0:g / g)), include.lowest = TRUE)
-  O <- tapply(y, grp, sum)        # observed events in each group
-  E <- tapply(p, grp, sum)        # expected events: the sum of the p-hats
-  n <- tapply(y, grp, length)
-  X2 <- sum((O - E)^2 / (E * (1 - E / n)))
-  df <- nlevels(grp) - 2
-  if (show) print(data.frame(n = as.vector(n), observed = as.vector(O), expected = round(as.vector(E), 1)))
-  c(X2 = X2, df = df, p = pchisq(X2, df, lower.tail = FALSE))
-}
-hosmer(wcgs4$chd69, wcgs4$pred.prob, g = 10)
-hosmer(wcgs4$chd69, wcgs4$pred.prob, g = 20, show = FALSE)
-# the same with the package: ResourceSelection::hoslem.test(wcgs4$chd69, wcgs4$pred.prob, g = 10)
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* continuing from the model above
-estat gof, group(10) table               // Hosmer-Lemeshow (lfit in older versions)
-estat gof, group(20)
-```
-:::
-
-The test gives $X^2 = `r f1(hl10$X2)`$ on `r hl10$df` df ($p = `r f2(hl10$p)`$) with 10 groups and $p = `r f2(hl20$p)`$ with 20 groups: no evidence of poor calibration. The table of observed and expected counts is more useful than the $p$-value, and its graphical version is the **calibration plot**.
-
-Two weaknesses limit the test. The number of groups is arbitrary, and the $p$-value can change with it. And, like any goodness-of-fit test, its power depends on $n$: in a small study it misses real miscalibration, and in a very large study it rejects models whose miscalibration is too small to matter. The explorer shows both.
-
-::::: {.activity .try-it .column-page-right}
-### Try it: the calibration explorer {#try-calibration}
-
-The points are the observed proportion of men with CHD against the mean predicted probability, in groups of predicted risk, for the CHD model above (the bars are 95% CIs). The sliders distort the predictions: $a$ adds the same amount to every predicted log-odds, and the slope $s$ stretches ($s > 1$) or shrinks ($s < 1$) the log-odds around their mean.
-
-```{r}
-#| echo: false
-#| results: asis
-fence <- strrep("`", 3)
-pj <- jsonlite::toJSON(round(unname(w4$p), 5), digits = NA)
-yj <- paste(w4$chd69, collapse = "")
-cat(fence, "{=html}\n", sep = "")
-cat(sprintf(
-'<link rel="stylesheet" href="../../assets/diag-widgets.css">
-<div class="calw" role="group" aria-label="Calibration explorer" data-p=\'%s\' data-y="%s">
-  <svg viewBox="0 0 560 330" role="img" aria-label="Calibration plot: observed proportion against mean predicted probability in groups of risk"></svg>
-  <div class="calw-ctl">
-    <label>Number of groups <span data-show="g"></span><input type="range" data-c="g" min="4" max="20" step="1" value="10"></label>
-    <label>Shift on the log-odds scale, a <span data-show="a"></span><input type="range" data-c="a" min="-1" max="1" step="0.05" value="0"></label>
-    <label>Calibration slope, s <span data-show="s"></span><input type="range" data-c="s" min="0.4" max="1.8" step="0.05" value="1"></label>
-    <label>Sample size: copies of the data <span data-show="k"></span><input type="range" data-c="k" min="1" max="20" step="1" value="1"></label>
-  </div>
-  <button type="button" class="calw-btn" data-reset>Reset</button>
-  <div class="calw-out" data-r="out"></div>
-</div>
-<script src="../../assets/calib-widget.js"></script>
-', pj, yj))
-cat(fence, "\n", sep = "")
-```
-
-Things to try:
-
-- With $a = 0$ and $s = 1$ (the real model) the points sit near the diagonal. Move the number of groups from 4 to 20 and watch the Hosmer–Lemeshow $p$-value move, although the model hasn't changed.
-- Set $a = 0.3$: every prediction is too high. The points drop below the line, the test detects it, and the **AUC doesn't change**, because the ranking of the men is the same. Discrimination and calibration are different things.
-- Set $s = 1.4$: predictions are too extreme (too low at low risk, too high at high risk), and the points lie on a line flatter than the diagonal. This is what overfitting does, and it's the topic of Week 12.
-- Go back to the real model and set copies of the data to 10. The same small discrepancies now give a much smaller $p$-value: with a large enough sample the test rejects any model.
-:::::
-
-### The link test
-
-A **specification (link) test** asks whether the model has missed some structure. Fit a second logistic regression of the outcome on the linear predictor $\hat\eta_i = x_i'\hat\beta$ and its square $\hat\eta_i^2$. If the model is correctly specified, the squared term shouldn't add anything. A significant $\hat\eta^2$ suggests a missing non-linear term, interaction or covariate, or the wrong link function. Stata does this with `linktest` (naming the terms `_hat` and `_hatsq`); in R it takes three lines.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-wcgs4$linpred  <- predict(out6, type = "link")   # the linear predictor x'beta-hat
-wcgs4$linpred2 <- wcgs4$linpred^2
-summary(glm(chd69 ~ linpred + linpred2, family = binomial, data = wcgs4))$coefficients
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* continuing from the model above
-linktest, nolog
-```
-:::
-
-The squared term isn't significant ($p = `r f2(lt["linpred2", 4])`$), so the test finds no evidence of misspecification. It looks for only one kind of departure, though, so a non-significant result is weak reassurance. (The coefficient of $\hat\eta$ itself is usually close to 1 and significant, but here $\hat\eta$ and $\hat\eta^2$ are strongly correlated and its $p$-value is `r f2(lt["linpred", 4])`; it's the squared term that matters.)
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q3 <- c("It roughly doubles, because AUC depends on calibration",
-        answer = "It doesn't change",
-        "It falls, because the model now overestimates risk")
-why3 <- c("Doubling the odds changes the predicted probabilities, but not their order.",
-          "Multiplying everyone's odds by 2 adds log 2 to every linear predictor, so the ranking of the people, and the AUC, are unchanged. Calibration gets worse.",
-          "The model does overestimate risk (calibration), but the AUC only uses the ranking.")
-cat("**3.** A model's predicted odds are all multiplied by 2. What happens to the AUC?", quiz_mcq(q3, why3))
-```
-:::::
-
-## 5. Exercises {#exercises}
-
-::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the investigation in R or Stata. Solutions are released at the end of the week.
-:::
-
-### Practice in your browser {#practice-in-your-browser}
-
-These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
+Start with 11.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 5 sections in one document.
 
 ```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module11/" title="Module 11 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module11/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"diagnostics": "diagnostics.html", "fig-dfbeta": "diagnostics.html#fig-dfbeta", "linearity": "linearity.html", "tbl-birth": "linearity.html#tbl-birth", "rcs": "linearity.html#rcs", "fig-agec": "linearity.html#fig-agec", "fig-birth": "linearity.html#fig-birth", "fig-rcs-medcare": "linearity.html#fig-rcs-medcare", "roc": "roc.html", "try-roc": "roc.html#try-roc", "auc": "roc.html#auc", "fig-roc": "roc.html#fig-roc", "calibration": "calibration.html", "try-calibration": "calibration.html#try-calibration", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "investigation": "exercises.html#investigation"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
 ```
-
-### Investigation: the medcare data {#investigation}
-
-Using `r dataset("medcare")` (remember to multiply `age` by 10), we check whether linearity holds for the other continuous covariates.
-
-1. Fit a model for `healthpoor` with `male`, `married`, `age`, `school` (years of education) and `ofp` (number of physician office visits). Keep all of them for now, and note the AIC.
-2. Age is assumed to be linear. Fit a model with a 4-knot RCS for both `school` and `ofp`. Plot the two splines on the log-odds scale. Are the spline terms needed? Compare the AIC with the first model's. What would you recommend at this stage?
-3. There seems to be some downward curvature in the effect of `school`. Replace its spline with a quadratic polynomial (`poly(school, 2)` in R, or `pol(school, 2)` in `lrm()`), keeping the RCS for `ofp`. Is the quadratic appropriate?
-4. Which model fits best by AIC? By BIC?
-5. Can you lower the AIC or BIC further? What would you try?
-6. Write your conclusions.
-
-::: {.callout-note appearance="simple"}
-## Plotting two splines in Stata
-Stata users need to repeat the spline definition and refit (`mkspline2`, then `logistic`, then `adjustrcspline`) for each spline they plot, and set the other covariates at fixed values, such as their medians. In R, `plot(Predict(fit, school))` and `plot(Predict(fit, ofp))` do this for you.
 :::
 
-As in linear regression, we interpret splines qualitatively, through plots, and present them on the log-odds scale where linearity is assessed. Other flexible methods exist, notably smoothing splines (generalised additive models, in the R package `mgcv`), which avoid choosing knots.
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 11.1 More diagnostic tools {#diagnostics}
 
-## Summary
+{{< include _diagnostics.qmd >}}
 
-::: {.callout-tip}
-## This week's key concepts
+## 11.2 Checking linearity {#linearity}
 
-1. Most diagnostic tools for linear regression extend to logistic regression. Dfbetas show which coefficients an influential observation changes.
-2. Linearity on the log-odds scale should be checked for each continuous covariate: with categories as a quick look, and with polynomials or restricted cubic splines compared to the straight line by a test or by AIC/BIC.
-3. AIC can compare models that aren't nested.
-4. The ROC curve and its AUC measure discrimination: the probability that a random case is ranked above a random non-case. Estimates from the data used to fit the model are optimistic.
-5. Calibration is a separate property. The Hosmer–Lemeshow test depends on the number of groups and on the sample size, so look at the calibration plot; the link test checks for one kind of misspecification.
-:::
+{{< include _linearity.qmd >}}
 
-## Live tutorial and discussion
+## 11.3 Discrimination: the ROC curve {#roc}
 
-The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
+{{< include _roc.qmd >}}
+
+## 11.4 Calibration and goodness of fit {#calibration}
+
+{{< include _calibration.qmd >}}
+
+## 11.5 Exercises {#exercises}
+
+{{< include _exercises.qmd >}}
 
 ```{r}
 #| echo: false
 #| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
 dataset_modals()
 ```
+:::

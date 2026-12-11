@@ -1,0 +1,132 @@
+<!-- Section 3.6 of Module 3: Binary covariates, outliers and influential observations. Included by exercises.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R in your browser. Edit the code, press **Run Code**, and check your answer. If you get stuck, use the hints.
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+lowbwt <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv")
+```
+
+`r dataset("lowbwt")` has the birth weights (`bwt`, in grams) of 189 babies and information about their mothers, including `smoke` (1 = smoked during pregnancy, 0 = did not).
+
+#### Exercise 1: a binary covariate
+
+Fit the regression of birth weight on smoking. What is the difference in mean birth weight between babies of mothers who smoked and those who did not?
+
+```{webr}
+#| exercise: ex1
+fit <- lm(______ ~ ______, data = lowbwt)
+coef(fit)
+```
+
+::: {.hint exercise="ex1"}
+The outcome is `bwt` and the covariate is `smoke`.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+fit <- lm(bwt ~ smoke, data = lowbwt)
+coef(fit)
+```
+The slope is about $-282$: babies of mothers who smoked weighed on average 282 g less. The intercept, about 3055 g, is the mean birth weight for non-smokers.
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- coef(lm(bwt ~ smoke, data = lowbwt))
+if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! A difference of about -282 g.")
+} else {
+  list(correct = FALSE, message = "Use bwt as the outcome and smoke as the covariate.")
+}
+```
+
+#### Exercise 2: find the most influential observation
+
+Fit the regression of `bwt` on `age` (mother's age), then find the row number of the observation with the largest Cook's distance.
+
+```{webr}
+#| exercise: ex2
+fit <- lm(bwt ~ age, data = lowbwt)
+which.max(______(fit))
+```
+
+::: {.hint exercise="ex2"}
+The function that computes Cook's distance is `cooks.distance()`.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+which.max(cooks.distance(fit))
+```
+Row 130: a 45-year-old mother whose baby weighed 4990 g, the oldest mother and the heaviest baby in the data.
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+if (is.numeric(.result) && length(.result) == 1 && unname(.result) == 130) {
+  list(correct = TRUE, message = "Correct! Row 130. Look at lowbwt[130, ] to see why.")
+} else {
+  list(correct = FALSE, message = "Use which.max(cooks.distance(fit)).")
+}
+```
+
+#### Exercise 3: sensitivity analysis
+
+Refit the model without that observation and compare the slopes.
+
+```{webr}
+#| exercise: ex3
+fit_all <- lm(bwt ~ age, data = lowbwt)
+fit_without <- lm(bwt ~ age, data = lowbwt[-______, ])
+c(all = coef(fit_all)[2], without = coef(fit_without)[2])
+```
+
+::: {.hint exercise="ex3"}
+`lowbwt[-130, ]` is the data without row 130.
+:::
+
+::: {.solution exercise="ex3"}
+```r
+fit_without <- lm(bwt ~ age, data = lowbwt[-130, ])
+```
+The slope drops from about 12.4 g per year to 4.3 g per year: one mother out of 189 accounts for about two-thirds of it.
+:::
+
+### Independent exercise {#independent-exercise}
+
+`r dataset("lowbwt")` comes from a study of risk factors for low birth weight (less than 2500 g).
+
+1. Fit a linear regression of birth weight (`bwt`) on mother's age (`age`). Check the assumptions and interpret the results.
+2. Look for outliers and influential observations. How do the results change if you exclude them? What would you report?
+
+Discuss your answers on the discussion board.
+
+### Summary
+
+::: {.callout-tip}
+### This week's key concepts
+
+1. With a binary covariate coded 0/1, the intercept is the mean outcome in the reference group and the slope is the difference in means. Linear regression with one binary covariate is equivalent to the two-sample $t$-test that assumes equal variances.
+2. **Outliers** have large residuals: they are unusual in $Y$.
+3. **High-leverage points** have unusual covariate values: they are unusual in $x$. The exact formula for leverage matters less than understanding how such points can affect the regression.
+4. The residual vs leverage plot shows which observations may be influential:
+    - outliers with low leverage mainly shift the line up or down (the intercept);
+    - high-leverage points that are not outliers change little, but can make the slope look more precise than the rest of the data justify;
+    - points that are outliers **and** have high leverage can change both the intercept and the slope.
+5. When influential observations are found, check them, and use a sensitivity analysis (results with and without them) to show how much they matter.
+:::
+
+### Live tutorial and discussion
+
+The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.

@@ -1,0 +1,132 @@
+<!-- Section 11.4 of Module 11: Logistic regression: linearity, discrimination and calibration. Included by calibration.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A model is **calibrated** if its predicted probabilities match the observed proportions: among people given $\hat p \approx 0.2$, about 20% should have the outcome. Calibration and discrimination are different properties. The Hosmer–Lemeshow test compares observed and expected events in groups of predicted risk, but its power depends heavily on the sample size, so a calibration plot is more informative.
+:::
+
+### The Hosmer–Lemeshow test
+
+Sort the people by $\hat p_i$ and form $g$ groups (usually 10, by deciles of risk). In group $k$, compare the observed number of events $O_k$ with the expected number $E_k = \sum_{i \in k} \hat p_i$:
+$$
+X^2_{HL} = \sum_{k=1}^{g} \frac{(O_k - E_k)^2}{E_k(1 - E_k/n_k)},
+$$
+which is compared with a $\chi^2$ distribution on $g - 2$ degrees of freedom. A small $p$-value is evidence of poor calibration. In R the `ResourceSelection` package has `hoslem.test()`, but the statistic is short enough to compute yourself, which shows what it does.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Hosmer-Lemeshow test by hand: groups by quantiles of the predicted probability
+hosmer <- function(y, p, g = 10, show = TRUE) {
+  grp <- cut(p, unique(quantile(p, 0:g / g)), include.lowest = TRUE)
+  O <- tapply(y, grp, sum)        # observed events in each group
+  E <- tapply(p, grp, sum)        # expected events: the sum of the p-hats
+  n <- tapply(y, grp, length)
+  X2 <- sum((O - E)^2 / (E * (1 - E / n)))
+  df <- nlevels(grp) - 2
+  if (show) print(data.frame(n = as.vector(n), observed = as.vector(O), expected = round(as.vector(E), 1)))
+  c(X2 = X2, df = df, p = pchisq(X2, df, lower.tail = FALSE))
+}
+hosmer(wcgs4$chd69, wcgs4$pred.prob, g = 10)
+hosmer(wcgs4$chd69, wcgs4$pred.prob, g = 20, show = FALSE)
+# the same with the package: ResourceSelection::hoslem.test(wcgs4$chd69, wcgs4$pred.prob, g = 10)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* continuing from the model above
+estat gof, group(10) table               // Hosmer-Lemeshow (lfit in older versions)
+estat gof, group(20)
+```
+:::
+
+The test gives $X^2 = `r f1(hl10$X2)`$ on `r hl10$df` df ($p = `r f2(hl10$p)`$) with 10 groups and $p = `r f2(hl20$p)`$ with 20 groups: no evidence of poor calibration. The table of observed and expected counts is more useful than the $p$-value, and its graphical version is the **calibration plot**.
+
+Two weaknesses limit the test. The number of groups is arbitrary, and the $p$-value can change with it. And, like any goodness-of-fit test, its power depends on $n$: in a small study it misses real miscalibration, and in a very large study it rejects models whose miscalibration is too small to matter. The explorer shows both.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: the calibration explorer {#try-calibration}
+
+The points are the observed proportion of men with CHD against the mean predicted probability, in groups of predicted risk, for the CHD model above (the bars are 95% CIs). The sliders distort the predictions: $a$ adds the same amount to every predicted log-odds, and the slope $s$ stretches ($s > 1$) or shrinks ($s < 1$) the log-odds around their mean.
+
+```{r}
+#| echo: false
+#| results: asis
+fence <- strrep("`", 3)
+pj <- jsonlite::toJSON(round(unname(w4$p), 5), digits = NA)
+yj <- paste(w4$chd69, collapse = "")
+cat(fence, "{=html}\n", sep = "")
+cat(sprintf(
+'<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="calw" role="group" aria-label="Calibration explorer" data-p=\'%s\' data-y="%s">
+  <svg viewBox="0 0 560 330" role="img" aria-label="Calibration plot: observed proportion against mean predicted probability in groups of risk"></svg>
+  <div class="calw-ctl">
+    <label>Number of groups <span data-show="g"></span><input type="range" data-c="g" min="4" max="20" step="1" value="10"></label>
+    <label>Shift on the log-odds scale, a <span data-show="a"></span><input type="range" data-c="a" min="-1" max="1" step="0.05" value="0"></label>
+    <label>Calibration slope, s <span data-show="s"></span><input type="range" data-c="s" min="0.4" max="1.8" step="0.05" value="1"></label>
+    <label>Sample size: copies of the data <span data-show="k"></span><input type="range" data-c="k" min="1" max="20" step="1" value="1"></label>
+  </div>
+  <button type="button" class="calw-btn" data-reset>Reset</button>
+  <div class="calw-out" data-r="out"></div>
+</div>
+<script src="../../assets/calib-widget.js"></script>
+', pj, yj))
+cat(fence, "\n", sep = "")
+```
+
+Things to try:
+
+- With $a = 0$ and $s = 1$ (the real model) the points sit near the diagonal. Move the number of groups from 4 to 20 and watch the Hosmer–Lemeshow $p$-value move, although the model hasn't changed.
+- Set $a = 0.3$: every prediction is too high. The points drop below the line, the test detects it, and the **AUC doesn't change**, because the ranking of the men is the same. Discrimination and calibration are different things.
+- Set $s = 1.4$: predictions are too extreme (too low at low risk, too high at high risk), and the points lie on a line flatter than the diagonal. This is what overfitting does, and it's the topic of Week 12.
+- Go back to the real model and set copies of the data to 10. The same small discrepancies now give a much smaller $p$-value: with a large enough sample the test rejects any model.
+:::::
+
+### The link test
+
+A **specification (link) test** asks whether the model has missed some structure. Fit a second logistic regression of the outcome on the linear predictor $\hat\eta_i = x_i'\hat\beta$ and its square $\hat\eta_i^2$. If the model is correctly specified, the squared term shouldn't add anything. A significant $\hat\eta^2$ suggests a missing non-linear term, interaction or covariate, or the wrong link function. Stata does this with `linktest` (naming the terms `_hat` and `_hatsq`); in R it takes three lines.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+wcgs4$linpred  <- predict(out6, type = "link")   # the linear predictor x'beta-hat
+wcgs4$linpred2 <- wcgs4$linpred^2
+summary(glm(chd69 ~ linpred + linpred2, family = binomial, data = wcgs4))$coefficients
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* continuing from the model above
+linktest, nolog
+```
+:::
+
+The squared term isn't significant ($p = `r f2(lt["linpred2", 4])`$), so the test finds no evidence of misspecification. It looks for only one kind of departure, though, so a non-significant result is weak reassurance. (The coefficient of $\hat\eta$ itself is usually close to 1 and significant, but here $\hat\eta$ and $\hat\eta^2$ are strongly correlated and its $p$-value is `r f2(lt["linpred", 4])`; it's the squared term that matters.)
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q3 <- c("It roughly doubles, because AUC depends on calibration",
+        answer = "It doesn't change",
+        "It falls, because the model now overestimates risk")
+why3 <- c("Doubling the odds changes the predicted probabilities, but not their order.",
+          "Multiplying everyone's odds by 2 adds log 2 to every linear predictor, so the ranking of the people, and the AUC, are unchanged. Calibration gets worse.",
+          "The model does overestimate risk (calibration), but the AUC only uses the ranking.")
+cat("**3.** A model's predicted odds are all multiplied by 2. What happens to the AUC?", quiz_mcq(q3, why3))
+```
+:::::

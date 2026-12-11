@@ -1,0 +1,173 @@
+---
+title: "11.5 Exercises"
+subtitle: "Module 11: Logistic regression: linearity, discrimination and calibration"
+engine: knitr
+format:
+  html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages({library(patchwork); library(rms); library(pROC)})
+knitr::opts_chunk$set(message = FALSE)
+f2 <- function(x) sprintf("%.2f", x); f3 <- function(x) sprintf("%.3f", x); f1 <- function(x) sprintf("%.1f", x)
+
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+wcgs$age_10  <- (wcgs$age - mean(wcgs$age)) / 10
+wcgs$bmi_10  <- (wcgs$bmi - mean(wcgs$bmi)) / 10
+wcgs$sbp_50  <- (wcgs$sbp - mean(wcgs$sbp)) / 50
+wcgs$chol_50 <- (wcgs$chol - mean(wcgs$chol, na.rm = TRUE)) / 50
+v <- c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat", "age_10", "bmi_10", "chol_50", "sbp_50")
+w3 <- na.omit(wcgs[, v])
+w3$bmichol <- w3$bmi_10 * w3$chol_50; w3$bmisbp <- w3$bmi_10 * w3$sbp_50
+fml <- chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp
+
+# §1 dfbetas with the outlier kept
+out5 <- glm(fml, family = binomial, data = w3)
+dfbD <- as.data.frame(dfbetas(out5)); dfbD$idx <- seq_len(nrow(dfbD)); dfbD$id <- w3$id
+iout <- which(w3$chol == 645)
+w4 <- w3[w3$chol < 645, ]
+out6 <- glm(fml, family = binomial, data = w4)
+
+# §2 linearity: categories of age
+agec_fit <- glm(chd69 ~ factor(agec), family = binomial, data = wcgs)
+age_lin <- glm(chd69 ~ age, family = binomial, data = wcgs)
+
+# §2 birth data: polynomials
+birth <- read.csv(paste0(data_url, "birth.csv"))
+bm1 <- glm(admit.nc ~ weight, family = binomial, data = birth)
+bm2 <- glm(admit.nc ~ weight + I(weight^2), family = binomial, data = birth)
+bm3 <- glm(admit.nc ~ weight + I(weight^2) + I(weight^3), family = binomial, data = birth)
+b_aic <- sapply(list(bm1, bm2, bm3), AIC); b_bic <- sapply(list(bm1, bm2, bm3), BIC)
+b_lrt <- anova(bm1, bm2, test = "Chisq")[2, "Pr(>Chi)"]
+
+# §2 medcare: RCS
+medcare <- read.csv(paste0(data_url, "medcare.csv"))
+medcare$age <- medcare$age * 10
+dd <- datadist(medcare); options(datadist = "dd")
+mc1 <- lrm(healthpoor ~ rcs(age, 4), data = medcare)
+mc0 <- lrm(healthpoor ~ age, data = medcare)
+an_mc <- anova(mc1)
+p_nl <- an_mc[grep("Nonlinear", rownames(an_mc)), "P"]
+
+# §3 ROC
+w4$p <- fitted(out6)
+roc6 <- roc(w4$chd69, w4$p, ci = TRUE, quiet = TRUE)
+cut3 <- coords(roc6, c(0.05, 0.10, 0.20), input = "threshold", ret = c("threshold", "sensitivity", "specificity"))
+
+# §4 Hosmer-Lemeshow by hand, and the link test
+hosmer <- function(y, p, g = 10, show = TRUE) {
+  grp <- cut(p, unique(quantile(p, 0:g / g)), include.lowest = TRUE)
+  o <- tapply(y, grp, sum); e <- tapply(p, grp, sum); n <- tapply(y, grp, length)
+  X2 <- sum((o - e)^2 / (e * (1 - e / n)))
+  list(X2 = X2, df = nlevels(grp) - 2, p = pchisq(X2, nlevels(grp) - 2, lower.tail = FALSE),
+       table = data.frame(n = as.vector(n), observed = as.vector(o), expected = round(as.vector(e), 1)))
+}
+hl10 <- hosmer(w4$chd69, w4$p, 10); hl20 <- hosmer(w4$chd69, w4$p, 20)
+w4$linpred <- predict(out6, type = "link"); w4$linpred2 <- w4$linpred^2
+lt <- summary(glm(chd69 ~ linpred + linpred2, family = binomial, data = w4))$coefficients
+```
+
+```{r}
+#| label: earlier-sections
+#| include: false
+# Objects made on the earlier pages of this module
+run_earlier(c("_diagnostics.qmd", "_linearity.qmd", "_roc.qmd", "_calibration.qmd"))
+```
+
+```{stata}
+*| collectcode: true
+*| echo: false
+*| output: false
+* Data and models set up on the earlier pages of this module
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+* centre at the sample means and rescale, as in the book
+foreach v in age bmi sbp chol {
+    quietly summarize `v'
+    gen `v'_c = `v' - r(mean)
+}
+gen age10 = age_c/10
+gen bmi10 = bmi_c/10
+gen chol50 = chol_c/50
+gen sbp50 = sbp_c/50
+gen bmichol = bmi10*chol50
+gen bmisbp = bmi10*sbp50
+drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat)   // n = 3142, man 12237 kept
+logistic chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp, coef
+* ldfbeta creates one variable DF<name> per coefficient
+* (if Stata can't find it, type: search ldfbeta, and install it)
+ldfbeta
+gen index = _n
+scatter DFchol50 index, name(g1) mlabel(id)
+scatter DFbmicho index, name(g2) mlabel(id)
+graph combine g1 g2
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.dta", clear
+logistic admitnc weight, coef
+lincom 0.5*weight, or                 // OR for a 500 g (0.5 kg) increase
+estimates store m1
+estat ic
+gen weight2 = weight^2
+gen weight3 = weight^3
+logistic admitnc weight weight2, coef
+estimates store m2
+estat ic
+logistic admitnc weight weight2 weight3, coef
+estat ic
+lrtest m1 m2                          // LRT: is the quadratic term needed?
+* smoother and the fitted curve from the quadratic model
+quietly logistic admitnc weight weight2
+predict p2, pr
+sort weight
+twoway (scatter admitnc weight) (lpoly admitnc weight, degree(1) bwidth(0.8)) (line p2 weight)
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.dta", clear
+replace age = age*10                     // age is stored in decades
+mkspline agespl = age, cubic nknots(4) displayknots
+logistic healthpoor agespl*, coef
+test agespl2 agespl3                     // H0: linear in age
+estat ic
+logistic healthpoor age, coef
+estat ic
+* plot on the log-odds scale (adjustrcspline needs mkspline2: ssc install postrcspline)
+drop agespl*
+mkspline2 agespl = age, cubic nknots(4)
+logistic healthpoor agespl*, coef
+adjustrcspline, custominvlink("xb()") ytitle("log-odds")
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+foreach v in age bmi sbp chol {
+    quietly summarize `v'
+    gen `v'_c = `v' - r(mean)
+}
+gen age10 = age_c/10
+gen bmi10 = bmi_c/10
+gen chol50 = chol_c/50
+gen sbp50 = sbp_c/50
+gen bmichol = bmi10*chol50
+gen bmisbp = bmi10*sbp50
+drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat) | chol >= 645   // n = 3141
+logistic chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp
+lroc                                     // ROC curve and AUC
+predict p, pr
+roctab chd69 p                           // AUC with a 95% CI
+estat classification, cutoff(0.1)        // sensitivity and specificity at 0.1
+* continuing from the model above
+estat gof, group(10) table               // Hosmer-Lemeshow (lfit in older versions)
+estat gof, group(20)
+* continuing from the model above
+linktest, nolog
+```
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

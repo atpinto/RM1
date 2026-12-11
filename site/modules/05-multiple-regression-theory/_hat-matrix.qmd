@@ -1,0 +1,82 @@
+<!-- Section 5.3 of Module 5: Multiple linear regression theory. Included by hat-matrix.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+The fitted values are $\hat Y = HY$, where $H = X(X'X)^{-1}X'$ is the **hat matrix**: it "puts the hat on $Y$". Its diagonal elements $h_{ii}$ are the **leverages** from Week 3.
+:::
+
+The fitted values at the observed covariate values are
+
+$$
+\hat Y = X\hat\beta = X(X'X)^{-1}X'Y = HY, \qquad H = X(X'X)^{-1}X'.
+$$
+
+$H$ is $n \times n$ and depends only on $X$. Two properties are easy to check from the formula:
+
+1. $H$ is **symmetric**: $H' = H$.
+2. $H$ is **idempotent**: $HH = H$. Applying it twice changes nothing, because $\hat Y$ is already a fitted value.
+
+For an idempotent matrix, the trace (sum of the diagonal elements) equals the rank. So $\sum_i h_{ii} = p + 1$, the number of columns of $X$ (when $X$ has full rank). This is why the average leverage is $(p+1)/n$, which Week 3 wrote as $p/n$ with $p$ counting all the coefficients, and why the rule of thumb flags $h_{ii} > 2(p+1)/n$.
+
+The residuals are $e = Y - \hat Y = (I - H)Y$. A few lines of algebra using $HX = X$ give
+
+$$
+\text{E}(e) = 0, \qquad \text{var}(e) = \sigma^2 (I - H), \qquad \text{so } \text{var}(e_i) = \sigma^2 (1 - h_{ii}).
+$$
+
+Two things follow. The residuals don't all have the same variance, even though the errors $\varepsilon_i$ do: points with high leverage have *smaller* residual variance, because they pull the line towards themselves. Standardised residuals divide each $e_i$ by its own standard deviation $\hat\sigma\sqrt{1 - h_{ii}}$, which is what `rstandard()` in R and `predict, rstandard` in Stata compute. And the residuals are correlated with each other (the off-diagonal elements of $I - H$ aren't zero), unlike the errors. In a model with an intercept the residuals also add up to zero.
+
+### The geometry of least squares
+
+```{=html}
+<figure class="figure" id="fig-projection">
+<svg viewBox="0 0 640 330" role="img" aria-label="Diagram: the vector Y points up out of a tilted plane labelled 'all possible X beta'. A dashed perpendicular drops from the tip of Y to the plane, landing at Y-hat. The residual e is the vertical segment from Y-hat to Y and meets the plane at a right angle." style="max-width:640px;width:100%;height:auto;display:block;margin:0 auto">
+  <defs>
+    <marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
+    <marker id="pr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
+    <marker id="pg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#637238"/></marker>
+    <marker id="pk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6c757d"/></marker>
+  </defs>
+  <polygon points="40,250 420,300 610,200 230,150" fill="#eef2e3" stroke="#637238" stroke-width="1.5"/>
+  <text x="470" y="282" font-size="15" fill="#637238" font-style="italic">all possible Xβ</text>
+  <text x="470" y="300" font-size="12" fill="#637238">(the column space of X)</text>
+  <line x1="120" y1="240" x2="300" y2="174" stroke="#6c757d" stroke-width="1.4" marker-end="url(#pk)"/>
+  <text x="255" y="166" font-size="13" fill="#6c757d">column 1 of X</text>
+  <line x1="120" y1="240" x2="250" y2="274" stroke="#6c757d" stroke-width="1.4" marker-end="url(#pk)"/>
+  <text x="230" y="296" font-size="13" fill="#6c757d">column 2 of X</text>
+  <line x1="120" y1="240" x2="380" y2="40" stroke="#0072B2" stroke-width="3" marker-end="url(#pa)"/>
+  <text x="388" y="40" font-size="20" fill="#0072B2" font-weight="700">Y</text>
+  <line x1="120" y1="240" x2="380" y2="218" stroke="#637238" stroke-width="3" marker-end="url(#pg)"/>
+  <text x="388" y="236" font-size="20" fill="#637238" font-weight="700">Ŷ = HY</text>
+  <line x1="380" y1="218" x2="380" y2="46" stroke="#c0392b" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#pr)"/>
+  <text x="392" y="135" font-size="20" fill="#c0392b" font-weight="700">e = (I − H)Y</text>
+  <polyline points="380,204 366,205 366,219" fill="none" stroke="#c0392b" stroke-width="1.5"/>
+  <circle cx="120" cy="240" r="3.5" fill="#333"/><text x="96" y="262" font-size="13" fill="#333">0</text>
+</svg>
+<figcaption>Least squares as a projection. Each vector has $n$ elements, one per person, so it lives in $n$-dimensional space; the picture shows 3. The columns of $X$ span a flat surface (here a plane) of all the fitted values $X\beta$ the model can produce. $\hat Y$ is the point on that surface closest to $Y$: the foot of the perpendicular. The residual vector $e$ is at right angles to every column of $X$, which is exactly what the normal equations say: $X'(Y - X\hat\beta) = X'e = 0$.</figcaption>
+</figure>
+```
+
+There is a geometric way to see least squares. The vector $Y$ has $n$ elements, so it is a point in $n$-dimensional space. As $\beta$ varies, $X\beta$ traces out a flat subspace of dimension $p+1$. Least squares picks the point $\hat Y$ in that subspace closest to $Y$, and the closest point is always the **orthogonal projection**. $H$ is the matrix that does the projecting, which is why projecting twice changes nothing ($HH = H$). Pythagoras on the right-angled triangle formed by $\hat Y - \bar Y$, $e$ and $Y - \bar Y$ gives the sum-of-squares decomposition in §5.
+
+This [short video](https://www.youtube.com/watch?v=XfgohvQmKPU) explains the projection idea.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**4.** What is the sum of the leverages $h_{ii}$ for the glucose model in §2 (four covariates and an intercept)?",
+    quiz_num(5, tol = 0,
+             why = sprintf("The leverages are the diagonal of $H$, and its trace is the number of columns of $X$: $p + 1 = 5$. Check: `sum(hatvalues(fit))` gives %.0f. Their average is $5/%d = %.4f$.", sum(hatvalues(fit)), n, 5/n)))
+
+q5 <- c("The errors $\\varepsilon_i$ have different variances",
+        answer = "Each residual has variance $\\sigma^2(1 - h_{ii})$, which depends on its leverage",
+        "Residuals are always larger than the errors")
+why5 <- c("The model assumes all the errors have the same variance $\\sigma^2$. It is the residuals whose variances differ.",
+          "$\\text{var}(e) = \\sigma^2(I - H)$, so the $i$th residual has variance $\\sigma^2(1 - h_{ii})$. Dividing by $\\hat\\sigma\\sqrt{1 - h_{ii}}$ puts them all on the same scale.",
+          "Not so: high-leverage points pull the fitted line towards themselves, so their residuals tend to be *smaller*.")
+cat("\n\n**5.** Why are residuals standardised by $\\hat\\sigma\\sqrt{1 - h_{ii}}$ rather than just $\\hat\\sigma$?", quiz_mcq(q5, why5))
+```
+:::::

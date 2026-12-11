@@ -1,0 +1,119 @@
+<!-- Section 6.1 of Module 6: Interaction and collinearity. Included by interaction.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+There is **interaction** between two covariates when the effect of one depends on the value of the other. In a regression, add their **product** as an extra covariate. The test of interaction is the test of the product's coefficient.
+:::
+
+So far we have assumed that the effect of a covariate is the same for everyone. That isn't always true. A trial may find that drug A works better than drug B in patients over 65 but not in younger ones, or that the advantage of drug A grows with BMI. When the effect of one covariate on the outcome varies with the level of another, there is **interaction** between them, also called **effect modification**. Interaction terms are how subgroup analyses of trials are done. Your epidemiology notes have more examples.
+
+```{r}
+#| label: fig-interaction-types
+#| fig-cap: "Three models for an outcome $Y$, a covariate $x$ and a group (A or B). Top row: $x$ continuous. Bottom row: $x$ binary. Left: simple linear regression, one relationship for everyone. Middle: multiple regression with group as a second covariate; the lines are parallel, so the group difference is the same at every $x$. Right: interaction; the lines are not parallel, so the group difference depends on $x$."
+#| fig-alt: "A grid of six small plots. In the left column one line (top) or two means joined by a line (bottom). In the middle column two parallel lines for groups A and B. In the right column two lines with different slopes for groups A and B."
+#| fig-height: 5
+xx <- c(0, 10)
+mk <- function(a0, b0, a1, b1, title, groups = TRUE) {
+  d <- data.frame(x = rep(xx, 2), g = rep(c("A", "B"), each = 2),
+                  y = c(a0 + b0 * xx, a1 + b1 * xx))
+  if (!groups) d <- d[d$g == "A", ]
+  list(d = d, title = title)
+}
+panels <- list(mk(2, 0.6, 0, 0, "Simple regression", FALSE),
+               mk(2, 0.6, 5, 0.6, "Adjusted: parallel"),
+               mk(2, 0.6, 6, 0.1, "Interaction"))
+plot_row <- function(binary) {
+  lapply(seq_along(panels), function(k) {
+    d <- panels[[k]]$d
+    if (binary) d$x <- d$x / 10
+    p <- ggplot(d, aes(x, y, colour = if (k == 1) I(rm1_grey) else g)) +
+      geom_line(linewidth = 1.2)
+    if (binary) p <- p + geom_point(size = 3) + scale_x_continuous(breaks = c(0, 1), limits = c(-0.2, 1.2))
+    # panel 1 has a fixed grey line, so it gets no group colour scale
+    if (k > 1) p <- p + scale_colour_manual(values = c(A = rm1_blue, B = rm1_orange), name = "Group")
+    p +
+      coord_cartesian(ylim = c(0, 10)) +
+      labs(title = if (binary) NULL else panels[[k]]$title, x = if (binary) "x (binary)" else "x (continuous)", y = "Y") +
+      theme(axis.text.y = element_blank(), legend.position = "none")
+  })
+}
+wrap_plots(c(plot_row(FALSE), plot_row(TRUE)), ncol = 3) +
+  plot_annotation(caption = "Blue: group A.  Orange: group B.  Grey: everyone.")
+```
+
+### A regression model for interaction
+
+Start with two covariates and no interaction:
+
+$$
+\text{E}(Y) = \beta_0 + \beta_1 x_1 + \beta_2 x_2.
+$$
+
+To allow an interaction, add the product $x_1 x_2$ as a third covariate:
+
+$$
+\text{E}(Y) = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_1 x_2.
+$$
+
+To see why this works, group the terms in two ways:
+
+$$
+\text{E}(Y) = \beta_0 + \beta_1 x_1 + (\beta_2 + \beta_3 x_1)\,x_2
+\qquad\text{or}\qquad
+\text{E}(Y) = \beta_0 + (\beta_1 + \beta_3 x_2)\,x_1 + \beta_2 x_2.
+$$
+
+The first shows that the effect of $x_2$ is $\beta_2 + \beta_3 x_1$: it depends on $x_1$. The second shows the same for $x_1$. That is exactly what interaction means. The coefficients are interpreted as:
+
+- $\beta_0$: the mean of $Y$ when $x_1 = x_2 = 0$.
+- $\beta_1$: the effect of a one-unit increase in $x_1$ **when $x_2 = 0$**.
+- $\beta_2$: the effect of a one-unit increase in $x_2$ **when $x_1 = 0$**.
+- $\beta_3$: how much the effect of $x_1$ changes for each one-unit increase in $x_2$ (or, equivalently, how much the effect of $x_2$ changes per unit of $x_1$).
+
+The test of interaction is the test of $H_0: \beta_3 = 0$, so the $p$-value for $\beta_3$ measures the evidence for interaction. Notice that $\beta_1$ and $\beta_2$ are no longer "the effect of $x_1$" and "the effect of $x_2$": each is an effect at a particular value of the other covariate, $0$. If $0$ isn't a sensible value (a BMI of 0, an age of 0), **centre** the covariate first by subtracting a typical value, as in Example 2 below.
+
+::: {.column-margin .reading}
+**Reading:** Book section 4.6.5 (pp. 107–108), on points to consider when using a regression model with interaction.
+:::
+
+### Interaction in R and Stata
+
+You could create the product variable yourself and add it to the model, but let the software do it. For a categorical covariate with more than two categories the interaction needs a product for **every** indicator, and the software also needs to know the terms belong together for tests and predictions.
+
+::: {.panel-tabset group="language"}
+## R
+
+```r
+lm(Y ~ x1 + x2 + x1:x2, data = mydata)   # : is the product term only
+lm(Y ~ x1 * x2, data = mydata)           # * is shorthand for x1 + x2 + x1:x2
+```
+
+R works out from the data whether each variable is numeric or categorical (text or factor), so the same syntax works for every combination.
+
+## Stata
+
+```stata
+regress Y i.treat c.age i.treat#c.age    // # is the product term only
+regress Y i.treat##c.age                 // ## is shorthand for both covariates and their product
+regress Y c.age##c.BMI                   // two continuous covariates
+regress Y i.treat##i.sex                 // two categorical covariates
+```
+
+In an interaction Stata treats a variable as categorical unless you put `c.` in front of it. Always write `c.` for continuous covariates and `i.` for categorical ones; forgetting `c.` makes Stata fit a separate coefficient for every distinct value of age.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("$\\beta_1$, the coefficient of $x_1$",
+        answer = "$\\beta_1 + 2\\beta_3$",
+        "$\\beta_1 + \\beta_3$")
+why1 <- c("$\\beta_1$ is the effect of $x_1$ only when $x_2 = 0$.",
+          "The effect of $x_1$ is $\\beta_1 + \\beta_3 x_2$. At $x_2 = 2$ that is $\\beta_1 + 2\\beta_3$.",
+          "That is the effect of $x_1$ when $x_2 = 1$.")
+cat("**1.** In the model $\\text{E}(Y) = \\beta_0 + \\beta_1 x_1 + \\beta_2 x_2 + \\beta_3 x_1 x_2$, what is the effect of a one-unit increase in $x_1$ when $x_2 = 2$?", quiz_mcq(q1, why1))
+```
+:::::

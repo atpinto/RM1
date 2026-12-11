@@ -1,0 +1,60 @@
+<!-- Section 3.2 of Module 3: Binary covariates, outliers and influential observations. Included by unusual.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+An **outlier** is unusual in $Y$: it has a large residual. A **high-leverage** point is unusual in $x$. An **influential** point changes the results noticeably when it is removed. A point needs **both** some leverage and some outlyingness to be strongly influential.
+:::
+
+A few unusual observations can change the fitted line, the standard errors and the conclusions. We need words for the different ways a point can be unusual.
+
+- An **outlier** is an observation with a **large residual**: it lies far from the fitted line in the $Y$ direction.
+- A **high-leverage** point has an unusually high or low value of the **covariate**: it lies far from the other observations in the $x$ direction. It is unusual in $x$, whatever its $Y$.
+- An **influential** point is one whose removal would change the regression noticeably: the coefficient estimates, their standard errors or the $p$-values.
+
+Outliers and high-leverage points have the *potential* to be influential, but we have to check. Terminology varies: some authors call any point that is unusual in $x$ or in $Y$ an "outlier". In RM1 we use the definitions above.
+
+```{r}
+#| label: fig-unusual
+#| fig-cap: "The same 29 people (blue) plus one unusual point (orange) in three places. Red: the least squares line with the orange point. Dashed: the line without it. (A) An outlier in the middle of the $x$ range: large residual, low leverage. The line shifts up a little but its slope hardly changes. (B) High leverage, but on the line: it does not move the line (it makes the slope look more precise). (C) High leverage and off the line: the line is dragged towards it. This point is influential."
+#| fig-alt: "Three scatterplots of SBP against age. In A an orange point sits high above the middle of the cloud and the two lines are almost parallel. In B an orange point sits far to the right exactly on the line, and the two lines coincide. In C an orange point sits far to the right well below the line, and the solid line is pulled down so its slope is much flatter than the dashed line."
+#| fig-height: 3.8
+base <- data.frame(
+  x = c(39,45,47,65,46,67,42,67,56,64,59,34,42,48,45,17,20,19,36,50,39,21,44,53,63,29,25,69,56),
+  y = c(144,138,145,162,142,170,124,158,154,162,140,110,128,130,135,114,116,124,136,142,120,120,160,158,144,130,125,175,150))
+extra <- data.frame(case = c("A. Outlier", "B. High leverage, on the line", "C. High leverage, off the line"),
+                    x = c(44, 95, 95), y = c(195, 191, 115))
+lines_df <- do.call(rbind, lapply(seq_len(3), function(k) {
+  f1 <- coef(lm(y ~ x, data = rbind(base, extra[k, c("x", "y")])))
+  f0 <- coef(lm(y ~ x, data = base))
+  data.frame(case = extra$case[k], which = c("With the orange point", "Without it"),
+             a = c(f1[1], f0[1]), b = c(f1[2], f0[2]))
+}))
+pts <- merge(data.frame(case = extra$case), base)
+ggplot() +
+  geom_abline(data = lines_df, aes(intercept = a, slope = b, linetype = which, colour = which), linewidth = 1) +
+  geom_point(data = pts, aes(x, y), colour = rm1_blue, alpha = 0.6, size = 1.8) +
+  geom_point(data = extra, aes(x, y), colour = rm1_orange, size = 3.5) +
+  scale_linetype_manual(values = c("With the orange point" = "solid", "Without it" = "dashed"), name = NULL) +
+  scale_colour_manual(values = c("With the orange point" = "#c0392b", "Without it" = "grey30"), name = NULL) +
+  facet_wrap(~case, nrow = 1) +
+  coord_cartesian(xlim = c(10, 100), ylim = c(95, 205)) +
+  labs(x = "Age (years)", y = "SBP (mmHg)") +
+  theme(legend.position = "bottom", strip.text = element_text(face = "bold", hjust = 0))
+```
+
+Influence is roughly **leverage × outlyingness**. A point far out in $x$ acts like a long lever on the line: if it is also off the line (C), it pulls the line towards itself. An outlier near the middle of the $x$ values (A) has a short lever, so it mostly shifts the line up or down. A high-leverage point that agrees with the rest of the data (B) changes little, but it narrows the confidence interval for the slope, so the slope can look more precise than the other observations alone would support.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: drag a point {#try-influence}
+
+Drag any point. The point you touched last turns orange; the dashed line is the fit **without** it. The right panel and the boxes below measure how unusual it is.
+
+{{< include _influence-widget.qmd >}}
+
+Things to try:
+
+- Press **An outlier**. Its standardised residual is large, but the slope hardly changes. Its Cook's distance is still flagged: Cook's distance measures the change in all the fitted values, and removing this point lowers the whole line.
+- Press **High leverage, on the line**. The leverage is the largest in the data, but the residual and Cook's distance are tiny.
+- Press **High leverage, off the line**. Now every measure is flagged and the slope drops from about 0.95 to 0.56.
+- Drag the orange point straight up and down at age 20, then at age 45. Where does it move the line more?
+:::::

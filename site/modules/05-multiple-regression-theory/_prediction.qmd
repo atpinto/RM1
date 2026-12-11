@@ -1,0 +1,115 @@
+<!-- Section 5.6 of Module 5: Multiple linear regression theory. Included by prediction.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+For a person with covariate vector $x^*$, the estimated mean is $\hat y^* = x^{*\prime}\hat\beta$ with $\text{SE} = \hat\sigma\sqrt{x^{*\prime}(X'X)^{-1}x^*}$. For a single new person, add 1 under the square root to allow for their own random error.
+:::
+
+Week 1 introduced the two kinds of interval for simple linear regression. Matrix notation makes the multiple regression version short. Let $x^*$ be the $(p+1) \times 1$ vector of a person's covariate values, starting with a 1 for the intercept. The estimated mean outcome for people like them is
+
+$$
+\hat y^* = x^{*\prime}\hat\beta,
+$$
+
+a linear combination of the coefficients. By §4, its variance is $x^{*\prime}\,\text{var}(\hat\beta)\,x^* = \sigma^2 x^{*\prime}(X'X)^{-1}x^*$, so
+
+$$
+\text{SE}(\hat y^*) = \hat\sigma \sqrt{x^{*\prime}(X'X)^{-1}x^*} \qquad \text{(for the mean)},
+$$
+
+$$
+\text{SE}_{\text{pred}} = \hat\sigma \sqrt{1 + x^{*\prime}(X'X)^{-1}x^*} \qquad \text{(for one new person, } y^* = x^{*\prime}\beta + \varepsilon^*\text{)}.
+$$
+
+The extra 1 is the variance of the new person's own error, $\varepsilon^*$, relative to $\sigma^2$. The 95% intervals are $\hat y^* \pm t_{0.975,\,n-(p+1)} \times \text{SE}$. With large $n$ the $t$ quantile is close to 1.96.
+
+For a woman aged 65 who doesn't exercise or drink and has a BMI of 29, $x^{*\prime} = (1, 0, 65, 0, 29)$ and
+
+- the estimated **mean** glucose is `r num(ci[1], 1)` mg/dL, 95% CI `r num(ci[2], 1)` to `r num(ci[3], 1)` mg/dL (one decimal here, because the interval is under 2 mg/dL wide);
+- the 95% **prediction interval** for one such woman is `r num(pint[2], 1)` to `r num(pint[3], 1)` mg/dL.
+
+```{r}
+#| label: fig-pred
+#| fig-cap: "Estimated mean fasting glucose against BMI for women aged 65 who don't exercise or drink, with the 95% confidence interval for the mean (dark band) and the 95% prediction interval for one woman (light band). The dots are the women without diabetes aged 63 to 67. The vertical line marks BMI 29."
+#| fig-alt: "A rising line from about 87 mg/dL at BMI 20 to about 107 mg/dL at BMI 40. A narrow dark band hugs the line; a light band about 37 mg/dL wide surrounds it. Grey points are scattered mostly inside the light band. A vertical dotted line is at BMI 29."
+#| fig-height: 4.3
+grid <- data.frame(exercise = "no", age = 65, drinkany = "no", BMI = seq(18, 45, by = 0.25))
+cg <- cbind(grid, predict(fit, grid, interval = "confidence"))
+pg <- cbind(grid, predict(fit, grid, interval = "prediction"))
+near <- subset(hers_nd, age >= 63 & age <= 67)
+ggplot() +
+  geom_point(data = near, aes(BMI, glucose), colour = "grey55", alpha = 0.5, size = 1.4) +
+  geom_ribbon(data = pg, aes(BMI, ymin = lwr, ymax = upr), fill = rm1_blue, alpha = 0.15) +
+  geom_ribbon(data = cg, aes(BMI, ymin = lwr, ymax = upr), fill = rm1_blue, alpha = 0.45) +
+  geom_line(data = cg, aes(BMI, fit), colour = rm1_blue, linewidth = 1.1) +
+  geom_vline(xintercept = 29, linetype = "dotted") +
+  annotate("point", x = 29, y = ci[1], size = 3, colour = rm1_orange) +
+  coord_cartesian(xlim = c(18, 45), ylim = c(60, 135)) +
+  labs(x = expression("BMI (kg/m"^2*")"), y = "Fasting glucose (mg/dL)")
+```
+
+The confidence interval is narrow because it describes a mean estimated from 2,028 women. The prediction interval is about `r round((pint[3] - pint[2]) / (ci[3] - ci[2]))` times as wide: the uncertainty about one woman is dominated by how much individual women vary around the mean, $\sigma^2$, which no amount of data removes.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Covariate values of the new woman, named as in the data
+new <- data.frame(exercise = "no", age = 65, drinkany = "no", BMI = 29)
+predict(fit, newdata = new, interval = "confidence")   # 95% CI for the mean
+predict(fit, newdata = new, interval = "prediction")   # 95% prediction interval
+
+# The same by hand with the matrix formulas
+xs <- c(1, 0, 65, 0, 29)                    # 1 for the intercept, then the covariates
+yhat <- sum(xs * coef(fit))                 # x*' beta-hat
+se_mean <- sqrt(t(xs) %*% vcov(fit) %*% xs) # sigma-hat * sqrt(x*'(X'X)^-1 x*)
+se_pred <- sqrt(sigma(fit)^2 + se_mean^2)   # adds sigma-hat^2 under the root
+tq <- qt(0.975, df = fit$df.residual)
+c(yhat, yhat - tq * se_mean, yhat + tq * se_mean)
+c(yhat, yhat - tq * se_pred, yhat + tq * se_pred)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+regress glucose exercise age drinkany BMI if diabetes == 0
+
+* margins gives the estimated mean and its 95% CI at chosen covariate values
+margins, at(exercise = 0 age = 65 drinkany = 0 BMI = 29)
+
+* For the prediction interval, add the new woman as an extra row and use predict
+set obs `=_N + 1'
+replace exercise = 0 in L
+replace age = 65 in L
+replace drinkany = 0 in L
+replace BMI = 29 in L
+predict yhat in L, xb              // estimated mean
+predict se_mean in L, stdp         // SE for the mean
+predict se_pred in L, stdf         // SE for one new woman
+scalar tq = invttail(e(df_r), 0.025)
+list yhat se_mean se_pred in L
+display "95% CI: " yhat[_N] - tq*se_mean[_N] " to " yhat[_N] + tq*se_mean[_N]
+display "95% PI: " yhat[_N] - tq*se_pred[_N] " to " yhat[_N] + tq*se_pred[_N]
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q10 <- c("Both would shrink towards zero width",
+         answer = "The confidence interval would shrink towards zero width; the prediction interval would shrink towards $\\pm 1.96\\sigma$",
+         "Neither would change")
+why10 <- c("The prediction interval can never be narrower than the spread of individuals around the mean, $\\sigma$.",
+           "As $n$ grows, $x^{*\\prime}(X'X)^{-1}x^*$ goes to 0, so the CI shrinks. The prediction interval keeps the 1 under the square root: about $\\hat y^* \\pm 1.96\\sigma$.",
+           "Both depend on $n$ through $(X'X)^{-1}$, which gets smaller as data are added.")
+cat("**10.** Imagine HERS had 100 times as many women. What would happen to the two intervals for the 65-year-old woman?", quiz_mcq(q10, why10))
+```
+:::::

@@ -1,0 +1,63 @@
+<!-- Section 4.5 of Module 4: Multiple linear regression. Included by checking.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+The Week 2 tools still work: residuals vs fitted values for linearity and equal variance, and a normal quantile plot for normality. Add a plot of the residuals against each continuous covariate to find **which** covariate is causing a problem.
+:::
+
+- **Linearity.** Start with the residuals vs fitted values. If it shows a curve, plot the residuals against each **continuous** covariate to find the culprit. Linearity is automatic for binary and categorical covariates: each category gets its own mean.
+- **Equal variance.** The residuals vs fitted plot again. Follow up with residuals against each covariate: a scatterplot for continuous covariates, box plots by category for categorical ones.
+- **Normality.** A normal quantile plot or histogram of the residuals.
+- **Independence.** From the study design, as always.
+
+Outliers and influential points (Week 3) are checked the same way too: leverage and Cook's distance are defined for any number of covariates.
+
+```{r}
+#| label: fig-resid
+#| fig-cap: "Residual plots for the SBP model. (A) Residuals vs fitted values. (B, C) Residuals against the two continuous covariates, with a smooth curve. (D) Residuals by physical activity group. (E) Normal quantile plot. There is no clear curvature or fanning, the spread is similar across the activity groups, and the residuals are close to normal, with a slight right skew: the most negative residuals are less extreme than a normal distribution would give."
+#| fig-alt: "Five small panels. A, B and C are scatterplots of residuals with flat smooth curves near zero. D shows five box plots of similar spread. E shows points following a straight line except a few high points at the upper right."
+#| fig-height: 6
+d4 <- data.frame(fitted = fitted(fit_sbp), res = resid(fit_sbp), rstd = rstandard(fit_sbp),
+                 age = hers_subset$age, BMI = hers_subset$BMI, physact = hers_subset$physact)
+sm <- function(x) list(geom_hline(yintercept = 0, colour = "grey50"),
+                       geom_point(colour = rm1_blue, alpha = 0.45, size = 1.3),
+                       geom_smooth(method = "loess", formula = y ~ x, se = FALSE, colour = rm1_orange, linewidth = 1))
+pA <- ggplot(d4, aes(fitted, res)) + sm() + labs(x = "Fitted values", y = "Residuals", title = "A")
+pB <- ggplot(d4, aes(age, res)) + sm() + labs(x = "Age (years)", y = "Residuals", title = "B")
+pC <- ggplot(d4, aes(BMI, res)) + sm() + labs(x = "BMI", y = "Residuals", title = "C")
+pD <- ggplot(d4, aes(physact, res)) + geom_hline(yintercept = 0, colour = "grey50") +
+  geom_boxplot(fill = "#dbe8f3", outlier.size = 1) +
+  scale_x_discrete(labels = c("about", "much\nless", "smwht\nless", "smwht\nmore", "much\nmore")) +
+  labs(x = "Physical activity", y = "Residuals", title = "D")
+pE <- ggplot(d4, aes(sample = rstd)) + stat_qq(colour = rm1_blue, alpha = 0.6, size = 1.3) +
+  stat_qq_line(colour = rm1_orange) + labs(x = "Normal quantiles", y = "Standardised residuals", title = "E")
+(pA | pB | pC) / (pD | pE)
+```
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| eval: false
+plot(lm.multiple, which = 1)                       # residuals vs fitted
+plot(lm.multiple, which = 2)                       # normal quantile plot
+res <- resid(lm.multiple)
+plot(hers_subset$age, res); abline(h = 0)          # residuals vs age
+plot(hers_subset$BMI, res); abline(h = 0)          # residuals vs BMI
+boxplot(res ~ hers_subset$physact)                 # residuals by activity group
+```
+
+## Stata
+
+```{stata}
+*| eval: false
+quietly regress SBP age BMI i.drinkany ib3.physact
+rvfplot, yline(0)                  // residuals vs fitted
+rvpplot age, yline(0)              // residuals vs age
+rvpplot BMI, yline(0)              // residuals vs BMI
+predict res, residuals
+graph box res, over(physact)       // residuals by activity group
+qnorm res                          // normal quantile plot
+```
+:::

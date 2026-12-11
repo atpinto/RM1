@@ -1,0 +1,140 @@
+<!-- Section 6.4 of Module 6: Interaction and collinearity. Included by collinearity.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+**Collinearity** means two or more covariates are so strongly associated with each other that the model can't separate their effects. Coefficients become unstable and their standard errors inflate. The **variance inflation factor** (VIF) measures by how much.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book section 10.4.1 (pp. 421–422), on collinearity, and section 4.2.2.2 (p. 74) on the variance inflation factor.
+:::
+
+Each slope in a multiple regression is the effect of one covariate **holding the others constant**. If two covariates almost always move together, the data contain very little information about what happens when one changes and the other doesn't. Each slope is then estimated from that small amount of information and is very uncertain. Week 5 showed the extreme case: when one column of $X$ is an exact linear combination of others, $(X'X)^{-1}$ doesn't exist. Collinearity is the near-miss version, where the inverse exists but is unstable.
+
+```{r}
+#| label: fig-collinearity-sim
+#| fig-cap: "Why collinearity inflates standard errors. Each dot is the pair of estimates $(\\hat\\beta_1, \\hat\\beta_2)$ from one of 500 simulated studies of 100 people with $Y = x_1 + x_2 + \\varepsilon$, so the true values are both 1 (cross). Left: $x_1$ and $x_2$ uncorrelated. Right: correlation 0.95. The estimates are still unbiased, centred on the truth, but each one varies much more, and they are strongly negatively correlated: the data pin down $\\beta_1 + \\beta_2$ well, but not how it splits between the two."
+#| fig-alt: "Two scatterplots of beta-2-hat against beta-1-hat. The left cloud is small and round around (1, 1). The right cloud is a long narrow ellipse along a line of slope minus one through (1, 1), about three times as wide."
+#| fig-height: 4
+set.seed(606)
+sim <- function(rho) {
+  t(replicate(500, {
+    x1 <- rnorm(100); x2 <- rho * x1 + sqrt(1 - rho^2) * rnorm(100)
+    y <- x1 + x2 + rnorm(100, sd = 1)
+    coef(lm(y ~ x1 + x2))[2:3]
+  }))
+}
+s <- rbind(data.frame(sim(0), r = "Correlation 0"), data.frame(sim(0.95), r = "Correlation 0.95"))
+names(s)[1:2] <- c("b1", "b2")
+sds <- aggregate(b1 ~ r, s, sd)
+ggplot(s, aes(b1, b2)) +
+  geom_point(colour = rm1_blue, alpha = 0.35, size = 1.2) +
+  annotate("point", x = 1, y = 1, shape = 4, size = 4, stroke = 1.6, colour = rm1_orange) +
+  geom_text(data = sds, aes(x = -0.6, y = 2.6, label = sprintf("SD of estimates: %.2f", b1)), hjust = 0, size = 3.6, colour = "grey25") +
+  facet_wrap(~r) + coord_equal(xlim = c(-0.7, 2.7), ylim = c(-0.7, 2.7)) +
+  labs(x = expression(hat(beta)[1]), y = expression(hat(beta)[2])) +
+  theme(strip.text = element_text(face = "bold"))
+```
+
+### Try it: correlated covariates
+
+Set the correlation between two covariates, and between each of them and the outcome, and look at what happens to the coefficient estimates. Push the correlation between the covariates towards 1 and watch the estimates become unstable.
+
+```{r}
+#| echo: false
+sim_embed("https://atpinto.github.io/MultipleLinearRegression/mr_corr.html", "Correlated covariates (interactive simulation)", height = 1100, note = "Scroll inside the frame to see all the outputs.")
+```
+
+### The variance inflation factor
+
+Regress covariate $x_j$ on all the other covariates and call the resulting $R^2$ value $R_j^2$. Then
+
+$$
+\text{VIF}_j = \frac{1}{1 - R_j^2}.
+$$
+
+The variance of $\hat\beta_j$ is $\text{VIF}_j$ times what it would be if $x_j$ were uncorrelated with the other covariates, so the standard error is inflated by $\sqrt{\text{VIF}_j}$. A VIF of 1 means no collinearity. Cut-offs are rules of thumb and vary between authors: VIFs above 5 deserve a look, and VIFs above 10 usually indicate serious collinearity.
+
+### Detecting collinearity
+
+1. **Scatterplots and correlations** between pairs of covariates. These find pairs, but can miss a covariate that is close to a combination of several others.
+2. **Regressions of each covariate on the others.** The $R_j^2$ from these catch combinations too. This is cumbersome by hand, and the VIF does it for you.
+3. **VIFs**, after fitting the model: `car::vif()` in R, `estat vif` in Stata.
+4. **Symptoms in the output**: large standard errors, coefficients that change sign or size dramatically when a correlated covariate is added or removed, and an overall $F$-test that is significant when none of the individual $t$-tests is.
+
+### Example: four measures of body size
+
+Using `r dataset("hers_subset")`, suppose we model SBP with age and three measures of body size: weight, BMI and waist circumference.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# Correlations between the covariates
+round(cor(hers_subset[, c("age", "weight", "BMI", "waist")]), 2)
+
+# Weight alone, then all four covariates
+summary(lm(SBP ~ age + weight, data = hers_subset))$coefficients
+lm.size <- lm(SBP ~ age + weight + BMI + waist, data = hers_subset)
+summary(lm.size)$coefficients
+
+# Variance inflation factors
+library(car)
+vif(lm.size)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* Correlations between the covariates
+correlate age weight BMI waist
+
+* Weight alone, then all four covariates
+regress SBP age weight
+regress SBP age weight BMI waist
+
+* Variance inflation factors (after regress)
+estat vif
+```
+:::
+
+Weight, BMI and waist are strongly correlated (0.87 to 0.92). On its own, weight has a slope of `r f2(coef(fit_w)["weight"])` mmHg per kg (SE `r f2(summary(fit_w)$coefficients["weight", 2])`). With BMI and waist in the model it becomes `r f2(coef(fit_4)["weight"])` (SE `r f2(summary(fit_4)$coefficients["weight", 2])`): the sign flips and the standard error is about `r round(summary(fit_4)$coefficients["weight", 2] / summary(fit_w)$coefficients["weight", 2])` times as large. "Higher weight at the same BMI and waist" means "taller", which is why the coefficient changes meaning, and there is little information about it. The VIFs are `r paste(sprintf("%.1f", vif4[c("weight", "BMI", "waist")]), collapse = ", ")` for weight, BMI and waist, against `r sprintf("%.2f", vif4["age"])` for age.
+
+### Dealing with collinearity
+
+What to do depends on the purpose of the model (Week 1) and on which covariates are involved.
+
+- **Prediction.** If you only care about predicting the outcome and won't interpret individual coefficients, collinearity matters little. Keep the covariates that improve the predictions.
+- **Interpreting coefficients.** Fit models with one of the collinear covariates at a time, then see what each additional one adds. Choose on subject-matter grounds: the measure that makes most sense clinically, or is easiest and most reliable to collect.
+- **Combine them.** Replace the correlated covariates by one summary, such as BMI instead of height and weight.
+- **Sometimes keep them.** Collinearity is expected, and acceptable, between a covariate and its own square (Week 7) or between main effects and their interaction. It is also acceptable when one covariate is the exposure of interest and the other an important confounder: dropping the confounder to reduce the standard error would bias the estimate. Centring a continuous covariate reduces the collinearity between it and its interaction or square.
+
+Methods designed for many correlated covariates, such as ridge regression, are beyond RM1.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**4.** Regressing a covariate on all the other covariates gives $R_j^2 = 0.9$. What is its VIF?",
+    quiz_num(10, tol = 0.01,
+             why = "$\\text{VIF} = 1/(1 - 0.9) = 10$. Its standard error is $\\sqrt{10} \\approx 3.2$ times what it would be without the collinearity."))
+
+q5 <- c("The estimates of the coefficients are biased",
+        answer = "The standard errors of the coefficients of the correlated covariates are inflated",
+        "The model's predictions are poor")
+why5 <- c("Collinearity doesn't bias the estimates (see the simulation: still centred on the truth). It makes them imprecise.",
+          "Correct: there is little information about the effect of one covariate with the others held fixed, so its estimate varies a lot from sample to sample.",
+          "Predictions within the range of the data can be fine: the combination of covariates is well estimated even when the individual coefficients aren't.")
+cat("\n\n**5.** What is the main consequence of collinearity?", quiz_mcq(q5, why5))
+```
+:::::

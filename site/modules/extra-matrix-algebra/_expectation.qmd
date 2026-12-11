@@ -1,0 +1,45 @@
+<!-- Section 4. of Extra: Matrix algebra for statisticians. Included by expectation.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+The expected value of a random vector or matrix is taken element by element. Because expectation is linear, fixed matrices come out of it: $\text{E}(AY + b) = A\,\text{E}(Y) + b$.
+:::
+
+A **random vector** $Y = (Y_1, \dots, Y_n)'$ is a vector whose elements are random variables. Its expected value is the vector of expected values, and the same goes for a random matrix $Z$:
+
+$$
+\text{E}(Y) = \begin{bmatrix} \text{E}(Y_1) \\ \vdots \\ \text{E}(Y_n) \end{bmatrix} = \mu, \qquad
+\big[\text{E}(Z)\big]_{ij} = \text{E}(Z_{ij}).
+$$
+
+Since $\text{E}(aU + bV) = a\text{E}(U) + b\text{E}(V)$ for random variables, each element of $AY + b$ is a linear combination of the $Y_i$ plus a constant, and
+
+$$
+\boxed{\text{E}(AY + b) = A\mu + b}, \qquad \text{E}(AZB + C) = A\,\text{E}(Z)\,B + C, \qquad \text{E}(Y + W) = \text{E}(Y) + \text{E}(W),
+$$
+
+for fixed (non-random) $A$, $B$, $C$ and $b$ of compatible sizes. No independence or distributional assumption is needed. Two more facts follow from linearity: $\text{E}(a'Y) = a'\mu$, and $\text{E}[\text{tr}(Z)] = \text{tr}[\text{E}(Z)]$.
+
+**Examples.**
+
+- The sample mean $\bar Y = \tfrac1n 1'Y$. If every $Y_i$ has mean $m$, then $\mu = m1$ and $\text{E}(\bar Y) = \tfrac1n 1'(m1) = \tfrac1n\, m\, n = m$.
+- In the regression model $Y = X\beta + \varepsilon$ with $\text{E}(\varepsilon) = 0$, $\text{E}(Y) = X\beta$. The least squares estimator is a fixed matrix times $Y$, $\hat\beta = (X'X)^{-1}X'Y$, so $\text{E}(\hat\beta) = (X'X)^{-1}X'X\beta = \beta$: unbiased.
+- The residuals $e = (I - H)Y$ have $\text{E}(e) = (I - H)X\beta = X\beta - X\beta = 0$, because $HX = X$.
+
+What linearity does **not** give: $\text{E}(Y'AY) \neq \mu'A\mu$ and $\text{E}\big((X'X)^{-1}\big) \neq \big(\text{E}(X'X)\big)^{-1}$ when $X$ is random. Products of random quantities and inverses need the extra work of §6.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q7 <- c(answer = "$\\text{E}(Y_1 - Y_2) = \\mu_1 - \\mu_2$, with no assumptions about independence",
+        "$\\text{E}(Y_1 - Y_2) = \\mu_1 - \\mu_2$, but only if $Y_1$ and $Y_2$ are independent",
+        "$\\text{E}(Y_1 - Y_2) = \\mu_1 + \\mu_2$")
+why7 <- c("$Y_1 - Y_2 = a'Y$ with $a = (1, -1)'$, and $\\text{E}(a'Y) = a'\\mu$ always. Independence matters for the *variance*, not the mean.",
+          "Linearity of expectation holds for any joint distribution; independence is never needed for means.",
+          "$a = (1, -1)'$, so $a'\\mu = \\mu_1 - \\mu_2$. Signs add for variances of independent variables, not for means.")
+cat("**7.** $Y = (Y_1, Y_2)'$ has mean $\\mu = (\\mu_1, \\mu_2)'$. Which is right?", quiz_mcq(q7, why7))
+```
+:::::

@@ -1,0 +1,116 @@
+<!-- Section 4.2 of Module 4: Multiple linear regression. Included by mlr.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+With several covariates, each slope is the difference in the mean outcome for a one-unit difference in that covariate, **holding the other covariates constant**. That "holding constant" is what adjusts for confounding.
+:::
+
+### Video: Multiple linear regression
+
+::: {.panel-tabset group="language"}
+## R
+
+```{=html}
+<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/c5e9e31a-9cad-47cc-8d3c-c69f2993ae15" title="Week 4 video 2: multiple linear regression in R" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
+```
+
+## Stata
+
+```{=html}
+<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/23c852e9-6f9c-4402-8a10-97a47b69dbc8" title="Week 4 video 2: multiple linear regression in Stata" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
+```
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book sections 4.1 to 4.2.1.1 (pp. 69–73) on confounding and its adjustment, and 4.2.2 to 4.2.3 (pp. 73–75) on the variance of the coefficients, confidence intervals and $R^2$.
+:::
+
+The model with $p$ covariates is
+
+$$
+Y_i = \beta_0 + \beta_1 x_{i1} + \beta_2 x_{i2} + \dots + \beta_p x_{ip} + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma^2),
+$$
+
+with the same four assumptions as before (linearity, independence, equal variance, normality), now about the errors given **all** the covariates.
+
+- $\beta_0$ is the mean outcome when every covariate equals 0 (meaningful only if 0 is a sensible value for all of them).
+- $\beta_j$ is the difference in the mean outcome for a one-unit difference in $x_j$, **when all the other covariates are held fixed**. Each slope is an *adjusted* or *partial* effect.
+
+The estimates come from least squares, as before. Week 5 shows how in matrix form.
+
+### Example: SBP, age, BMI, alcohol and physical activity
+
+We return to SBP in `r dataset("hers_subset")` and add BMI, any alcohol use (`drinkany`) and physical activity (`physact`, 5 categories) to age:
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the data straight from the course data repository
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# physact is text. Put its categories in their natural order, with
+# "about as active" first so that it is the reference group (as in Stata below)
+hers_subset$physact <- factor(hers_subset$physact,
+  levels = c("about as active", "much less active", "somewhat less active",
+             "somewhat more active", "much more active"))
+
+# Several covariates: separate them with +
+lm.multiple <- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+summary(lm.multiple)
+confint(lm.multiple)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* physact is coded 1 = much less active ... 5 = much more active.
+* i. makes it categorical; ib3. makes category 3 (about as active) the reference
+codebook physact
+regress SBP age BMI i.drinkany ib3.physact
+```
+:::
+
+**Interpretation.** Holding BMI, alcohol use and physical activity constant, mean SBP was `r f2(b["age"])` mmHg higher for each additional year of age (95% CI `r f2(ci["age", 1])` to `r f2(ci["age", 2])` mmHg). On its own, age had a slope of `r f2(coef(fit_age)[2])` mmHg per year (Module 1), so adjusting for these factors changed the age estimate very little: they don't confound the association between age and SBP much in this sample. Women who drank alcohol had a mean SBP `r f1(abs(b["drinkanyyes"]))` mmHg lower than those who didn't, at the same age, BMI and activity level (95% CI `r f1(ci["drinkanyyes", 1])` to `r f1(ci["drinkanyyes", 2])` mmHg), with no clear evidence of a difference.
+
+$R^2 = `r sprintf("%.2f", summary(fit_sbp)$r.squared)`$: the model explains about `r round(100 * summary(fit_sbp)$r.squared)`% of the variation in SBP. $R^2$ never decreases when a covariate is added, even a useless one. The **adjusted $R^2$** (`r sprintf("%.2f", summary(fit_sbp)$adj.r.squared)` here) includes a penalty for the number of covariates. Neither tells you whether the model is right.
+
+### Try it: one continuous and one binary covariate
+
+With one continuous covariate and one binary covariate (and no interaction), the model is two **parallel lines**, one for each group: the binary coefficient is the vertical gap between them and the continuous coefficient is their common slope. Change the correlation between the two covariates, the $R^2$ and the sample size, and watch the fitted lines.
+
+```{r}
+#| echo: false
+sim_embed("https://atpinto.github.io/MultipleLinearRegression/cont_bin.html", "One continuous and one binary covariate (interactive simulation)", height = 860)
+```
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("Each woman's SBP rises by 0.68 mmHg per year",
+        answer = "Among women with the same BMI, alcohol use and activity level, mean SBP is 0.68 mmHg higher per extra year of age",
+        "Age explains 68% of the variation in SBP")
+why1 <- c("Each woman was measured once, so the model compares different women of different ages, not changes within a woman.",
+          sprintf("That is the adjusted interpretation: the comparison holds the other covariates fixed. (The estimate is %.2f.)", b["age"]),
+          sprintf("The proportion of variation explained is $R^2$, %.2f for the whole model.", summary(fit_sbp)$r.squared))
+cat("**1.** How do you interpret the age coefficient in the model above?", quiz_mcq(q1, why1))
+
+q2 <- c("Smoking: smokers exercise less and smoking affects glucose",
+        answer = "Hair colour: unrelated to exercise, but suppose it was associated with glucose",
+        "Age: older women exercise less and have higher glucose")
+why2 <- c("Smoking could be associated with both exercise and glucose, so it is a potential confounder.",
+          "A confounder must be associated with the exposure as well as the outcome. A variable unrelated to exercise can't distort the exercise comparison (try it in the explorer: set Z → X to 0).",
+          "Age is associated with both, so it is a potential confounder. That is why it is in the book's model.")
+cat("\n\n**2.** Which of these could **not** confound the association between exercise and glucose?", quiz_mcq(q2, why2))
+```
+:::::

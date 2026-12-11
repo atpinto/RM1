@@ -1,0 +1,131 @@
+<!-- Section 5.5 of Module 5: Multiple linear regression theory. Included by anova.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+The total variation in $Y$ splits into a part explained by the model and a part left in the residuals: $\text{SST} = \text{SSR} + \text{SSE}$. $R^2 = \text{SSR}/\text{SST}$, and the overall $F$-test compares the two parts.
+:::
+
+The **total sum of squares** measures the variation of the outcome around its mean. It splits into two parts:
+
+$$
+\underbrace{\sum_i (y_i - \bar y)^2}_{\text{SST (total)}} = \underbrace{\sum_i (\hat y_i - \bar y)^2}_{\text{SSR (regression)}} + \underbrace{\sum_i (y_i - \hat y_i)^2}_{\text{SSE (error)}}.
+$$
+
+```{r}
+#| label: fig-sst
+#| fig-cap: "The sum-of-squares decomposition for the 7-point example. Left: for each point, the total deviation $y_i - \\bar y$ (grey) is the sum of the part explained by the line, $\\hat y_i - \\bar y$ (green), and the residual $y_i - \\hat y_i$ (red). Right: square the deviations and add them up. The two parts add up to the total, because the residuals are uncorrelated with the fitted values (the right angle in the projection picture in §3)."
+#| fig-alt: "Left: seven points with a fitted line and a horizontal dashed line at the mean of y. For each point, three vertical segments show the total, explained and residual deviations. Right: a bar for SST of 3652 next to a stacked bar of SSR 2945 and SSE 707."
+#| fig-height: 4.2
+td <- test_data
+td$fit <- fitted(fit7)
+ybar <- mean(td$yy)
+off <- 0.9
+p1 <- ggplot(td, aes(xx, yy)) +
+  geom_hline(yintercept = ybar, linetype = "dashed", colour = "grey40") +
+  geom_abline(intercept = b7[1], slope = b7[2], colour = rm1_blue, linewidth = 1) +
+  geom_segment(aes(x = xx - off, xend = xx - off, y = ybar, yend = yy), colour = "grey55", linewidth = 1.6) +
+  geom_segment(aes(x = xx + off, xend = xx + off, y = ybar, yend = fit), colour = rm1_green, linewidth = 1.6) +
+  geom_segment(aes(x = xx + off, xend = xx + off, y = fit, yend = yy), colour = "#c0392b", linewidth = 1.6) +
+  geom_point(size = 2.8) +
+  annotate("text", x = 52, y = ybar - 3, label = "bar(y)", parse = TRUE, hjust = 1, colour = "grey30") +
+  labs(x = "x", y = "y")
+ss <- data.frame(bar = factor(c("SST", "SSR + SSE", "SSR + SSE"), levels = c("SST", "SSR + SSE")),
+                 part = factor(c("Total", "Explained (SSR)", "Residual (SSE)"),
+                               levels = c("Total", "Residual (SSE)", "Explained (SSR)")),
+                 val = c(sum((td$yy - ybar)^2), sum((td$fit - ybar)^2), sum(resid(fit7)^2)))
+p2 <- ggplot(ss, aes(bar, val, fill = part)) +
+  geom_col(width = 0.6, colour = "white") +
+  geom_text(aes(label = paste0(c("SST", "SSR", "SSE"), "\n", round(val))), position = position_stack(vjust = 0.5), colour = "white", fontface = "bold") +
+  scale_fill_manual(values = c("Total" = "grey55", "Explained (SSR)" = rm1_green, "Residual (SSE)" = "#c0392b"), name = NULL) +
+  labs(x = NULL, y = "Sum of squares") +
+  theme(legend.position = "none")
+p1 + p2 + plot_layout(widths = c(1.6, 1))
+```
+
+The fraction explained, $R^2 = \text{SSR}/\text{SST} = 1 - \text{SSE}/\text{SST}$, is the **coefficient of determination**. It is a descriptive measure of how strongly the covariates, taken together, are associated with the outcome. In simple linear regression it equals the squared correlation between $x$ and $Y$.
+
+All three sums of squares are **quadratic forms**: each can be written $Y'AY$ for a symmetric matrix $A$ (for example, $\text{SSE} = Y'(I - H)Y$). Under the normal error model, a quadratic form in $Y$, suitably scaled, has a chi-squared distribution. That fact is behind the distributions of the test statistics below, which we state without proof.
+
+### The ANOVA table
+
+| Source | Sum of squares | df | Mean square |
+|:-------|:--------------:|:--:|:-----------:|
+| Regression | SSR | $p$ | $\text{MSR} = \text{SSR}/p$ |
+| Error | SSE | $n - (p+1)$ | $\text{MSE} = \text{SSE}/[n-(p+1)]$ |
+| Total | SST | $n - 1$ | |
+
+: The ANOVA table for a model with $p$ covariates and an intercept. {.striped .hover}
+
+- The regression df is $p$, the number of slopes (the intercept isn't counted).
+- $\text{E}(\text{MSE}) = \sigma^2$, so MSE is the unbiased estimate of $\sigma^2$ used for the standard errors in §4. Its square root, $\hat\sigma$, is the "residual standard error" in R and "Root MSE" in Stata. Under normality, $\text{SSE}/\sigma^2 \sim \chi^2_{n-(p+1)}$.
+- The **overall $F$-test** tests the null hypothesis $\beta_1 = \beta_2 = \dots = \beta_p = 0$: does the model do better than the intercept alone? The statistic is $F = \text{MSR}/\text{MSE}$. Under the null hypothesis $\text{E}(\text{MSR}) = \sigma^2$ too, so $F$ should be near 1, and it has an $F$ distribution with $p$ and $n-(p+1)$ degrees of freedom.
+
+For the glucose model:
+
+```{r}
+#| echo: false
+aov_tab <- data.frame(
+  Source = c("Regression", "Error", "Total"),
+  `Sum of squares` = formatC(c(ssr, sse, sst), format = "f", digits = 0, big.mark = ","),
+  df = c(p, n - p - 1, n - 1),
+  `Mean square` = c(formatC(c(ssr / p, mse), format = "f", digits = 1, big.mark = ","), ""),
+  check.names = FALSE)
+knitr::kable(aov_tab, align = "lrrr")
+```
+
+$F = `r sprintf("%.1f", ssr/p)` / `r sprintf("%.2f", mse)` = `r num(Fst, 1)`$ on $(`r p`, `r n - p - 1`)$ degrees of freedom, $p < 0.001$: very strong evidence that at least one of the covariates is associated with glucose. Yet $R^2 = `r sprintf("%.2f", r2)`$: together they explain only `r round(100 * r2)`% of the variation. A tiny $p$-value and a small $R^2$ are not a contradiction. With 2,028 women, even modest associations are detected with confidence.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# summary() prints R-squared and the overall F-test at the bottom
+summary(fit)
+
+# The pieces of the ANOVA table by hand
+SST <- sum((Y - mean(Y))^2)
+SSE <- sum(resid(fit)^2)
+SSR <- SST - SSE
+c(SST = SST, SSR = SSR, SSE = SSE, R2 = SSR / SST)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* regress prints the ANOVA table above the coefficients:
+* Model = SSR, Residual = SSE, Total = SST
+regress glucose exercise age drinkany BMI
+```
+:::
+
+::: {.callout-warning collapse="true"}
+## A trap in R: `anova()` on a single model
+`anova(fit)` on one `lm` model gives **sequential** (Type I) sums of squares: each row tests a covariate *after* the covariates listed above it in the formula, ignoring those below it. Its $p$-values depend on the order of the covariates, and only the last row matches the $t$-test in `summary()`. That is rarely what you want in an adjusted analysis.
+
+```{r}
+#| code-fold: false
+#| collapse: true
+anova(fit)                       # sequential: exercise is tested ignoring age, drinkany and BMI
+```
+
+Use `anova()` to **compare two nested models**, as in Week 4: `anova(fit_without, fit_with)`. To test each covariate adjusted for all the others, use `drop1(fit, test = "F")` or `car::Anova(fit)`. For covariates with one coefficient each, these match the $t$-tests in `summary()`. Stata's `regress` output and its `test` command already work this way.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**8.** A model with 3 covariates is fitted to 50 people. SST = 1,000 and SSE = 600. What is $R^2$? Give two decimal places.",
+    quiz_num(0.40, tol = 0.005,
+             why = "SSR = SST − SSE = 400, so $R^2 = 400/1000 = 0.40$. Equivalently $1 - 600/1000$."))
+cat("\n\n**9.** For the same model, what is the overall $F$ statistic? Give one decimal place.",
+    quiz_num(round((400/3)/(600/46), 1), tol = 0.06,
+             why = sprintf("MSR = 400/3 = 133.3 and MSE = 600/(50 − 4) = 600/46 = 13.04, so $F = 133.3/13.04 = %.1f$ on (3, 46) df.", (400/3)/(600/46))))
+```
+:::::

@@ -1,0 +1,34 @@
+<!-- Section 8.1 of Module 8: Model building. Included by nested.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Model building means choosing the covariates, their functional form and any transformations. Which model is "best" depends on the **purpose**: prediction, estimating one exposure's effect, or exploring several predictors. Tools for comparing models help, but they don't replace subject-matter reasoning.
+:::
+
+The previous weeks gave you the tools to fit and interpret a multiple regression. Deciding *which* regression answers your research question is harder. You have to choose which covariates to include, how continuous covariates enter (linear, spline, categories), whether to transform anything, and whether to add interactions. This week starts with ways to measure how well a model performs, then shows how to use them in three different research contexts.
+
+### $F$-tests and likelihood ratio tests
+
+You have been comparing models since Week 4: the $F$-test compares a model with a simpler one that leaves out one or more terms (a categorical covariate's indicators, the non-linear terms of a spline, an interaction). For a single continuous or binary covariate it gives the same $p$-value as the $t$-test in the regression output. In linear regression the **likelihood ratio test** (LRT, which you'll use for logistic regression from Week 9) gives practically the same answer.
+
+::: {.callout-warning}
+$F$-tests and LRTs only compare **nested** models: the smaller model must be the bigger one with some terms removed. They can't compare, say, a model with BMI in categories against one with a spline in BMI, or splines with different knots. For those you need the measures in §2.
+:::
+
+```{r}
+#| label: fig-nested
+#| fig-cap: "Which models are nested? A is nested in B and in C (set the extra coefficients to zero). B and C are not nested in each other: neither is a special case of the other, so compare them with AIC or BIC."
+#| fig-alt: "Diagram with three boxes. A: HDL on BMI and age. B: A plus BMI squared. C: A with BMI as a 4-knot spline. Arrows from A to B and from A to C are labelled nested, F-test or LRT. A dashed line between B and C is labelled not nested, use AIC or BIC."
+#| fig-height: 2.4
+bx <- data.frame(x = c(1, 4, 4), y = c(1.5, 2.4, 0.6),
+                 lab = c("A: HDL ~ BMI + age", "B: HDL ~ BMI + BMI² + age", "C: HDL ~ rcs(BMI, 4) + age"))
+ggplot() +
+  geom_segment(aes(x = 1.9, y = 1.6, xend = 2.85, yend = 2.3), arrow = arrow(length = unit(2, "mm")), colour = rm1_green, linewidth = 0.8) +
+  geom_segment(aes(x = 1.9, y = 1.4, xend = 2.85, yend = 0.7), arrow = arrow(length = unit(2, "mm")), colour = rm1_green, linewidth = 0.8) +
+  geom_segment(aes(x = 4, y = 2.05, xend = 4, yend = 0.95), linetype = "dashed", colour = rm1_orange, linewidth = 0.8) +
+  geom_label(data = bx, aes(x, y, label = lab), size = 3.4, label.padding = unit(2.5, "mm"), fill = "#f4f6f9") +
+  annotate("text", x = 2.2, y = 2.2, label = "nested: F-test or LRT", colour = rm1_green, size = 3.2, hjust = 0.5, angle = 30) +
+  annotate("text", x = 2.2, y = 0.8, label = "nested: F-test or LRT", colour = rm1_green, size = 3.2, hjust = 0.5, angle = -30) +
+  annotate("text", x = 4.1, y = 1.5, label = "not nested:\nuse AIC or BIC", colour = rm1_orange, size = 3.2, hjust = 0) +
+  xlim(0, 5.6) + ylim(0.2, 2.8) + theme_void()
+```

@@ -1,0 +1,39 @@
+<!-- Section 9.1 of Module 9: Introduction to logistic regression. Included by why-logistic.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+For a binary outcome $Y$ (0 or 1), the mean is a probability: $\text{E}(Y \mid x) = P(Y = 1 \mid x) = p(x)$. A straight line for $p(x)$ can give probabilities below 0 or above 1. Logistic regression puts the straight line on the **log-odds** scale instead: $\log\{p/(1-p)\} = \beta_0 + \beta_1 x$.
+:::
+
+Many outcomes in health research are binary: death within 28 days, complete response at 3 months, a coronary event during follow-up. Code the event as $Y = 1$ and its absence as $Y = 0$. The mean of a 0/1 variable is the proportion of 1s, so modelling the mean of $Y$ means modelling the **probability** of the event.
+
+We could try simple linear regression, $p(x) = \beta_0 + \beta_1 x$, but it fails in three ways. The line is unbounded, so it eventually predicts probabilities below 0 or above 1. The variance of a binary outcome, $p(1 - p)$, depends on the mean, so it can't be constant. And the residuals can only take two values at each $x$, so they are nothing like normal.
+
+Throughout the second half of RM1 we use `r dataset("wcgs")`, from the Western Collaborative Group Study: 3154 men aged 39–59 who were free of coronary heart disease (CHD) at entry in 1960–61 and were followed for about 8.5 years. The outcome `chd69` is 1 if the man had a CHD event by 1969.
+
+```{r}
+#| label: fig-why
+#| fig-cap: "Proportion of men with a CHD event by age at entry (dots, size proportional to the number of men). Left: a straight line for the probability fits reasonably here, but extended to ages 20–90 it predicts negative probabilities for young men. Right: the logistic curve stays between 0 and 1."
+#| fig-alt: "Two panels of CHD proportion against age 20 to 90. Dots rise from about 0.05 at 40 to 0.15 at 59. Left: a straight line crosses zero below about age 33. Right: an S-shaped curve that approaches 0 at young ages."
+#| fig-height: 3.4
+gx <- data.frame(age = seq(20, 90, by = 0.5))
+gx$lin <- predict(fit_lpm, gx); gx$logit <- predict(fit_age, gx, type = "response")
+base <- ggplot(obs_age, aes(age, p)) + geom_hline(yintercept = 0, colour = "grey60") +
+  annotate("rect", xmin = 39, xmax = 59, ymin = -Inf, ymax = Inf, alpha = 0.08, fill = rm1_blue) +
+  geom_point(aes(size = n), colour = rm1_orange, alpha = 0.6, show.legend = FALSE) + scale_size_area(max_size = 3.5) +
+  coord_cartesian(ylim = c(-0.15, 0.5)) + labs(x = "Age (years)", y = "P(CHD)")
+(base + geom_line(data = gx, aes(y = lin), colour = rm1_blue, linewidth = 1.2) + labs(title = "Linear: p = β₀ + β₁ age")) +
+  (base + geom_line(data = gx, aes(y = logit), colour = rm1_green, linewidth = 1.2) + labs(title = "Logistic: logit p = β₀ + β₁ age"))
+```
+
+### Video 1: introduction to logistic regression
+
+::: {.panel-tabset group="language"}
+## R
+
+{{< video https://www.youtube.com/embed/oLHoGYNgaJY title="Introduction to logistic regression in R" aspect-ratio="16x9" >}}
+
+## Stata
+
+{{< video https://www.youtube.com/embed/_EPOoxmacOU title="Introduction to logistic regression in Stata" aspect-ratio="16x9" >}}
+:::

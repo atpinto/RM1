@@ -1,0 +1,114 @@
+<!-- Section 2.6 of Module 2: Checking assumptions. Included by exercises.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R in your browser. Edit the code, press **Run Code**, and check your answer. If you get stuck, use the hints.
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+assumptions <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/assumptions.csv")
+brain <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.csv")
+```
+
+#### Exercise 1: residual plots
+
+Fit the regression of `y2` on `x1` from `assumptions`, then draw the residual vs fitted plot. Which assumption looks violated?
+
+```{webr}
+#| exercise: ex1
+fit <- lm(______ ~ ______, data = assumptions)
+plot(fit, which = ______)
+```
+
+::: {.hint exercise="ex1"}
+`which = 1` gives the residual vs fitted plot and `which = 2` the normal quantile plot.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+fit <- lm(y2 ~ x1, data = assumptions)
+plot(fit, which = 1)
+```
+The residuals fan out as the fitted values increase, so the equal-variance assumption looks violated.
+:::
+
+#### Exercise 2: equal variance with a binary covariate
+
+For a binary covariate the residual plot is two vertical strips that are hard to read. Compare the standard deviation of `y1` in the two groups of `x2` instead.
+
+```{webr}
+#| exercise: ex2
+tapply(assumptions$______, assumptions$______, sd)
+```
+
+::: {.hint exercise="ex2"}
+`tapply(outcome, group, sd)` gives the standard deviation of the outcome in each group.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+tapply(assumptions$y1, assumptions$x2, sd)
+```
+About 0.37 and 0.70: the spread in one group is nearly twice the other, so equal variance is doubtful.
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- tapply(assumptions$y1, assumptions$x2, sd)
+if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! The two standard deviations are very different.")
+} else {
+  list(correct = FALSE, message = "Use y1 as the outcome and x2 as the group.")
+}
+```
+
+#### Exercise 3: back-transform a log-log slope
+
+Fit the log-log brain-weight model and calculate the factor change in geometric mean brain weight when body weight is multiplied by **10**.
+
+```{webr}
+#| exercise: ex3
+fit <- lm(log(brainwgt) ~ log(bodywgt), data = brain)
+______ ^ coef(fit)[2]
+```
+
+::: {.hint exercise="ex3"}
+A $k$-fold change in $x$ multiplies the geometric mean of $Y$ by $k^{\beta_1}$.
+:::
+
+::: {.solution exercise="ex3"}
+```r
+10 ^ coef(fit)[2]
+```
+About 5.65.
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- 10 ^ coef(lm(log(brainwgt) ~ log(bodywgt), data = brain))[2]
+if (is.numeric(.result) && isTRUE(abs(unname(.result) - unname(target)) < 1e-6)) {
+  list(correct = TRUE, message = "Correct! About 5.65 times as heavy.")
+} else {
+  list(correct = FALSE, message = "Raise 10 to the power of the slope.")
+}
+```
+
+### Independent exercise {#independent-exercise}
+
+`r dataset("assumptions")` contains simulated data for practising assumption checks. It has four continuous outcomes, `y1`, `y2`, `y3` and `y4`, a continuous covariate `x1` and a binary covariate `x2`. Check the assumptions of any or all of the eight possible simple linear regressions (4 outcomes × 2 covariates).
+
+For `x2`, linearity needs no check (two group means can always be joined by a straight line), and the residual vs fitted plot is two strips. Compare the spread in the two groups with box plots or group standard deviations instead.
+
+Discuss your answers on the discussion board.
+
+### Live tutorial and discussion
+
+The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.

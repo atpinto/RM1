@@ -1,0 +1,67 @@
+<!-- Section 9.6 of Module 9: Introduction to logistic regression. Included by confounding.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Confounding works as in linear regression: compare the crude (unadjusted) odds ratio with the adjusted one. If adjusting for plausible confounders changes the OR materially, report the adjusted OR.
+:::
+
+A confounder of the association between an exposure and a binary outcome is associated with the outcome, associated with the exposure, and not on the causal pathway between them (Week 4). Consider type A behaviour (`dibpat` = 1) against type B (`dibpat` = 0). Age, cholesterol, SBP and smoking are all associated with CHD and with behaviour pattern, and are unlikely to be consequences of it, so they are potential confounders. BMI is associated with CHD but not with behaviour pattern (check this yourself).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+crude <- glm(chd69 ~ dibpat, family = binomial, data = wcgs1)
+adj   <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke + dibpat,
+             family = binomial, data = wcgs1)
+exp(cbind(OR = coef(crude), confint(crude)))["dibpat", ]   # crude OR
+exp(cbind(OR = coef(adj), confint(adj)))["dibpat", ]       # adjusted OR
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Use the same men in both models: complete cases without the outlier
+logistic chd69 dibpat if chol < 645 & !missing(age_10, chol_50, bmi_10, sbp_50, smoke)
+logistic chd69 age_10 chol_50 bmi_10 sbp_50 i.smoke i.dibpat if chol < 645
+```
+:::
+
+```{r}
+#| label: fig-confound
+#| fig-cap: "Odds ratio for CHD, type A vs type B behaviour pattern, before and after adjustment for age, cholesterol, BMI, SBP and smoking."
+#| fig-alt: "Two odds ratios with confidence intervals: crude about 2.36, adjusted about 2.01, both clearly above 1."
+#| fig-height: 1.8
+#| out-width: "75%"
+cd <- data.frame(m = factor(c("Crude", "Adjusted"), levels = c("Adjusted", "Crude")),
+                 or = c(or_crude["dibpat", 1], or_adj["dibpat", 1]), lo = c(or_crude["dibpat", 2], or_adj["dibpat", 2]), hi = c(or_crude["dibpat", 3], or_adj["dibpat", 3]))
+ggplot(cd, aes(or, m)) + geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
+  geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.15, orientation = "y", colour = c(rm1_grey, rm1_blue)) +
+  geom_point(size = 3.2, colour = c(rm1_grey, rm1_blue)) + geom_text(aes(label = sprintf("%.2f", or)), vjust = -1, size = 3.3) +
+  scale_x_log10(breaks = c(1, 1.5, 2, 2.5, 3)) + coord_cartesian(xlim = c(0.9, 3.3)) + labs(x = "Odds ratio, type A vs type B (log scale)", y = NULL)
+```
+
+The crude OR is `r f2(or_crude["dibpat", 1])` (95% CI `r f2(or_crude["dibpat", 2])` to `r f2(or_crude["dibpat", 3])`); adjusted, it is `r f2(or_adj["dibpat", 1])` (`r f2(or_adj["dibpat", 2])` to `r f2(or_adj["dibpat", 3])`). Part of the crude association was due to the other risk factors, so there is some confounding, but the conclusion is unchanged: type A men had about twice the odds of CHD. As often in practice, the adjusted model includes all the plausible confounders, BMI too, even though BMI doesn't confound in these data; it might in other studies, and including it costs little. Book section 5.2.2 (pp. 156–158, optional) discusses this example further.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**5.** A categorical covariate with 5 categories is added to a logistic regression. How many degrees of freedom does the LRT for this covariate have?",
+    quiz_num(4, tol = 0, why = "Five categories need four indicators (one category is the reference), so the full model has four more parameters."))
+
+q6 <- c("Neither model has missing values in the variables they use",
+        answer = "Both models are fitted to exactly the same observations",
+        "The reduced model has fewer than half the parameters of the full model")
+why6 <- c("They may each be complete, yet based on different people if the extra covariate has missing values.",
+          "The log-likelihoods must come from the same data, otherwise their difference is meaningless.",
+          "The LRT works for any number of extra parameters, as long as the models are nested.")
+cat("\n\n**6.** What must be true for an LRT comparing two nested logistic models to be valid?", quiz_mcq(q6, why6))
+```
+:::::

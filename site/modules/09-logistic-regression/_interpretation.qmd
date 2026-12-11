@@ -1,0 +1,84 @@
+<!-- Section 9.3 of Module 9: Introduction to logistic regression. Included by interpretation.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+$\beta_1$ is the change in **log-odds** for a one-unit increase in $x$, so $e^{\beta_1}$ is the **odds ratio** (OR). For a binary covariate, $e^{\beta_1}$ is exactly the OR from the 2×2 table. $e^{\beta_0}$ is the odds (not the probability) when every covariate is 0.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book pp. 139–146 for an introduction to logistic regression, including section 5.1.1 (pp. 144–146) on interpreting a continuous covariate.
+:::
+
+### A binary covariate: arcus senilis
+
+Arcus senilis is a whitish ring around the iris that appears in some older adults and is thought to be related to serum cholesterol. In WCGS, `r sprintf("%.1f%%", 100 * tab_arcus[2, 2] / sum(tab_arcus[2, ]))` of men with arcus had a CHD event, against `r sprintf("%.1f%%", 100 * tab_arcus[1, 2] / sum(tab_arcus[1, ]))` of men without; a $\chi^2$ test gives $p < 0.001$. Logistic regression gives the same comparison as an odds ratio.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+
+# family = binomial makes glm() fit a logistic regression (logit link by default)
+fit0 <- glm(chd69 ~ arcus, family = binomial, data = wcgs)
+summary(fit0)
+
+# Odds ratios and 95% CIs: exponentiate the coefficients and their CI limits
+exp(coef(fit0))
+exp(confint(fit0))
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+
+* logistic reports odds ratios; add coef to see the coefficients (log-odds)
+logistic chd69 arcus, coef
+logistic chd69 arcus
+
+* logit chd69 arcus gives the coefficients too; logit ..., or gives the ORs
+```
+:::
+
+The intercept, $\hat\beta_0 = `r f3(b0[1])`$, is the log-odds of CHD in men **without** arcus (odds $e^{`r f3(b0[1])`} = `r f3(exp(b0[1]))`$). In men with arcus the log-odds is $\hat\beta_0 + \hat\beta_1 = `r f3(sum(b0))`$. The difference, $\hat\beta_1 = `r f3(b0[2])`$, is the log odds ratio, so men with arcus had $e^{`r f3(b0[2])`} = `r f2(exp(b0[2]))`$ times the odds of CHD of men without (95% CI `r f2(ci0[2, 1])` to `r f2(ci0[2, 2])`).
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: from the 2×2 table of CHD by arcus to $\hat\beta_0$, $\hat\beta_1 = \log \text{OR}$ and its standard error]{.deriv-text} [Open the animation](logit-derivation.html){.deriv-btn target="_blank"}
+:::
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Maximum likelihood, Wald tests and confidence intervals
+Logistic regression is fitted by **maximum likelihood**, not least squares: the estimates are the values of $\beta$ that make the observed 0s and 1s most probable. There is no closed formula; the software iterates to the answer. The $z$ statistic and $p$-value in the output are a **Wald test**, $\hat\beta/\text{SE}(\hat\beta)$ compared with a standard normal distribution. In R, `confint()` on a `glm` gives **profile likelihood** intervals, which can differ slightly from the Wald intervals $\hat\beta \pm 1.96\,\text{SE}$ given by `confint.default()` and by Stata. Both are valid in large samples.
+:::
+
+### A continuous covariate: age
+
+For a continuous covariate the interpretation is the same, per unit of $x$. The model for CHD and age gives $\hat\beta_1 = `r f3(ba[2])`$: each extra year of age multiplies the odds of CHD by $e^{`r f3(ba[2])`} = `r f2(exp(ba[2]))`$ (95% CI `r f2(cia[2, 1])` to `r f2(cia[2, 2])`), an increase of `r sprintf("%.1f%%", 100 * (exp(ba[2]) - 1))`. Over 10 years the odds ratio is $e^{10\hat\beta_1} = `r f2(exp(10 * ba[2]))`$, not $10 \times `r f2(exp(ba[2]))`$: effects add on the log-odds scale, so they multiply on the odds scale. To get the OR per 10 years directly, rescale the covariate first (`age_10 = age/10`), as the book does.
+
+::: {.callout-warning}
+An odds ratio is not a risk ratio. When the event is rare (below about 10%), the two are close. When it is common, the OR is further from 1 than the risk ratio. Say "the odds of CHD were 1.64 times as high", not "the risk was 1.64 times as high".
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**3.** In a logistic regression, the coefficient of a binary covariate is 0.7. What is the odds ratio? Give two decimal places.",
+    quiz_num(2.01, tol = 0.01, why = "$e^{0.7} = 2.01$: the odds in the group coded 1 are about twice the odds in the reference group."))
+
+q4 <- c("$5 \\times 1.10 = 1.50$",
+        answer = "$1.10^5 = 1.61$",
+        "$1.10 + 5 = 6.10$")
+why4 <- c("Effects add on the log-odds scale, so they multiply on the odds scale, not add.",
+          "Five one-unit steps each multiply the odds by 1.10: $1.10^5 = e^{5\\beta_1} = 1.61$.",
+          "Odds ratios combine by multiplication, not addition.")
+cat("\n\n**4.** The OR for a one-unit increase in $x$ is 1.10. What is the OR for a five-unit increase?", quiz_mcq(q4, why4))
+```
+:::::

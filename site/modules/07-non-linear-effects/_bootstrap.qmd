@@ -1,0 +1,168 @@
+<!-- Section 7.5 of Module 7: Non-linear effects, the bootstrap and robust standard errors. Included by bootstrap.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+The **bootstrap** estimates the sampling distribution of an estimate by resampling the data. Draw $n$ rows *with replacement*, refit the model, record the estimate, and repeat 1000 or more times. The SD of the estimates is a standard error; their 2.5th and 97.5th percentiles give a 95% confidence interval. No normality assumption is needed.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book section 3.6 (pp. 62–63), on the bootstrap.
+:::
+
+### Video: the bootstrap and heteroscedasticity
+
+::: {.panel-tabset group="language"}
+## R
+
+{{< video https://www.youtube.com/embed/68fndnP_PV0 title="The bootstrap and heteroscedasticity in R" aspect-ratio="16x9" >}}
+
+## Stata
+
+{{< video https://www.youtube.com/embed/2PWYd8fWniw title="The bootstrap and heteroscedasticity in Stata" aspect-ratio="16x9" >}}
+:::
+
+The confidence intervals from `lm` and `regress` rely on the residuals being normal, or on the sample being large enough for the central limit theorem to rescue us (Module 1). You met the bootstrap in PSI. It replaces the theory with computing: if the sample is a fair picture of the population, then drawing new samples from the sample mimics drawing new samples from the population. Resampling whole rows (**case resampling**) keeps each person's outcome and covariates together.
+
+```{r}
+#| label: fig-boot-idea
+#| fig-cap: "The bootstrap in four steps. Each resample has the same size as the data, so some people appear several times and others not at all."
+#| fig-alt: "Diagram: the original sample of n people, three arrows to bootstrap resamples where some people repeat, each giving a slope estimate, which together form a histogram."
+#| fig-height: 2.6
+set.seed(3)
+ids <- 1:8
+rs <- lapply(1:3, function(i) sort(sample(ids, replace = TRUE)))
+lab <- c(paste(ids, collapse = " "), sapply(rs, paste, collapse = " "))
+box <- data.frame(x = c(1, 3, 3, 3), y = c(2, 3.2, 2, 0.8), lab = lab,
+                  head = c("Original sample", "Resample 1", "Resample 2", "Resample 3"))
+ggplot() +
+  geom_segment(data = box[2:4, ], aes(x = 1.55, y = 2, xend = 2.4, yend = y), arrow = arrow(length = unit(2, "mm")), colour = rm1_grey) +
+  geom_segment(data = box[2:4, ], aes(x = 3.6, y = y, xend = 4.35, yend = 2), arrow = arrow(length = unit(2, "mm")), colour = rm1_grey) +
+  geom_label(data = box, aes(x, y, label = paste0(head, "\n", lab)), size = 3.2, label.padding = unit(3, "mm"),
+             fill = c("#e8f0f8", rep("#fdf0e6", 3))) +
+  annotate("label", x = 5, y = 2, label = "Refit each one\n→ 1000 slopes\n→ SE and CI", size = 3.2, fill = "#eef3e6") +
+  xlim(0.3, 5.7) + ylim(0.3, 3.7) + theme_void()
+```
+
+::::: {.activity .try-it .column-page-right}
+### Try it: the bootstrap explorer {#try-bootstrap}
+
+Forty people, with errors that are skewed and get larger with $x$, so the usual assumptions fail. Each press draws resamples and refits the line. Hollow dots were not drawn in the latest resample; bigger dots were drawn more than once.
+
+```{=html}
+<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="bw" role="group" aria-label="Bootstrap explorer">
+  <div class="bw-panels">
+    <div><svg data-b="data" viewBox="0 0 330 260" role="img" aria-label="Scatter plot with the original fitted line (dashed) and the latest bootstrap line (orange)"></svg>
+      <div class="bw-cap">Dashed: fit to the original sample. Orange: fit to the latest resample.</div></div>
+    <div><svg data-b="hist" viewBox="0 0 330 260" role="img" aria-label="Histogram of bootstrap slopes"></svg>
+      <div class="bw-cap">Bootstrap slopes. Blue lines: percentile 95% CI.</div></div>
+  </div>
+  <div class="bw-btns">Draw:
+    <button type="button" data-k="1">1 resample</button>
+    <button type="button" data-k="10">10</button>
+    <button type="button" data-k="100">100</button>
+    <button type="button" data-k="1000">1000</button>
+    <button type="button" data-b="reset">↺ start again</button>
+  </div>
+  <div class="bw-out" data-b="out"></div>
+</div>
+<script src="../../assets/boot-widget.js"></script>
+```
+
+Things to try:
+
+- Draw one resample at a time and watch which points repeat. The orange line wobbles around the dashed one.
+- Draw 1000. Compare the bootstrap SE with the model-based SE. Here the bootstrap SE is larger, because the model-based SE assumes constant variance.
+- Start again and draw 1000 more. The interval changes a little: that is Monte Carlo error, which shrinks as the number of resamples grows.
+:::::
+
+### Example: HDL cholesterol in HERS
+
+The book's example models HDL cholesterol (mg/dL) in the `r nobs(fit_hdl)` women without diabetes in `r dataset("hersdata", label = "hersdata.csv")` with complete data, with BMI, age and alcohol use (`drinkany`) as covariates. The residuals are somewhat skewed, so we check the confidence intervals with the bootstrap.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+library(boot)
+hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+
+# Women without diabetes, complete cases on the variables we need
+# (resampling rows with missing values would change n from sample to sample)
+hers.nd <- na.omit(subset(hers, diabetes == "no")[, c("HDL", "BMI", "age", "drinkany")])
+fit.hdl <- lm(HDL ~ BMI + age + drinkany, data = hers.nd)
+confint(fit.hdl)
+
+# The statistic: refit on the rows in i and return the coefficients
+coefs <- function(data, i) coef(lm(HDL ~ BMI + age + drinkany, data = data[i, ]))
+
+set.seed(12345)                       # for reproducible resamples
+b <- boot(hers.nd, coefs, R = 1000)
+b                                     # bootstrap SEs in the "std. error" column
+
+# 95% CIs for the BMI coefficient (index = 2: the second coefficient)
+boot.ci(b, index = 2, type = c("norm", "perc"))
+# BCa needs an extra step when R is smaller than n (jackknife influence values)
+boot.ci(b, index = 2, type = "bca", L = empinf(b, index = 2, type = "jack"))
+
+hist(b$t[, 2], breaks = 30, main = "Bootstrap distribution", xlab = "BMI coefficient")
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+keep if diabetes == 0
+regress HDL BMI age i.drinkany
+
+* The bootstrap prefix resamples rows, refits and collects the coefficients
+bootstrap, reps(1000) seed(12345): regress HDL BMI age i.drinkany
+
+* Normal, percentile and BCa intervals
+estat bootstrap, all
+```
+:::
+
+```{r}
+#| echo: false
+#| label: tbl-boot
+#| tbl-cap: "Four 95% confidence intervals for the BMI coefficient (mg/dL per kg/m²), estimate −0.404."
+tb <- data.frame(
+  Method = c("Model-based (normal theory)", "Bootstrap, normal", "Bootstrap, percentile", "Bootstrap, BCa"),
+  SE = c(f4(summary(fit_hdl)$coefficients["BMI", 2]), f4(sd(b_hdl$t[, 2])), "", ""),
+  CI = c(paste(f3(ci_hdl["BMI", ]), collapse = " to "), paste(f3(bci$normal[2:3]), collapse = " to "),
+         paste(f3(bci$percent[4:5]), collapse = " to "), paste(f3(bca$bca[4:5]), collapse = " to ")))
+knitr::kable(tb, col.names = c("Method", "SE", "95% CI"), align = "lcc")
+```
+
+All four intervals agree closely: with `r nobs(fit_hdl)` women the central limit theorem works well and the mild skewness doesn't matter. That is a useful result, not a wasted effort: the bootstrap has confirmed the standard analysis. The bootstrap earns its keep with small samples, strongly skewed errors, or statistics with no standard-error formula (a ratio of two coefficients, a median, the age at which a spline curve peaks).
+
+Which bootstrap interval? The **percentile** interval is the simplest and doesn't assume a normal sampling distribution. The **BCa** (bias-corrected and accelerated) interval adjusts the percentiles for bias and skewness and is usually the most accurate. Use at least 1000 resamples for a 95% interval, and set a seed so that your results can be reproduced. Different software or seeds give slightly different numbers.
+
+::: {.callout-warning}
+The bootstrap does not fix every problem. Case resampling still assumes the observations are **independent**, and the estimate itself must make sense: bootstrapping a straight line through curved data gives a precise answer to the wrong question.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q4 <- c("Draw $n$ rows without replacement and refit",
+        answer = "Draw $n$ rows with replacement and refit",
+        "Draw $n/2$ rows with replacement and refit")
+why4 <- c("Without replacement you get the original sample back every time (in a different order).",
+          "Sampling with replacement from the data mimics sampling from the population.",
+          "Resamples must be the same size as the data, otherwise the spread of the estimates is too large.")
+cat("**4.** How is one bootstrap resample drawn?", quiz_mcq(q4, why4))
+
+cat("\n\n**5.** You have 1000 bootstrap estimates of a coefficient, sorted from smallest to largest. Which estimate (position in the sorted list) is the lower limit of the percentile 95% CI? Give the nearest whole number.",
+    quiz_num(25, tol = 1, why = "The lower limit is the 2.5th percentile: 2.5% of 1000 is the 25th value (or between the 25th and 26th, depending on the definition)."))
+```
+:::::

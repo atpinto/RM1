@@ -1,0 +1,111 @@
+---
+title: "7.6 Non-constant variance and robust standard errors"
+subtitle: "Module 7: Non-linear effects, the bootstrap and robust standard errors"
+engine: knitr
+format:
+  html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages({library(patchwork); library(rms); library(boot); library(sandwich); library(lmtest)})
+
+# §1–§4: triceps skinfold thickness and age, 892 women
+tri <- read.csv(paste0(data_url, "triceps.csv"))
+fit_lin <- lm(logthick ~ age, data = tri)
+fit_cub <- lm(logthick ~ poly(age, 3, raw = TRUE), data = tri)
+f_cub <- anova(fit_lin, fit_cub)
+knots4 <- quantile(tri$age, c(0.05, 0.35, 0.65, 0.95))
+dd <- datadist(tri); options(datadist = "dd")
+fit_rcs <- ols(logthick ~ rcs(age, 4), data = tri)
+an_rcs <- anova(fit_rcs)
+fit_man <- ols(logthick ~ rcs(age, c(10, 20, 35, 45)), data = tri)
+# the same spline with lm(), so the curve is an explicit linear combination
+S <- rcspline.eval(tri$age, knots = knots4, inclx = TRUE)
+fit_rl <- lm(tri$logthick ~ S)
+f_age <- function(a) drop(cbind(1, rcspline.eval(a, knots = knots4, inclx = TRUE)) %*% coef(fit_rl))
+d10 <- f_age(11) - f_age(10)
+w10 <- c(0, rcspline.eval(11, knots = knots4, inclx = TRUE) - rcspline.eval(10, knots = knots4, inclx = TRUE))
+se10 <- sqrt(drop(t(w10) %*% vcov(fit_rl) %*% w10))
+slope10 <- (f_age(10.001) - f_age(9.999)) / 0.002
+# fractional polynomials of degree 1 and 2
+P <- c(-2, -1, -0.5, 0, 0.5, 1, 2, 3)
+trp <- function(x, p) if (p == 0) log(x) else x^p
+fp1 <- sapply(P, function(p) AIC(lm(tri$logthick ~ trp(tri$age, p))))
+fp2 <- do.call(rbind, lapply(seq_along(P), function(i) do.call(rbind, lapply(i:length(P), function(j) {
+  x1 <- trp(tri$age, P[i]); x2 <- if (i == j) x1 * log(tri$age) else trp(tri$age, P[j])
+  data.frame(p1 = P[i], p2 = P[j], aic = AIC(lm(tri$logthick ~ x1 + x2)))
+}))))
+fp2_best <- fp2[which.min(fp2$aic), ]
+x1b <- trp(tri$age, fp2_best$p1); x2b <- if (fp2_best$p1 == fp2_best$p2) x1b * log(tri$age) else trp(tri$age, fp2_best$p2)
+fit_fp2 <- lm(tri$logthick ~ x1b + x2b)
+aics <- c(linear = AIC(fit_lin), cubic = AIC(fit_cub), fp2 = AIC(fit_fp2), rcs4 = unname(AIC(fit_rcs)), manual = unname(AIC(fit_man)))
+
+# §5–§6: HDL in women without diabetes (HERS), complete cases
+hers <- read.csv(paste0(data_url, "hersdata.csv"), na.strings = c("", "NA"))
+hers_nd <- na.omit(subset(hers, diabetes == "no")[, c("HDL", "BMI", "age", "drinkany")])
+fit_hdl <- lm(HDL ~ BMI + age + drinkany, data = hers_nd)
+ci_hdl <- confint(fit_hdl)
+set.seed(12345)
+b_hdl <- boot(hers_nd, function(d, i) coef(lm(HDL ~ BMI + age + drinkany, data = d[i, ])), R = 1000)
+bci <- boot.ci(b_hdl, index = 2, type = c("norm", "perc"))
+bca <- boot.ci(b_hdl, index = 2, type = "bca", L = empinf(b_hdl, index = 2, type = "jack"))
+rob <- coeftest(fit_hdl, vcov. = vcovHC(fit_hdl, type = "HC3"))
+rob_ci <- coefci(fit_hdl, vcov. = vcovHC(fit_hdl, type = "HC3"))
+f2 <- function(v) sprintf("%.2f", v); f3 <- function(v) sprintf("%.3f", v); f4 <- function(v) sprintf("%.4f", v)
+```
+
+```{r}
+#| label: earlier-sections
+#| include: false
+# Objects made on the earlier pages of this module
+run_earlier(c("_non-linear.qmd", "_polynomials.qmd", "_splines.qmd", "_fractional-polynomials.qmd", "_bootstrap.qmd"))
+```
+
+```{stata}
+*| collectcode: true
+*| echo: false
+*| output: false
+* Data and models set up on the earlier pages of this module
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.dta", clear
+* c.age##c.age##c.age gives age, age^2 and age^3
+regress logthick c.age##c.age##c.age
+* One F-test of the two extra terms together
+test c.age#c.age c.age#c.age#c.age
+* Create 3 basis variables age_spl1-age_spl3 with 4 knots at the default
+* locations; displayknots shows where they are
+mkspline age_spl = age, cubic nknots(4) displayknots
+regress logthick age_spl*
+* Are the extra spline terms needed? (age_spl1 is age itself)
+test age_spl2 age_spl3
+* Fitted curve with its 95% confidence band
+predict fit, xb
+predict se, stdp
+gen lo = fit - 1.96*se
+gen hi = fit + 1.96*se
+sort age
+twoway (rarea lo hi age, color(gs13)) (line fit age) (scatter logthick age, msize(tiny))
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+keep if diabetes == 0
+regress HDL BMI age i.drinkany
+* The bootstrap prefix resamples rows, refits and collects the coefficients
+bootstrap, reps(1000) seed(12345): regress HDL BMI age i.drinkany
+* Normal, percentile and BCa intervals
+estat bootstrap, all
+```
+
+{{< include _robust.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

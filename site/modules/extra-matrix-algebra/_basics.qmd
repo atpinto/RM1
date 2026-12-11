@@ -1,0 +1,140 @@
+<!-- Section 1. of Extra: Matrix algebra for statisticians. Included by basics.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A matrix is a rectangular table of numbers with $r$ rows and $c$ columns ($r \times c$). Two matrices can be multiplied only when the number of **columns** of the first equals the number of **rows** of the second, and the order of multiplication matters.
+:::
+
+### Notation
+
+We write matrices with capital letters and vectors with lower-case letters, except that random vectors such as $Y$ and $\varepsilon$ keep the capital letters they have in the regression model. Element $(i, j)$ of $A$, in row $i$ and column $j$, is $a_{ij}$. A vector is a matrix with one column, so $a$ of length $n$ is $n \times 1$. Its **transpose** $a'$ is the $1 \times n$ row $(a_1, \dots, a_n)$. The transpose of an $r \times c$ matrix $A$ is the $c \times r$ matrix $A'$ with $(A')_{ij} = a_{ji}$: rows become columns.
+
+### Adding and multiplying
+
+- **Addition**: $A + B$ adds element by element, so $A$ and $B$ must have the same dimensions.
+- **Multiplying by a number**: $kA$ multiplies every element by $k$.
+- **Matrix product**: if $A$ is $r \times m$ and $B$ is $m \times c$, then $AB$ is $r \times c$ with
+$$
+(AB)_{ij} = \sum_{k=1}^m a_{ik} b_{kj},
+$$
+row $i$ of $A$ times column $j$ of $B$, element by element, summed (@fig-product).
+
+```{r}
+#| label: fig-product
+#| fig-cap: "One element of a matrix product. Element (2, 1) of $AB$ uses row 2 of $A$ and column 1 of $B$: $3 \\times 1 + 1 \\times 2 + 0 \\times 5 = 5$. $A$ is $3 \\times 3$ and $B$ is $3 \\times 2$, so $AB$ is $3 \\times 2$: the inner dimensions (3 and 3) must match and the outer ones give the size of the result."
+#| fig-alt: "Three grids side by side: A with 3 rows and 3 columns, B with 3 rows and 2 columns, and the product AB with 3 rows and 2 columns. Row 2 of A and column 1 of B are highlighted in orange, and the matching element of AB, in row 2 column 1, is highlighted and contains 5."
+#| fig-height: 2.4
+Am <- matrix(c(1, 3, 2, 0, 1, 1, 2, 0, 4), 3)
+Bm <- matrix(c(1, 2, 5, 0, 1, 1), 3)
+ABm <- Am %*% Bm
+grid_df <- function(M, name, hi) {
+  d <- expand.grid(row = seq_len(nrow(M)), col = seq_len(ncol(M)))
+  d$val <- M[cbind(d$row, d$col)]
+  d$mat <- name
+  d$hi <- hi(d$row, d$col)
+  d
+}
+g <- rbind(grid_df(Am, "A  (3 × 3)", function(r, c) r == 2),
+           grid_df(Bm, "B  (3 × 2)", function(r, c) c == 1),
+           grid_df(ABm, "AB  (3 × 2)", function(r, c) r == 2 & c == 1))
+g$mat <- factor(g$mat, levels = unique(g$mat))
+ggplot(g, aes(col, -row)) +
+  geom_tile(aes(fill = hi), colour = "white", linewidth = 1.2) +
+  geom_text(aes(label = val), size = 5) +
+  scale_fill_manual(values = c(`FALSE` = "#eceee6", `TRUE` = "#f6c39f"), guide = "none") +
+  facet_wrap(~mat, nrow = 1) +
+  coord_fixed() +
+  theme_void(base_size = 13) +
+  theme(strip.text = element_text(face = "bold", margin = margin(b = 6)))
+```
+
+Three consequences come up constantly:
+
+1. **Order matters.** In general $AB \neq BA$, and one of the two products may not even exist. With $A = \begin{bmatrix} 2 & 1 \\ 1 & 3 \end{bmatrix}$ and $B = \begin{bmatrix} 1 & 4 \\ 0 & -1 \end{bmatrix}$, $AB = \begin{bmatrix} `r (A%*%B)[1,1]` & `r (A%*%B)[1,2]` \\ `r (A%*%B)[2,1]` & `r (A%*%B)[2,2]` \end{bmatrix}$ but $BA = \begin{bmatrix} `r (B%*%A)[1,1]` & `r (B%*%A)[1,2]` \\ `r (B%*%A)[2,1]` & `r (B%*%A)[2,2]` \end{bmatrix}$.
+2. **Transpose of a product reverses the order**: $(AB)' = B'A'$, and $(ABC)' = C'B'A'$.
+3. **Inner and outer products.** For two vectors of length $n$, $a'b = \sum_i a_i b_i$ is a single number ($1 \times n$ times $n \times 1$), while $ab'$ is an $n \times n$ matrix with elements $a_i b_j$.
+
+### Sums and means as matrix products
+
+Write $1_n$ (or just $1$) for the vector of $n$ ones. Then
+
+$$
+1'y = \sum_{i=1}^n y_i, \qquad \bar y = \tfrac{1}{n} 1'y, \qquad y'y = \sum_{i=1}^n y_i^2, \qquad X'y = \begin{bmatrix} \sum_i y_i \\ \sum_i x_i y_i \end{bmatrix} \text{ when } X = [1 \;\; x].
+$$
+
+Every sum in Week 1's formulas for $\hat\beta_0$ and $\hat\beta_1$ is one of these products. The matrix $J = 11'$ is $n \times n$ and all ones.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Build matrices column by column with matrix(); byrow = TRUE fills by rows
+A <- matrix(c(2, 1,
+              1, 3), nrow = 2, byrow = TRUE)
+B <- matrix(c(1, 4,
+              0, -1), nrow = 2, byrow = TRUE)
+
+A + B          # element by element
+3 * A          # every element times 3
+A %*% B        # matrix product: %*%, not * (which multiplies element by element)
+B %*% A        # a different answer: order matters
+t(A %*% B)     # transpose of a product ...
+t(B) %*% t(A)  # ... equals the product of the transposes in reverse order
+
+# Sums and means as products with a vector of ones
+y   <- c(100, 130, 125, 98, 149, 89, 149)    # yy from test_data
+one <- rep(1, length(y))
+drop(t(one) %*% y)                           # sum(y)
+drop(t(one) %*% y) / length(y)               # mean(y)
+crossprod(y)                                 # t(y) %*% y = sum of squares
+```
+
+## Stata
+
+Stata's matrix language, Mata, writes `,` between columns and `\` between rows. Code between `mata:` and `end` runs in Mata.
+
+```{stata}
+*| collapse: true
+mata:
+A = (2, 1 \ 1, 3)          // rows separated by \
+B = (1, 4 \ 0, -1)
+A + B                      // element by element
+3 * A
+A * B                      // matrix product
+B * A                      // a different answer: order matters
+(A * B)'                   // transpose of a product ...
+B' * A'                    // ... equals the product of the transposes in reverse order
+
+// Sums and means as products with a vector of ones
+y   = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)   // yy from test_data
+one = J(rows(y), 1, 1)                          // J(r, c, value): r x c matrix of value
+one' * y                                        // sum of y
+one' * y / rows(y)                              // mean of y
+y' * y                                          // sum of squares
+end
+```
+
+More on Mata: [Mata reference manual, introduction](https://www.stata.com/manuals/m-0intro.pdf).
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("$3 \\times 4$", answer = "$3 \\times 5$", "$4 \\times 4$", "The product doesn't exist")
+why1 <- c("The inner dimensions (4 and 4) cancel; the result keeps the outer ones: the 3 rows of $A$ and the 5 columns of $B$.",
+          "$(3 \\times 4)(4 \\times 5)$: the inner 4s match, and the result is $3 \\times 5$.",
+          "The inner dimensions cancel, so the 4s disappear from the result.",
+          "It exists: $A$ has 4 columns and $B$ has 4 rows.")
+cat("**1.** $A$ is $3 \\times 4$ and $B$ is $4 \\times 5$. What are the dimensions of $AB$?", quiz_mcq(q1, why1))
+q2 <- c("$X'X$ is $n \\times n$", "$X'X$ is $2 \\times n$", answer = "$X'X$ is $2 \\times 2$, with elements $n$, $\\sum x_i$, $\\sum x_i$ and $\\sum x_i^2$")
+why2 <- c("$X'$ is $2 \\times n$ and $X$ is $n \\times 2$; the $n$s cancel. $XX'$ is the $n \\times n$ one.",
+          "$(2 \\times n)(n \\times 2)$ is $2 \\times 2$.",
+          "Row 1 of $X'$ is $1'$ and row 2 is $x'$, so the elements are $1'1 = n$, $1'x = \\sum x_i$ (twice) and $x'x = \\sum x_i^2$.")
+cat("\n\n**2.** For simple linear regression $X = [1 \\;\\; x]$ is $n \\times 2$. Which is right?", quiz_mcq(q2, why2))
+```
+:::::

@@ -1,0 +1,83 @@
+---
+title: "2.6 Exercises"
+subtitle: "Module 2: Checking assumptions"
+engine: knitr
+webr:
+  packages: []
+format:
+  live-html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+brain       <- read.csv(paste0(data_url, "brain_all.csv"))
+assumptions <- read.csv(paste0(data_url, "assumptions.csv"))
+
+fit_dbp   <- lm(DBP ~ BMI, data = hers_subset)
+fit_brain <- lm(log(brainwgt) ~ log(bodywgt), data = brain)
+b_brain   <- coef(fit_brain)[2]
+ci_brain  <- confint(fit_brain)[2, ]
+
+# Simulated right-skewed outcome used in §3 (same as the original notes)
+n <- 80
+set.seed(3546)
+sim <- data.frame(x = runif(n))
+sim$y <- exp(3 + 2.2 * sim$x + rnorm(n, 0, 1.1))
+fit_sim_log <- lm(log(y) ~ x, data = sim)
+b_sim <- coef(fit_sim_log)[2]
+```
+
+```{r}
+#| label: earlier-sections
+#| include: false
+# Objects made on the earlier pages of this module
+run_earlier(c("_assumptions.qmd", "_worked-example.qmd", "_log-outcome.qmd", "_log-both.qmd", "_other-remedies.qmd"))
+```
+
+```{stata}
+*| collectcode: true
+*| echo: false
+*| output: false
+* Data and models set up on the earlier pages of this module
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+* Fit the regression of DBP (outcome) on BMI (covariate)
+regress DBP BMI
+* Plot 1: residuals vs fitted values (linearity and equal variance)
+rvfplot, yline(0)
+* Save the residuals in a new variable, then
+* Plot 2: normal quantile plot of the residuals (normality)
+predict res, residuals
+qnorm res
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.dta", clear
+* Create the logged variables and fit the regression
+gen logbrain = log(brainwgt)
+gen logbody  = log(bodywgt)
+regress logbrain logbody
+* Back-transform: factor change in geometric mean brain weight
+* when body weight doubles, with its 95% confidence interval
+display 2^_b[logbody]
+display 2^(_b[logbody] - invttail(e(df_r), 0.025)*_se[logbody])
+display 2^(_b[logbody] + invttail(e(df_r), 0.025)*_se[logbody])
+```
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

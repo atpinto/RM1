@@ -1,0 +1,49 @@
+<!-- Section 11.5 of Module 11: Logistic regression: linearity, discrimination and calibration. Included by exercises.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser. Then do the investigation in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
+
+```{=html}
+<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module11/" title="Module 11 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
+<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module11/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+```
+
+### Investigation: the medcare data {#investigation}
+
+Using `r dataset("medcare")` (remember to multiply `age` by 10), we check whether linearity holds for the other continuous covariates.
+
+1. Fit a model for `healthpoor` with `male`, `married`, `age`, `school` (years of education) and `ofp` (number of physician office visits). Keep all of them for now, and note the AIC.
+2. Age is assumed to be linear. Fit a model with a 4-knot RCS for both `school` and `ofp`. Plot the two splines on the log-odds scale. Are the spline terms needed? Compare the AIC with the first model's. What would you recommend at this stage?
+3. There seems to be some downward curvature in the effect of `school`. Replace its spline with a quadratic polynomial (`poly(school, 2)` in R, or `pol(school, 2)` in `lrm()`), keeping the RCS for `ofp`. Is the quadratic appropriate?
+4. Which model fits best by AIC? By BIC?
+5. Can you lower the AIC or BIC further? What would you try?
+6. Write your conclusions.
+
+::: {.callout-note appearance="simple"}
+## Plotting two splines in Stata
+Stata users need to repeat the spline definition and refit (`mkspline2`, then `logistic`, then `adjustrcspline`) for each spline they plot, and set the other covariates at fixed values, such as their medians. In R, `plot(Predict(fit, school))` and `plot(Predict(fit, ofp))` do this for you.
+:::
+
+As in linear regression, we interpret splines qualitatively, through plots, and present them on the log-odds scale where linearity is assessed. Other flexible methods exist, notably smoothing splines (generalised additive models, in the R package `mgcv`), which avoid choosing knots.
+
+### Summary
+
+::: {.callout-tip}
+### This week's key concepts
+
+1. Most diagnostic tools for linear regression extend to logistic regression. Dfbetas show which coefficients an influential observation changes.
+2. Linearity on the log-odds scale should be checked for each continuous covariate: with categories as a quick look, and with polynomials or restricted cubic splines compared to the straight line by a test or by AIC/BIC.
+3. AIC can compare models that aren't nested.
+4. The ROC curve and its AUC measure discrimination: the probability that a random case is ranked above a random non-case. Estimates from the data used to fit the model are optimistic.
+5. Calibration is a separate property. The Hosmer–Lemeshow test depends on the number of groups and on the sample size, so look at the calibration plot; the link test checks for one kind of misspecification.
+:::
+
+### Live tutorial and discussion
+
+The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.

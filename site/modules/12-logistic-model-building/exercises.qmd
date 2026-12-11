@@ -1,0 +1,123 @@
+---
+title: "12.6 Exercises"
+subtitle: "Module 12: Building and validating logistic regression models"
+engine: knitr
+format:
+  html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages({library(patchwork); library(rms); library(pROC)})
+knitr::opts_chunk$set(message = FALSE)
+f2 <- function(x) sprintf("%.2f", x); f3 <- function(x) sprintf("%.3f", x)
+fci <- function(r) { ci <- ci.auc(r); sprintf("%.3f (95%% CI %.2f to %.2f)", ci[2], ci[1], ci[3]) }
+
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+w1 <- na.omit(wcgs[, c("age", "chol", "sbp", "bmi", "smoke", "chd69")]); w1 <- w1[w1$chol < 645, ]
+n1 <- nrow(w1)
+fml <- chd69 ~ age + chol + sbp + bmi + smoke
+
+# §3 split sample
+set.seed(1001); w1$val <- rbinom(n1, 1, 0.5)
+dev <- w1[w1$val == 0, ]; vld <- w1[w1$val == 1, ]
+fit.dev <- glm(fml, family = binomial, data = dev)
+vld$pred <- predict(fit.dev, vld, type = "response")
+roc_dev <- roc(dev$chd69, fitted(fit.dev), quiet = TRUE)
+roc_val <- roc(vld$chd69, vld$pred, quiet = TRUE)
+fit.all <- glm(fml, family = binomial, data = w1)
+roc_all <- roc(w1$chd69, fitted(fit.all), quiet = TRUE)
+
+# §3 10-fold cross-validation
+set.seed(1001)
+fold <- integer(n1)
+for (y in 0:1) { i <- which(w1$chd69 == y); fold[i] <- sample(rep(1:10, length.out = length(i))) }
+cvp <- numeric(n1); fold_auc <- numeric(10)
+for (k in 1:10) {
+  f <- glm(fml, family = binomial, data = w1[fold != k, ])
+  cvp[fold == k] <- predict(f, w1[fold == k, ], type = "response")
+  fold_auc[k] <- auc(roc(w1$chd69[fold == k], cvp[fold == k], quiet = TRUE))
+}
+roc_cv <- roc(w1$chd69, cvp, quiet = TRUE)
+
+# §3 bootstrap optimism
+dd <- datadist(w1); options(datadist = "dd")
+L <- lrm(fml, data = w1, x = TRUE, y = TRUE)
+set.seed(1001); vb <- validate(L, B = 200)
+auc_boot <- 0.5 + vb["Dxy", "index.corrected"] / 2
+
+# §4 calibration in the validation half
+vld$lp <- qlogis(vld$pred)
+cal_large <- coef(glm(chd69 ~ offset(lp), family = binomial, data = vld))[1]
+cal_slope <- coef(glm(chd69 ~ lp, family = binomial, data = vld))[2]
+vld$g <- cut(vld$pred, quantile(vld$pred, 0:10 / 10), include.lowest = TRUE)
+calg <- do.call(rbind, lapply(split(vld, vld$g), function(d) {
+  o <- mean(d$chd69); data.frame(pred = mean(d$pred), obs = o, n = nrow(d),
+    lo = max(0, o - 1.96 * sqrt(o * (1 - o) / nrow(d))), hi = o + 1.96 * sqrt(o * (1 - o) / nrow(d)))
+}))
+
+# optimism explorer data
+sim_json <- paste(readLines("optimism-sim.json", warn = FALSE), collapse = "")
+```
+
+
+
+*"Successful modeling of a complex data set is part science, part statistical methods, and part experience and common sense."* That is Hosmer, Lemeshow and Sturdivant (2013), in *Applied Logistic Regression*, and it applies to any model. Model building has attracted a lot of controversy and still does. This last week revisits Week 8 for logistic regression and adds the tools you need to build and validate a prediction model.
+
+```{r}
+#| label: earlier-sections
+#| include: false
+# Objects made on the earlier pages of this module
+run_earlier(c("_prediction-explanation.qmd", "_seven-steps.qmd", "_optimism.qmd", "_calibration.qmd", "_explanation.qmd"))
+```
+
+```{stata}
+*| collectcode: true
+*| echo: false
+*| output: false
+* Data and models set up on the earlier pages of this module
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+drop if missing(chd69, age, chol, sbp, bmi, smoke) | chol >= 645
+set seed 1001
+gen val = runiform() < 0.5                         // 0 = development, 1 = validation
+logistic chd69 age chol sbp bmi smoke if val == 0  // fit on the development set
+predict fitted, pr                                 // predictions for everyone
+roctab chd69 fitted if val == 0                    // development set: optimistic
+roctab chd69 fitted if val == 1                    // validation set: the one we want
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+drop if missing(chd69, age, chol, sbp, bmi, smoke) | chol >= 645
+logistic chd69 age chol sbp bmi smoke
+lroc, nograph                                      // naive AUC
+set seed 1001
+xtile group = runiform(), nq(10)                   // 10 random folds
+gen cvfitted = .
+forvalues i = 1/10 {
+    quietly logistic chd69 age chol sbp bmi smoke if group != `i'   // fit without fold i
+    quietly predict p_i, pr
+    quietly replace cvfitted = p_i if group == `i'                  // keep predictions for fold i
+    drop p_i
+}
+roctab chd69 cvfitted                              // cross-validated AUC
+* continuing from the split-sample example: fitted = predictions from the development fit
+* pmcalplot: ssc install pmcalplot (it needs the package sed9_2: findit sed9_2)
+pmcalplot fitted chd69 if val == 0, ci           // apparent: development set
+pmcalplot fitted chd69 if val == 1, ci           // validation set: the one we want
+* groups defined by clinical risk thresholds, useful for decision making
+pmcalplot fitted chd69 if val == 1, cut(.05 .10 .15 .20) ci
+```
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

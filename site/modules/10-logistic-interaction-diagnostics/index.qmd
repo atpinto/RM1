@@ -62,7 +62,7 @@ fit3b <- update(fit3, data = w2[w2$id != top$id[1], ])
 f2 <- function(x) sprintf("%.2f", x); f3 <- function(x) sprintf("%.3f", x)
 ```
 
-::::: {.week-plan .column-page-right}
+::::: {.week-plan .week-plan-text}
 
 :::: {.plan-objectives}
 ## Learning objectives
@@ -83,14 +83,14 @@ Work through these in order. Tick them off as you go.
 
 | | Activity | Where | Objectives |
 |-|----------|-------|:----------:|
-| ☐ | Video 1: interaction and prediction | [§1](#interaction) | 1, 2 |
-| ☐ | Watch the derivation: interaction on the log-odds and OR scales | [§1](#interaction) | 1 |
-| ☐ | Reading: Book section 5.2.4 (pp. 163–165) | [§1](#binary-continuous) | 1 |
-| ☐ | Try it: the predicted probability explorer | [§2](#try-predict) | 2 |
-| ☐ | Video 2: residuals and diagnostics | [§3](#diagnostics) | 3, 4 |
-| ☐ | Reading: Book pp. 175–176 | [§3](#diagnostics) | 3, 4 |
-| ☐ | Practice in your browser | [§4](#practice-in-your-browser) | 1–3 |
-| ☐ | Independent exercises | [§4](#independent-exercises) | 1, 2 |
+| ☐ | Video 1: interaction and prediction | [10.1](interaction.qmd) | 1, 2 |
+| ☐ | Watch the derivation: interaction on the log-odds and OR scales | [10.1](interaction.qmd) | 1 |
+| ☐ | Reading: Book section 5.2.4 (pp. 163–165) | [10.1](interaction.qmd#binary-continuous) | 1 |
+| ☐ | Try it: the predicted probability explorer | [10.2](prediction.qmd#try-predict) | 2 |
+| ☐ | Video 2: residuals and diagnostics | [10.3](diagnostics.qmd) | 3, 4 |
+| ☐ | Reading: Book pp. 175–176 | [10.3](diagnostics.qmd) | 3, 4 |
+| ☐ | Practice in your browser | [10.4](exercises.qmd#practice-in-your-browser) | 1–3 |
+| ☐ | Independent exercises | [10.4](exercises.qmd#independent-exercises) | 1, 2 |
 | ☐ | Live tutorial and discussion | Canvas | All |
 
 ::::
@@ -101,441 +101,53 @@ Work through these in order. Tick them off as you go.
 "Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
 :::
 
-## 1. Interaction {#interaction}
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
 
-::: {.key-idea}
-An interaction is a product term on the **log-odds** scale: $\text{logit}\,p = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_1 x_2$. On the **odds ratio** scale it is multiplicative: the OR for $x_1$ when $x_2 = 1$ is $e^{\beta_1} \times e^{\beta_3}$. Report the OR in each subgroup, using a linear combination for the CI.
+::: {.subpage-list}
+1. [**10.1** Interaction](interaction.qmd)
+2. [**10.2** Predicted probabilities](prediction.qmd)
+3. [**10.3** Residuals and diagnostics](diagnostics.qmd)
+4. [**10.4** Exercises](exercises.qmd)
 :::
 
-### Video 1: interaction and prediction
-
-::: {.panel-tabset group="language"}
-## R
-
-{{< video https://www.youtube.com/embed/mlIuhqOu-VM title="Interaction and prediction in logistic regression, R" aspect-ratio="16x9" >}}
-
-## Stata
-
-{{< video https://www.youtube.com/embed/O7oPfDeabB8 title="Interaction and prediction in logistic regression, Stata" aspect-ratio="16x9" >}}
-:::
-
-Interaction (effect modification) means the same as in linear regression (Week 6): the effect of one covariate depends on the value of another. Logistic regression adds one twist. The product term is added on the log-odds scale, but we report odds ratios, and exponentiating turns sums into products.
-
-### Two binary covariates
-
-Does the association between arcus senilis and CHD in `r dataset("wcgs")` depend on age? Define `bage_50` = 1 for men aged 50 or over, 0 otherwise.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
-wcgs$bage_50 <- as.numeric(wcgs$age >= 50)    # 1 = aged 50 or over
-
-# arcus * bage_50 gives arcus + bage_50 + arcus:bage_50 (both are coded 0/1)
-fit <- glm(chd69 ~ arcus * bage_50, family = binomial, data = wcgs)
-summary(fit)
-exp(cbind(OR = coef(fit), confint.default(fit)))
-
-# OR for arcus in men aged 50+: exp(beta1 + beta3), CI from a linear combination
-library(multcomp)
-lc <- summary(glht(fit, linfct = c("arcus + arcus:bage_50 = 0")))$test
-exp(c(OR = lc$coefficients, lower = lc$coefficients - 1.96 * lc$sigma,
-      upper = lc$coefficients + 1.96 * lc$sigma))
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
-gen bage50 = (age >= 50)
-
-logistic chd69 i.arcus##i.bage50, coef
-logistic chd69 i.arcus##i.bage50          // ORs: the arcus OR is for men under 50
-
-* OR for arcus in men aged 50+
-lincom 1.arcus + 1.arcus#1.bage50, or
-```
-:::
-
-```{r}
-#| label: fig-int-bb
-#| fig-cap: "Proportion with CHD by arcus and age group (the four fitted probabilities from the interaction model). Arcus is associated with a clear increase in CHD in men under 50, and almost none in men aged 50 or over."
-#| fig-alt: "Two lines from no arcus to arcus. Under 50: rises from about 5% to 10%. 50 and over: almost flat at about 12%."
-#| fig-height: 3.2
-#| out-width: "70%"
-dp <- data.frame(arcus = rep(c("No arcus", "Arcus"), 2), age = rep(c("Under 50", "50 or over"), each = 2), p = c(props[, 1], props[, 2]))
-dp$arcus <- factor(dp$arcus, levels = c("No arcus", "Arcus"))
-ggplot(dp, aes(arcus, p, colour = age, group = age)) + geom_line(linewidth = 1.2) + geom_point(size = 3.5) +
-  geom_text(aes(label = sprintf("%.1f%%", 100 * p)), vjust = -1, size = 3.3, show.legend = FALSE) +
-  scale_colour_manual(values = c(`Under 50` = rm1_blue, `50 or over` = rm1_orange), name = NULL) +
-  scale_y_continuous(labels = scales::percent, limits = c(0, 0.15)) +
-  labs(x = NULL, y = "Proportion with CHD") + theme(legend.position = "top")
-```
-
-The interaction is statistically significant ($p = `r f3(summary(fit_bb)$coefficients[4, 4])`$). In men under 50, the OR for arcus is $e^{\hat\beta_1} = `r f2(exp(bb[2]))`$ (95% CI `r f2(ci_bb[2, 1])` to `r f2(ci_bb[2, 2])`). In men aged 50 or over it is $e^{\hat\beta_1 + \hat\beta_3} = `r f2(or_old[1])`$ (`r f2(or_old[2])` to `r f2(or_old[3])`): no evidence of an association. The ratio of the two ORs is $e^{\hat\beta_3} = `r f2(exp(bb[4]))`$.
-
-::: {.deriv-link}
-[<span class="deriv-prompt">&gt;_</span> Watch the derivation: the log-odds in the four groups, why $\beta_3$ is a difference of log ORs, and why it multiplies the OR]{.deriv-text} [Open the animation](interaction-derivation.html){.deriv-btn target="_blank"}
-:::
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Interaction on which scale?
-"No interaction" in logistic regression means the **odds ratios** are the same in each subgroup. That isn't the same as the **risk differences** being the same. In the figure, the risk difference for arcus is about 5 percentage points under 50 and under 1 point at 50+; on the risk ratio scale the pattern would be different again. Whether an interaction is present can depend on the scale. Logistic regression tests it on the odds ratio scale.
-:::
-
-### A binary and a continuous covariate {#binary-continuous}
-
-::: {.column-margin .reading}
-**Reading:** Book section 5.2.4 (pp. 163–165), on an interaction between age (continuous) and arcus.
-:::
-
-With a continuous covariate the idea is the same: the OR per year of age is $e^{\beta_\text{age}}$ in men without arcus and $e^{\beta_\text{age} + \beta_\text{arcus:age}}$ in men with arcus. This is the first independent exercise below.
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q1 <- c("$e^{\\beta_1} + e^{\\beta_3}$",
-        answer = "$e^{\\beta_1} \\times e^{\\beta_3}$",
-        "$e^{\\beta_3}$")
-why1 <- c("Effects add on the log-odds scale, so on the OR scale they multiply.",
-          "The log OR is $\\beta_1 + \\beta_3$, so the OR is $e^{\\beta_1 + \\beta_3} = e^{\\beta_1} e^{\\beta_3}$.",
-          "$e^{\\beta_3}$ is the ratio of the two ORs, not the OR itself.")
-cat("**1.** In $\\text{logit}\\,p = \\beta_0 + \\beta_1 x_1 + \\beta_2 x_2 + \\beta_3 x_1 x_2$ with binary $x_1$ and $x_2$, what is the OR for $x_1$ when $x_2 = 1$?", quiz_mcq(q1, why1))
-```
-:::::
-
-## 2. Predicted probabilities {#prediction}
-
-::: {.key-idea}
-The predicted probability for covariates $x$ is $\hat p = e^{x'\hat\beta}/(1 + e^{x'\hat\beta})$. For a confidence interval, compute the CI for the linear predictor $x'\hat\beta$ (the log-odds) and back-transform its limits. Don't compute $\hat p \pm 1.96\,\text{SE}(\hat p)$, which can stray outside 0 and 1.
-:::
-
-Write $x_i = (1, x_{1i}, \dots, x_{pi})'$ for the covariates of person $i$, with a leading 1 for the intercept. The model is $\text{logit}\,p_i = x_i'\beta$, so plugging in the estimates gives
-$$
-\hat p_i = \frac{\exp(x_i'\hat\beta)}{1 + \exp(x_i'\hat\beta)},
-$$
-which is always between 0 and 1. The same formula gives the predicted probability for a new person with covariates $x_\text{new}$.
-
-As an example, we predict the probability of CHD from age, cholesterol, SBP, BMI, smoking and behaviour pattern, for a man aged 40 with BMI 25 kg/m², cholesterol 400 mg/dL, SBP 130 mmHg, who doesn't smoke and has type B behaviour. The model is refitted on the original scales to make the new values easy to enter.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-vars <- c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")
-wcgs1 <- na.omit(wcgs[, vars])
-wcgs1 <- wcgs1[wcgs1$chol < 645, ]
-fit.p <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
-
-# Predicted probabilities for everyone in the data
-wcgs1$p.hat <- predict(fit.p, type = "response")
-
-# A new man: predict on the log-odds ("link") scale with its SE ...
-new <- data.frame(age = 40, bmi = 25, chol = 400, sbp = 130, smoke = 0, dibpat = 0)
-lp <- predict(fit.p, new, type = "link", se.fit = TRUE)
-ci.link <- lp$fit + c(0, -1.96, 1.96) * lp$se.fit
-# ... then back-transform the estimate and the limits with plogis() (the inverse logit)
-plogis(ci.link)
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat) | chol >= 645
-logistic chd69 age chol sbp bmi smoke dibpat
-
-* Predicted probabilities for everyone in the data
-predict p_hat, pr
-
-* A new man: margins gives the probability; its CI is computed on the
-* probability scale, so use predict(xb) and transform the limits instead
-margins, at(age = 40 bmi = 25 chol = 400 sbp = 130 smoke = 0 dibpat = 0) predict(xb)
-* then: display invlogit(estimate), invlogit(lower), invlogit(upper)
-```
-:::
-
-The predicted probability is `r f3(p1[1])` (95% CI `r f3(p1[2])` to `r f3(p1[3])`). The interval is wide and asymmetric because a cholesterol of 400 is far above most men in the study, where the model has less information.
-
-::::: {.activity .try-it .column-page-right}
-### Try it: the predicted probability explorer {#try-predict}
-
-This uses the model above, including its variance–covariance matrix, to compute the predicted probability and its 95% CI for any profile. The curve shows the probability against age for the profile you choose; the orange dot and bar are the current age.
-
-```{r}
-#| echo: false
-#| results: asis
-fence <- strrep("`", 3)
-bj <- jsonlite::toJSON(as.list(coef(fit_p)), auto_unbox = TRUE, digits = 10)
-vj <- jsonlite::toJSON(unname(vcov(fit_p)), digits = 12)
-cat(fence, "{=html}\n", sep = "")
-cat(sprintf(
-'<link rel="stylesheet" href="../../assets/diag-widgets.css">
-<div class="rw" role="group" aria-label="Predicted probability explorer" data-beta=\'%s\' data-vcov=\'%s\' data-xvar="age" data-xmin="39" data-xmax="59" data-xlab="Age (years)">
-  <svg viewBox="0 0 640 280" role="img" aria-label="Predicted probability of CHD against age with 95%% confidence band"></svg>
-  <div class="rw-ctl">
-    <label>Age (years) <span data-show="age"></span><input type="range" data-var="age" min="39" max="59" step="1" value="40"></label>
-    <label>Cholesterol (mg/dL) <span data-show="chol"></span><input type="range" data-var="chol" min="100" max="420" step="5" value="400"></label>
-    <label>SBP (mmHg) <span data-show="sbp"></span><input type="range" data-var="sbp" min="98" max="230" step="2" value="130"></label>
-    <label>BMI (kg/m²) <span data-show="bmi"></span><input type="range" data-var="bmi" min="15" max="38" step="0.5" value="25"></label>
-    <label class="chk"><input type="checkbox" data-var="smoke"> Smoker <span data-show="smoke"></span></label>
-    <label class="chk"><input type="checkbox" data-var="dibpat"> Type A behaviour <span data-show="dibpat"></span></label>
-  </div>
-  <div class="rw-out" data-r="out"></div>
-</div>
-<script src="../../assets/risk-widget.js"></script>
-', bj, vj))
-cat(fence, "\n", sep = "")
-```
-
-Things to try:
-
-- Start with the example man (age 40, cholesterol 400). Bring cholesterol down to 220, a typical value. The interval narrows: the model has more information near the middle of the data.
-- Tick **Smoker** and **Type A behaviour**. The curve moves up by the same amount on the log-odds scale, which is not the same amount on the probability scale.
-- Compare the CI for the log-odds (symmetric) with the CI for the probability (asymmetric near 0).
-:::::
-
-::: {.callout-warning}
-## Predictions from case–control studies
-Logistic regression can analyse a case–control study, but there the proportion of cases is fixed by the design (50% with one control per case), so the intercept, and hence the predicted probabilities, don't apply to the population. Only odds ratios can be estimated from a case–control design.
-:::
-
-How well a model predicts (discrimination and calibration) is the topic of Weeks 11 and 12.
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-cat("**2.** The linear predictor for a patient is $x'\\hat\\beta = -2$. What is the predicted probability? Give three decimal places.",
-    quiz_num(0.119, tol = 0.001, why = "$\\hat p = e^{-2}/(1 + e^{-2}) = 0.1353/1.1353 = 0.119$."))
-```
-:::::
-
-## 3. Residuals and diagnostics {#diagnostics}
-
-::: {.key-idea}
-Pearson and deviance residuals extend residuals to logistic regression, but with a 0/1 outcome they are not normal and fall into two bands. Use them, with leverage and Cook's distance, to find observations that fit badly or influence the estimates; then check the data, and refit without them to see if the conclusions change.
-:::
-
-::: {.column-margin .reading}
-**Reading:** Book pp. 175–176, on residuals and influence in logistic regression.
-:::
-
-### Video 2: residuals and other diagnostic tools
-
-::: {.panel-tabset group="language"}
-## R
-
-{{< video https://www.youtube.com/embed/DwCJ2VOy-PI title="Diagnostics for logistic regression, R" aspect-ratio="16x9" >}}
-
-## Stata
-
-{{< video https://www.youtube.com/embed/Guv1oBHQlUk title="Diagnostics for logistic regression, Stata" aspect-ratio="16x9" >}}
-:::
-
-### Which assumptions?
-
-Logistic regression has fewer assumptions to check than linear regression. There is no error term, so nothing needs to be normal and there is no separate variance to be constant: for a binary outcome the variance $p(1 - p)$ is fixed by the mean. What remains:
-
-- **Independence** of the observations, a matter of design (clustered data need the methods of later units).
-- **Linearity** of continuous covariates on the log-odds scale: Week 11.
-- **No unduly influential observations**: this section.
-
-### Residuals
-
-The **Pearson residual** standardises the difference between the outcome and its predicted probability by the standard deviation of a binary variable:
-$$
-r_{P,i} = \frac{y_i - \hat p_i}{\sqrt{\hat p_i(1 - \hat p_i)}}.
-$$
-The **deviance residual** $r_{D,i}$ measures each observation's contribution to the model's deviance, $-2\log\mathcal{L}$; maximum likelihood minimises the sum of the *squared* deviance residuals, just as least squares minimises the sum of squared residuals. Both are available in any package. Because $y_i$ is 0 or 1, each kind of residual takes only two possible values for a given $\hat p_i$: the residuals form two bands, one for events and one for non-events.
-
-The book's final model for CHD includes age, cholesterol, SBP, BMI, smoking, behaviour pattern and two interactions (BMI × cholesterol and BMI × SBP), with the continuous covariates centred and rescaled.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# Centre and rescale as in the book, then the complete cases without the outlier
-wcgs2 <- wcgs
-wcgs2$age_10  <- (wcgs2$age - mean(wcgs2$age)) / 10
-wcgs2$bmi_10  <- (wcgs2$bmi - mean(wcgs2$bmi)) / 10
-wcgs2$sbp_50  <- (wcgs2$sbp - mean(wcgs2$sbp)) / 50
-wcgs2$chol_50 <- (wcgs2$chol - mean(wcgs2$chol, na.rm = TRUE)) / 50
-wcgs2 <- na.omit(wcgs2[, c(vars, "age_10", "bmi_10", "sbp_50", "chol_50")])
-wcgs2 <- wcgs2[wcgs2$chol < 645, ]
-wcgs2$bmichol <- wcgs2$bmi_10 * wcgs2$chol_50
-wcgs2$bmisbp  <- wcgs2$bmi_10 * wcgs2$sbp_50
-
-fit3 <- glm(chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp,
-            family = binomial, data = wcgs2)
-
-wcgs2$res  <- residuals(fit3, type = "pearson")   # Pearson residuals
-wcgs2$dev  <- residuals(fit3, type = "deviance")  # deviance residuals
-wcgs2$p    <- fitted(fit3)                        # predicted probabilities
-wcgs2$lev  <- hatvalues(fit3)                     # leverage
-wcgs2$cd   <- cooks.distance(fit3)                # Cook's distance
-
-# The observations with the largest Cook's distance
-head(wcgs2[order(-wcgs2$cd), c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "cd", "lev")], 4)
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
-* centre at the sample means and rescale
-foreach v in age bmi sbp chol {
-    quietly summarize `v'
-    gen `v'_c = `v' - r(mean)
-}
-gen age10 = age_c/10
-gen bmi10 = bmi_c/10
-gen chol50 = chol_c/50
-gen sbp50 = sbp_c/50
-gen bmichol = bmi10*chol50
-gen bmisbp = bmi10*sbp50
-drop if chol >= 645                    // the outlier, and the missing cholesterol values
-
-logistic chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp, coef
-predict p, pr
-predict resP, residuals                // Pearson residuals
-predict dv, deviance
-predict hat, hat                       // leverage
-predict db, dbeta                      // Pregibon's influence measure, similar to Cook's D
-gsort -db
-list id db chd69 age bmi chol sbp smoke in 1/4
-```
-:::
-
-```{r}
-#| label: fig-diag
-#| fig-cap: "Diagnostics for the book's final model. Left: Pearson residuals in data order; the two bands are men with CHD (top) and without (bottom). Large positive residuals are men who had CHD despite a low predicted probability, and are expected with a binary outcome. Right: Cook's distance against the predicted probability; two men stand out (labelled by id)."
-#| fig-alt: "Left: a scatter of Pearson residuals against observation number with a dense band just below zero and a sparse band from 1 to 8.6. Right: Cook's distance against predicted probability, mostly below 0.01, with two points at about 0.044 and 0.027 labelled with their ids."
-#| fig-height: 3.4
-w2$idx <- seq_len(nrow(w2))
-pa <- ggplot(w2, aes(idx, res, colour = factor(chd69))) + geom_hline(yintercept = 0, colour = "grey50") +
-  geom_point(size = 0.7, alpha = 0.6) + scale_colour_manual(values = c(`0` = rm1_blue, `1` = rm1_orange), labels = c("No CHD", "CHD"), name = NULL) +
-  labs(x = "Observation number", y = "Pearson residual") + theme(legend.position = "top")
-pb <- ggplot(w2, aes(p, cd, colour = factor(chd69))) + geom_point(size = 0.9, alpha = 0.6) +
-  geom_text(data = top, aes(label = id), colour = "grey20", hjust = -0.2, size = 3.2) +
-  scale_colour_manual(values = c(`0` = rm1_blue, `1` = rm1_orange), labels = c("No CHD", "CHD"), name = NULL) +
-  labs(x = "Predicted probability", y = "Cook's distance") + theme(legend.position = "top")
-pa + pb
-```
-
-Several Pearson residuals are well above 2, and that is normal here: a man with a predicted probability of 0.02 who has a CHD event has a residual of $(1 - 0.02)/\sqrt{0.02 \times 0.98} = 7$. The Pearson residuals are standardised by the SD of $y_i$, not to have variance 1 like studentised residuals.
-
-Two men stand out on Cook's distance. Man `r top$id[1]` had CHD, didn't smoke, had a BMI of `r sprintf("%.1f", top$bmi[1])` kg/m² (very obese) and a cholesterol below average (`r top$chol[1]` mg/dL). Man `r top$id[2]` did not have CHD, smoked, had an SBP of `r top$sbp[2]` mmHg and a recorded BMI of `r sprintf("%.1f", top$bmi[2])` kg/m². That BMI is implausibly low for a working adult and is probably a recording error; it also gives him the highest leverage in the data (`r f3(top$lev[2])`). In practice you would check the original records. Refitting without man `r top$id[1]` moves the BMI × SBP interaction from `r f2(coef(fit3)["bmisbp"])` to `r f2(coef(fit3b)["bmisbp"])`, and the other coefficients very little: neither man changes the conclusions.
-
-### Normal quantile plots don't work here
-
-```{r}
-#| label: fig-qq
-#| fig-cap: "Left: a normal quantile plot of the Pearson residuals is two broken curves, one for each outcome, because the outcome is binary. It says nothing about the fit. Right: randomised quantile residuals (Dunn and Smyth) spread each residual randomly within the range its 0/1 outcome allows; if the model is right they are exactly standard normal, and here they are."
-#| fig-alt: "Left: a quantile plot with two separate curved segments far from the line. Right: points lying along the straight line."
-#| fig-height: 3.2
-qa <- ggplot(w2, aes(sample = res)) + stat_qq(size = 0.7, colour = rm1_blue) + stat_qq_line(colour = "grey40") +
-  labs(title = "Pearson residuals", x = "Normal quantiles", y = "Sample quantiles")
-qb <- ggplot(w2, aes(sample = rq)) + stat_qq(size = 0.7, colour = rm1_green) + stat_qq_line(colour = "grey40") +
-  labs(title = "Randomised quantile residuals", x = "Normal quantiles", y = "Sample quantiles")
-qa + qb
-```
-
-Randomised quantile residuals are built into the `gamlss` package in R, which you will meet in RM2 (`plot()` of a `gamlss` fit with `family = BI` shows them). For a logistic regression they are simple enough to compute by hand:
-
-```{r}
-#| eval: false
-#| code-fold: false
-# For y = 1, draw u between P(Y = 0) = 1 - p and 1; for y = 0, between 0 and 1 - p
-p <- fitted(fit3)
-u <- ifelse(wcgs2$chd69 == 1, runif(length(p), 1 - p, 1), runif(length(p), 0, 1 - p))
-qqnorm(qnorm(u)); qqline(qnorm(u))
-```
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q3 <- c("The model fits badly, because the residuals should be normal",
-        answer = "Nothing in particular: residuals from a binary outcome form two groups",
-        "There is an interaction that the model has missed")
-why3 <- c("Pearson and deviance residuals from a logistic regression aren't expected to be normal.",
-          "Each residual can take only two values for a given $\\hat p$, so the quantile plot breaks into two pieces whatever the fit.",
-          "The broken pattern comes from the binary outcome, not from a missing term.")
-cat("**3.** A normal quantile plot of the Pearson residuals from a logistic regression shows two separate curves. What does that tell you?", quiz_mcq(q3, why3))
-```
-:::::
-
-## 4. Exercises {#exercises}
-
-::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the exercises in R or Stata. Solutions are released at the end of the week.
-:::
-
-### Practice in your browser {#practice-in-your-browser}
-
-These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
+Start with 10.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 4 sections in one document.
 
 ```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module10/" title="Module 10 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module10/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"interaction": "interaction.html", "binary-continuous": "interaction.html#binary-continuous", "fig-int-bb": "interaction.html#fig-int-bb", "prediction": "prediction.html", "try-predict": "prediction.html#try-predict", "diagnostics": "diagnostics.html", "fig-diag": "diagnostics.html#fig-diag", "fig-qq": "diagnostics.html#fig-qq", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercises": "exercises.html#independent-exercises"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
 ```
-
-### Independent exercises {#independent-exercises}
-
-**Exercise 1: an interaction between age and arcus**
-
-Read Book section 5.2.4 (pp. 163–165). Using `r dataset("wcgs")`:
-
-1. Fit a logistic regression of `chd69` on `age`, `arcus` and their interaction, and reproduce the book's output.
-2. What is the association between age and CHD in men **without** arcus? Give the OR per year, its 95% CI and an interpretation.
-3. What is the association between age and CHD in men **with** arcus? Give the OR, its 95% CI and an interpretation. Is the interaction needed?
-4. How do you interpret the coefficient of `arcus` in this model? Is it a useful quantity? How could you make it more useful?
-
-**Exercise 2: predicted probabilities**
-
-Using the model `chd69 ~ age + chol + sbp + bmi + smoke + dibpat` from §2:
-
-1. Calculate the predicted probability of CHD, with its 95% CI, for a man aged 50 with BMI 27, cholesterol 200, SBP 150, who smokes and has type B behaviour.
-2. Plot the predicted probability of CHD against age (39 to 59) for this profile, with its 95% confidence band. (In R, predict on a grid of ages with `se.fit = TRUE`; in Stata, use `margins, at(age = (39(1)59) ...) predict(xb)` and `marginsplot`.)
-3. Draw the same plot for a non-smoker with the other characteristics unchanged, and show the two side by side.
-
-## Summary
-
-::: {.callout-tip}
-## This week's key concepts
-
-1. An interaction in logistic regression is a product term on the log-odds scale. It acts multiplicatively on odds ratios; report the OR in each subgroup with a CI from a linear combination.
-2. Predicted probabilities and their 95% CIs can be calculated for any covariate pattern: compute the CI on the log-odds scale and back-transform.
-3. Pearson and deviance residuals extend residuals to logistic regression, but they are not normally distributed, and large values are expected for events with small predicted probabilities.
-4. Leverage and Cook's distance (Pregibon's dbeta in Stata) identify influential observations. Check them for errors and refit without them to see whether the conclusions change.
 :::
 
-## Live tutorial and discussion
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 10.1 Interaction {#interaction}
 
-The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
+{{< include _interaction.qmd >}}
+
+## 10.2 Predicted probabilities {#prediction}
+
+{{< include _prediction.qmd >}}
+
+## 10.3 Residuals and diagnostics {#diagnostics}
+
+{{< include _diagnostics.qmd >}}
+
+## 10.4 Exercises {#exercises}
+
+{{< include _exercises.qmd >}}
 
 ```{r}
 #| echo: false
 #| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
 dataset_modals()
 ```
+:::

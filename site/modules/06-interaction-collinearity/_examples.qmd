@@ -1,0 +1,215 @@
+<!-- Section 6.2 of Module 6: Interaction and collinearity. Included by examples.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+With a binary covariate, an interaction gives each group its own slope (or its own difference). Report the effect **in each group**, using linear combinations of the coefficients.
+:::
+
+Both examples use LDL cholesterol (`LDL`, mg/dL) in `r dataset("hersdata", label = "hersdata.csv")`. They follow the book's Examples 4.6.1 and 4.6.2. The book uses `LDL1` (LDL at the first annual visit) in Example 4.6.1, so our numbers for that one differ from the book's.
+
+### Example 1: two binary covariates
+
+Does the association between statin use and LDL differ between women randomised to hormone therapy (HT) and placebo?
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the full HERS data. drinkany has two blank values: na.strings
+# makes them missing (NA) instead of a third category ""
+hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+
+# Make placebo the reference group for HT (R's default would be
+# "hormone therapy", first in alphabetical order; Stata uses placebo = 0)
+hers$HT <- relevel(factor(hers$HT), ref = "placebo")
+
+lm.ht <- lm(LDL ~ HT * statins, data = hers)   # HT + statins + HT:statins
+summary(lm.ht)
+confint(lm.ht)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the full HERS data from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+
+* HT is coded 0 = placebo, 1 = hormone therapy; statins 0 = no, 1 = yes
+regress LDL i.HT##i.statins
+```
+:::
+
+With two binary covariates the model has exactly one parameter per group mean, so the four fitted means are the four observed means:
+
+```{r}
+#| label: fig-ht-statins
+#| fig-cap: "Mean LDL by statin use, separately for women on hormone therapy and placebo (the four fitted means from the interaction model). The lines are almost parallel: statin users have LDL about 16–18 mg/dL lower in both treatment groups."
+#| fig-alt: "Two nearly parallel falling lines from no statins (about 151) to statins (about 134 to 135), one for placebo and one for hormone therapy."
+#| fig-height: 3.6
+#| out-width: "70%"
+dm <- data.frame(HT = rep(rownames(m_ht), 2), statins = rep(colnames(m_ht), each = 2), LDL = as.vector(m_ht))
+ggplot(dm, aes(statins, LDL, colour = HT, group = HT)) +
+  geom_line(linewidth = 1.2) + geom_point(size = 3.5) +
+  scale_colour_manual(values = c(placebo = rm1_blue, `hormone therapy` = rm1_orange), name = NULL) +
+  scale_x_discrete(labels = c(no = "No statins", yes = "Statins")) +
+  labs(x = NULL, y = "Mean LDL (mg/dL)") + theme(legend.position = "top")
+```
+
+In the placebo group, statin users had a mean LDL `r f1(abs(b_ht["statinsyes"]))` mg/dL lower than non-users. In the HT group the difference was `r f1(abs(b_ht["statinsyes"] + b_ht[4]))` mg/dL, the interaction coefficient (`r f1(b_ht[4])` mg/dL, 95% CI `r f1(ci_ht[4, 1])` to `r f1(ci_ht[4, 2])`) being the difference between those two differences. There is no evidence of interaction (`r p_is(p_ht)`). With no evidence of interaction you would usually go back to the model without it, which gives one statin effect and one HT effect.
+
+The signs of the coefficients depend on the reference groups, which is why we made placebo the reference in R, as in Stata. The interaction $p$-value doesn't depend on that choice.
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Interactions with a covariate that has more than two categories
+If one of the covariates has more than two categories, the interaction has several coefficients (one for each product of indicators). To get one $p$-value for the interaction, compare the models with and without it with an $F$-test, as for categorical covariates in Week 4: `anova(model_without, model_with)` in R, or `testparm i.x1#i.x2` after `regress` in Stata.
+:::
+
+### Example 2: a binary and a continuous covariate
+
+Does the association between BMI and LDL differ between statin users and non-users? The model adjusts for age, ethnicity (`nonwhite`), smoking and alcohol use. BMI is **centred** at its mean, `r num(bmi_mean, 1)` kg/m², so that $\text{BMIc} = 0$ means an average BMI rather than an impossible BMI of 0.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Centre BMI at its mean (28.58): BMIc = 0 is a woman of average BMI
+hers$BMIc <- hers$BMI - mean(hers$BMI, na.rm = TRUE)
+
+lm.bmi <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+summary(lm.bmi)
+confint(lm.bmi)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Centre BMI at its mean (28.58): BMIc = 0 is a woman of average BMI
+summarize BMI
+generate BMIc = BMI - r(mean)
+
+* c. tells Stata that BMIc is continuous
+regress LDL i.statins##c.BMIc age i.nonwhite i.smoking i.drinkany
+```
+:::
+
+There is strong evidence of interaction (`r p_is(p_int)`), so we keep it. The other coefficients now have to be read with the interaction in mind:
+
+- **`statins`** ($`r f1(b2["statinsyes"])`$): at the mean BMI (BMIc = 0), statin users had a mean LDL `r f1(abs(b2["statinsyes"]))` mg/dL lower than non-users, with the same age, ethnicity, smoking and alcohol use. Without centring, this coefficient would be the statin difference at a BMI of 0.
+- **`BMIc`** ($`r f2(b2["BMIc"])`$): **among non-users**, mean LDL increased by `r f2(b2["BMIc"])` mg/dL per 1 kg/m² of BMI.
+- **`statins:BMIc`** ($`r f2(b2["statinsyes:BMIc"])`$): the BMI slope is `r f2(abs(b2["statinsyes:BMIc"]))` mg/dL per kg/m² lower in statin users. Equivalently, the statin difference grows by `r f2(abs(b2["statinsyes:BMIc"]))` mg/dL for each extra kg/m² of BMI.
+
+The BMI slope in statin users is a linear combination, $\beta_{\text{BMIc}} + \beta_{\text{statins:BMIc}} = `r f2(b2["BMIc"])` + (`r f2(b2["statinsyes:BMIc"])`) = `r f2(slope_st)`$ mg/dL per kg/m². Its confidence interval needs `lincom` or `glht`, as in Week 4:
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+#| message: false
+library(multcomp)
+slope_statins <- glht(lm.bmi, linfct = "BMIc + statinsyes:BMIc = 0")
+summary(slope_statins)
+confint(slope_statins)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+lincom BMIc + 1.statins#c.BMIc
+```
+:::
+
+Among statin users there was no evidence that LDL changes with BMI: `r f2(slope_st)` mg/dL per kg/m² (95% CI `r f2(slope_st - tq * se_st)` to `r f2(slope_st + tq * se_st)`).
+
+```{r}
+#| label: fig-statin-bmi
+#| fig-cap: "Fitted mean LDL against BMI for statin users and non-users, for a woman of average age who is white, doesn't smoke and doesn't drink, with 95% confidence bands. The lines are not parallel: the gap between them, the statin difference, widens as BMI increases."
+#| fig-alt: "Two lines over BMI 18 to 45. The no-statin line rises from about 145 to 160 mg/dL. The statin line is nearly flat around 130 to 132. The vertical gap between them grows from about 9 at low BMI to about 28 at high BMI."
+#| fig-height: 4
+grid <- expand.grid(statins = c("no", "yes"), BMI = seq(18, 45, by = 0.5))
+grid$BMIc <- grid$BMI - bmi_mean
+grid$age <- mean(mf$age); grid$nonwhite <- "no"; grid$smoking <- "no"; grid$drinkany <- "no"
+grid <- cbind(grid, predict(fit_bmi, grid, interval = "confidence"))
+ggplot(grid, aes(BMI, fit, colour = statins, fill = statins)) +
+  geom_ribbon(aes(ymin = lwr, ymax = upr), alpha = 0.18, colour = NA) +
+  geom_line(linewidth = 1.2) +
+  geom_vline(xintercept = bmi_mean, linetype = "dotted") +
+  annotate("text", x = bmi_mean + 0.4, y = 172, label = "mean BMI", hjust = 0, size = 3.5, colour = "grey30") +
+  scale_colour_manual(values = c(no = rm1_blue, yes = rm1_orange), labels = c("No statins", "Statins"), name = NULL) +
+  scale_fill_manual(values = c(no = rm1_blue, yes = rm1_orange), labels = c("No statins", "Statins"), name = NULL) +
+  labs(x = expression("BMI (kg/m"^2*")"), y = "Mean LDL (mg/dL)") + theme(legend.position = "top")
+```
+
+::::: {.activity .try-it .column-page-right}
+### Try it: interaction explorer {#try-interaction}
+
+The model is $\text{E}(\text{LDL}) = \beta_0 + \beta_1\,\text{BMIc} + \beta_2\,\text{statins} + \beta_3\,\text{BMIc}\times\text{statins}$, starting from the HERS estimates (other covariates held at typical values). Change $\beta_2$ and $\beta_3$, and move the BMI at which the statin difference is measured.
+
+```{r}
+#| echo: false
+#| results: asis
+fence <- strrep("`", 3)   # a literal triple backtick here would end the chunk
+cat(fence, "{=html}\n", sep = "")
+cat(sprintf(
+'<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="ix" role="group" aria-label="Interaction explorer" data-b0="%.2f" data-b1="%.3f" data-xc="%.1f" data-xmin="18" data-xmax="45" data-ymin="100" data-ymax="180" data-xlab="BMI (kg/m²)" data-ylab="Mean LDL (mg/dL)" data-xname="BMI" data-g0="No statins" data-g1="Statins">
+  <div class="ix-eq" data-i="eq"></div>
+  <svg viewBox="0 0 640 330" role="img" aria-label="Two fitted lines of LDL against BMI, for statin users and non-users"></svg>
+  <div class="ix-ctl">
+    <label>β₂: statin difference at the mean BMI <span data-show="b2"></span><input type="range" data-i="b2" min="-30" max="10" step="0.25" value="%.2f"></label>
+    <label>β₃: interaction (change in slope for statin users) <span data-show="b3"></span><input type="range" data-i="b3" min="-2" max="2" step="0.02" value="%.2f"></label>
+    <label>BMI at which to compare the groups <span data-show="xs"></span><input type="range" data-i="xs" min="18" max="45" step="1" value="35"></label>
+  </div>
+  <div class="ix-out" data-i="out"></div>
+  <div class="ix-btns">Presets:
+    <button type="button" data-preset=\'{"b2":%.2f,"b3":%.2f}\'>HERS estimates</button>
+    <button type="button" data-preset=\'{"b2":%.2f,"b3":0}\'>No interaction</button>
+    <button type="button" data-preset=\'{"b2":0,"b3":-1.2}\'>Crossing lines</button>
+  </div>
+</div>
+<script src="../../assets/mlr-widgets.js"></script>
+', b0_mean, b2["BMIc"], round(bmi_mean, 1), b2["statinsyes"], b2["statinsyes:BMIc"],
+   b2["statinsyes"], b2["statinsyes:BMIc"], b2["statinsyes"]))
+cat(fence, "\n", sep = "")
+```
+
+Things to try:
+
+- Press **No interaction**. The lines are parallel: the statin difference is $\beta_2$ at every BMI.
+- Press **HERS estimates** and move the BMI slider. At the mean BMI the difference equals $\beta_2$; elsewhere it is $\beta_2 + \beta_3(\text{BMI} - \text{mean})$.
+- Press **Crossing lines**. With $\beta_2 = 0$ there is no statin difference at the mean BMI, yet there are clear differences at low and high BMI, in opposite directions. Reporting "no effect of statins" from $\beta_2$ alone would be wrong.
+:::::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+bm <- 35
+dif <- b2["statinsyes"] + b2["statinsyes:BMIc"] * (bm - bmi_mean)
+cat(sprintf("**2.** Using Example 2, what is the estimated difference in mean LDL between statin users and non-users with a BMI of 35 kg/m² (users minus non-users)? Give one decimal place. (BMIc = 35 − %.2f.)", bmi_mean),
+    quiz_num(round(dif, 1), tol = 0.15,
+             why = sprintf("$\\hat\\beta_{\\text{statins}} + \\hat\\beta_{\\text{statins:BMIc}} \\times (35 - %.2f) = %.2f + (%.3f)(%.2f) = %.1f$ mg/dL.", bmi_mean, b2["statinsyes"], b2["statinsyes:BMIc"], bm - bmi_mean, dif)))
+
+q3 <- c("The difference in LDL between statin users and non-users",
+        answer = "The difference in LDL between statin users and non-users at the mean BMI",
+        "The average statin difference over all BMIs, so no centring was needed")
+why3 <- c("With an interaction in the model there is no single statin difference: it depends on BMI.",
+          "With BMIc in the interaction, the statin coefficient is the difference when BMIc = 0, which centring made the mean BMI.",
+          "Without centring, the coefficient would be the difference at BMI = 0, a value no one has.")
+cat("\n\n**3.** In Example 2, what does the `statins` coefficient estimate?", quiz_mcq(q3, why3))
+```
+:::::

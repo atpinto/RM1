@@ -1,0 +1,76 @@
+<!-- Section 4.1 of Module 4: Multiple linear regression. Included by confounding.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A **confounder** is associated with both the exposure and the outcome, and is not on the causal path between them. Ignoring it mixes its effect into the estimated effect of the exposure. Adding it to the regression compares people with the **same** value of the confounder.
+:::
+
+Until now each model had one covariate. Most real questions involve more. The main reason in health research is **confounding**: a comparison between exposed and unexposed people is distorted when the groups also differ in some other factor that affects the outcome.
+
+### Video: Confounding
+
+```{=html}
+<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/cb97015d-c2ca-4cb1-a646-a2ffc9a5e485" title="Week 4 video 1: confounding" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
+```
+
+### Example: does exercise lower glucose?
+
+In the `r sum(!is.na(hers_nd$glucose))` women without diabetes in `r dataset("hersdata", label = "hersdata.csv")`, those who exercised at least three times a week had a mean fasting glucose `r f1(abs(coef(fit_crude)[2]))` mg/dL lower than those who didn't (95% CI `r f1(abs(ci_crude[2, 2]))` to `r f1(abs(ci_crude[2, 1]))` mg/dL lower). But women who exercise also differ in other ways. On average they had a lower BMI (`r sprintf("%.1f", bmi_ex[["yes"]])` vs `r sprintf("%.1f", bmi_ex[["no"]])` kg/m²), and BMI is strongly associated with glucose. Part of the crude difference may be a BMI difference in disguise.
+
+```{r}
+#| label: fig-confounding
+#| fig-cap: "Glucose against BMI in women without diabetes, by exercise. The lines are the fitted model `glucose ~ exercise + BMI`: two parallel lines, because the model assumes the same BMI slope in both groups. The vertical gap between them is the exercise difference **at the same BMI** (adjusted). The diamonds at the right are the crude group means; they differ by more, because the women who exercise also sit further to the left (lower BMI)."
+#| fig-alt: "Scatterplot of glucose against BMI with blue points for no exercise and orange for exercise. Two parallel rising lines, orange slightly below blue. At the right edge two diamonds show the group means, further apart than the lines."
+#| fig-height: 4.6
+cf <- coef(fit_bmi)
+d <- subset(hers_nd, !is.na(BMI) & !is.na(glucose))
+mg <- tapply(d$glucose, d$exercise, mean)
+ggplot(d, aes(BMI, glucose, colour = exercise)) +
+  geom_point(alpha = 0.25, size = 1.2) +
+  geom_abline(intercept = cf[1], slope = cf[3], colour = rm1_blue, linewidth = 1.3) +
+  geom_abline(intercept = cf[1] + cf[2], slope = cf[3], colour = rm1_orange, linewidth = 1.3) +
+  annotate("point", x = 51.5, y = mg[["no"]], shape = 23, size = 4.5, fill = rm1_blue, colour = "white") +
+  annotate("point", x = 51.5, y = mg[["yes"]], shape = 23, size = 4.5, fill = rm1_orange, colour = "white") +
+  annotate("text", x = 51.5, y = 113, label = "crude\nmeans", size = 3.4, colour = "grey30") +
+  scale_colour_manual(values = c(no = rm1_blue, yes = rm1_orange), labels = c("No exercise", "Exercise"), name = NULL) +
+  coord_cartesian(xlim = c(16, 53), ylim = c(70, 125)) +
+  labs(x = expression("BMI (kg/m"^2*")"), y = "Fasting glucose (mg/dL)") +
+  theme(legend.position = "top")
+```
+
+After adjusting for age, alcohol use and BMI, the difference shrinks to `r f1(abs(coef(fit_adj)[2]))` mg/dL (95% CI `r f1(abs(ci_adj[2, 2]))` to `r f1(abs(ci_adj[2, 1]))` mg/dL lower): about `r round(100 * (1 - coef(fit_adj)[2] / coef(fit_crude)[2]))`% smaller than the crude difference. Some of the crude association was due to confounding, mainly by BMI. Some remains after adjustment. These are the book's Tables 4.1 and 4.2.
+
+Adjustment can only deal with confounders that were measured, and measured well. And a variable that lies on the causal path (exercise → lower weight → lower glucose) is a **mediator**, not a confounder: adjusting for it removes part of the effect you are trying to estimate. Whether BMI here is a confounder, a mediator or both is a question about the science, not the data. Your epidemiology unit covers this in more depth.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: confounding explorer {#try-confounding}
+
+Each dot is a person. The confounder $Z$ affects who is exposed (orange) and the outcome $Y$. The two parallel lines are the regression of $Y$ on $X$ and $Z$; the bars at the right are the crude group means.
+
+```{=html}
+<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="cw" role="group" aria-label="Confounding explorer">
+  <svg viewBox="0 0 640 330" role="img" aria-label="Outcome against the confounder, coloured by exposure, with two parallel fitted lines"></svg>
+  <div class="cw-legend"><span><i style="background:#0072B2"></i>Not exposed (X = 0)</span><span><i style="background:#D55E00"></i>Exposed (X = 1)</span></div>
+  <div class="cw-ctl">
+    <label>Z → X: how much Z changes who is exposed <span data-show="zx"></span><input type="range" data-c="zx" min="-3" max="3" step="0.1" value="2"></label>
+    <label>Z → Y: effect of Z on the outcome <span data-show="zy"></span><input type="range" data-c="zy" min="-4" max="4" step="0.1" value="3"></label>
+    <label>X → Y: true effect of the exposure <span data-show="bx"></span><input type="range" data-c="bx" min="-3" max="3" step="0.1" value="0"></label>
+  </div>
+  <div class="cw-out" data-c="out"></div>
+  <div class="cw-btns">Presets:
+    <button type="button" data-preset='{"zx":2,"zy":3,"bx":0}'>An effect out of nothing</button>
+    <button type="button" data-preset='{"zx":2,"zy":-3,"bx":2}'>A real effect hidden</button>
+    <button type="button" data-preset='{"zx":0,"zy":3,"bx":2}'>Z unrelated to X</button>
+    <button type="button" data-preset='{"zx":2,"zy":0,"bx":2}'>Z unrelated to Y</button>
+  </div>
+</div>
+<script src="../../assets/mlr-widgets.js"></script>
+```
+
+Things to try:
+
+- **An effect out of nothing.** The exposure does nothing (true effect 0), but people with high $Z$ are more often exposed and have higher $Y$. The crude difference is large; the adjusted estimate is close to 0.
+- **A real effect hidden.** Now $Z$ lowers $Y$. The crude difference is much smaller than the true effect of 2, or even has the wrong sign.
+- Set either arrow from $Z$ to 0. The crude and adjusted estimates agree: a variable must be related to **both** exposure and outcome to confound.
+:::::
