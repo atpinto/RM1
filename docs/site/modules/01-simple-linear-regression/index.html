@@ -361,7 +361,7 @@ window.Quarto = {
 <ol type="1">
 <li>Describe the different motivations for regression modelling</li>
 <li>Formulate a simple linear regression model</li>
-<li>Understand the least squares method of parameter estimation and its equivalence to maximum likelihood</li>
+<li>Understand the least squares method of parameter estimation, and when it gives the same coefficient estimates as maximum likelihood (independent, normally distributed errors with a common variance)</li>
 <li>Interpret statistical output for a simple linear regression model</li>
 <li>Calculate and interpret confidence intervals and prediction intervals for simple linear regression</li>
 </ol>
@@ -594,37 +594,29 @@ Figure&nbsp;3: Anatomy of the fitted line for SBP against age. The intercept is 
 </div>
 </div>
 </div>
-<p><a href="#fig-error" class="quarto-xref">Figure&nbsp;4</a> shows what the model says about the data. At every age there is a whole population of women, and their SBP values are normally distributed around the line. The line passes through the <strong>mean</strong> of each of these distributions. The error <span class="math inline">\(\varepsilon_i\)</span> is how far one woman sits from the mean for her age.</p>
+<p><a href="#fig-error" class="quarto-xref">Figure&nbsp;4</a> shows what the model says about the data. At every age there is a whole population of women, and the line passes through the <strong>mean</strong> SBP of the women of that age. The error <span class="math inline">\(\varepsilon_i\)</span> is how far one woman sits from the mean for her age. The model also assumes that, at every age, SBP varies around the line with the same spread <span class="math inline">\(\sigma\)</span>; for tests and confidence intervals in small samples, we also assume that this variation follows a normal distribution (Module 2).</p>
 <div class="cell page-columns page-full">
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>sigma <span class="ot">&lt;-</span> <span class="fu">summary</span>(fit)<span class="sc">$</span>sigma</span>
-<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>ages <span class="ot">&lt;-</span> <span class="fu">c</span>(<span class="dv">50</span>, <span class="dv">60</span>, <span class="dv">70</span>, <span class="dv">80</span>)</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>dens <span class="ot">&lt;-</span> <span class="fu">do.call</span>(rbind, <span class="fu">lapply</span>(ages, <span class="cf">function</span>(a) {</span>
-<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  mu <span class="ot">&lt;-</span> b[<span class="dv">1</span>] <span class="sc">+</span> b[<span class="dv">2</span>] <span class="sc">*</span> a</span>
-<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  y <span class="ot">&lt;-</span> <span class="fu">seq</span>(mu <span class="sc">-</span> <span class="dv">3</span> <span class="sc">*</span> sigma, mu <span class="sc">+</span> <span class="dv">3</span> <span class="sc">*</span> sigma, <span class="at">length.out =</span> <span class="dv">200</span>)</span>
-<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(<span class="at">age =</span> a, <span class="at">y =</span> y, <span class="at">x =</span> a <span class="sc">-</span> <span class="dv">7</span> <span class="sc">*</span> <span class="fu">dnorm</span>(y, mu, sigma) <span class="sc">/</span> <span class="fu">dnorm</span>(<span class="dv">0</span>, <span class="dv">0</span>, sigma))</span>
-<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>}))</span>
-<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>pt <span class="ot">&lt;-</span> hers_subset[<span class="fu">which.max</span>(<span class="fu">resid</span>(fit)), ]</span>
-<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(hers_subset, <span class="fu">aes</span>(age, SBP)) <span class="sc">+</span></span>
-<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_grey, <span class="at">alpha =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
-<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept =</span> b[<span class="dv">1</span>], <span class="at">slope =</span> b[<span class="dv">2</span>], <span class="at">colour =</span> rm1_green, <span class="at">linewidth =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
-<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_path</span>(<span class="at">data =</span> dens, <span class="fu">aes</span>(x, y, <span class="at">group =</span> age), <span class="at">colour =</span> rm1_orange, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_segment</span>(<span class="at">data =</span> pt, <span class="fu">aes</span>(<span class="at">xend =</span> age, <span class="at">yend =</span> b[<span class="dv">1</span>] <span class="sc">+</span> b[<span class="dv">2</span>] <span class="sc">*</span> age),</span>
-<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>               <span class="at">colour =</span> rm1_blue, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> pt, <span class="at">colour =</span> rm1_blue, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
-<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> pt<span class="sc">$</span>age <span class="sc">+</span> <span class="dv">1</span>, <span class="at">y =</span> (pt<span class="sc">$</span>SBP <span class="sc">+</span> b[<span class="dv">1</span>] <span class="sc">+</span> b[<span class="dv">2</span>] <span class="sc">*</span> pt<span class="sc">$</span>age) <span class="sc">/</span> <span class="dv">2</span>,</span>
-<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>           <span class="at">label =</span> <span class="st">"epsilon[i]"</span>, <span class="at">parse =</span> <span class="cn">TRUE</span>, <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">size =</span> <span class="dv">6</span>, <span class="at">colour =</span> rm1_blue) <span class="sc">+</span></span>
-<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Age (years)"</span>, <span class="at">y =</span> <span class="st">"SBP (mmHg)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>pt <span class="ot">&lt;-</span> hers_subset[<span class="fu">which.max</span>(<span class="fu">resid</span>(fit)), ]</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(hers_subset, <span class="fu">aes</span>(age, SBP)) <span class="sc">+</span></span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_grey, <span class="at">alpha =</span> <span class="fl">0.3</span>) <span class="sc">+</span></span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept =</span> b[<span class="dv">1</span>], <span class="at">slope =</span> b[<span class="dv">2</span>], <span class="at">colour =</span> rm1_green, <span class="at">linewidth =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_segment</span>(<span class="at">data =</span> pt, <span class="fu">aes</span>(<span class="at">xend =</span> age, <span class="at">yend =</span> b[<span class="dv">1</span>] <span class="sc">+</span> b[<span class="dv">2</span>] <span class="sc">*</span> age),</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>               <span class="at">colour =</span> rm1_blue, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> pt, <span class="at">colour =</span> rm1_blue, <span class="at">size =</span> <span class="dv">3</span>) <span class="sc">+</span></span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">annotate</span>(<span class="st">"text"</span>, <span class="at">x =</span> pt<span class="sc">$</span>age <span class="sc">+</span> <span class="dv">1</span>, <span class="at">y =</span> (pt<span class="sc">$</span>SBP <span class="sc">+</span> b[<span class="dv">1</span>] <span class="sc">+</span> b[<span class="dv">2</span>] <span class="sc">*</span> pt<span class="sc">$</span>age) <span class="sc">/</span> <span class="dv">2</span>,</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>           <span class="at">label =</span> <span class="st">"epsilon[i]"</span>, <span class="at">parse =</span> <span class="cn">TRUE</span>, <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">size =</span> <span class="dv">6</span>, <span class="at">colour =</span> rm1_blue) <span class="sc">+</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Age (years)"</span>, <span class="at">y =</span> <span class="st">"SBP (mmHg)"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
 </details>
 <div class="cell-output-display page-columns page-full">
-<div id="fig-error" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Regression line with sideways normal density curves drawn at ages 50, 60, 70 and 80, all the same width, centred on the line.">
+<div id="fig-error" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Scatterplot of SBP against age with the fitted regression line; one point is highlighted with a vertical segment to the line labelled epsilon i.">
 <figure class="quarto-float quarto-float-fig figure page-columns page-full">
 <div aria-describedby="fig-error-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="index_files/figure-html/fig-error-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;4: What the model assumes. At each age, SBP follows a normal distribution (orange curves) centred on the regression line, with the same spread \sigma at every age. The error \varepsilon_i is the vertical distance from an observation to the line."><img src="index_files/figure-html/fig-error-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Regression line with sideways normal density curves drawn at ages 50, 60, 70 and 80, all the same width, centred on the line."></a>
+<a href="index_files/figure-html/fig-error-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-4" title="Figure&nbsp;4: The regression line gives the mean SBP at each age. The error \varepsilon_i is the vertical distance from an observation to the line: how far one woman sits from the mean SBP of women her age."><img src="index_files/figure-html/fig-error-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Scatterplot of SBP against age with the fitted regression line; one point is highlighted with a vertical segment to the line labelled epsilon i."></a>
 </div>
 <figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-error-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;4: What the model assumes. At each age, SBP follows a normal distribution (orange curves) centred on the regression line, with the same spread <span class="math inline">\(\sigma\)</span> at every age. The error <span class="math inline">\(\varepsilon_i\)</span> is the vertical distance from an observation to the line.
+Figure&nbsp;4: The regression line gives the mean SBP at each age. The error <span class="math inline">\(\varepsilon_i\)</span> is the vertical distance from an observation to the line: how far one woman sits from the mean SBP of women her age.
 </figcaption>
 </figure>
 </div>
@@ -696,7 +688,7 @@ Interpretation of results
 </div>
 <div id="callout-1" class="callout-1-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>Among women with heart disease, for every one-year increase in age, mean SBP increases by 0.64 mmHg (95% CI: 0.27 to 1.01 mmHg).</p>
+<p>Among women with heart disease, mean SBP was 0.64 mmHg higher for each additional year of age (95% CI: 0.27 to 1.01 mmHg).</p>
 </div>
 </div>
 </div>
@@ -750,7 +742,7 @@ Interpretation of results
 <section id="least-squares" class="level2 page-columns page-full">
 <h2 class="anchored" data-anchor-id="least-squares">3. Estimating the line: least squares</h2>
 <div class="key-idea">
-<p>Least squares chooses the line that makes the sum of squared vertical distances (residuals) as small as possible. When the assumptions hold, it is the best linear unbiased estimator (BLUE), and with normal errors it equals the maximum likelihood estimator.</p>
+<p>Least squares chooses the line that makes the sum of squared vertical distances (residuals) as small as possible. When the assumptions hold, it is the best linear unbiased estimator (BLUE). When the errors are also independent and normally distributed with a common variance, the least squares coefficients are the maximum likelihood estimates. The two methods still estimate <span class="math inline">\(\sigma^2\)</span> differently: SSE/<span class="math inline">\((n-2)\)</span>, which is unbiased, against SSE/<span class="math inline">\(n\)</span> for maximum likelihood.</p>
 </div>
 <p>There are many ways to draw a straight line through a scatterplot. Linear regression uses <strong>ordinary least squares</strong> (OLS): it chooses the <span class="math inline">\(\hat\beta_0\)</span> and <span class="math inline">\(\hat\beta_1\)</span> that minimise the sum of squared <em>vertical</em> distances between each point and the line,</p>
 <p><span class="math display">\[
@@ -1061,7 +1053,8 @@ Figure&nbsp;5: Residuals are vertical distances from each point to the line (sho
 </section>
 <section id="why-least-squares-blue" class="level3 page-columns page-full">
 <h3 class="anchored" data-anchor-id="why-least-squares-blue">Why least squares? BLUE</h3>
-<p>When the regression assumptions hold (more on this in Module 2), the least squares estimator is <strong>BLUE</strong>, the <em>Best Linear Unbiased Estimator</em>. The result is the <strong>Gauss–Markov theorem</strong>. When the errors are also normally distributed, the least squares estimator is identical to the maximum likelihood estimator.</p>
+<p>When the regression assumptions hold (more on this in Module 2), the least squares estimator is <strong>BLUE</strong>, the <em>Best Linear Unbiased Estimator</em>. The result is the <strong>Gauss–Markov theorem</strong>. BLUE needs errors with mean zero and a common variance that are uncorrelated with each other; it does not need normality.</p>
+<p>When the errors are also independent and <strong>normally distributed</strong> with a common variance, the least squares estimates of <span class="math inline">\(\beta_0\)</span> and <span class="math inline">\(\beta_1\)</span> are identical to the maximum likelihood estimates: maximising the normal likelihood means minimising the sum of squared residuals. The estimates of the error variance <span class="math inline">\(\sigma^2\)</span> are <strong>not</strong> the same. Regression software reports <span class="math inline">\(\hat\sigma^2 = \text{SSE}/(n-2)\)</span>, which is unbiased; maximum likelihood gives <span class="math inline">\(\text{SSE}/n\)</span>, which is slightly too small on average. The difference is negligible in large samples (<a href="../../modules/05-multiple-regression-theory/index.html#likelihood">Module 5, §7</a> shows why).</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
@@ -1320,7 +1313,7 @@ Interpretation of results
 </div>
 <div id="callout-4" class="callout-4-contents callout-collapse collapse">
 <div class="callout-body-container callout-body">
-<p>In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p &lt; 0.001). For every one-year increase in age, mean SBP increases by 0.64 mmHg (95% CI: 0.27 to 1.01 mmHg). Age explains only a small proportion of the variability in SBP (<span class="math inline">\(R^2 = 0.04\)</span>).</p>
+<p>In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p &lt; 0.001). Mean SBP was 0.64 mmHg higher for each additional year of age (95% CI: 0.27 to 1.01 mmHg). This compares women of different ages; it does not show how SBP changes as one woman gets older. Age explains only a small proportion of the variability in SBP (<span class="math inline">\(R^2 = 0.04\)</span>).</p>
 <p>For women aged 60, we estimate the <strong>mean</strong> SBP to be 132 mmHg (95% CI: 129 to 136 mmHg).</p>
 <p>For an <strong>individual</strong> woman aged 60, the 95% prediction interval is 93 to 172 mmHg: we expect about 95% of women aged 60 to have an SBP in this range.</p>
 </div>
@@ -1342,14 +1335,14 @@ Interpretation of results
 <strong>Not quite.</strong> They are centred at the same value, <span class="math inline">\(\hat Y\)</span> at age 60, but the prediction interval also allows for how far individual women fall from the mean, so it is always wider.
 </div>
 </div>
-<p><strong>4.</strong> If the sample were 100 times larger, what would happen to the two intervals at age 60?</p>
+<p><strong>4.</strong> If the sample were 100 times as large, what would happen to the two intervals at age 60?</p>
 <div class="rm1-quiz rm1-mcq">
 <label class="rm1-quiz-opt"><input type="radio" name="rm1q11" value="0" data-k="1"> <span>Both intervals would become much narrower</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q11" value="1" data-k="2"> <span>The confidence interval would become much narrower; the prediction interval would barely change</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q11" value="0" data-k="3"> <span>The prediction interval would become much narrower; the confidence interval would barely change</span></label>
 <div class="rm1-why is-wrong" data-k="1">
 <strong>Not quite.</strong> Only part of the prediction interval shrinks. Its width is driven mostly by the spread of individual women around the line, <span class="math inline">\(\sigma\)</span>, which more data estimate better but do not reduce.
 </div>
 <div class="rm1-why is-right" data-k="2">
-<strong>Correct.</strong> With 100 times the data the uncertainty in the line falls, and the confidence interval narrows roughly 10-fold (<span class="math inline">\(\sqrt{100}\)</span>). The prediction interval is dominated by the scatter of women around the line, which stays the same.
+<strong>Correct.</strong> With 100 times the data the uncertainty in the line falls, and the confidence interval shrinks to about a tenth of its width (<span class="math inline">\(1/\sqrt{100}\)</span>). The prediction interval is dominated by the scatter of women around the line, which stays the same.
 </div>
 <div class="rm1-why is-wrong" data-k="3">
 <strong>Not quite.</strong> It is the other way round. More data pin down the mean (the confidence interval), but women still vary around that mean, so the prediction interval barely changes.

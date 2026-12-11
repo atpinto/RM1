@@ -97,7 +97,7 @@
       }
       let X = 0;
       grp.forEach(q => { if (q.n > 0) X += (q.o - q.e) ** 2 / (q.e * (1 - q.e / q.n)); });
-      X *= k;                       // k copies: every count, and the statistic, is k times larger
+      X *= k;                       // k copies: every count, and the statistic, is k times as large
       const df = G - 2, pv = pchisqUpper(X, df), A = auc(p, y);
       const obsAll = y.reduce((u, v) => u + v, 0) / y.length, preAll = p.reduce((u, v) => u + v, 0) / p.length;
 
