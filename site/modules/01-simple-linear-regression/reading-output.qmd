@@ -1,0 +1,43 @@
+---
+title: "1.4 Reading regression output"
+subtitle: "Module 1: Simple linear regression"
+engine: knitr
+format:
+  html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    body-classes: qc-popups   # quick checks open in pop-ups (quiz.js)
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+hers_full   <- read.csv(paste0(data_url, "hersdata.csv"))
+fit <- lm(SBP ~ age, data = hers_subset)
+b <- coef(fit)
+lm.hers <- fit   # the model fitted on page 1.2
+```
+
+```{stata}
+*| collectcode: true
+*| echo: false
+*| output: false
+* The model fitted on page 1.2, so the commands below can use it
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+quietly regress SBP age
+```
+
+{{< include _reading-output.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

@@ -101,6 +101,11 @@ document.addEventListener("DOMContentLoaded", function () {
       '<div class="modal-footer"><span class="rm1-qc-score"></span>' +
       '<button type="button" class="rm1-qc-close" data-bs-dismiss="modal">Back to the notes</button></div>' +
       '</div></div>';
+    // pages split into sub-pages (module 1) have no h2 sections: use the page title
+    if (!secTitle) {
+      var h1 = document.querySelector("h1.title");
+      secTitle = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : "";
+    }
     modal.querySelector(".modal-title").textContent = secTitle || "Quick check";
     var body = modal.querySelector(".modal-body");
     while (box.firstChild) body.appendChild(box.firstChild);
@@ -213,7 +218,9 @@ document.addEventListener("DOMContentLoaded", function () {
 // Formats beside the table of contents (hidden on small screens); repeat it as
 // a button under the page title so it is always visible.
 document.addEventListener("DOMContentLoaded", function () {
-  var a = document.querySelector('.quarto-alternate-formats a[href$=".pdf"]');
+  // (module 1 sub-pages link to the module's PDF through other-links)
+  var a = document.querySelector('.quarto-alternate-formats a[href$=".pdf"]') ||
+          document.querySelector('.quarto-other-links a[href$=".pdf"]');
   var title = document.querySelector("#title-block-header .quarto-title");
   if (!a) return;
   a.innerHTML = '<i class="bi bi-file-earmark-pdf"></i>Download the notes (PDF)';

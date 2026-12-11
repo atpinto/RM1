@@ -159,7 +159,19 @@ local function tabset(ts)
   return out
 end
 
+-- Links to a sibling sub-page (module 1: what-is-regression.qmd#frag): in the
+-- PDF every sub-page is a section of the same document, with the file name as
+-- its id, so point the link at the section (or the fragment) instead.
+local function local_link(l)
+  local page, frag = l.target:match("^([%w%-]+)%.[qh][mt][dm]l?(#?[%w%-]*)$")
+  if page and page ~= "index" and page ~= "solutions" then
+    l.target = (frag ~= "" and frag) or ("#" .. page)
+    return l
+  end
+end
+
 local function pandoc_filter(doc)
+  doc = doc:walk({ Link = local_link })
   -- inner pass: raw HTML/Typst and quick-check boxes, in document order
   doc = doc:walk({ RawBlock = function(el) return raw_html(el) end,
                    RawInline = function(el) if el.format == "html" then return {} end end })
