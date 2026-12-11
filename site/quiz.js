@@ -209,4 +209,21 @@ document.addEventListener("DOMContentLoaded", function () {
   sync();
   setTimeout(sync, 300);   // after Quarto restores the remembered R/Stata choice
 });
+// "Download the notes (PDF)": pages with a PDF version list it under Other
+// Formats beside the table of contents (hidden on small screens); repeat it as
+// a button under the page title so it is always visible.
+document.addEventListener("DOMContentLoaded", function () {
+  var a = document.querySelector('.quarto-alternate-formats a[href$=".pdf"]');
+  var title = document.querySelector("#title-block-header .quarto-title");
+  if (!a) return;
+  a.innerHTML = '<i class="bi bi-file-earmark-pdf"></i>Download the notes (PDF)';
+  if (!title) return;
+  var btn = document.createElement("a");
+  btn.className = "rm1-pdf-btn"; btn.href = a.getAttribute("href");
+  // saved as e.g. RM1-01-simple-linear-regression.pdf rather than index.pdf
+  var dir = new URL(a.href).pathname.split("/").filter(Boolean).slice(-2, -1)[0] || "notes";
+  btn.setAttribute("download", "RM1-" + dir + ".pdf");
+  btn.innerHTML = '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download the notes (PDF)';
+  title.insertAdjacentElement("afterend", btn);
+});
 </script>

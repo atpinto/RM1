@@ -2,6 +2,11 @@
 
 library(ggplot2)
 
+# ---- Output format ------------------------------------------------------
+# Module pages also render to PDF (Typst) for printing; the helpers below
+# return plain Markdown there instead of interactive HTML.
+is_pdf <- function() identical(knitr::pandoc_to(), "typst")
+
 # ---- Data -------------------------------------------------------------
 # Every dataset is read from the public atpinto/Datasets repository, so the
 # code students see is the code they can run anywhere, with no local files.
@@ -17,6 +22,7 @@ data_page <- "https://github.com/atpinto/Datasets/blob/main/RM1/"
 # files (like hers_subset.md) that only say "same variables as ...".
 .ds_env <- new.env()
 .ds_env$modals <- list()
+.ds_env$md <- list()
 
 .read_md <- function(name) {
   # RM1_MD_URL can point at a branch of the Datasets repo to preview a
@@ -54,6 +60,8 @@ dataset <- function(name, label = paste0(name, ".csv"), dictionary = NULL) {
       body <- c(body, "## Data dictionary", "",
                 paste0("*Taken from `", dictionary, ".md`.*"), "", dict)
     }
+    .ds_env$md[[id]] <- list(title = title, name = name,
+                             body = sub("^##", "###", body))
     html <- if (length(body)) {
       commonmark::markdown_html(paste(body, collapse = "\n"),
                                 extensions = c("table", "strikethrough"))
@@ -72,12 +80,23 @@ dataset <- function(name, label = paste0(name, ".csv"), dictionary = NULL) {
 </div></div></div>', id, id, id, htmltools::htmlEscape(title), html,
       data_url, name, data_page, name)
   }
+  if (is_pdf()) return(knitr::asis_output(sprintf("`%s`", label)))
   knitr::asis_output(sprintf(
     '<button type="button" class="ds-chip" data-bs-toggle="modal" data-bs-target="#%s" title="About this dataset"><span class="ds-icon" aria-hidden="true"></span>%s</button>',
     id, label))
 }
 
 dataset_modals <- function() {
+  # In the PDF: an appendix with the quick-check answers (filled in by
+  # assets/pdf-notes.lua) and each dataset's description and dictionary.
+  if (is_pdf()) {
+    ds <- vapply(.ds_env$md, function(d) paste(c(
+      sprintf("## Dataset: %s.csv {.unnumbered}", d$name), "",
+      sprintf("*%s*", d$title), "", d$body, "",
+      sprintf("Download: <%s%s.csv>", data_url, d$name), ""), collapse = "\n"), "")
+    return(knitr::asis_output(paste0(
+      "\n\n::: {#rm1-answer-key}\n:::\n\n", paste(ds, collapse = "\n"), "\n")))
+  }
   knitr::asis_output(paste0("\n```{=html}\n",
                             paste(unlist(.ds_env$modals), collapse = "\n"),
                             "\n```\n"))
@@ -107,6 +126,12 @@ knitr::opts_hooks$set(engine = function(options) {
 })
 
 # ---- Figures ------------------------------------------------------------
+# In the PDF, the code that only draws a figure (chunks labelled fig-...) is
+# left out; analysis code students run is kept.
+knitr::opts_hooks$set(label = function(options) {
+  if (is_pdf() && grepl("^fig-", options$label)) options$echo <- FALSE
+  options
+})
 knitr::opts_chunk$set(fig.width = 7, fig.height = 4.5, dpi = 150,
                       fig.retina = 2, out.width = "85%")
 
@@ -151,6 +176,15 @@ quiz_mcq <- function(opts, why = NULL) {
   if (is.null(names(opts))) stop("mark the correct option with answer = ...")
   is_ans <- names(opts) == "answer"
   if (!is.null(why) && length(why) != length(opts)) stop("why needs one entry per option")
+  if (is_pdf()) {
+    # Options as (a), (b), ...; the answer and its explanation go in a
+    # .rm1-key div that assets/pdf-notes.lua moves to the end of the PDF.
+    k <- which(is_ans)[1]
+    return(paste0("\n\n::: {.rm1-print-mcq}\n",
+      paste(sprintf("(%s) %s", letters[seq_along(opts)], opts), collapse = "\\\n"),
+      "\n:::\n\n::: {.rm1-key}\n\\(", letters[k], "\\) ", opts[[k]],
+      if (!is.null(why)) paste0(". ", why[[k]]) else "", "\n:::\n\n"))
+  }
   items <- vapply(seq_along(opts), function(i) sprintf(
     '<label class="rm1-quiz-opt"><input type="radio" name="%s" value="%s" data-k="%d"> <span>%s</span></label>',
     id, if (is_ans[i]) "1" else "0", i, opts[[i]]), "")
@@ -164,6 +198,11 @@ quiz_mcq <- function(opts, why = NULL) {
 quiz_num <- function(answer, tol = 0, why = NULL) {
   # why: worked explanation, shown once the student has entered an answer
   # (on leaving the box or pressing Enter), right or wrong.
+  if (is_pdf()) {
+    return(paste0("\n\n::: {.rm1-print-num}\nAnswer: \\_\\_\\_\\_\\_\\_\\_\\_\n:::\n\n",
+      "::: {.rm1-key}\n", answer, if (tol > 0) paste0(" (±", tol, " accepted)") else "",
+      if (!is.null(why)) paste0(". ", why) else "", "\n:::\n\n"))
+  }
   fb <- if (is.null(why)) "" else sprintf(
     '<span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> %s</span>', why)
   sprintf('<span class="rm1-quiz rm1-num"><input type="text" size="6" data-answer="%s" data-tol="%s" aria-label="your answer"><span class="rm1-num-mark"></span>%s</span>',
@@ -174,6 +213,8 @@ quiz_num <- function(answer, tol = 0, why = NULL) {
 # sim_embed(url, title, height) embeds one of the interactive simulations as an
 # iframe, with a link to open it full screen. Use in an asis chunk or inline.
 sim_embed <- function(url, title, height = 900, note = NULL) {
+  if (is_pdf()) return(knitr::asis_output(sprintf(
+    "\n\n::: {.rm1-online}\n**Interactive simulation (online only):** %s, <%s>\n:::\n\n", title, url)))
   knitr::asis_output(paste0(
     "\n\n```{=html}\n",
     sprintf('<div class="sim-embed"><iframe src="%s" title="%s" loading="lazy" style="height:%dpx"></iframe></div>\n',
