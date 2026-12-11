@@ -536,6 +536,85 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
+<script>
+// R / Stata code tabs inside one "Show the code" fold.
+// Quarto folds each code chunk separately, so a folded example shows the R and
+// Stata tabs with a "Show the code" toggle inside each tab. Here:
+//  - every R/Stata tabset with folded code is put inside one "Show the code"
+//    fold and the per-chunk folds are removed. If some of its code was meant to
+//    be visible (code-fold: false), the fold starts open ("Hide the code");
+//  - results (printed output, figures) move below the fold so they stay
+//    visible, and follow the language tab that is selected. Output printed
+//    inside the code block (collapse: true) stays with the code.
+document.addEventListener("DOMContentLoaded", function () {
+  var OUT = ".cell-output, .cell-output-display, .cell-output-stdout, .cell-output-stderr";
+  function unwrap(d) {
+    var s = d.querySelector(":scope > summary"); if (s) s.remove();
+    while (d.firstChild) d.parentNode.insertBefore(d.firstChild, d);
+    d.remove();
+  }
+  var areas = [];
+  document.querySelectorAll(".panel-tabset").forEach(function (ts) {
+    if (ts.closest(".rm1-code-group") || ts.closest(".modal")) return;
+    var code = ts.querySelectorAll("div.sourceCode");
+    if (!code.length) return;
+    var folds = ts.querySelectorAll("details.code-fold");
+    if (!folds.length) return;
+    var allFolded = Array.prototype.every.call(code, function (c) { return c.closest("details.code-fold"); });
+    folds.forEach(unwrap);
+
+    var group = document.createElement("details");
+    group.className = "code-fold rm1-code-group";
+    group.innerHTML = "<summary>Show the code</summary>";
+    // code that was meant to be visible stays visible: the fold starts open
+    if (!allFolded) group.open = true;
+    var sum = group.firstChild;
+    var langs = Array.prototype.map.call(ts.querySelectorAll(".nav-link"), function (a) { return a.textContent.trim(); })
+      .filter(function (t) { return t; }).join("/");
+    function label() { sum.textContent = (group.open ? "Hide" : "Show") + " the Code" + (langs ? " in " + langs : ""); }
+    group.addEventListener("toggle", label); label();
+    ts.parentNode.insertBefore(group, ts);
+    group.appendChild(ts);
+
+    // results go below the fold, one block per language
+    var area = document.createElement("div"); area.className = "rm1-code-out";
+    var any = false;
+    ts.querySelectorAll(".tab-pane").forEach(function (pane) {
+      var link = ts.querySelector('[data-bs-target="#' + pane.id + '"]');
+      var lang = link ? link.textContent.trim() : "";
+      var outs = pane.querySelectorAll(OUT);
+      if (!outs.length) return;
+      var box = document.createElement("div"); box.dataset.lang = lang;
+      outs.forEach(function (o) { if (!o.parentElement.closest(OUT)) box.appendChild(o); });
+      area.appendChild(box); any = true;
+    });
+    if (any) { group.insertAdjacentElement("afterend", area); areas.push({ ts: ts, area: area }); }
+  });
+  function sync() {
+    areas.forEach(function (a) {
+      var act = a.ts.querySelector(".nav-link.active");
+      var lang = act ? act.textContent.trim() : "";
+      var boxes = a.area.querySelectorAll(":scope > div");
+      var has = Array.prototype.some.call(boxes, function (b) { return b.dataset.lang === lang; });
+      // show the selected language's results; if it has none (e.g. Stata output
+      // not rendered), show the first language's results instead
+      boxes.forEach(function (b, i) { b.hidden = has ? b.dataset.lang !== lang : i !== 0; });
+    });
+  }
+  // single folded chunks outside tabs: "Show the Code in R" (or Stata)
+  document.querySelectorAll("details.code-fold:not(.rm1-code-group)").forEach(function (d) {
+    var sm = d.querySelector(":scope > summary"), pre = d.querySelector("pre.sourceCode");
+    if (!sm || !pre) return;
+    var lang = pre.classList.contains("stata") ? "Stata" : pre.classList.contains("r") ? "R" : "";
+    if (!lang) return;
+    function lab() { sm.textContent = (d.open ? "Hide" : "Show") + " the Code in " + lang; }
+    d.addEventListener("toggle", lab); lab();
+  });
+  document.addEventListener("shown.bs.tab", sync);
+  sync();
+  setTimeout(sync, 300);   // after Quarto restores the remembered R/Stata choice
+});
+</script>
 <script id="quarto-html-after-body" type="application/javascript">
 window.document.addEventListener("DOMContentLoaded", function (event) {
   const toggleBodyColorMode = (bsSheetEl) => {
