@@ -100,3 +100,24 @@ What the PDF does with the interactive parts (`_pdf/rm1-pdf.lua`, plus the
 - Dataset chips: the file name; the description and data dictionary are printed
   as an appendix.
 - Callouts are printed open.
+
+## Module split into sub-pages (module 1 trial)
+
+Module 1 is split into one page per section. `index.qmd` is the landing page
+(objectives, activities, links to the sections) and still builds the PDF of
+the whole module. Each section's text lives once, in a partial
+(`_what-is-regression.qmd`, `_regression-model.qmd`, ...), which is included by
+both the section's own page (`what-is-regression.qmd`, ...) and the
+`when-format="typst"` block of `index.qmd`. Edit the partials, not the wrappers.
+
+- Each section page has its own setup chunk and `dataset_modals()`; 1.4 also
+  refits the model (R and a hidden Stata chunk), since it was fitted in 1.2.
+- Sub-pages link to the module PDF with `other-links`; `quiz.js` turns that
+  into the "Download the notes (PDF)" button.
+- `_pdf/rm1-pdf.lua` rewrites links to sibling pages (`least-squares.qmd`) into
+  links to the matching section of the PDF, so a page's file name must equal its
+  section id in `index.qmd`.
+- Old links such as `index.html#least-squares` are redirected to the section's
+  page by a small script in `index.qmd`.
+- Sidebar entries are nested under the module in `_quarto.yml`; Quarto's
+  previous/next links then step through the sections in order.

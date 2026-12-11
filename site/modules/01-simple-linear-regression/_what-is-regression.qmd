@@ -1,0 +1,47 @@
+<!-- Section 1.1 of Module 1. Included by what-is-regression.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Regression describes how the **average** outcome changes as one or more covariates change. It is used for prediction, for isolating the effect of one exposure, and for understanding several predictors together.
+:::
+
+Regression modelling is one of the key tools statisticians use to understand and quantify the relationship between an outcome variable, $Y$ (also called the "dependent" or "response" variable), and one or more covariates, $\mathbf{x}$ (also called "predictor", "independent" or "explanatory" variables). A regression model is an equation that describes how the outcome $Y$ changes, on average, as a covariate $x$ changes.
+
+For example, we might want to know how systolic blood pressure changes for every 1 kg increase in body weight, or how mean haemoglobin differs between males and females.
+
+```{r}
+#| label: fig-scatter
+#| fig-cap: "Systolic blood pressure (SBP) against age in a 10% random sample of women in the HERS trial. Each point is one woman. Regression asks: how does the *average* SBP change as age increases?"
+#| fig-alt: "Scatterplot of SBP against age for 276 women, showing a weak upward trend with wide scatter."
+ggplot(hers_subset, aes(age, SBP)) +
+  geom_point(colour = rm1_green, alpha = 0.6, size = 2) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")
+```
+
+This unit lays the foundation of regression models for analysing data from randomised and observational studies. Regression lets us measure the relationship between an outcome and several covariates at once, which allows adjustment for confounding (Module 4) and examination of effect modification (Module 6). These skills are used throughout the rest of the BCA.
+
+In RM1 we focus on outcomes that are either continuous (linear regression) or binary (logistic regression). RM2 extends these to multinomial and ordinal outcomes, counts and rates, and survival data, within the framework of generalised linear models.
+
+### Video: Introduction to simple linear regression
+
+{{< video https://www.youtube.com/embed/xxqLq69THAQ title="Introduction to simple linear regression" aspect-ratio="16x9" >}}
+
+This lecture introduces the purpose of regression models, which answer three types of research question, then shows what a simple linear regression looks like, how to interpret its parameters, and how they are estimated.
+
+![The three purposes of regression covered in the lecture and in Book Chapter 1. The purpose determines how you build the model (Module 8).](images/three-purposes.svg){#fig-purposes width="90%" fig-alt="Three boxes: Prediction, Isolating the effect of one predictor, Understanding multiple predictors, each with a one-line example."}
+
+::: {.column-margin .reading}
+**Reading:** Book Chapter 1, to section 1.3.3 (pp. 1–4). Same motivation as the lecture (the book says "multipredictor regression models"). Nothing new, but a first look at the book's style.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("\n\n**Q.** ", "A regression model describes how which quantity changes as the covariates change?", quiz_mcq(c("Each individual's outcome", answer = "The average (mean) outcome", "The spread (variance) of the outcome"), c("Individuals scatter around the line. The model describes their average, and the error term covers how far each one falls from it.", "Regression models the mean of $Y$ at each value of the covariates, $\\text{E}(Y \\mid x)$.", "Linear regression assumes the spread is the same at every $x$ (Module 2); it is the mean that changes with $x$.")), sep = "")
+cat("\n\n**Q.** ", "A researcher wants the effect of hormone therapy on LDL cholesterol, adjusting for age and BMI. Which purpose of regression is this?", quiz_mcq(c("Prediction", answer = "Isolating the effect of one exposure", "Understanding several predictors together"), c("Prediction aims to forecast LDL for new women as accurately as possible, not to estimate the effect of one exposure.", "One exposure (hormone therapy) is of interest; age and BMI are there to adjust for confounding. Module 8 shows how the purpose shapes the model.", "That purpose treats all covariates as equally of interest. Here age and BMI are only adjustment variables.")), sep = "")
+cat("\n\n**Q.** ", "Which of these outcomes needs logistic rather than linear regression in RM1?", quiz_mcq(c("Systolic blood pressure in mmHg", answer = "Whether a woman had a heart attack during follow-up (yes/no)", "LDL cholesterol in mg/dL"), c("A continuous outcome: linear regression.", "A binary outcome. Logistic regression (Modules 9–12) models the probability of a yes.", "A continuous outcome: linear regression.")), sep = "")
+```
+:::::
