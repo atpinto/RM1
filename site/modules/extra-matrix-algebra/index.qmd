@@ -1,0 +1,902 @@
+---
+title: "Extra: Matrix algebra for statisticians"
+subtitle: "Optional extra material"
+engine: knitr
+fig-cap-location: margin
+include-after-body: ../../_progress.html
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(patchwork))
+
+# The 7-point example from Module 5, used for the regression applications
+test_data <- read.csv(paste0(data_url, "test_data.csv"))
+X7  <- cbind(1, test_data$xx)
+y7  <- test_data$yy
+H7  <- X7 %*% solve(crossprod(X7)) %*% t(X7)
+e7  <- drop((diag(7) - H7) %*% y7)
+sse7 <- sum(e7^2)
+f2 <- function(v) sprintf("%.2f", v)
+
+# Small matrices used in the worked examples
+A <- matrix(c(2, 1, 1, 3), 2)       # symmetric
+B <- matrix(c(1, 0, 4, -1), 2)      # A %*% B differs from B %*% A
+```
+
+## Learning objectives
+
+This module is optional. It collects the matrix algebra used in Module 5 and later units in one place, with the rules for means and variances of random vectors that most of regression theory rests on. By the end of it you should be able to:
+
+1. Add, multiply, transpose and invert matrices, and check that the dimensions of a matrix expression are compatible
+2. Use the trace, the determinant and the rank, and recognise symmetric, idempotent and positive definite matrices
+3. Apply the rules for $\text{E}(\cdot)$ and $\text{var}(\cdot)$ of linear transformations of random vectors
+4. Find the expected value of a quadratic form and use it to show that $s^2$ and the MSE are unbiased
+5. State the main properties of the multivariate normal distribution
+6. Differentiate simple scalar functions with respect to a vector
+
+None of this is assessed in RM1. Read it alongside Module 5, or come back to it when a later unit (generalised linear models, longitudinal data, survival analysis) uses vectors and matrices.
+
+## This module's activities
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Read §1–§3 with the R or Stata code open | [§1](#basics) | 1, 2 |
+| ☐ | Try it: the $\text{var}(AY)$ explorer | [§5](#variance) | 3 |
+| ☐ | Watch the derivation: $\text{E}(Y'AY)$ | [§6](#quadratic) | 4 |
+| ☐ | Read §7–§9 | [§7](#mvn) | 5, 6 |
+| ☐ | Exercises | [§10](#exercises) | All |
+
+::: {.column-margin}
+A longer treatment, written for statisticians: Searle SR, Khuri AI (2017). *Matrix Algebra Useful for Statistics*, 2nd edition. Wiley. Chapter 4 of Seber GAF, Lee AJ (2003), *Linear Regression Analysis*, covers §4–§7 in more depth.
+:::
+
+## 1. Vectors and matrices {#basics}
+
+::: {.key-idea}
+A matrix is a rectangular table of numbers with $r$ rows and $c$ columns ($r \times c$). Two matrices can be multiplied only when the number of **columns** of the first equals the number of **rows** of the second, and the order of multiplication matters.
+:::
+
+### Notation
+
+We write matrices with capital letters and vectors with lower-case letters, except that random vectors such as $Y$ and $\varepsilon$ keep the capital letters they have in the regression model. Element $(i, j)$ of $A$, in row $i$ and column $j$, is $a_{ij}$. A vector is a matrix with one column, so $a$ of length $n$ is $n \times 1$. Its **transpose** $a'$ is the $1 \times n$ row $(a_1, \dots, a_n)$. The transpose of an $r \times c$ matrix $A$ is the $c \times r$ matrix $A'$ with $(A')_{ij} = a_{ji}$: rows become columns.
+
+### Adding and multiplying
+
+- **Addition**: $A + B$ adds element by element, so $A$ and $B$ must have the same dimensions.
+- **Multiplying by a number**: $kA$ multiplies every element by $k$.
+- **Matrix product**: if $A$ is $r \times m$ and $B$ is $m \times c$, then $AB$ is $r \times c$ with
+$$
+(AB)_{ij} = \sum_{k=1}^m a_{ik} b_{kj},
+$$
+row $i$ of $A$ times column $j$ of $B$, element by element, summed (@fig-product).
+
+```{r}
+#| label: fig-product
+#| fig-cap: "One element of a matrix product. Element (2, 1) of $AB$ uses row 2 of $A$ and column 1 of $B$: $3 \\times 1 + 1 \\times 2 + 0 \\times 5 = 5$. $A$ is $3 \\times 3$ and $B$ is $3 \\times 2$, so $AB$ is $3 \\times 2$: the inner dimensions (3 and 3) must match and the outer ones give the size of the result."
+#| fig-alt: "Three grids side by side: A with 3 rows and 3 columns, B with 3 rows and 2 columns, and the product AB with 3 rows and 2 columns. Row 2 of A and column 1 of B are highlighted in orange, and the matching element of AB, in row 2 column 1, is highlighted and contains 5."
+#| fig-height: 2.4
+Am <- matrix(c(1, 3, 2, 0, 1, 1, 2, 0, 4), 3)
+Bm <- matrix(c(1, 2, 5, 0, 1, 1), 3)
+ABm <- Am %*% Bm
+grid_df <- function(M, name, hi) {
+  d <- expand.grid(row = seq_len(nrow(M)), col = seq_len(ncol(M)))
+  d$val <- M[cbind(d$row, d$col)]
+  d$mat <- name
+  d$hi <- hi(d$row, d$col)
+  d
+}
+g <- rbind(grid_df(Am, "A  (3 × 3)", function(r, c) r == 2),
+           grid_df(Bm, "B  (3 × 2)", function(r, c) c == 1),
+           grid_df(ABm, "AB  (3 × 2)", function(r, c) r == 2 & c == 1))
+g$mat <- factor(g$mat, levels = unique(g$mat))
+ggplot(g, aes(col, -row)) +
+  geom_tile(aes(fill = hi), colour = "white", linewidth = 1.2) +
+  geom_text(aes(label = val), size = 5) +
+  scale_fill_manual(values = c(`FALSE` = "#eceee6", `TRUE` = "#f6c39f"), guide = "none") +
+  facet_wrap(~mat, nrow = 1) +
+  coord_fixed() +
+  theme_void(base_size = 13) +
+  theme(strip.text = element_text(face = "bold", margin = margin(b = 6)))
+```
+
+Three consequences come up constantly:
+
+1. **Order matters.** In general $AB \neq BA$, and one of the two products may not even exist. With $A = \begin{bmatrix} 2 & 1 \\ 1 & 3 \end{bmatrix}$ and $B = \begin{bmatrix} 1 & 4 \\ 0 & -1 \end{bmatrix}$, $AB = \begin{bmatrix} `r (A%*%B)[1,1]` & `r (A%*%B)[1,2]` \\ `r (A%*%B)[2,1]` & `r (A%*%B)[2,2]` \end{bmatrix}$ but $BA = \begin{bmatrix} `r (B%*%A)[1,1]` & `r (B%*%A)[1,2]` \\ `r (B%*%A)[2,1]` & `r (B%*%A)[2,2]` \end{bmatrix}$.
+2. **Transpose of a product reverses the order**: $(AB)' = B'A'$, and $(ABC)' = C'B'A'$.
+3. **Inner and outer products.** For two vectors of length $n$, $a'b = \sum_i a_i b_i$ is a single number ($1 \times n$ times $n \times 1$), while $ab'$ is an $n \times n$ matrix with elements $a_i b_j$.
+
+### Sums and means as matrix products
+
+Write $1_n$ (or just $1$) for the vector of $n$ ones. Then
+
+$$
+1'y = \sum_{i=1}^n y_i, \qquad \bar y = \tfrac{1}{n} 1'y, \qquad y'y = \sum_{i=1}^n y_i^2, \qquad X'y = \begin{bmatrix} \sum_i y_i \\ \sum_i x_i y_i \end{bmatrix} \text{ when } X = [1 \;\; x].
+$$
+
+Every sum in Week 1's formulas for $\hat\beta_0$ and $\hat\beta_1$ is one of these products. The matrix $J = 11'$ is $n \times n$ and all ones.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Build matrices column by column with matrix(); byrow = TRUE fills by rows
+A <- matrix(c(2, 1,
+              1, 3), nrow = 2, byrow = TRUE)
+B <- matrix(c(1, 4,
+              0, -1), nrow = 2, byrow = TRUE)
+
+A + B          # element by element
+3 * A          # every element times 3
+A %*% B        # matrix product: %*%, not * (which multiplies element by element)
+B %*% A        # a different answer: order matters
+t(A %*% B)     # transpose of a product ...
+t(B) %*% t(A)  # ... equals the product of the transposes in reverse order
+
+# Sums and means as products with a vector of ones
+y   <- c(100, 130, 125, 98, 149, 89, 149)    # yy from test_data
+one <- rep(1, length(y))
+drop(t(one) %*% y)                           # sum(y)
+drop(t(one) %*% y) / length(y)               # mean(y)
+crossprod(y)                                 # t(y) %*% y = sum of squares
+```
+
+## Stata
+
+Stata's matrix language, Mata, writes `,` between columns and `\` between rows. Code between `mata:` and `end` runs in Mata.
+
+```{stata}
+#| collapse: true
+mata:
+A = (2, 1 \ 1, 3)          // rows separated by \
+B = (1, 4 \ 0, -1)
+A + B                      // element by element
+3 * A
+A * B                      // matrix product
+B * A                      // a different answer: order matters
+(A * B)'                   // transpose of a product ...
+B' * A'                    // ... equals the product of the transposes in reverse order
+
+// Sums and means as products with a vector of ones
+y   = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)   // yy from test_data
+one = J(rows(y), 1, 1)                          // J(r, c, value): r x c matrix of value
+one' * y                                        // sum of y
+one' * y / rows(y)                              // mean of y
+y' * y                                          // sum of squares
+end
+```
+
+More on Mata: [Mata reference manual, introduction](https://www.stata.com/manuals/m-0intro.pdf).
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("$3 \\times 4$", answer = "$3 \\times 5$", "$4 \\times 4$", "The product doesn't exist")
+why1 <- c("The inner dimensions (4 and 4) cancel; the result keeps the outer ones: the 3 rows of $A$ and the 5 columns of $B$.",
+          "$(3 \\times 4)(4 \\times 5)$: the inner 4s match, and the result is $3 \\times 5$.",
+          "The inner dimensions cancel, so the 4s disappear from the result.",
+          "It exists: $A$ has 4 columns and $B$ has 4 rows.")
+cat("**1.** $A$ is $3 \\times 4$ and $B$ is $4 \\times 5$. What are the dimensions of $AB$?", quiz_mcq(q1, why1))
+q2 <- c("$X'X$ is $n \\times n$", "$X'X$ is $2 \\times n$", answer = "$X'X$ is $2 \\times 2$, with elements $n$, $\\sum x_i$, $\\sum x_i$ and $\\sum x_i^2$")
+why2 <- c("$X'$ is $2 \\times n$ and $X$ is $n \\times 2$; the $n$s cancel. $XX'$ is the $n \\times n$ one.",
+          "$(2 \\times n)(n \\times 2)$ is $2 \\times 2$.",
+          "Row 1 of $X'$ is $1'$ and row 2 is $x'$, so the elements are $1'1 = n$, $1'x = \\sum x_i$ (twice) and $x'x = \\sum x_i^2$.")
+cat("\n\n**2.** For simple linear regression $X = [1 \\;\\; x]$ is $n \\times 2$. Which is right?", quiz_mcq(q2, why2))
+```
+:::::
+
+## 2. Inverse, determinant, rank and trace {#inverse}
+
+::: {.key-idea}
+A square matrix $A$ has an **inverse** $A^{-1}$, with $AA^{-1} = A^{-1}A = I$, exactly when its columns are linearly independent. That is the same as $\det(A) \neq 0$ and as $A$ having full **rank**.
+:::
+
+### The identity, diagonal and symmetric matrices
+
+The **identity matrix** $I_n$ has 1s on the diagonal and 0s elsewhere; $IA = AI = A$ for any $A$ of compatible size. A **diagonal** matrix $D = \text{diag}(d_1, \dots, d_n)$ has zeros off the diagonal. A square matrix is **symmetric** when $A' = A$. $X'X$ is always symmetric, because $(X'X)' = X'(X')' = X'X$, and so is every variance-covariance matrix.
+
+### The inverse
+
+For a $2 \times 2$ matrix there is a formula worth remembering:
+
+$$
+\begin{bmatrix} a & b \\ c & d \end{bmatrix}^{-1} = \frac{1}{ad - bc} \begin{bmatrix} d & -b \\ -c & a \end{bmatrix},
+$$
+
+which exists only when $ad - bc \neq 0$. For larger matrices we let the computer do it. The rules to know:
+
+$$
+(AB)^{-1} = B^{-1}A^{-1}, \qquad (A')^{-1} = (A^{-1})', \qquad (kA)^{-1} = \tfrac{1}{k}A^{-1}, \qquad \text{diag}(d_1, \dots, d_n)^{-1} = \text{diag}(1/d_1, \dots, 1/d_n).
+$$
+
+The inverse of a symmetric matrix is symmetric. Matrices that aren't square have no inverse: you can't write $\hat\beta = X^{-1}Y$, which is why least squares goes through the square matrix $X'X$.
+
+### The determinant
+
+$\det(A)$, also written $|A|$, is a single number computed from a square matrix. For $2 \times 2$ it is $ad - bc$. Geometrically, $|\det(A)|$ is the factor by which $A$ stretches areas (volumes, in more dimensions): the columns of $A$ span a parallelogram whose area is $|\det(A)|$ (@fig-det). When the columns point in the same direction the parallelogram is flat, the determinant is zero and $A$ has no inverse. Useful rules: $\det(AB) = \det(A)\det(B)$, $\det(A') = \det(A)$, $\det(A^{-1}) = 1/\det(A)$, and $\det(kA) = k^n\det(A)$ for $n \times n$ $A$.
+
+```{r}
+#| label: fig-det
+#| fig-cap: "The determinant as an area. The columns of each matrix are drawn as arrows from the origin; the shaded parallelogram they span has area $|\\det|$. Left: independent columns, determinant 5. Middle: the columns are closer to each other, the area shrinks to 1. Right: the second column is twice the first, the parallelogram collapses to a line and the matrix has no inverse."
+#| fig-alt: "Three panels. Each shows two arrows from the origin and the parallelogram they span. In the first the arrows are far apart and the area is 5; in the second they are close and the area is 1; in the third they lie on the same line and the shape is flat, labelled determinant 0, singular."
+#| fig-height: 3
+par_df <- function(M, lab) {
+  a <- M[, 1]; b <- M[, 2]
+  list(poly = data.frame(x = c(0, a[1], a[1] + b[1], b[1]), y = c(0, a[2], a[2] + b[2], b[2]), lab = lab),
+       arr  = data.frame(x = 0, y = 0, xe = c(a[1], b[1]), ye = c(a[2], b[2]), col = c("column 1", "column 2"), lab = lab))
+}
+mats <- list(matrix(c(2, 1, 1, 3), 2), matrix(c(2, 1, 3, 2), 2), matrix(c(1, 1, 2, 2), 2))
+labs <- sprintf("det = %g%s", sapply(mats, det) |> round(), c("", "", ": singular"))
+labs <- paste0(c("[2 1; 1 3]", "[2 3; 1 2]", "[1 2; 1 2]"), "   ", labs)
+pp <- lapply(seq_along(mats), function(i) par_df(mats[[i]], labs[i]))
+poly <- do.call(rbind, lapply(pp, `[[`, "poly")); arr <- do.call(rbind, lapply(pp, `[[`, "arr"))
+poly$lab <- factor(poly$lab, levels = labs); arr$lab <- factor(arr$lab, levels = labs)
+ggplot() +
+  geom_polygon(data = poly, aes(x, y), fill = "#637238", alpha = .18, colour = "#637238") +
+  geom_segment(data = arr, aes(x, y, xend = xe, yend = ye, colour = col), linewidth = 1.1,
+               arrow = arrow(length = unit(.18, "cm"))) +
+  scale_colour_manual(values = c("#0072B2", "#D55E00"), name = NULL) +
+  facet_wrap(~lab) + coord_fixed(xlim = c(0, 5), ylim = c(0, 5)) +
+  labs(x = NULL, y = NULL) + theme_minimal(base_size = 12) + theme(legend.position = "bottom")
+```
+
+### Rank and linear independence
+
+The **rank** of a matrix is the number of linearly independent columns (which always equals the number of linearly independent rows). An $n \times c$ matrix with $n \ge c$ has **full column rank** when $\text{rank} = c$. For a design matrix this is the condition from Module 5: no column of $X$ is a linear combination of the others. Then $\text{rank}(X'X) = \text{rank}(X) = p + 1$ and $(X'X)^{-1}$ exists. Exact collinearity drops the rank; near-collinearity keeps full rank but makes $\det(X'X)$ close to zero and the inverse unstable (Module 6).
+
+### The trace
+
+The **trace** of a square matrix is the sum of its diagonal elements, $\text{tr}(A) = \sum_i a_{ii}$. It is linear, $\text{tr}(A + B) = \text{tr}(A) + \text{tr}(B)$ and $\text{tr}(kA) = k\,\text{tr}(A)$, and it has one property that does a surprising amount of work:
+
+$$
+\text{tr}(AB) = \text{tr}(BA) \quad \text{whenever both products exist}, \qquad \text{so } \text{tr}(ABC) = \text{tr}(CAB) = \text{tr}(BCA).
+$$
+
+$A$ and $B$ need not be square, only $AB$ and $BA$. A $1 \times 1$ matrix is its own trace, so $a'b = \text{tr}(a'b) = \text{tr}(ba')$. §6 uses exactly this.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+A <- matrix(c(2, 1, 1, 3), 2)
+solve(A)                 # the inverse
+A %*% solve(A)           # the identity, up to rounding
+det(A)                   # 2*3 - 1*1 = 5
+sum(diag(A))             # the trace (R has no trace() function for matrices)
+qr(A)$rank               # the rank
+
+# A singular matrix: column 2 is twice column 1
+S <- matrix(c(1, 1, 2, 2), 2)
+det(S)
+qr(S)$rank
+try(solve(S))            # fails: "system is exactly singular"
+
+# tr(AB) = tr(BA) even for non-square A and B
+P <- matrix(1:6, 2)      # 2 x 3
+Q <- matrix(1:6, 3)      # 3 x 2
+c(sum(diag(P %*% Q)), sum(diag(Q %*% P)))
+```
+
+## Stata
+
+```{stata}
+#| collapse: true
+mata:
+A = (2, 1 \ 1, 3)
+luinv(A)                 // inverse of a general square matrix
+invsym(A)                // faster inverse for a symmetric matrix
+A * luinv(A)             // the identity, up to rounding
+det(A)
+trace(A)
+rank(A)
+
+S = (1, 2 \ 1, 2)        // column 2 is twice column 1
+det(S)
+rank(S)
+luinv(S)                 // a matrix of missing values: no inverse
+
+P = (1, 3, 5 \ 2, 4, 6)  // 2 x 3
+Q = (1, 4 \ 2, 5 \ 3, 6) // 3 x 2
+trace(P * Q), trace(Q * P)
+end
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**3.** What is the (1,1) element of $\\begin{bmatrix} 4 & 2 \\\\ 1 & 3 \\end{bmatrix}^{-1}$? Give two decimal places.",
+    quiz_num(0.30, tol = 0.005,
+             why = "The determinant is $4 \\times 3 - 2 \\times 1 = 10$. The inverse is $\\frac{1}{10}\\begin{bmatrix} 3 & -2 \\\\ -1 & 4 \\end{bmatrix}$, so the (1,1) element is $3/10 = 0.30$."))
+q4 <- c("The model has too many observations", answer = "The rank of $X$ is less than its number of columns, so $X'X$ is singular",
+        "$X'X$ is not symmetric")
+why4 <- c("More observations never removes an inverse; too few ($n < p + 1$) does.",
+          "The two weight columns are exact multiples ($\\text{lb} = 2.2046 \\times \\text{kg}$), so the columns of $X$ are linearly dependent, $\\det(X'X) = 0$ and there is no inverse. R reports `NA` for one coefficient; Stata omits one variable.",
+          "$X'X$ is always symmetric.")
+cat("\n\n**4.** Why can't a regression include weight in kg *and* weight in pounds?", quiz_mcq(q4, why4))
+```
+:::::
+
+## 3. Idempotent, projection and positive definite matrices {#special}
+
+::: {.key-idea}
+An **idempotent** matrix satisfies $AA = A$. Symmetric idempotent matrices are **projections**: the hat matrix $H$, the residual-maker $I - H$ and the centring matrix $C$ are the three you will meet. For any of them, rank = trace.
+:::
+
+### Projections
+
+The **centring matrix** $C = I_n - \tfrac1n J$, with $J = 11'$, subtracts the mean:
+
+$$
+Cy = y - \bar y\,1 = \begin{bmatrix} y_1 - \bar y \\ \vdots \\ y_n - \bar y \end{bmatrix}, \qquad
+y'Cy = (Cy)'(Cy) = \sum_{i=1}^n (y_i - \bar y)^2.
+$$
+
+The second identity uses $C' = C$ and $CC = C$: centring data that are already centred changes nothing. The **hat matrix** $H = X(X'X)^{-1}X'$ projects $y$ onto the fitted values, $\hat y = Hy$, and $I - H$ produces the residuals, $e = (I - H)y$. Both are symmetric and idempotent, $HX = X$ (fitting the model to one of its own columns reproduces it exactly) and $H(I - H) = 0$: fitted values and residuals are at right angles, which is the geometry of least squares in Module 5, §3.
+
+The rank of a symmetric idempotent matrix equals its trace. So
+
+$$
+\text{tr}(H) = \text{tr}\big(X(X'X)^{-1}X'\big) = \text{tr}\big((X'X)^{-1}X'X\big) = \text{tr}(I_{p+1}) = p + 1,
+\qquad \text{tr}(I - H) = n - p - 1, \qquad \text{tr}(C) = n - 1.
+$$
+
+These are the degrees of freedom of the model, of the residuals and of the total sum of squares. The middle step is the cyclic rule for the trace.
+
+### Positive definite matrices and eigenvalues
+
+A symmetric matrix $A$ is **positive definite** if $a'Aa > 0$ for every vector $a \neq 0$, and **positive semi-definite** if $a'Aa \ge 0$. Every variance-covariance matrix is at least positive semi-definite, because $a'\Sigma a$ is the variance of $a'Y$ (§5) and a variance can't be negative. $X'X$ is positive definite when $X$ has full column rank: $a'X'Xa = (Xa)'(Xa)$ is a sum of squares, zero only if $Xa = 0$.
+
+Every symmetric matrix can be written as $A = Q\Lambda Q'$, where $\Lambda = \text{diag}(\lambda_1, \dots, \lambda_n)$ holds the **eigenvalues** and the columns of $Q$ are the matching **eigenvectors**, with $Q'Q = I$ (the spectral decomposition). Then:
+
+- $A$ is positive definite if and only if all $\lambda_i > 0$; semi-definite if all $\lambda_i \ge 0$
+- $\det(A) = \prod_i \lambda_i$ and $\text{tr}(A) = \sum_i \lambda_i$
+- a symmetric idempotent matrix has eigenvalues 0 and 1 only, so its trace counts the 1s and equals its rank
+- a positive definite $A$ has a square root $A^{1/2} = Q\Lambda^{1/2}Q'$ and a **Cholesky factor**, a lower-triangular $L$ with $LL' = A$. §5 uses $L$ to simulate correlated data.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# The centring matrix for n = 7
+n <- 7
+C <- diag(n) - matrix(1, n, n) / n
+y <- c(100, 130, 125, 98, 149, 89, 149)
+all.equal(drop(C %*% y), y - mean(y))          # centring
+all.equal(C %*% C, C)                          # idempotent
+c(sum(diag(C)), qr(C)$rank)                    # trace = rank = n - 1
+
+# The hat matrix for test_data: trace = number of coefficients
+X <- cbind(1, c(10, 20, 25, 18, 43, 13, 50))
+H <- X %*% solve(t(X) %*% X) %*% t(X)
+sum(diag(H))
+
+# Eigenvalues: positive definite or not?
+eigen(matrix(c(2, 1, 1, 3), 2))$values         # both > 0
+eigen(H)$values |> round(10)                   # 0s and 1s
+t(chol(matrix(c(2, 1, 1, 3), 2)))              # Cholesky: R returns the upper factor, so transpose
+```
+
+## Stata
+
+```{stata}
+#| collapse: true
+mata:
+n = 7
+C = I(n) - J(n, n, 1/n)                        // centring matrix
+y = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)
+C * y                                          // deviations from the mean
+mreldif(C * C, C)                              // 0: idempotent
+trace(C), rank(C)
+
+X = J(n, 1, 1), (10 \ 20 \ 25 \ 18 \ 43 \ 13 \ 50)
+H = X * invsym(X' * X) * X'
+trace(H)
+
+symeigenvalues((2, 1 \ 1, 3))                  // both > 0
+cholesky((2, 1 \ 1, 3))                        // Mata returns the lower factor L
+end
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**5.** A regression with 4 covariates and an intercept is fitted to 100 people. What is $\\text{tr}(I - H)$?",
+    quiz_num(95, tol = 0,
+             why = "$\\text{tr}(I_{100}) - \\text{tr}(H) = 100 - (4 + 1) = 95$: the residual degrees of freedom."))
+q6 <- c("$\\begin{bmatrix} 1 & 2 \\\\ 2 & 1 \\end{bmatrix}$", answer = "$\\begin{bmatrix} 4 & 2 \\\\ 2 & 3 \\end{bmatrix}$", "$\\begin{bmatrix} 1 & 0 \\\\ 3 & 1 \\end{bmatrix}$")
+why6 <- c("Its eigenvalues are 3 and $-1$. With $a = (1, -1)'$, $a'Aa = 1 - 4 + 1 = -2$, a negative \"variance\".",
+          "Symmetric, with eigenvalues $(7 \\pm \\sqrt{17})/2 \\approx 5.56$ and $1.44$, both positive. As a covariance matrix: variances 4 and 3, correlation $2/\\sqrt{12} = 0.58$.",
+          "It isn't symmetric, and covariance matrices always are.")
+cat("\n\n**6.** Which of these could be a variance-covariance matrix?", quiz_mcq(q6, why6))
+```
+:::::
+
+## 4. Expected values of random vectors and matrices {#expectation}
+
+::: {.key-idea}
+The expected value of a random vector or matrix is taken element by element. Because expectation is linear, fixed matrices come out of it: $\text{E}(AY + b) = A\,\text{E}(Y) + b$.
+:::
+
+A **random vector** $Y = (Y_1, \dots, Y_n)'$ is a vector whose elements are random variables. Its expected value is the vector of expected values, and the same goes for a random matrix $Z$:
+
+$$
+\text{E}(Y) = \begin{bmatrix} \text{E}(Y_1) \\ \vdots \\ \text{E}(Y_n) \end{bmatrix} = \mu, \qquad
+\big[\text{E}(Z)\big]_{ij} = \text{E}(Z_{ij}).
+$$
+
+Since $\text{E}(aU + bV) = a\text{E}(U) + b\text{E}(V)$ for random variables, each element of $AY + b$ is a linear combination of the $Y_i$ plus a constant, and
+
+$$
+\boxed{\text{E}(AY + b) = A\mu + b}, \qquad \text{E}(AZB + C) = A\,\text{E}(Z)\,B + C, \qquad \text{E}(Y + W) = \text{E}(Y) + \text{E}(W),
+$$
+
+for fixed (non-random) $A$, $B$, $C$ and $b$ of compatible sizes. No independence or distributional assumption is needed. Two more facts follow from linearity: $\text{E}(a'Y) = a'\mu$, and $\text{E}[\text{tr}(Z)] = \text{tr}[\text{E}(Z)]$.
+
+**Examples.**
+
+- The sample mean $\bar Y = \tfrac1n 1'Y$. If every $Y_i$ has mean $m$, then $\mu = m1$ and $\text{E}(\bar Y) = \tfrac1n 1'(m1) = \tfrac1n\, m\, n = m$.
+- In the regression model $Y = X\beta + \varepsilon$ with $\text{E}(\varepsilon) = 0$, $\text{E}(Y) = X\beta$. The least squares estimator is a fixed matrix times $Y$, $\hat\beta = (X'X)^{-1}X'Y$, so $\text{E}(\hat\beta) = (X'X)^{-1}X'X\beta = \beta$: unbiased.
+- The residuals $e = (I - H)Y$ have $\text{E}(e) = (I - H)X\beta = X\beta - X\beta = 0$, because $HX = X$.
+
+What linearity does **not** give: $\text{E}(Y'AY) \neq \mu'A\mu$ and $\text{E}\big((X'X)^{-1}\big) \neq \big(\text{E}(X'X)\big)^{-1}$ when $X$ is random. Products of random quantities and inverses need the extra work of §6.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q7 <- c(answer = "$\\text{E}(Y_1 - Y_2) = \\mu_1 - \\mu_2$, with no assumptions about independence",
+        "$\\text{E}(Y_1 - Y_2) = \\mu_1 - \\mu_2$, but only if $Y_1$ and $Y_2$ are independent",
+        "$\\text{E}(Y_1 - Y_2) = \\mu_1 + \\mu_2$")
+why7 <- c("$Y_1 - Y_2 = a'Y$ with $a = (1, -1)'$, and $\\text{E}(a'Y) = a'\\mu$ always. Independence matters for the *variance*, not the mean.",
+          "Linearity of expectation holds for any joint distribution; independence is never needed for means.",
+          "$a = (1, -1)'$, so $a'\\mu = \\mu_1 - \\mu_2$. Signs add for variances of independent variables, not for means.")
+cat("**7.** $Y = (Y_1, Y_2)'$ has mean $\\mu = (\\mu_1, \\mu_2)'$. Which is right?", quiz_mcq(q7, why7))
+```
+:::::
+
+## 5. Variance-covariance matrices {#variance}
+
+::: {.key-idea}
+$\text{var}(Y) = \Sigma$ collects all the variances (diagonal) and covariances (off-diagonal) of a random vector. The rule that drives regression theory is $\text{var}(AY + b) = A\Sigma A'$.
+:::
+
+### Definition
+
+The **variance-covariance matrix** (or just covariance matrix) of $Y$ is the $n \times n$ matrix
+
+$$
+\Sigma = \text{var}(Y) = \text{E}\big[(Y - \mu)(Y - \mu)'\big] = \text{E}(YY') - \mu\mu', \qquad
+\Sigma_{ij} = \text{cov}(Y_i, Y_j), \quad \Sigma_{ii} = \text{var}(Y_i).
+$$
+
+$(Y - \mu)(Y - \mu)'$ is an outer product: an $n \times n$ matrix whose $(i, j)$ element is $(Y_i - \mu_i)(Y_j - \mu_j)$. Taking expectations element by element gives the covariances. $\Sigma$ is symmetric and positive semi-definite. If the $Y_i$ are uncorrelated with common variance $\sigma^2$, $\Sigma = \sigma^2 I_n$: the regression assumption $\varepsilon \sim (0, \sigma^2 I)$.
+
+The **correlation matrix** rescales $\Sigma$ by the standard deviations. With $D = \text{diag}(\sqrt{\Sigma_{11}}, \dots, \sqrt{\Sigma_{nn}})$, $R = D^{-1}\Sigma D^{-1}$ has 1s on the diagonal and the correlations off it. The **covariance between two random vectors** $Y$ ($n \times 1$) and $W$ ($m \times 1$) is the $n \times m$ matrix $\text{cov}(Y, W) = \text{E}\big[(Y - \text{E}Y)(W - \text{E}W)'\big]$; $\text{var}(Y) = \text{cov}(Y, Y)$.
+
+### The rules
+
+For fixed $A$, $B$, $a$ and $b$:
+
+$$
+\boxed{\text{var}(AY + b) = A\Sigma A'} \qquad
+\text{var}(a'Y) = a'\Sigma a \qquad
+\text{cov}(AY, BY) = A\Sigma B' \qquad
+\text{cov}(AY, BW) = A\,\text{cov}(Y, W)\,B'.
+$$
+
+The first one is a three-line proof: $AY + b - \text{E}(AY + b) = A(Y - \mu)$, so $\text{var}(AY + b) = \text{E}\big[A(Y - \mu)(Y - \mu)'A'\big] = A\,\text{E}\big[(Y - \mu)(Y - \mu)'\big]A' = A\Sigma A'$, using $(AB)' = B'A'$ and the linearity rule of §4. Adding a constant $b$ shifts the mean and leaves the variance alone. For sums of random vectors, $\text{var}(Y + W) = \text{var}(Y) + \text{var}(W) + \text{cov}(Y, W) + \text{cov}(W, Y)$.
+
+With $A$ a single row $a'$, the rule gives the variance of any linear combination. For two variables and $a = (1, -1)'$:
+
+$$
+\text{var}(Y_1 - Y_2) = \begin{bmatrix} 1 & -1 \end{bmatrix}\begin{bmatrix} \sigma_1^2 & \sigma_{12} \\ \sigma_{12} & \sigma_2^2 \end{bmatrix}\begin{bmatrix} 1 \\ -1 \end{bmatrix} = \sigma_1^2 + \sigma_2^2 - 2\sigma_{12},
+$$
+
+the formula behind `lincom` and the comparisons of coefficients in Modules 4 and 5.
+
+### Try it: the $\text{var}(AY)$ explorer
+
+Set the standard deviations and the correlation of $Y = (Y_1, Y_2)'$, then choose a matrix $A$. The left panel shows 400 draws of $Y$; the right panel shows the same draws after multiplying each one by $A$. The ellipses mark where 95% of a normal distribution with covariance matrix $\Sigma$ (left) and $A\Sigma A'$ (right) falls, and the sample covariance of the transformed draws below the plots should be close to $A\Sigma A'$.
+
+```{=html}
+<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="covw" role="group" aria-label="Variance of a linear transformation explorer">
+  <svg role="img" aria-label="Two scatter plots: draws of Y with their 95% ellipse, and the same draws transformed by A with the ellipse of A Sigma A transpose"></svg>
+  <div class="covw-ctl">
+    <label>SD of Y₁: <span data-v="s1"></span><input type="range" data-c="s1" min="0.5" max="3" step="0.1" value="1"></label>
+    <label>SD of Y₂: <span data-v="s2"></span><input type="range" data-c="s2" min="0.5" max="3" step="0.1" value="1"></label>
+    <label>corr(Y₁, Y₂): <span data-v="r"></span><input type="range" data-c="r" min="-0.95" max="0.95" step="0.05" value="0.5"></label>
+  </div>
+  <div class="covw-a">
+    <span>A =</span>
+    <span class="covw-agrid">
+      <input type="number" data-c="a11" step="0.5" min="-3" max="3" value="1" aria-label="A row 1 column 1">
+      <input type="number" data-c="a12" step="0.5" min="-3" max="3" value="1" aria-label="A row 1 column 2">
+      <input type="number" data-c="a21" step="0.5" min="-3" max="3" value="1" aria-label="A row 2 column 1">
+      <input type="number" data-c="a22" step="0.5" min="-3" max="3" value="-1" aria-label="A row 2 column 2">
+    </span>
+    <button type="button" class="covw-btn" data-preset="1,0,0,1">identity</button>
+    <button type="button" class="covw-btn" data-preset="1,1,1,-1">sum and difference</button>
+    <button type="button" class="covw-btn" data-preset="0.5,0.5,0,1">mean of the two, and Y₂</button>
+    <button type="button" class="covw-btn" data-preset="2,0,0,0.5">rescale</button>
+    <button type="button" class="covw-btn" data-preset="1,2,0.5,1">singular</button>
+    <button type="button" class="covw-btn" data-resample>new draws</button>
+  </div>
+  <div class="covw-out" data-r="out"></div>
+</div>
+<script src="../../assets/matrix-widgets.js"></script>
+```
+
+Things to try:
+
+1. With "sum and difference" and equal SDs, make the correlation positive, then negative. $\text{var}(Y_1 + Y_2)$ and $\text{var}(Y_1 - Y_2)$ swap places, and $\text{cov}(Y_1 + Y_2, Y_1 - Y_2) = \sigma_1^2 - \sigma_2^2$ is zero whatever the correlation: the sum and the difference of two variables with equal variances are uncorrelated.
+2. Choose "mean of the two, and $Y_2$". The variance of $(Y_1 + Y_2)/2$ is $\tfrac14(\sigma_1^2 + \sigma_2^2 + 2\sigma_{12})$: averaging helps less when the two are positively correlated.
+3. Choose "singular". The second row of $A$ is half the first, $\det(A) = 0$ and every transformed point lands on a line. $A\Sigma A'$ is singular too, the situation of a design matrix without full rank.
+
+### Two classical results
+
+**The variance of the sample mean.** With $Y_1, \dots, Y_n$ uncorrelated with variance $\sigma^2$, $\Sigma = \sigma^2 I$ and
+
+$$
+\text{var}(\bar Y) = \text{var}\big(\tfrac1n 1'Y\big) = \tfrac1n 1' (\sigma^2 I) 1 \tfrac1n = \frac{\sigma^2\, 1'1}{n^2} = \frac{\sigma^2}{n}.
+$$
+
+**The mean and the deviations are uncorrelated.** The deviations are $CY$, so $\text{cov}(\bar Y, CY) = \tfrac1n 1'(\sigma^2 I)C' = \tfrac{\sigma^2}{n}(C1)' = 0$, because $C1 = 0$. With normal data this means $\bar Y$ and $s^2$ are independent (§7), which is what makes the $t$ statistic work.
+
+The same steps give the variance of the least squares estimator, the covariance between $\hat\beta$ and the residuals, and the variance of the residuals:
+
+$$
+\text{var}(\hat\beta) = (X'X)^{-1}X'(\sigma^2I)X(X'X)^{-1} = \sigma^2(X'X)^{-1}, \quad
+\text{cov}(\hat\beta, e) = (X'X)^{-1}X'(\sigma^2I)(I - H) = 0, \quad
+\text{var}(e) = \sigma^2(I - H).
+$$
+
+The middle one uses $X'(I - H) = X' - X'H = 0$.
+
+### Checking the rule by simulation
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+set.seed(2026)
+Sigma <- matrix(c(4, 3,
+                  3, 9), 2, byrow = TRUE)       # var(Y1) = 4, var(Y2) = 9, cov = 3
+A <- matrix(c(1, 1,
+              1, -1), 2, byrow = TRUE)          # sum and difference
+
+# Simulate 100,000 draws of Y with the Cholesky factor: Y = L Z with Z standard normal
+L <- t(chol(Sigma))                             # lower triangular, L %*% t(L) = Sigma
+Z <- matrix(rnorm(2 * 1e5), nrow = 2)
+Y <- L %*% Z                                    # each column is one draw of Y
+AY <- A %*% Y
+
+A %*% Sigma %*% t(A)                            # the rule
+cov(t(AY)) |> round(2)                          # the simulation agrees
+```
+
+## Stata
+
+```{stata}
+#| collapse: true
+clear
+set seed 2026
+matrix Sigma = (4, 3 \ 3, 9)
+drawnorm y1 y2, n(100000) cov(Sigma)            // 100,000 draws of Y
+generate s = y1 + y2                            // first row of A
+generate d = y1 - y2                            // second row of A
+correlate s d, covariance                       // compare with A*Sigma*A'
+mata: A = (1, 1 \ 1, -1); A * st_matrix("Sigma") * A'
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**8.** $\\text{var}(Y_1) = 4$, $\\text{var}(Y_2) = 9$ and $\\text{cov}(Y_1, Y_2) = 3$. What is $\\text{var}(2Y_1 - Y_2)$?",
+    quiz_num(13, tol = 0,
+             why = "$a = (2, -1)'$: $a'\\Sigma a = 2^2 \\times 4 + (-1)^2 \\times 9 + 2 \\times 2 \\times (-1) \\times 3 = 16 + 9 - 12 = 13$."))
+q9 <- c("$\\sigma^2 I_n$", answer = "$\\sigma^2(I - H)$", "$\\sigma^2 H$")
+why9 <- c("The errors $\\varepsilon$ have variance $\\sigma^2 I$, but the residuals are $e = (I - H)Y$, which mixes the observations.",
+          "$\\text{var}((I - H)Y) = (I - H)\\sigma^2 I(I - H)' = \\sigma^2(I - H)$, since $I - H$ is symmetric and idempotent. So $\\text{var}(e_i) = \\sigma^2(1 - h_{ii})$ and residuals are correlated with each other.",
+          "$\\sigma^2 H$ is the variance of the fitted values $\\hat Y = HY$.")
+cat("\n\n**9.** What is the variance-covariance matrix of the residual vector $e = (I - H)Y$, when $\\text{var}(Y) = \\sigma^2 I$?", quiz_mcq(q9, why9))
+```
+:::::
+
+## 6. Quadratic forms {#quadratic}
+
+::: {.key-idea}
+A **quadratic form** $Y'AY$ is a single number built from a random vector. Every sum of squares in regression is one. Its mean is $\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu$, whatever the distribution of $Y$.
+:::
+
+For a symmetric $n \times n$ matrix $A$, $Y'AY = \sum_i\sum_j a_{ij}Y_iY_j$. The total, residual and regression sums of squares are all quadratic forms in $Y$:
+
+$$
+\text{SST} = Y'CY, \qquad \text{SSE} = Y'(I - H)Y, \qquad \text{SSR} = Y'(H - \tfrac1n J)Y.
+$$
+
+### The expected value
+
+Linearity alone doesn't give $\text{E}(Y'AY)$, because $Y$ appears twice. The trick is to turn the number into a trace: $Y'AY$ is $1 \times 1$, so $Y'AY = \text{tr}(Y'AY) = \text{tr}(AYY')$ by the cyclic rule. The trace and the expectation are both linear, so
+
+$$
+\text{E}(Y'AY) = \text{tr}\big(A\,\text{E}(YY')\big) = \text{tr}\big(A(\Sigma + \mu\mu')\big) = \text{tr}(A\Sigma) + \mu'A\mu.
+$$
+
+This is the matrix version of $\text{E}(Y^2) = \text{var}(Y) + [\text{E}(Y)]^2$, the case $n = 1$, $A = 1$.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: $\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu$ with the trace trick, then why $s^2$ divides by $n - 1$ and why the MSE divides by $n - p - 1$]{.deriv-text} [Open the animation](quadform-derivation.html){.deriv-btn target="_blank"}
+:::
+
+### Two applications
+
+**The sample variance is unbiased.** With $\mu = m1$ and $\Sigma = \sigma^2 I$, and $A = C$: $\text{tr}(C\sigma^2 I) = \sigma^2(n - 1)$ and $\mu'C\mu = m^2\, 1'C1 = 0$. So $\text{E}\big[\sum(Y_i - \bar Y)^2\big] = (n - 1)\sigma^2$ and $s^2 = \sum(Y_i - \bar Y)^2/(n - 1)$ has mean $\sigma^2$.
+
+**The MSE is unbiased.** With $\mu = X\beta$, $\Sigma = \sigma^2 I$ and $A = I - H$: $\text{tr}\big((I - H)\sigma^2\big) = \sigma^2(n - p - 1)$ and $\mu'(I - H)\mu = \beta'X'(I - H)X\beta = 0$. So
+
+$$
+\text{E}(\text{SSE}) = (n - p - 1)\,\sigma^2, \qquad \text{E}(\text{MSE}) = \text{E}\Big(\frac{\text{SSE}}{n - p - 1}\Big) = \sigma^2.
+$$
+
+For `test_data`, $n - p - 1 = 5$, SSE $= `r sprintf("%.1f", sse7)`$ and MSE $= `r sprintf("%.2f", sse7 / 5)`$, the same as the regression output in Module 5.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Check E(Y'AY) = tr(A Sigma) + mu' A mu by simulation
+set.seed(1)
+n  <- 5
+mu <- c(1, 2, 3, 4, 5)
+Sigma <- 0.5^abs(outer(1:n, 1:n, "-"))           # correlation 0.5^|i - j|
+A  <- diag(n) - matrix(1, n, n) / n              # the centring matrix
+L  <- t(chol(Sigma))
+qf <- replicate(1e5, { y <- mu + L %*% rnorm(n); drop(t(y) %*% A %*% y) })
+c(simulated = mean(qf),
+  formula   = sum(diag(A %*% Sigma)) + drop(t(mu) %*% A %*% mu))
+
+# SSE as a quadratic form for test_data
+X <- cbind(1, c(10, 20, 25, 18, 43, 13, 50))
+y <- c(100, 130, 125, 98, 149, 89, 149)
+H <- X %*% solve(crossprod(X)) %*% t(X)
+SSE <- drop(t(y) %*% (diag(7) - H) %*% y)
+c(SSE = SSE, MSE = SSE / (7 - 2))
+```
+
+## Stata
+
+```{stata}
+#| collapse: true
+mata:
+// SSE as a quadratic form for test_data
+X = J(7, 1, 1), (10 \ 20 \ 25 \ 18 \ 43 \ 13 \ 50)
+y = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)
+H = X * invsym(X' * X) * X'
+SSE = y' * (I(7) - H) * y
+SSE, SSE / (7 - 2)
+end
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**10.** Someone estimates $\\sigma^2$ in a regression with an intercept and 2 covariates as SSE$/n$, with $n = 20$. What is the expected value of their estimate as a multiple of $\\sigma^2$? Give two decimal places.",
+    quiz_num(0.85, tol = 0.005,
+             why = "$\\text{E}(\\text{SSE}) = (n - p - 1)\\sigma^2 = 17\\sigma^2$, so $\\text{E}(\\text{SSE}/20) = 17/20\\,\\sigma^2 = 0.85\\,\\sigma^2$. This is the maximum likelihood estimate of Module 5, §7, biased downwards by 15%."))
+```
+:::::
+
+## 7. The multivariate normal distribution {#mvn}
+
+::: {.key-idea}
+If $Y \sim N_n(\mu, \Sigma)$, every linear transformation $AY + b$ is normal too, with mean $A\mu + b$ and variance $A\Sigma A'$. For normal vectors, zero covariance means independence.
+:::
+
+$Y$ has an $n$-dimensional normal distribution, $Y \sim N_n(\mu, \Sigma)$, when its density is
+
+$$
+f(y) = (2\pi)^{-n/2}\,\det(\Sigma)^{-1/2} \exp\Big\{-\tfrac12 (y - \mu)'\Sigma^{-1}(y - \mu)\Big\}.
+$$
+
+The exponent is a quadratic form: the density is constant on the ellipses $(y - \mu)'\Sigma^{-1}(y - \mu) = c$ (@fig-mvn), and $\det(\Sigma)$ plays the role that $\sigma^2$ plays in one dimension. The properties used in regression:
+
+1. **Linear transformations**: $AY + b \sim N(A\mu + b, A\Sigma A')$. So $\hat\beta = (X'X)^{-1}X'Y \sim N\big(\beta, \sigma^2(X'X)^{-1}\big)$ when the errors are normal.
+2. **Marginals**: any subset of the elements of $Y$ is normal, with the matching parts of $\mu$ and $\Sigma$. Each $\hat\beta_j \sim N\big(\beta_j, \sigma^2[(X'X)^{-1}]_{jj}\big)$.
+3. **Zero covariance means independence**, for jointly normal vectors (not for random variables in general). Since $\text{cov}(\hat\beta, e) = 0$ (§5), $\hat\beta$ and the residuals, and hence $\hat\beta$ and SSE, are independent.
+4. **Quadratic forms and the chi-squared distribution**: if $Y \sim N(0, \sigma^2 I)$ and $A$ is symmetric and idempotent with rank $r$, then $Y'AY/\sigma^2 \sim \chi^2_r$. Applied to $\varepsilon$ with $A = I - H$: $\text{SSE}/\sigma^2 \sim \chi^2_{n - p - 1}$.
+
+Properties 1, 3 and 4 together give the $t$ distribution of $(\hat\beta_j - \beta_j)/\text{SE}(\hat\beta_j)$: a standard normal divided by the square root of an independent $\chi^2_{n-p-1}/(n - p - 1)$. The $F$ test of Module 5 is a ratio of two independent chi-squared quadratic forms, SSR and SSE, each divided by its degrees of freedom.
+
+```{r}
+#| label: fig-mvn
+#| fig-cap: "Bivariate normal densities with mean $(0, 0)$ and three covariance matrices. The contours are the ellipses $y'\\Sigma^{-1}y = c$. Equal variances with no correlation give circles; a positive covariance tilts the ellipse along the line $y_2 = y_1$; a negative one tilts it the other way. The dots are 300 draws simulated with the Cholesky factor of $\\Sigma$."
+#| fig-alt: "Three panels of contour lines with a cloud of points. Left: circles, labelled no correlation. Middle: ellipses tilted upwards, labelled correlation 0.7. Right: ellipses tilted downwards and stretched horizontally, labelled var 4 and 1, correlation minus 0.6."
+#| fig-height: 3.2
+set.seed(3)
+sig <- list(matrix(c(1, 0, 0, 1), 2), matrix(c(1, .7, .7, 1), 2), matrix(c(4, -1.2, -1.2, 1), 2))
+nm <- c("Σ = [1 0; 0 1]", "Σ = [1 0.7; 0.7 1]", "Σ = [4 −1.2; −1.2 1]")
+grid <- expand.grid(y1 = seq(-4.5, 4.5, length = 120), y2 = seq(-4.5, 4.5, length = 120))
+dens <- do.call(rbind, lapply(1:3, function(k)
+  data.frame(grid, d = mvtnorm::dmvnorm(as.matrix(grid), sigma = sig[[k]]), lab = nm[k])))
+pts <- do.call(rbind, lapply(1:3, function(k) {
+  z <- matrix(rnorm(600), 2); y <- t(t(chol(sig[[k]])) %*% z)
+  data.frame(y1 = y[, 1], y2 = y[, 2], lab = nm[k]) }))
+dens$lab <- factor(dens$lab, levels = nm); pts$lab <- factor(pts$lab, levels = nm)
+ggplot(dens, aes(y1, y2)) +
+  geom_point(data = pts, colour = "#0072B2", alpha = .25, size = .7) +
+  geom_contour(aes(z = d), colour = "#D55E00", bins = 6) +
+  facet_wrap(~lab) + coord_fixed(xlim = c(-4.5, 4.5), ylim = c(-4.5, 4.5)) +
+  labs(x = expression(y[1]), y = expression(y[2])) + theme_minimal(base_size = 12)
+```
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q11 <- c("Yes: zero covariance always means independence",
+         answer = "Only if $(U, V)$ is jointly normal",
+         "No: zero covariance never implies independence")
+why11 <- c("Counter-example: $U \\sim N(0, 1)$ and $V = U^2$ have $\\text{cov}(U, V) = \\text{E}(U^3) = 0$, yet $V$ is a function of $U$.",
+           "For jointly normal vectors the density factorises when the covariance is zero. This is what makes $\\hat\\beta$ and SSE independent under normal errors.",
+           "It does for jointly normal vectors, which is the case that matters in linear regression.")
+cat("**11.** $\\text{cov}(U, V) = 0$. Are $U$ and $V$ independent?", quiz_mcq(q11, why11))
+```
+:::::
+
+## 8. Differentiating with respect to a vector {#calculus}
+
+::: {.key-idea}
+The derivative of a single number $g(\beta)$ with respect to a vector $\beta$ is the vector of partial derivatives (the **gradient**). Setting it to zero finds the minimum of a sum of squares, or the maximum of a log-likelihood.
+:::
+
+For $g(\beta)$ a scalar function of $\beta = (\beta_0, \dots, \beta_p)'$, $\partial g/\partial\beta$ is the $(p+1) \times 1$ vector with elements $\partial g/\partial\beta_j$, and the matrix of second derivatives $\partial^2 g/\partial\beta\,\partial\beta'$ is the **Hessian**. The rules needed in this unit, with $a$ and $A$ fixed:
+
+| Function $g(\beta)$ | Gradient $\partial g / \partial \beta$ | Hessian |
+|---------------------|----------------------------------------|---------|
+| $a'\beta$ (or $\beta'a$) | $a$ | $0$ |
+| $\beta'\beta = \sum_j \beta_j^2$ | $2\beta$ | $2I$ |
+| $\beta'A\beta$ | $(A + A')\beta$, which is $2A\beta$ for symmetric $A$ | $A + A'$ |
+| $(y - X\beta)'W(y - X\beta)$, $W$ symmetric | $-2X'W(y - X\beta)$ | $2X'WX$ |
+
+They mirror the one-variable rules $d(ab)/db = a$ and $d(ab^2)/db = 2ab$.
+
+**Least squares.** $S(\beta) = (y - X\beta)'(y - X\beta)$ is the last row with $W = I$. Setting the gradient $-2X'(y - X\beta)$ to zero gives the normal equations $X'X\hat\beta = X'y$, and the Hessian $2X'X$ is positive definite, so this is a minimum (Module 5, §2).
+
+**Weighted least squares.** With $\text{var}(\varepsilon) = \sigma^2 W^{-1}$ for a known diagonal $W$ of weights (Module 2), minimising $(y - X\beta)'W(y - X\beta)$ gives $X'WX\hat\beta = X'Wy$, so
+
+$$
+\hat\beta_W = (X'WX)^{-1}X'Wy, \qquad \text{var}(\hat\beta_W) = (X'WX)^{-1}X'W(\sigma^2W^{-1})WX(X'WX)^{-1} = \sigma^2(X'WX)^{-1}.
+$$
+
+The same algebra with a full matrix $W = \Sigma^{-1}$ is generalised least squares, used for correlated data in later units.
+
+**Maximum likelihood.** For $Y \sim N(X\beta, \sigma^2 I)$, the log-likelihood is $\ell(\beta, \sigma^2) = -\tfrac n2\log(2\pi\sigma^2) - \tfrac{1}{2\sigma^2}(y - X\beta)'(y - X\beta)$. Its gradient in $\beta$ is $\tfrac{1}{\sigma^2}X'(y - X\beta)$, zero at the least squares estimate; the Hessian $-X'X/\sigma^2$ gives the information matrix $X'X/\sigma^2$, whose inverse is $\text{var}(\hat\beta)$. In logistic regression (Module 9) the gradient has no closed-form zero and the computer finds it by Newton–Raphson, using the same gradient and Hessian.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q12 <- c("$2\\beta$", answer = "$2\\lambda\\beta$", "$\\lambda\\beta'\\beta$")
+why12 <- c("This is the gradient of $\\beta'\\beta$; the constant $\\lambda$ stays in front.",
+           "$\\lambda\\beta'\\beta = \\beta'(\\lambda I)\\beta$, and the rule for a symmetric $A = \\lambda I$ gives $2\\lambda I\\beta = 2\\lambda\\beta$. Added to the gradient of the sum of squares, it leads to the ridge estimator $(X'X + \\lambda I)^{-1}X'y$.",
+           "That is the function itself, a single number; the gradient is a vector.")
+cat("**12.** Ridge regression adds the penalty $\\lambda\\beta'\\beta$ to the sum of squares. What is the gradient of the penalty?", quiz_mcq(q12, why12))
+```
+:::::
+
+## 9. Putting it together: regression theory in one table {#summary-table}
+
+Every result about the linear model in Module 5 follows from a handful of rules on this page. With $Y = X\beta + \varepsilon$, $\text{E}(\varepsilon) = 0$ and $\text{var}(\varepsilon) = \sigma^2 I$:
+
+| Result | How it follows | Section |
+|--------|----------------|:-------:|
+| $\hat\beta = (X'X)^{-1}X'Y$ | gradient of $(Y - X\beta)'(Y - X\beta)$ set to zero; inverse exists when $X$ has full column rank | §2, §8 |
+| $\text{E}(\hat\beta) = \beta$ | $\text{E}(AY) = A\,\text{E}(Y)$ with $A = (X'X)^{-1}X'$ | §4 |
+| $\text{var}(\hat\beta) = \sigma^2(X'X)^{-1}$ | $\text{var}(AY) = A\Sigma A'$ | §5 |
+| $\text{var}(a'\hat\beta) = a'\text{var}(\hat\beta)a$ | $\text{var}(a'Z) = a'\text{var}(Z)a$, for contrasts and predicted means | §5 |
+| $\text{var}(e) = \sigma^2(I - H)$, so $\text{var}(e_i) = \sigma^2(1 - h_{ii})$ | $\text{var}(AY) = A\Sigma A'$ with $A = I - H$ symmetric and idempotent | §3, §5 |
+| $\sum_i h_{ii} = p + 1$ | $\text{tr}(H) = \text{tr}\big((X'X)^{-1}X'X\big)$, the cyclic rule | §2, §3 |
+| $\text{E}(\text{MSE}) = \sigma^2$ | $\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu$ with $A = I - H$ | §6 |
+| $\hat\beta$ and SSE independent | $\text{cov}(\hat\beta, e) = 0$ and normality | §5, §7 |
+| $t$ and $F$ tests | linear transformations of normals; idempotent quadratic forms are $\chi^2$ | §7 |
+
+## 10. Exercises {#exercises}
+
+These exercises use pen and paper and either R or Stata. The solutions are under *Exercise solutions* in the menu once they are released.
+
+**Exercise 1: matrix operations by hand**
+
+Let $A = \begin{bmatrix} 3 & 1 \\ 1 & 2 \end{bmatrix}$, $b = \begin{bmatrix} 1 \\ -1 \end{bmatrix}$ and $X = \begin{bmatrix} 1 & 0 \\ 1 & 1 \\ 1 & 2 \end{bmatrix}$.
+
+1. Compute $Ab$, $b'A$, $b'Ab$ and $bb'$. Which are numbers, which are vectors and which are matrices?
+2. Compute $\det(A)$, $A^{-1}$ and $\text{tr}(A)$, and check that $AA^{-1} = I$.
+3. Compute $X'X$ and $(X'X)^{-1}$. Why does $(XX')^{-1}$ not exist?
+4. Check your answers in R or Stata.
+
+**Exercise 2: variance of linear combinations**
+
+$Y = (Y_1, Y_2, Y_3)'$ has $\text{E}(Y) = (10, 20, 30)'$ and
+
+$$
+\Sigma = \begin{bmatrix} 4 & 2 & 0 \\ 2 & 9 & -3 \\ 0 & -3 & 16 \end{bmatrix}.
+$$
+
+1. Find the mean and variance of $U = Y_1 + Y_2 + Y_3$ and of $V = Y_3 - Y_1$.
+2. Write $(U, V)'$ as $AY$ and find its covariance matrix with $A\Sigma A'$. What is $\text{corr}(U, V)$?
+3. Find the correlation matrix of $Y$.
+4. Simulate 100,000 draws of $Y$ (R: `MASS::mvrnorm` or the Cholesky factor; Stata: `drawnorm`) and check your answers to 1 and 2.
+
+**Exercise 3: the hat matrix and the centring matrix**
+
+1. Show that $H = X(X'X)^{-1}X'$ is symmetric and idempotent, and that $HX = X$.
+2. For a model with an intercept, explain why $H1 = 1$, and use it to show that $C = I - \tfrac1n J$ satisfies $CH = H - \tfrac1n J$.
+3. Use $\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu$ to find $\text{E}(\text{SSR})$, where $\text{SSR} = Y'(H - \tfrac1n J)Y$. When is it equal to $p\,\sigma^2$? (Hint: what does $\mu'(H - \tfrac1n J)\mu$ measure?)
+
+**Exercise 4: weighted least squares by matrix algebra** (optional)
+
+Using the 7 points of `r dataset("test_data")`, suppose the variance of observation $i$ is proportional to $x_i$, so the weights are $w_i = 1/x_i$.
+
+1. Compute $\hat\beta_W = (X'WX)^{-1}X'Wy$ with matrix operations.
+2. Check it against `lm(yy ~ xx, weights = 1/xx)` in R or `regress yy xx [aweight = 1/xx]` in Stata.
+3. Compute the estimated $\text{var}(\hat\beta_W)$ as $\hat\sigma^2_W(X'WX)^{-1}$, with $\hat\sigma^2_W = (y - X\hat\beta_W)'W(y - X\hat\beta_W)/(n - 2)$, and compare the standard errors with the software's.
+
+## Summary
+
+::: {.callout-tip}
+## Key concepts
+
+1. $AB$ exists when $A$ has as many columns as $B$ has rows; $AB \neq BA$ in general and $(AB)' = B'A'$.
+2. A square matrix has an inverse when its columns are linearly independent, equivalently $\det \neq 0$ or full rank. $(AB)^{-1} = B^{-1}A^{-1}$.
+3. The trace satisfies $\text{tr}(AB) = \text{tr}(BA)$. For symmetric idempotent matrices (projections such as $H$, $I - H$ and $C$) rank = trace, which gives the degrees of freedom $p + 1$, $n - p - 1$ and $n - 1$.
+4. Covariance matrices are symmetric and positive semi-definite: $a'\Sigma a = \text{var}(a'Y) \ge 0$.
+5. $\text{E}(AY + b) = A\mu + b$ and $\text{var}(AY + b) = A\Sigma A'$, with no distributional assumptions. Together they give $\text{E}(\hat\beta) = \beta$ and $\text{var}(\hat\beta) = \sigma^2(X'X)^{-1}$.
+6. $\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu$, which shows that $s^2$ and the MSE are unbiased.
+7. Linear transformations of multivariate normal vectors are normal; for them, zero covariance means independence, and idempotent quadratic forms have chi-squared distributions. That is where the $t$ and $F$ tests come from.
+8. $\partial(a'\beta)/\partial\beta = a$ and $\partial(\beta'A\beta)/\partial\beta = 2A\beta$ for symmetric $A$: enough to derive least squares, weighted least squares and the normal-model MLE.
+:::
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

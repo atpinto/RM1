@@ -1,0 +1,252 @@
+---
+title: "Extra: Matrix algebra for statisticians"
+subtitle: "Exercise solutions"
+draft: true   # change to false (or delete this line) to release the solutions
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+f2 <- function(v) sprintf("%.2f", v)
+f3 <- function(v) sprintf("%.3f", v)
+Sig <- matrix(c(4, 2, 0, 2, 9, -3, 0, -3, 16), 3)
+Am  <- rbind(c(1, 1, 1), c(-1, 0, 1))
+UV  <- Am %*% Sig %*% t(Am)
+```
+
+## Exercise 1: matrix operations by hand
+
+**1.** With $A = \begin{bmatrix} 3 & 1 \\ 1 & 2 \end{bmatrix}$ and $b = (1, -1)'$:
+
+$$
+Ab = \begin{bmatrix} 3 - 1 \\ 1 - 2 \end{bmatrix} = \begin{bmatrix} 2 \\ -1 \end{bmatrix}, \qquad
+b'A = \begin{bmatrix} 2 & -1 \end{bmatrix}, \qquad
+b'Ab = \begin{bmatrix} 2 & -1 \end{bmatrix}\begin{bmatrix} 1 \\ -1 \end{bmatrix} = 3, \qquad
+bb' = \begin{bmatrix} 1 & -1 \\ -1 & 1 \end{bmatrix}.
+$$
+
+$Ab$ is a $2 \times 1$ column vector, $b'A$ a $1 \times 2$ row vector (the transpose of $Ab$, because $A$ is symmetric: $(Ab)' = b'A' = b'A$), $b'Ab$ a number (a quadratic form) and $bb'$ a $2 \times 2$ matrix (an outer product).
+
+**2.** $\det(A) = 3 \times 2 - 1 \times 1 = 5$, $\text{tr}(A) = 3 + 2 = 5$ and
+
+$$
+A^{-1} = \frac15\begin{bmatrix} 2 & -1 \\ -1 & 3 \end{bmatrix}, \qquad
+AA^{-1} = \frac15\begin{bmatrix} 6 - 1 & -3 + 3 \\ 2 - 2 & -1 + 6 \end{bmatrix} = I.
+$$
+
+**3.** $X'X = \begin{bmatrix} 1'1 & 1'x \\ x'1 & x'x \end{bmatrix} = \begin{bmatrix} 3 & 3 \\ 3 & 5 \end{bmatrix}$, with determinant $15 - 9 = 6$, so $(X'X)^{-1} = \frac16\begin{bmatrix} 5 & -3 \\ -3 & 3 \end{bmatrix}$.
+
+$XX'$ is $3 \times 3$, but its rank is at most $\text{rank}(X) = 2$: it can't have full rank 3, so $\det(XX') = 0$ and it has no inverse.
+
+**4.**
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+A <- matrix(c(3, 1, 1, 2), 2)
+b <- c(1, -1)
+X <- cbind(1, c(0, 1, 2))
+
+A %*% b
+t(b) %*% A
+t(b) %*% A %*% b
+b %*% t(b)                       # outer product (or outer(b, b))
+c(det = det(A), trace = sum(diag(A)))
+solve(A)
+A %*% solve(A)
+crossprod(X)                     # X'X
+solve(crossprod(X))
+det(X %*% t(X))                  # 0, up to rounding: XX' is singular
+```
+
+## Stata
+
+```{stata}
+#| collapse: true
+mata:
+A = (3, 1 \ 1, 2)
+b = (1 \ -1)
+X = (1, 0 \ 1, 1 \ 1, 2)
+A * b
+b' * A
+b' * A * b
+b * b'
+det(A), trace(A)
+luinv(A)
+A * luinv(A)
+X' * X
+invsym(X' * X)
+det(X * X')                      // 0: XX' is singular
+end
+```
+:::
+
+## Exercise 2: variance of linear combinations
+
+**1.** $U = 1'Y$ and $V = (-1, 0, 1)Y$.
+
+- $\text{E}(U) = 10 + 20 + 30 = 60$. $\text{var}(U) = 1'\Sigma 1$ is the sum of all elements of $\Sigma$: $4 + 9 + 16 + 2(2 + 0 - 3) = `r sum(Sig)`$.
+- $\text{E}(V) = 30 - 10 = 20$. $\text{var}(V) = \text{var}(Y_3) + \text{var}(Y_1) - 2\,\text{cov}(Y_1, Y_3) = 16 + 4 - 0 = `r UV[2, 2]`$.
+
+**2.** With $A = \begin{bmatrix} 1 & 1 & 1 \\ -1 & 0 & 1 \end{bmatrix}$,
+
+$$
+A\Sigma A' = \begin{bmatrix} `r UV[1,1]` & `r UV[1,2]` \\ `r UV[2,1]` & `r UV[2,2]` \end{bmatrix},
+\qquad \text{corr}(U, V) = \frac{`r UV[1,2]`}{\sqrt{`r UV[1,1]` \times `r UV[2,2]`}} = `r f3(UV[1,2] / sqrt(UV[1,1] * UV[2,2]))`.
+$$
+
+The covariance is $\text{cov}(U, V) = a'\Sigma c$ with $a = (1, 1, 1)'$ and $c = (-1, 0, 1)'$: $\Sigma c = (-4, -5, 16)'$ and $a'\Sigma c = 7$.
+
+**3.** With $D = \text{diag}(2, 3, 4)$, $R = D^{-1}\Sigma D^{-1}$:
+
+```{r}
+#| echo: false
+R <- cov2cor(Sig)
+round(R, 3)
+```
+
+$\text{corr}(Y_1, Y_2) = 2/(2 \times 3) = 0.333$, $\text{corr}(Y_1, Y_3) = 0$ and $\text{corr}(Y_2, Y_3) = -3/(3 \times 4) = -0.25$.
+
+**4.**
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+set.seed(42)
+mu    <- c(10, 20, 30)
+Sigma <- matrix(c(4, 2, 0,
+                  2, 9, -3,
+                  0, -3, 16), 3, byrow = TRUE)
+Y <- MASS::mvrnorm(1e5, mu = mu, Sigma = Sigma)   # one row per draw
+U <- Y[, 1] + Y[, 2] + Y[, 3]
+V <- Y[, 3] - Y[, 1]
+c(mean(U), var(U), mean(V), var(V))
+cor(U, V)
+
+A <- rbind(c(1, 1, 1), c(-1, 0, 1))
+A %*% Sigma %*% t(A)        # the rule
+cov(cbind(U, V))            # the simulation
+cov2cor(Sigma)              # the correlation matrix of Y
+```
+
+## Stata
+
+```{stata}
+#| collapse: true
+clear
+set seed 42
+matrix mu    = (10, 20, 30)
+matrix Sigma = (4, 2, 0 \ 2, 9, -3 \ 0, -3, 16)
+drawnorm y1 y2 y3, n(100000) means(mu) cov(Sigma)
+generate U = y1 + y2 + y3
+generate V = y3 - y1
+summarize U V
+correlate U V, covariance
+correlate U V
+mata: A = (1, 1, 1 \ -1, 0, 1); A * st_matrix("Sigma") * A'
+```
+:::
+
+## Exercise 3: the hat matrix and the centring matrix
+
+**1.** Using $(ABC)' = C'B'A'$ and the symmetry of $(X'X)^{-1}$:
+
+$$
+H' = \big(X(X'X)^{-1}X'\big)' = X\big((X'X)^{-1}\big)'X' = X(X'X)^{-1}X' = H,
+$$
+$$
+HH = X(X'X)^{-1}\underbrace{X'X(X'X)^{-1}}_{I}X' = X(X'X)^{-1}X' = H, \qquad
+HX = X\underbrace{(X'X)^{-1}X'X}_{I} = X.
+$$
+
+**2.** With an intercept, $1$ is the first column of $X$, and $HX = X$ column by column gives $H1 = 1$. Since $H$ is symmetric, $1'H = (H1)' = 1'$ as well. Then
+
+$$
+CH = \big(I - \tfrac1n 11'\big)H = H - \tfrac1n 1(1'H) = H - \tfrac1n 11' = H - \tfrac1n J.
+$$
+
+(It also follows that $H - \tfrac1n J$ is symmetric and idempotent: $(H - \tfrac1n J)^2 = H - \tfrac1n J - \tfrac1n J + \tfrac1{n^2}J J = H - \tfrac1n J$, using $HJ = JH = J$ and $JJ = nJ$.)
+
+**3.** With $\Sigma = \sigma^2 I$ and $\mu = X\beta$:
+
+$$
+\text{tr}\big((H - \tfrac1n J)\sigma^2 I\big) = \sigma^2\big[\text{tr}(H) - \tfrac1n\text{tr}(J)\big] = \sigma^2\big[(p + 1) - 1\big] = p\,\sigma^2,
+$$
+
+because $\text{tr}(J) = n$. For the second term, $H X\beta = X\beta$, so $\mu'(H - \tfrac1n J)\mu = \beta'X'\big(I - \tfrac1n J\big)X\beta = (X\beta)'C(X\beta) = \sum_i (\mu_i - \bar\mu)^2$, the spread of the true means around their average. So
+
+$$
+\text{E}(\text{SSR}) = p\,\sigma^2 + \sum_{i=1}^n (\mu_i - \bar\mu)^2.
+$$
+
+It equals $p\,\sigma^2$ exactly when all the $\mu_i = x_i'\beta$ are equal, that is when all the slopes are zero. That is why $F = (\text{SSR}/p)/\text{MSE}$ is close to 1 under the null hypothesis and larger otherwise.
+
+## Exercise 4: weighted least squares by matrix algebra
+
+```{r}
+#| include: false
+td <- read.csv(paste0(data_url, "test_data.csv"))
+Xw <- cbind(1, td$xx); W <- diag(1 / td$xx)
+bw <- solve(t(Xw) %*% W %*% Xw, t(Xw) %*% W %*% td$yy)
+```
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+test_data <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv")
+y <- test_data$yy
+X <- cbind(1, test_data$xx)
+W <- diag(1 / test_data$xx)                     # weights 1/x on the diagonal
+
+# 1. beta-hat = (X'WX)^-1 X'Wy
+XtWX <- t(X) %*% W %*% X
+bW   <- solve(XtWX) %*% t(X) %*% W %*% y
+bW
+
+# 2. the same estimates from lm()
+fitW <- lm(yy ~ xx, data = test_data, weights = 1 / xx)
+coef(fitW)
+
+# 3. variance-covariance matrix and standard errors
+r      <- y - X %*% bW
+sigma2 <- drop(t(r) %*% W %*% r) / (nrow(X) - 2)
+VW     <- sigma2 * solve(XtWX)
+sqrt(diag(VW))
+sqrt(diag(vcov(fitW)))                           # the same
+```
+
+## Stata
+
+```{stata}
+#| collapse: true
+import delimited "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv", clear
+generate w = 1/xx
+regress yy xx [aweight = w]
+
+mata:
+y = st_data(., "yy")
+X = J(rows(y), 1, 1), st_data(., "xx")
+W = diag(1 :/ st_data(., "xx"))                  // :/ divides element by element
+XtWX = X' * W * X
+bW = invsym(XtWX) * X' * W * y
+bW
+r = y - X * bW
+sigma2 = (r' * W * r) / (rows(X) - 2)
+sqrt(diagonal(sigma2 * invsym(XtWX)))
+end
+```
+
+Stata's analytic weights are rescaled to add up to $n$; the estimates and standard errors don't change, because rescaling $W$ by a constant cancels in $\hat\beta_W$ and in $\hat\sigma^2_W(X'WX)^{-1}$.
+:::
+
+The weighted estimates are $\hat\beta_0 = `r f2(bw[1])`$ and $\hat\beta_1 = `r f3(bw[2])`$. The point with the largest $x$ gets the smallest weight, so the fit is pulled towards the points with small $x$.
