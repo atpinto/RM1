@@ -45,7 +45,7 @@ fit_sim_log <- lm(log(y) ~ x, data = sim)
 b_sim <- coef(fit_sim_log)[2]
 ```
 
-::::: {.week-plan .column-page-right}
+::::: {.week-plan .week-plan-text}
 
 :::: {.plan-objectives}
 ## Learning objectives
@@ -65,13 +65,13 @@ Work through these in order. Tick them off as you go.
 
 | | Activity | Where | Objectives |
 |-|----------|-------|:----------:|
-| ☐ | Video 1: The assumptions of linear regression | [§1](#assumptions) | 1 |
-| ☐ | Try it: the assumption explorer | [§1](#try-assumptions) | 1 |
-| ☐ | Video 2: Checking assumptions in Stata or R | [§2](#worked-example) | 1 |
-| ☐ | Try it: take the log | [§3](#try-log) | 2 |
-| ☐ | Optional reading: Book sections 4.7.5–4.7.6 (pp. 128–130) | [§4](#log-both) | 3 |
-| ☐ | Practice in your browser | [§6](#practice-in-your-browser) | 1, 3 |
-| ☐ | Independent exercise | [§6](#independent-exercise) | 1, 2 |
+| ☐ | Video 1: The assumptions of linear regression | [2.1](assumptions.qmd) | 1 |
+| ☐ | Try it: the assumption explorer | [2.1](assumptions.qmd#try-assumptions) | 1 |
+| ☐ | Video 2: Checking assumptions in Stata or R | [2.2](worked-example.qmd) | 1 |
+| ☐ | Try it: take the log | [2.3](log-outcome.qmd#try-log) | 2 |
+| ☐ | Optional reading: Book sections 4.7.5–4.7.6 (pp. 128–130) | [2.4](log-both.qmd) | 3 |
+| ☐ | Practice in your browser | [2.6](exercises.qmd#practice-in-your-browser) | 1, 3 |
+| ☐ | Independent exercise | [2.6](exercises.qmd#independent-exercise) | 1, 2 |
 | ☐ | Live tutorial and discussion | Canvas | 1, 2, 3 |
 
 ::::
@@ -82,615 +82,63 @@ Work through these in order. Tick them off as you go.
 "Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
 :::
 
-## 1. The four assumptions {#assumptions}
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
 
-::: {.key-idea}
-Remember **LINE**: **L**inearity, **I**ndependence, **N**ormality and **E**qual variance. Linearity, normality and equal variance are checked by plotting the **residuals**. Independence is checked by thinking about how the data were collected.
+::: {.subpage-list}
+1. [**2.1** The four assumptions](assumptions.qmd)
+2. [**2.2** Worked example: blood pressure and BMI](worked-example.qmd)
+3. [**2.3** Log transformation of the outcome](log-outcome.qmd)
+4. [**2.4** Log-transforming the outcome and the covariate](log-both.qmd)
+5. [**2.5** Other remedies for non-constant variance](other-remedies.qmd)
+6. [**2.6** Exercises](exercises.qmd)
 :::
 
-Before trusting the output of a regression we should check that the model is at least approximately right for the data. The simple linear regression model from Module 1 is
-
-$$
-Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma^2) \text{ independently.}
-$$
-
-Every assumption is hidden in that one line. They are all statements about the **errors** $\varepsilon_i$, which we never observe. We check them using the **residuals**, $e_i = Y_i - \hat Y_i = Y_i - (b_0 + b_1 x_i)$, which are our estimates of the errors.
-
-::: {.column-margin .notation}
-**Where each assumption lives in the model**
-
-- **Linearity:** the mean of $\varepsilon_i$ is 0 at every $x$, so the mean of $Y$ really is $\beta_0 + \beta_1 x$
-- **Independence:** "independently"
-- **Normality:** $\varepsilon_i \sim N(\cdot)$
-- **Equal variance:** the same $\sigma^2$ for every $i$, whatever $x_i$ is
-:::
-
-1. **Linearity.** The relationship between the mean outcome and the covariate is a straight line.
-2. **Independence.** The observations are independent of each other.
-3. **Normality.** The errors are normally distributed.
-4. **Equal variance** (homoscedasticity). The spread of the errors is the same for all values of $x$.
-
-Independence is a property of the study design, so no residual plot can prove it. It is also the assumption students most often forget, so always say something about it.
-
-### Video: The assumptions of linear regression
-
-{{< video https://www.youtube.com/embed/hFMqIA65Wkg title="The assumptions of linear regression" aspect-ratio="16x9" >}}
-
-The lecture explains each assumption using the HERS data from Module 1.
-
-### Linearity and equal variance: the residuals vs fitted plot
-
-The main tool is a plot of the residuals against the fitted values. If the model is right, the residuals form a structureless band around zero: no curve and no fan.
-
-```{r}
-#| label: fig-gallery
-#| fig-cap: "Three simulated datasets (rows). Left: the data and the least squares line. Right: the residuals against the fitted values, with a dashed line at zero and a smooth curve (orange) through the residuals. Top: assumptions met, an even band. Middle: a curved relationship, residuals above zero at both ends and below in the middle. Bottom: the spread grows with $x$, so the residuals fan out."
-#| fig-alt: "A grid of six plots in three rows. The top row shows a straight-line relationship and an even band of residuals. The middle row shows a curved relationship and a U-shaped residual pattern. The bottom row shows increasing spread and a fan-shaped residual pattern."
-#| fig-height: 7.5
-set.seed(11)
-nn <- 120
-xg <- runif(nn, 0, 10)
-make_case <- function(y, label) {
-  f <- lm(y ~ xg)
-  rbind(data.frame(case = label, panel = "Data and fitted line", h = xg, v = y, fit = fitted(f)),
-        data.frame(case = label, panel = "Residuals vs fitted", h = fitted(f), v = resid(f), fit = 0))
-}
-g <- rbind(
-  make_case(20 + 1.5 * xg + rnorm(nn, 0, 2),                         "Assumptions met"),
-  make_case(20 + 1.5 * xg + 0.6 * (xg - 5)^2 + rnorm(nn, 0, 2),      "Non-linear"),
-  make_case(20 + 1.5 * xg + rnorm(nn, 0, 0.4 + 0.6 * xg),            "Non-constant variance"))
-g$case <- factor(g$case, levels = c("Assumptions met", "Non-linear", "Non-constant variance"))
-ggplot(g, aes(h, v)) +
-  geom_hline(data = subset(g, panel == "Residuals vs fitted"), aes(yintercept = 0),
-             linetype = "dashed", colour = "grey50") +
-  geom_point(colour = rm1_blue, alpha = 0.55, size = 1.6) +
-  geom_line(data = subset(g, panel == "Data and fitted line"), aes(y = fit),
-            colour = "#c0392b", linewidth = 1) +
-  geom_smooth(data = subset(g, panel == "Residuals vs fitted"), method = "loess",
-              formula = y ~ x, se = FALSE, colour = rm1_orange, linewidth = 1) +
-  facet_wrap(~ case + panel, ncol = 2, scales = "free",
-             labeller = function(l) list(paste0(l$case, ": ", tolower(l$panel)))) +
-  labs(x = NULL, y = NULL) +
-  theme(strip.text = element_text(face = "bold", hjust = 0))
-```
-
-**Linearity.** In the middle row the relationship curves upwards. A straight line sits too low at both ends and too high in the middle, so the residuals are mostly positive, then negative, then positive. The curve is visible in the scatterplot, but it is much clearer in the residual plot. In terms of residuals, linearity means the residuals have **mean zero at every fitted value**.
-
-**Equal variance.** In the bottom row the spread around the line grows with $x$. In the residual plot this shows up as a **fan**.
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Why plot against fitted values rather than $x$?
-With one covariate the fitted values are just a rescaled copy of $x$ ($\hat Y = b_0 + b_1 x$), so the two plots look the same. Plotting against the fitted values extends directly to models with many covariates (Module 4), where there is no single $x$ to plot against.
-:::
-
-### Normality: histogram and normal quantile plot
-
-The normality assumption is about the **errors**, not about $Y$ or $x$. A skewed outcome is not by itself a problem; skewed residuals are. Check it with a histogram of the residuals or, better, a **normal quantile plot** (Q–Q plot): if the residuals are normal, the points lie close to a straight line.
-
-```{r}
-#| label: fig-normality
-#| fig-cap: "Top: residuals from a model where the errors are normal. The histogram is symmetric and the normal quantile plot is close to the straight line. Bottom: right-skewed errors. The histogram has a long right tail, and on the quantile plot the largest residuals curve far above the line."
-#| fig-alt: "Four plots. Top row: a symmetric histogram and a straight normal quantile plot. Bottom row: a right-skewed histogram and a quantile plot that bends upwards at the right end."
-#| fig-height: 5.5
-set.seed(5)
-rn <- rbind(data.frame(case = "Normal errors", r = rnorm(150)),
-            data.frame(case = "Right-skewed errors", r = as.numeric(scale(rexp(150)))))
-rn$case <- factor(rn$case, levels = c("Normal errors", "Right-skewed errors"))
-qq_df <- do.call(rbind, lapply(split(rn, rn$case), function(d) {
-  d <- d[order(d$r), ]; d$theo <- qnorm(ppoints(nrow(d))); d }))
-h1 <- ggplot(rn, aes(r)) +
-  geom_histogram(aes(y = after_stat(density)), bins = 18, fill = rm1_blue, alpha = 0.5, colour = "white") +
-  stat_function(fun = dnorm, colour = rm1_green, linewidth = 1) +
-  facet_wrap(~case, ncol = 1) + labs(x = "Standardised residual", y = "Density")
-h2 <- ggplot(qq_df, aes(theo, r)) +
-  geom_abline(colour = rm1_green, linewidth = 1) +
-  geom_point(colour = rm1_blue, alpha = 0.6, size = 1.6) +
-  facet_wrap(~case, ncol = 1, scales = "free_y") + labs(x = "Theoretical quantile", y = "Standardised residual")
-gridExtra::grid.arrange(h1, h2, ncol = 2)
-```
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Why not use a test, such as Shapiro–Wilk?
-The Shapiro–Wilk test measures how closely the ordered residuals agree with the values expected under a normal distribution. Its null hypothesis is that the errors are normal, so a small p-value is evidence against normality. It is not recommended for checking regression assumptions:
-
-- In **small** samples it has little power, so a non-significant result is weak evidence that the residuals are normal.
-- In **large** samples it flags small deviations that do not matter, because the estimates and confidence intervals are approximately valid anyway (central limit theorem).
-
-Look at the histogram or quantile plot and judge whether the departure is large enough to matter.
-:::
-
-### Independence
-
-Independence is checked by asking how the data were collected. It is violated when observations come in groups that are more alike than other observations, for example:
-
-- **repeated measurements** on the same person, over time or under different conditions (on the study drug, then on placebo)
-- **clustering**, such as patients treated in the same hospital, or children in the same family
-
-Sometimes the data give a clue, such as a participant ID that appears more than once. Models for dependent data are beyond RM1; they are covered in later units, such as Longitudinal and Correlated Data (LCD).
-
-::::: {.activity .try-it .column-page-right}
-### Try it: the assumption explorer {#try-assumptions}
-
-The data below are simulated. Each slider breaks one assumption. Watch how the three panels respond.
-
-{{< include _assumptions-widget.qmd >}}
-
-Things to try:
-
-- Raise **Curvature** slowly. At what point can you see the problem in the residual plot? Is it earlier than in the scatterplot?
-- Set **Unequal variance** to about halfway. The fan is clear in the residual plot, but the quantile plot also bends. Non-constant variance can look like non-normality.
-- With **Skewed errors** at maximum, compare a sample size of 30 with 400. Small samples make every plot noisy, so don't over-read one or two odd points.
-- With everything at zero, click **New sample** a few times. This is what "assumptions met" looks like, wobbles included.
-:::::
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| label: fig-spot
-#| fig-cap: "Residuals against fitted values from three regressions. Which assumption, if any, looks violated in each?"
-#| fig-alt: "Three residual plots labelled A, B and C. A shows residuals fanning out to the right. B shows an even band around zero. C shows an inverted U shape."
-#| fig-height: 3
-set.seed(21)
-xs <- runif(100, 0, 10)
-spot <- rbind(
-  data.frame(p = "A", f = 10 + 2 * xs, r = rnorm(100, 0, 0.3 + 0.5 * xs)),
-  data.frame(p = "B", f = 10 + 2 * xs, r = rnorm(100, 0, 2)),
-  data.frame(p = "C", f = 10 + 2 * xs, r = -0.35 * (xs - 5)^2 + 2.9 + rnorm(100, 0, 1)))
-spot$r <- ave(spot$r, spot$p, FUN = function(v) v - mean(v))
-ggplot(spot, aes(f, r)) +
-  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
-  geom_point(colour = rm1_blue, alpha = 0.6, size = 1.5) +
-  facet_wrap(~p, nrow = 1, labeller = labeller(p = function(v) paste("Plot", v))) +
-  labs(x = "Fitted value", y = "Residual")
-```
-
-```{r}
-#| echo: false
-#| results: asis
-opts_spot <- c("Linearity", "Equal variance", "Neither: no violation")
-why_spot <- function(right) {
-  base <- c("Linearity" = "A linearity problem shows as a curve: residuals mostly on one side of zero for some fitted values and on the other side elsewhere.",
-            "Equal variance" = "An equal-variance problem shows as a fan: the vertical spread of the residuals changes along the plot.",
-            "Neither: no violation" = "With no violation the residuals form an even band around zero, with no curve and no fan.")
-  out <- base
-  out[[right]] <- switch(right,
-    "Linearity" = "The residuals are below zero at both ends and above it in the middle: an inverted U. The straight line misses a curve in the data.",
-    "Equal variance" = "The residuals are tightly packed at small fitted values and spread out at large ones: a fan. The variance is not constant.",
-    "Neither: no violation" = "An even band around zero with no curve and no fan. This is what you hope to see.")
-  unname(out)
-}
-mk <- function(right) { o <- opts_spot; names(o) <- ifelse(o == right, "answer", ""); o }
-cat("**1.** Plot A:", quiz_mcq(mk("Equal variance"), why_spot("Equal variance")))
-cat("\n\n**2.** Plot B:", quiz_mcq(mk("Neither: no violation"), why_spot("Neither: no violation")))
-cat("\n\n**3.** Plot C:", quiz_mcq(mk("Linearity"), why_spot("Linearity")))
-
-q4 <- c("The distribution of the outcome $Y$",
-        "The distribution of the covariate $x$",
-        answer = "The distribution of the errors, which we check with the residuals")
-why4 <- c("$Y$ can be skewed simply because $x$ is skewed and the relationship is linear. What matters is the scatter around the line.",
-          "The model takes the $x$ values as given and makes no assumption about their distribution. (Very skewed $x$ can cause influential points, which is Module 3.)",
-          "The model says $\\varepsilon_i \\sim N(0, \\sigma^2)$. The residuals estimate the errors, so we plot the residuals.")
-cat("\n\n**4.** The normality assumption is about:", quiz_mcq(q4, why4))
-
-q5 <- c("Stop: the residuals are not normal, so linear regression cannot be used",
-        answer = "Look at the quantile plot and judge whether the departure is big enough to matter",
-        "Take the log of the outcome, because that always fixes non-normality")
-why5 <- c("With 2,000 observations the test detects tiny departures that have almost no effect on the estimates or confidence intervals.",
-          "In large samples small departures from normality hardly matter, and the test cannot tell you whether a departure is large. A plot can.",
-          "A log transformation helps with right skew, but it can make other shapes worse, and it changes how you interpret the coefficients (§3). Decide from the plots first.")
-cat("\n\n**5.** A regression on 2,000 people gives a Shapiro–Wilk p-value of 0.01 for the residuals. What should you do?", quiz_mcq(q5, why5))
-```
-:::::
-
-## 2. Worked example: blood pressure and BMI {#worked-example}
-
-::: {.key-idea}
-Fit the model, then look at two plots: residuals vs fitted (linearity, equal variance) and a normal quantile plot (normality). Say what you see, then think about independence from the study design. Write "no evidence against" rather than "the assumption is true".
-:::
-
-### Video: Checking assumptions in Stata and R
-
-::: {.panel-tabset group="language"}
-## R
+Start with 2.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 6 sections in one document.
 
 ```{=html}
-<div class="ratio ratio-16x9">
-<iframe src="https://sydney.instructuremedia.com/embed/eac8eebe-7b75-4e48-bb97-02a33d9677c4" title="Checking assumptions in R" allowfullscreen></iframe>
-</div>
-```
-
-## Stata
-
-```{=html}
-<div class="ratio ratio-16x9">
-<iframe src="https://sydney.instructuremedia.com/embed/6db4263e-3964-4c8e-9121-62112a477d89" title="Checking assumptions in Stata" allowfullscreen></iframe>
-</div>
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"assumptions": "assumptions.html", "try-assumptions": "assumptions.html#try-assumptions", "fig-gallery": "assumptions.html#fig-gallery", "fig-normality": "assumptions.html#fig-normality", "fig-spot": "assumptions.html#fig-spot", "worked-example": "worked-example.html", "log-outcome": "log-outcome.html", "try-log": "log-outcome.html#try-log", "fig-skewed": "log-outcome.html#fig-skewed", "log-both": "log-both.html", "fig-brain": "log-both.html#fig-brain", "other-remedies": "other-remedies.html", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercise": "exercises.html#independent-exercise"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
 ```
 :::
 
-### The example
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 2.1 The four assumptions {#assumptions}
 
-In the Module 1 exercise you used `r dataset("hers_subset")` to estimate the association between diastolic blood pressure (DBP, the outcome) and body mass index (BMI, the covariate). Let's check the assumptions of that regression.
+{{< include _assumptions.qmd >}}
 
-::: {.panel-tabset group="language"}
-## R
+## 2.2 Worked example: blood pressure and BMI {#worked-example}
 
-```{r}
-#| code-fold: false
-#| fig-height: 4
-#| layout-ncol: 2
-#| fig-cap:
-#|   - "Residuals vs fitted"
-#|   - "Normal quantile plot"
-# Read the data straight from the course data repository
-hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+{{< include _worked-example.qmd >}}
 
-# Fit the regression of DBP (outcome) on BMI (covariate)
-lm.hers <- lm(DBP ~ BMI, data = hers_subset)
+## 2.3 Log transformation of the outcome {#log-outcome}
 
-# Plot 1: residuals vs fitted values (linearity and equal variance)
-plot(lm.hers, which = 1)
+{{< include _log-outcome.qmd >}}
 
-# Plot 2: normal quantile plot of the residuals (normality)
-plot(lm.hers, which = 2)
-```
+## 2.4 Log-transforming the outcome and the covariate {#log-both}
 
-`plot(lm.hers, which = 1)` draws a red smooth curve through the residuals. You can also build these plots yourself from `fitted(lm.hers)` and `residuals(lm.hers)`, which is useful when you want to use the residuals in other ways.
+{{< include _log-both.qmd >}}
 
-## Stata
+## 2.5 Other remedies for non-constant variance {#other-remedies}
 
-```{stata}
-*| collectcode: true
-*| collapse: true
-* Read the data straight from the course data repository
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+{{< include _other-remedies.qmd >}}
 
-* Fit the regression of DBP (outcome) on BMI (covariate)
-regress DBP BMI
+## 2.6 Exercises {#exercises}
 
-* Plot 1: residuals vs fitted values (linearity and equal variance)
-rvfplot, yline(0)
-
-* Save the residuals in a new variable, then
-* Plot 2: normal quantile plot of the residuals (normality)
-predict res, residuals
-qnorm res
-```
-
-![Stata's residual vs fitted plot (left) and normal quantile plot (right) for the same regression.](images/Stata_resid.jpg){width="95%" fig-alt="Two Stata graphs: residuals against fitted values with an even scatter around zero, and a normal quantile plot close to the straight line."}
-:::
-
-**What we see.** In the residual vs fitted plot the residuals scatter evenly around zero with no curve and no fan across most of the range. At the highest fitted values (above about `r round(quantile(fitted(fit_dbp), 0.97))` mmHg) the residuals are mostly negative, but there are only a handful of women with very high BMI there, too few to tell a real pattern from chance. In the normal quantile plot the points follow the straight line closely.
-
-**Conclusion.** There is no evidence against linearity, equal variance or normality. The data are a random sample of women in a randomised trial, each measured once, so independence is reasonable. A simple linear regression is appropriate. (More data at high BMI would let us check linearity there.)
-
-## 3. Log transformation of the outcome {#log-outcome}
-
-::: {.key-idea}
-A right-skewed outcome often gives a curved, fanning, skewed residual plot. Taking $\log Y$ can fix all three. The slope then acts **multiplicatively**: a one-unit increase in $x$ multiplies the **geometric mean** of $Y$ by $e^{\beta_1}$.
-:::
-
-Transformations are one remedy for violated assumptions. They help most when the outcome, a covariate, or both are strongly **right-skewed**, as many clinical measurements are (length of hospital stay, survival times, many serum markers). Skew is not itself a violation, since the assumption is about the residuals, but a skewed outcome often produces non-normal residuals, non-constant variance and a curved relationship all at once.
-
-```{r}
-#| label: fig-skewed
-#| fig-cap: "A simulated right-skewed outcome (n = 80). The relationship is not a straight line, the residuals fan out, and their distribution has a long right tail."
-#| fig-subcap:
-#|   - "Data and fitted line"
-#|   - "Residuals vs fitted"
-#|   - "Histogram of residuals"
-#| fig-alt: "Three plots: a scatterplot where Y increases steeply and spreads out as x increases, a residual plot that fans out, and a right-skewed histogram of residuals."
-#| layout-ncol: 3
-#| fig-width: 3.6
-#| fig-height: 3.3
-fit_sim <- lm(y ~ x, data = sim)
-ggplot(sim, aes(x, y)) + geom_point(colour = rm1_blue, alpha = 0.6) +
-  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#c0392b") + labs(y = "Y")
-ggplot(data.frame(f = fitted(fit_sim), r = resid(fit_sim)), aes(f, r)) +
-  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
-  geom_point(colour = rm1_blue, alpha = 0.6) + labs(x = "Fitted value", y = "Residual")
-ggplot(data.frame(r = resid(fit_sim)), aes(r)) +
-  geom_histogram(bins = 15, fill = rm1_blue, alpha = 0.5, colour = "white") + labs(x = "Residual", y = "Count")
-```
-
-Taking the natural log of $Y$ removes the skew. On the log scale the relationship is a straight line with an even band of residuals, so a linear regression of $\log Y$ on $x$ is appropriate.
-
-::::: {.activity .try-it .column-page-right}
-### Try it: take the log {#try-log}
-
-Press the button and watch the same 80 points move from $Y$ to $\log Y$. The fitted line, the residuals and their histogram are recalculated at every step.
-
-{{< include _log-widget.qmd >}}
-:::::
-
-### Why logs work so often
-
-The log turns **multiplication into addition**. On the log scale 0.1, 1 and 10 become $-2.30$, $0$ and $2.30$: equally spaced, because each is 10 times the one before. Many biological processes are multiplicative (cell division, serial dilution of an assay), and sums of many small effects tend to be normally distributed. So a variable built up by multiplication is often close to normal on the log scale. Such a variable is called **log-normal**: $\log Y \sim N(\mu, \sigma^2)$.
-
-In this unit "log" means the natural logarithm ($\log_e$, or $\ln$). Any base works for fitting the model, because changing the base only rescales the logged values, but the interpretations below use $e$.
-
-::: {.callout-note}
-## Two kinds of mean
-- The **arithmetic mean** is the usual average: $\frac{1}{n}\sum_{i=1}^n Y_i$.
-- The **geometric mean** multiplies the values and takes the $n$-th root: $\text{GM}(Y) = \sqrt[n]{Y_1 Y_2 \cdots Y_n}$. Equivalently, it is the exponential of the mean of the logs.
-:::
-
-::: {.callout-tip collapse="true"}
-## Why the geometric mean? (optional)
-If the logged values $\log Y_1, \dots, \log Y_n$ are roughly symmetric, their sample mean is a natural summary on the log scale. Back-transforming it gives the sample geometric mean:
-$$
-e^{\frac{1}{n}\sum_{i=1}^n \log Y_i} = \Big(\prod_{i=1}^n Y_i\Big)^{1/n}.
-$$
-Because the logged values are roughly symmetric, this is also close to the sample median of $Y$. For a log-normal variable, $\text{GM}(Y) = e^{\text{E}[\log Y]} = e^{\mu}$.
-:::
-
-### Interpreting the slope
-
-After the transformation the model is $\log Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$, so $\text{E}[\log Y \mid x] = \beta_0 + \beta_1 x$. Exponentiating gives the geometric mean of $Y$ at $x$, $\text{GM}(Y \mid x) = e^{\beta_0 + \beta_1 x}$. Compare $x + 1$ with $x$:
-
-$$
-\frac{\text{GM}(Y \mid x+1)}{\text{GM}(Y \mid x)}
-= \frac{e^{\beta_0+\beta_1(x+1)}}{e^{\beta_0+\beta_1 x}}
-= e^{\beta_1}.
-$$
-
-**Interpretation:** each one-unit increase in $x$ multiplies the geometric mean of $Y$ by $e^{\beta_1}$, a $100(e^{\beta_1}-1)\%$ change. For small $\beta_1$, $e^{\beta_1} \approx 1 + \beta_1$, so $\beta_1 = 0.05$ means roughly a 5% higher geometric mean per unit of $x$.
-
-In the simulated example, $\hat\beta_1 = `r sprintf("%.2f", b_sim)`$ and $e^{\hat\beta_1} = `r sprintf("%.2f", exp(b_sim))`$. Here $x$ runs from 0 to 1, so "one unit" is the whole range. A 0.1-unit increase is more useful: it multiplies the geometric mean of $Y$ by $e^{0.1 \times `r sprintf("%.2f", b_sim)`} = `r sprintf("%.2f", exp(0.1 * b_sim))`$, about `r round(100 * (exp(0.1 * b_sim) - 1))`% higher.
-
-::: {.deriv-link}
-[<span class="deriv-prompt">&gt;_</span> Watch the derivation: from $\log Y$ to the geometric mean, $e^{\beta_1}$ and $2^{\beta_1}$, step by step, with the numbers from this module]{.deriv-text} [Open the animation](log-derivation.html){.deriv-btn target="_blank"}
-:::
-
-## 4. Log-transforming the outcome and the covariate {#log-both}
-
-::: {.key-idea}
-When both are logged, $\log Y = \beta_0 + \beta_1 \log x$, the slope acts on **multiplicative** changes in $x$: doubling $x$ multiplies the geometric mean of $Y$ by $2^{\beta_1}$, and a $k$-fold change multiplies it by $k^{\beta_1}$.
-:::
-
-::: {.column-margin .reading}
-**Optional reading:** Book sections 4.7.5 to 4.7.6 (pp. 128–130), for another way of explaining log-transformed results, as percentage changes.
-:::
-
-`r dataset("brain_all")` has the average body weight (kg) and brain weight (g) of 62 mammal species (Allison and Cicchetti, *Science*, 1976). Body weights range from `r signif(min(brain$bodywgt), 2)` kg to `r format(max(brain$bodywgt), big.mark = ",")` kg.
-
-```{r}
-#| label: fig-brain
-#| fig-cap: "Brain weight against body weight for 62 mammals. On the original scale (left) almost every species is crushed into the bottom-left corner by the two elephants. After logging both variables (right) the species spread out along a straight line."
-#| fig-subcap:
-#|   - "Original scale"
-#|   - "Both variables logged"
-#| fig-alt: "Left: a scatterplot with nearly all points in the bottom-left corner and two elephants far to the top right. Right: the same data on log scales, forming a clear straight-line pattern from mouse to elephant, with humans above the line."
-#| layout-ncol: 2
-#| fig-width: 4.6
-#| fig-height: 4
-lab <- subset(brain, animal %in% c("African elephant", "Man", "Mouse"))
-lab$animal[lab$animal == "Man"] <- "Human"
-ggplot(brain, aes(bodywgt, brainwgt)) +
-  geom_point(colour = rm1_blue, alpha = 0.6) +
-  geom_text(data = lab, aes(label = animal, hjust = ifelse(animal == "African elephant", 1.1, -0.15)),
-            vjust = -0.6, size = 3.3, colour = "grey25") +
-  labs(x = "Body weight (kg)", y = "Brain weight (g)")
-ggplot(brain, aes(log(bodywgt), log(brainwgt))) +
-  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#c0392b") +
-  geom_point(colour = rm1_blue, alpha = 0.6) +
-  geom_text(data = lab, aes(label = animal, hjust = ifelse(animal == "African elephant", 1.1, -0.15)),
-            vjust = 1.4, size = 3.3, colour = "grey25") +
-  labs(x = "log(body weight in kg)", y = "log(brain weight in g)")
-```
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# Read the data straight from the course data repository
-brain <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.csv")
-
-# Regress log brain weight on log body weight
-lm.brain <- lm(log(brainwgt) ~ log(bodywgt), data = brain)
-summary(lm.brain)
-
-# Back-transform: factor change in geometric mean brain weight
-# when body weight doubles, with its 95% confidence interval
-2^coef(lm.brain)["log(bodywgt)"]
-2^confint(lm.brain)["log(bodywgt)", ]
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* Read the data straight from the course data repository
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.dta", clear
-
-* Create the logged variables and fit the regression
-gen logbrain = log(brainwgt)
-gen logbody  = log(bodywgt)
-regress logbrain logbody
-
-* Back-transform: factor change in geometric mean brain weight
-* when body weight doubles, with its 95% confidence interval
-display 2^_b[logbody]
-display 2^(_b[logbody] - invttail(e(df_r), 0.025)*_se[logbody])
-display 2^(_b[logbody] + invttail(e(df_r), 0.025)*_se[logbody])
-```
-:::
-
-Adding a constant to $\log x$ multiplies $x$, so compare a species with twice the body weight:
-
-$$
-\frac{\text{GM}(Y \mid 2x)}{\text{GM}(Y \mid x)}
-= \frac{e^{\beta_0+\beta_1\log(2x)}}{e^{\beta_0+\beta_1\log x}}
-= \frac{e^{\beta_0}(2x)^{\beta_1}}{e^{\beta_0}x^{\beta_1}}
-= 2^{\beta_1}.
-$$
-
-The estimated slope is $\hat\beta_1 = `r sprintf("%.3f", b_brain)`$, so $2^{`r sprintf("%.3f", b_brain)`} = `r sprintf("%.2f", 2^b_brain)`$. The 95% confidence interval for $2^{\beta_1}$ comes from raising 2 to the power of the limits of the CI for $\beta_1$ (`r sprintf("%.3f", ci_brain[1])` to `r sprintf("%.3f", ci_brain[2])`).
-
-**Interpretation:** for each doubling of body weight, the geometric mean brain weight of mammals is `r sprintf("%.2f", 2^b_brain)` times as high, or `r round(100 * (2^b_brain - 1))`% higher (95% CI: `r sprintf("%.2f", 2^ci_brain[1])` to `r sprintf("%.2f", 2^ci_brain[2])` times).
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Do I need to transform $x$?
-Usually transforming $x$ matters less than transforming $Y$. The model takes the $x$ values as given and makes no assumption about their distribution, so there is no need for a symmetric $x$. This example is extreme. Very skewed $x$ values are undesirable for another reason, which you will meet in Module 3: one or two points far from the rest (here the elephants) can have a large influence on the fitted line.
-:::
-
-::::: {.activity .quick-check}
-### Quick check
+{{< include _exercises.qmd >}}
 
 ```{r}
 #| echo: false
 #| results: asis
-cat(sprintf("**6.** Using the brain-weight model ($\\hat\\beta_1 = %.3f$), by what factor is the geometric mean brain weight multiplied for a species with **10 times** the body weight? Give two decimal places.", b_brain),
-    quiz_num(round(10^b_brain, 2), tol = 0.02,
-             why = sprintf("A $k$-fold change in $x$ multiplies the geometric mean by $k^{\\beta_1}$, so $10^{%.3f} = %.2f$. A species 10 times as heavy is estimated to have a brain about %.1f times as heavy.",
-                           b_brain, 10^b_brain, 10^b_brain)))
-
-q7 <- c("Mean length of stay increases by 0.08 days per year of age",
-        answer = "The geometric mean length of stay is about 8% higher for each extra year of age",
-        "Length of stay is 8% higher for every patient who is one year older")
-why7 <- c("The model is for $\\log$(length of stay), so 0.08 is a change on the log scale. Back-transformed it acts multiplicatively, on the geometric mean.",
-          sprintf("$e^{0.08} = %.3f$, so each extra year multiplies the geometric mean by about 1.08: roughly 8%% higher. For a small slope, $e^{\\beta_1} \\approx 1 + \\beta_1$.", exp(0.08)),
-          "The model describes the geometric mean of groups of patients, not what happens to each individual patient.")
-cat("\n\n**7.** A regression of $\\log$(length of stay in days) on age (years) gives $\\hat\\beta_1 = 0.08$. Which interpretation is right?", quiz_mcq(q7, why7))
-```
-:::::
-
-## 5. Other remedies for non-constant variance {#other-remedies}
-
-::: {.key-idea}
-A transformation is not the only fix. Weighted least squares down-weights the noisier observations. Other transformations (square root, square, logit) and flexible curves (Module 7) are also options.
-:::
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Weighted least squares (beyond RM1)
-Ordinary least squares minimises $\sum_i (Y_i - \hat Y_i)^2$, giving every observation equal weight. **Weighted least squares** minimises
-$$
-\sum_i w_i (Y_i - \hat Y_i)^2, \qquad w_i = \frac{1}{\text{var}(\varepsilon_i)},
-$$
-so observations with a larger error variance count for less. When the variances are unknown, iterative methods estimate them and refine the weights. This method is outside the scope of RM1; it is mentioned here for your interest.
-:::
-
-## 6. Exercises {#exercises}
-
-::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
-:::
-
-### Practice in your browser {#practice-in-your-browser}
-
-These exercises run R in your browser. Edit the code, press **Run Code**, and check your answer. If you get stuck, use the hints.
-
-```{webr}
-#| setup: true
-#| exercise: [ex1, ex2, ex3]
-assumptions <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/assumptions.csv")
-brain <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.csv")
-```
-
-#### Exercise 1: residual plots
-
-Fit the regression of `y2` on `x1` from `assumptions`, then draw the residual vs fitted plot. Which assumption looks violated?
-
-```{webr}
-#| exercise: ex1
-fit <- lm(______ ~ ______, data = assumptions)
-plot(fit, which = ______)
-```
-
-::: {.hint exercise="ex1"}
-`which = 1` gives the residual vs fitted plot and `which = 2` the normal quantile plot.
-:::
-
-::: {.solution exercise="ex1"}
-```r
-fit <- lm(y2 ~ x1, data = assumptions)
-plot(fit, which = 1)
-```
-The residuals fan out as the fitted values increase, so the equal-variance assumption looks violated.
-:::
-
-#### Exercise 2: equal variance with a binary covariate
-
-For a binary covariate the residual plot is two vertical strips that are hard to read. Compare the standard deviation of `y1` in the two groups of `x2` instead.
-
-```{webr}
-#| exercise: ex2
-tapply(assumptions$______, assumptions$______, sd)
-```
-
-::: {.hint exercise="ex2"}
-`tapply(outcome, group, sd)` gives the standard deviation of the outcome in each group.
-:::
-
-::: {.solution exercise="ex2"}
-```r
-tapply(assumptions$y1, assumptions$x2, sd)
-```
-About 0.37 and 0.70: the spread in one group is nearly twice the other, so equal variance is doubtful.
-:::
-
-```{webr}
-#| exercise: ex2
-#| check: true
-target <- tapply(assumptions$y1, assumptions$x2, sd)
-if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(unname(.result), unname(target)))) {
-  list(correct = TRUE, message = "Correct! The two standard deviations are very different.")
-} else {
-  list(correct = FALSE, message = "Use y1 as the outcome and x2 as the group.")
-}
-```
-
-#### Exercise 3: back-transform a log-log slope
-
-Fit the log-log brain-weight model and calculate the factor change in geometric mean brain weight when body weight is multiplied by **10**.
-
-```{webr}
-#| exercise: ex3
-fit <- lm(log(brainwgt) ~ log(bodywgt), data = brain)
-______ ^ coef(fit)[2]
-```
-
-::: {.hint exercise="ex3"}
-A $k$-fold change in $x$ multiplies the geometric mean of $Y$ by $k^{\beta_1}$.
-:::
-
-::: {.solution exercise="ex3"}
-```r
-10 ^ coef(fit)[2]
-```
-About 5.65.
-:::
-
-```{webr}
-#| exercise: ex3
-#| check: true
-target <- 10 ^ coef(lm(log(brainwgt) ~ log(bodywgt), data = brain))[2]
-if (is.numeric(.result) && isTRUE(abs(unname(.result) - unname(target)) < 1e-6)) {
-  list(correct = TRUE, message = "Correct! About 5.65 times as heavy.")
-} else {
-  list(correct = FALSE, message = "Raise 10 to the power of the slope.")
-}
-```
-
-### Independent exercise {#independent-exercise}
-
-`r dataset("assumptions")` contains simulated data for practising assumption checks. It has four continuous outcomes, `y1`, `y2`, `y3` and `y4`, a continuous covariate `x1` and a binary covariate `x2`. Check the assumptions of any or all of the eight possible simple linear regressions (4 outcomes × 2 covariates).
-
-For `x2`, linearity needs no check (two group means can always be joined by a straight line), and the residual vs fitted plot is two strips. Compare the spread in the two groups with box plots or group standard deviations instead.
-
-Discuss your answers on the discussion board.
-
-## Live tutorial and discussion
-
-The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
-
-```{r}
-#| echo: false
-#| results: asis
-# Dataset pop-ups for every file mentioned on this page
+# PDF appendix: quick-check answers and the data dictionaries
 dataset_modals()
 ```
+:::

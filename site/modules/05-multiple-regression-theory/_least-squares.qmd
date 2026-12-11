@@ -1,0 +1,131 @@
+<!-- Section 5.2 of Module 5: Multiple linear regression theory. Included by least-squares.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Minimising the sum of squared residuals gives the **normal equations** $X'X\hat\beta = X'Y$, so $\hat\beta = (X'X)^{-1}X'Y$. The same formula works for one covariate or twenty.
+:::
+
+Least squares chooses $\beta_0, \beta_1, \dots, \beta_p$ to make the sum of squared residuals as small as possible:
+
+$$
+S(\beta) = \sum_{i=1}^n \big[y_i - (\beta_0 + \beta_1 x_{i1} + \dots + \beta_p x_{ip})\big]^2 = (Y - X\beta)'(Y - X\beta) = Y'Y - 2Y'X\beta + \beta'X'X\beta.
+$$
+
+$S$ is a single number computed from vectors and matrices. To minimise it we set its derivative with respect to $\beta$ to zero.
+
+### Differentiating with respect to a vector
+
+For a function $g(\beta)$ that returns a single number, $\partial g / \partial \beta$ is the column vector of partial derivatives, one for each element of $\beta$. Two rules are all we need:
+
+$$
+\frac{\partial (a'\beta)}{\partial \beta} =
+\begin{bmatrix} \partial(a'\beta)/\partial\beta_0 \\ \vdots \\ \partial(a'\beta)/\partial\beta_p \end{bmatrix}
+= \begin{bmatrix} a_0 \\ \vdots \\ a_p \end{bmatrix} = a,
+\qquad
+\frac{\partial (\beta'A\beta)}{\partial \beta} = (A + A')\beta = 2A\beta \ \text{ if } A \text{ is symmetric.}
+$$
+
+The first is easy to check: $a'\beta = a_0\beta_0 + \dots + a_p\beta_p$, and its derivative with respect to $\beta_j$ is $a_j$. The second takes more algebra.
+
+### The normal equations
+
+Applying the two rules with $a = X'Y$ and $A = X'X$ (which is symmetric):
+
+$$
+\frac{\partial S}{\partial \beta} = -2X'Y + 2X'X\beta = 0
+\quad\Longrightarrow\quad
+X'X\hat\beta = X'Y
+\quad\Longrightarrow\quad
+\hat\beta = (X'X)^{-1}X'Y.
+$$
+
+$X'X\hat\beta = X'Y$ are called the **normal equations**. Their solution is the least squares estimate, provided $(X'X)^{-1}$ exists. With $p = 1$ it gives exactly the formulas for $\hat\beta_0$ and $\hat\beta_1$ from Week 1.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: from the sum of squares to $\hat\beta = (X'X)^{-1}X'Y$, run on the 7-point example, then on to $\text{var}(\hat\beta)$ and the hat matrix]{.deriv-text} [Open the animation](matrix-derivation.html){.deriv-btn target="_blank"}
+:::
+
+::: {.callout-note collapse="true" appearance="simple"}
+## When does $(X'X)^{-1}$ exist?
+$X'X$ has an inverse when it is **non-singular**. That happens when both of these hold:
+
+1. There are at least as many observations as coefficients: $n \ge p + 1$. (To estimate $\sigma^2$ as well you need $n > p + 1$.)
+2. The columns of $X$ are **linearly independent**: no column is an exact linear combination of the others. Including weight in kg *and* weight in pounds breaks this rule, and so does including an indicator for every category of a categorical variable together with the intercept.
+
+When the columns are almost, but not exactly, linearly dependent, the inverse exists but is unstable and the standard errors are large. That is **collinearity**, the topic of Week 6.
+:::
+
+### Example: glucose in women without diabetes
+
+The book (Table 4.2, p. 72) models fasting glucose in the `r n` women without diabetes in `r dataset("hersdata", label = "hersdata.csv")` who have complete data, with exercise, age, any alcohol use and BMI as covariates. We get the estimates from the matrix formula and check them against `lm()` or `regress`.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the full HERS data. drinkany has two blank values: na.strings
+# makes them missing (NA) instead of a third category ""
+hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+
+# Women without diabetes, keeping complete cases for the model variables.
+# The matrix calculation needs this step; lm() drops missing values itself.
+hers_nd <- subset(hers, diabetes == "no")
+hers_nd <- na.omit(hers_nd[, c("glucose", "exercise", "age", "drinkany", "BMI")])
+
+# The usual fit
+fit <- lm(glucose ~ exercise + age + drinkany + BMI, data = hers_nd)
+summary(fit)
+
+# The same estimates from the matrix formula
+X <- model.matrix(fit)            # design matrix: 1s, 0/1 indicators, age, BMI
+Y <- hers_nd$glucose
+dim(X)
+b <- solve(t(X) %*% X) %*% t(X) %*% Y
+t(b)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the full HERS data from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+
+* The usual fit
+regress glucose exercise age drinkany BMI if diabetes == 0
+
+* The same estimates from the matrix formula. Keep the women in the model:
+* no diabetes and no missing values (mkmat would keep incomplete rows)
+keep if diabetes == 0
+drop if missing(glucose, exercise, age, drinkany, BMI)
+generate cons = 1
+mkmat cons exercise age drinkany BMI, matrix(X)
+mkmat glucose, matrix(Y)
+matrix b = inv(X'*X)*X'*Y
+matrix list b
+```
+
+In Stata 15 and earlier you may first need `set matsize 2500` to allow matrices this large.
+:::
+
+Software doesn't actually compute $(X'X)^{-1}$ to fit a regression. It solves the normal equations with numerical methods (such as the QR decomposition) that are faster and less affected by rounding error. The formula is for understanding, not for computing.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q3 <- c("Age and age squared",
+        answer = "Height in cm and height in metres",
+        "Weight and BMI")
+why3 <- c("Age squared is a function of age, but not a *linear* one, so the columns are linearly independent and $(X'X)^{-1}$ exists. Quadratic terms come in Week 7.",
+          "Height in metres is height in cm divided by 100, so one column of $X$ is an exact multiple of another. $X'X$ is singular and has no inverse.",
+          "Weight and BMI are strongly correlated but neither is an exact linear combination of the other (BMI also depends on height), so $(X'X)^{-1}$ exists. Expect collinearity, though: Week 6.")
+cat("**3.** Which pair of covariates makes $(X'X)^{-1}$ impossible to compute?", quiz_mcq(q3, why3))
+```
+:::::

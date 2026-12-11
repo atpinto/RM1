@@ -1,0 +1,114 @@
+---
+title: "3.6 Exercises"
+subtitle: "Module 3: Binary covariates, outliers and influential observations"
+engine: knitr
+webr:
+  packages: []
+format:
+  live-html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+
+# §1: SBP by diabetes
+fit_dm <- lm(SBP ~ diabetes, data = hers_subset)
+b_dm   <- coef(fit_dm)
+ci_dm  <- confint(fit_dm)
+m_dm   <- tapply(hers_subset$SBP, hers_subset$diabetes, mean)
+sd_dm  <- tapply(hers_subset$SBP, hers_subset$diabetes, sd)
+n_dm   <- table(hers_subset$diabetes)
+p_dm   <- summary(fit_dm)$coefficients[2, 4]
+p_welch <- t.test(SBP ~ diabetes, data = hers_subset)$p.value
+
+# §3: the small simulated example (same as the original notes)
+set.seed(1011)
+x <- rnorm(9)
+x[10] <- 5
+y <- rnorm(10, 0.5 + 2 * x, 1)
+lmodel <- lm(y ~ x)
+h10   <- hatvalues(lmodel)[10]
+dfb10 <- dfbeta(lmodel)[10, ]
+dfs10 <- dfbetas(lmodel)[10, ]
+cd10  <- cooks.distance(lmodel)[10]
+```
+
+```{r}
+#| label: earlier-sections
+#| include: false
+# Objects made on the earlier pages of this module
+run_earlier(c("_binary.qmd", "_unusual.qmd", "_measures.qmd", "_plots.qmd", "_what-to-do.qmd"))
+```
+
+```{stata}
+*| collectcode: true
+*| echo: false
+*| output: false
+* Data and models set up on the earlier pages of this module
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+* Mean, SD and number of women in each group
+* (diabetes is coded 0 = no, 1 = yes)
+tabstat SBP, by(diabetes) statistics(mean sd n)
+* Regression of SBP on diabetes. i. tells Stata that diabetes is
+* categorical; the lowest value (0 = no) is the reference group
+regress SBP i.diabetes
+* The same comparison as a two-sample t-test assuming equal variances
+ttest SBP, by(diabetes)
+clear
+set seed 1011                     // makes the random numbers reproducible
+set obs 10                        // 10 observations
+generate id = _n                  // an id for each observation
+generate x = rnormal()            // values from a standard normal
+replace x = 5 in 10               // a 10th value far from the others
+generate y = rnormal(0.5 + 2*x, 1) // y = 0.5 + 2x + normal error (SD 1)
+regress y x                       // fit the least squares line
+twoway (scatter y x) (lfit y x)   // plot the data and the fitted line
+predict lev, leverage             // leverage of each observation
+* the same, from the formula above
+quietly summarize x               // stores the mean and SD of x in r()
+generate lev_manual = 1/r(N) + (x - r(mean))^2 / (r(Var) * (r(N) - 1))
+list id x lev lev_manual, sep(0)
+quietly regress y x
+scalar b0_full = _b[_cons]        // intercept from all the data
+scalar b1_full = _b[x]            // slope from all the data
+generate dfb0 = .
+generate dfb1 = .
+forvalues i = 1/`=_N' {
+    quietly regress y x if id != `i'            // leave out observation i
+    quietly replace dfb0 = b0_full - _b[_cons] in `i'
+    quietly replace dfb1 = b1_full - _b[x]     in `i'
+}
+list id dfb0 dfb1, sep(0)
+quietly regress y x
+dfbeta                            // creates _dfbeta_1, the standardised DFBETA for x
+list id _dfbeta_1, sep(0)
+quietly regress y x
+predict cooksd, cooksd            // Cook's distance
+list id cooksd, sep(0)
+quietly regress y x
+lvr2plot, mlabel(id)              // leverage vs normalised residual squared
+* Cook's distance for each observation, with the 4/n line
+quietly predict cook2, cooksd
+scatter cook2 id, yline(`=4/_N') mlabel(id)
+```
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

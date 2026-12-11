@@ -1,0 +1,166 @@
+<!-- Section 5.1 of Module 5: Multiple linear regression theory. Included by matrix-form.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Stack the $n$ observations on top of each other and the whole model fits in one line: $Y = X\beta + \varepsilon$. The **design matrix** $X$ has a column of 1s for the intercept and one column per covariate.
+:::
+
+### Lecture 1
+
+::: {.panel-tabset group="language"}
+## R
+
+```{=html}
+<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/50ded7bd-f88c-4931-8a47-750970694ff7" title="Week 5 lecture 1 (R)" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
+```
+
+## Stata
+
+```{=html}
+<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/ca1a7448-fc89-4213-8f38-d461beb8391c" title="Week 5 lecture 1 (Stata)" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
+```
+:::
+
+### Notation
+
+Vectors are columns. A vector $a$ of length $n$ has elements $a_1, \dots, a_n$ stacked vertically, and its **transpose** $a'$ (also written $a^T$) is the row $(a_1, \dots, a_n)$. Capital letters are matrices. Many books print vectors and matrices in bold; we don't, to keep the notation light.
+
+::: {.column-margin}
+The matrix rules used this week, with more detail and practice, are collected in the optional [Extra: matrix algebra for statisticians](../extra-matrix-algebra/index.qmd).
+:::
+
+The simple linear regression model $y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$ is really $n$ equations, one per person. Written as vectors and matrices:
+
+$$
+\underbrace{\begin{bmatrix} y_1 \\ y_2 \\ \vdots \\ y_n \end{bmatrix}}_{Y\ (n\times 1)}
+=
+\underbrace{\begin{bmatrix} 1 & x_1 \\ 1 & x_2 \\ \vdots & \vdots \\ 1 & x_n \end{bmatrix}}_{X\ (n\times 2)}
+\underbrace{\begin{bmatrix} \beta_0 \\ \beta_1 \end{bmatrix}}_{\beta\ (2\times 1)}
++
+\underbrace{\begin{bmatrix} \varepsilon_1 \\ \varepsilon_2 \\ \vdots \\ \varepsilon_n \end{bmatrix}}_{\varepsilon\ (n\times 1)}
+$$
+
+Each row is one observation. Multiply out row $i$ and you get back $y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$.
+
+With $p$ covariates, $X$ just gets more columns. Writing $x_{ij}$ for the value of covariate $j$ for person $i$ (row $i$, column $j$):
+
+$$
+Y = X\beta + \varepsilon, \qquad
+X = \begin{bmatrix} 1 & x_{11} & x_{12} & \cdots & x_{1p} \\ 1 & x_{21} & x_{22} & \cdots & x_{2p} \\ \vdots & \vdots & \vdots & & \vdots \\ 1 & x_{n1} & x_{n2} & \cdots & x_{np} \end{bmatrix},
+\qquad \beta = \begin{bmatrix} \beta_0 \\ \beta_1 \\ \vdots \\ \beta_p \end{bmatrix}.
+$$
+
+$X$ is $n \times (p+1)$ and $\beta$ has $p+1$ elements: one intercept and $p$ slopes. The assumptions from Week 1 become one statement about the error vector: $\varepsilon \sim (0, \sigma^2 I_n)$, meaning every error has mean 0 and variance $\sigma^2$, and errors of different people are uncorrelated. ($I_n$ is the $n \times n$ identity matrix: 1s on the diagonal, 0s elsewhere.)
+
+```{r}
+#| label: fig-design
+#| fig-cap: "What R builds from the formula `glucose ~ exercise + age + drinkany + BMI`: the first six rows of the design matrix $X$ for the glucose example in §2. The binary covariates become 0/1 columns; the column of 1s carries the intercept. The full matrix has one row for each of the 2,028 women."
+#| fig-alt: "A table of six rows and five columns labelled (Intercept), exerciseyes, age, drinkanyyes and BMI. The intercept column is all 1s, the exercise and drinking columns contain 0s and 1s, and age and BMI contain measured values."
+#| fig-height: 2.6
+xm <- as.data.frame(head(X, 6))
+xm$row <- seq_len(nrow(xm))
+long <- do.call(rbind, lapply(names(xm)[1:5], function(v)
+  data.frame(row = xm$row, col = v, val = xm[[v]])))
+long$col <- factor(long$col, levels = names(xm)[1:5])
+long$lab <- ifelse(long$val %% 1 == 0, sprintf("%.0f", long$val), sprintf("%.1f", long$val))
+long$kind <- ifelse(long$col == "(Intercept)", "1s", ifelse(long$col %in% c("exerciseyes", "drinkanyyes"), "0/1", "measured"))
+ggplot(long, aes(col, -row)) +
+  geom_tile(aes(fill = kind), colour = "white", linewidth = 1.2) +
+  geom_text(aes(label = lab), size = 4.2, family = "mono") +
+  scale_fill_manual(values = c("1s" = "#e9ecef", "0/1" = "#dbe8f3", "measured" = "#eef2e3"), guide = "none") +
+  scale_x_discrete(position = "top") +
+  labs(x = NULL, y = NULL) +
+  theme_void(base_size = 13) +
+  theme(axis.text.x = element_text(face = "bold", family = "mono", size = 11))
+```
+
+### Regression by hand {#by-hand}
+
+To see the matrix operations at work, here is a regression on just 7 pairs of values, in `r dataset("test_data")`: $x' = (10, 20, 25, 18, 43, 13, 50)$ and $y' = (100, 130, 125, 98, 149, 89, 149)$. The interactive tutorial below takes you through it step by step in R. The same steps are in the code tabs.
+
+```{=html}
+<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/regression/" title="Regression by hand (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
+<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/regression/" target="_blank" rel="noopener">Open the tutorial in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+```
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the 7 (x, y) pairs from the course data repository
+test_data <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv")
+
+# Y is a column vector; X has a column of 1s (intercept) and the covariate
+Y <- as.matrix(test_data$yy)
+X <- cbind(1, test_data$xx)
+dim(X)                            # 7 rows, 2 columns
+
+# Matrix operations in R:  %*% multiplies,  t() transposes,  solve() inverts
+XTX <- t(X) %*% X                 # X'X, a 2 x 2 matrix
+XTX
+invXTX <- solve(XTX)              # (X'X)^-1
+b <- invXTX %*% t(X) %*% Y        # least squares estimates (X'X)^-1 X'Y
+b
+
+# Standard errors: square roots of the diagonal of MSE x (X'X)^-1
+e   <- Y - X %*% b                # residuals
+MSE <- sum(e^2) / (nrow(X) - ncol(X))
+sqrt(MSE * diag(invXTX))
+
+# Compare with lm()
+summary(lm(yy ~ xx, data = test_data))$coefficients
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the 7 (x, y) pairs from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.dta", clear
+
+generate cons = 1                 // column of 1s for the intercept
+mkmat cons xx, matrix(X)          // X: the 1s and the covariate
+mkmat yy, matrix(Y)               // Y: the outcome
+
+matrix XTX = X'*X                 // X'X
+matrix list XTX
+matrix invXTX = inv(XTX)          // (X'X)^-1
+matrix b = invXTX*X'*Y            // least squares estimates (X'X)^-1 X'Y
+matrix list b
+
+* Standard errors: square roots of the diagonal of MSE x (X'X)^-1
+matrix e = Y - X*b                // residuals
+matrix SSE = e'*e
+scalar MSE = SSE[1,1] / (rowsof(X) - colsof(X))
+matrix V = MSE * invXTX
+display "SE(b0) = " sqrt(V[1,1]) "   SE(b1) = " sqrt(V[2,2])
+
+* Compare with regress
+regress yy xx
+```
+
+More on matrix expressions in Stata: [Stata User's Guide, chapter 14](https://www.stata.com/manuals/u14.pdf).
+:::
+
+The estimates are $\hat\beta_0 = `r f2(b7[1])`$ and $\hat\beta_1 = `r sprintf("%.3f", b7[2])`$, the same as `lm()` or `regress`.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**1.** The glucose model in §2 has 4 covariates and is fitted to 2,028 women. How many **columns** does its design matrix $X$ have?",
+    quiz_num(5, tol = 0,
+             why = "One column of 1s for the intercept plus one column per covariate: $p + 1 = 4 + 1 = 5$. $X$ is $2028 \\times 5$."))
+
+q2 <- c("$XX'$", answer = "$X'X$", "Both: matrix multiplication doesn't depend on the order")
+why2 <- c("$X$ is $n\\times(p+1)$, so $XX'$ is $n \\times n$: one row and column per person, not per coefficient.",
+          "$X'$ is $(p+1)\\times n$ and $X$ is $n\\times(p+1)$, so $X'X$ is $(p+1)\\times(p+1)$: one row and column per coefficient. For test_data it is $2\\times 2$.",
+          "Order matters for matrices: $X'X$ is $(p+1)\\times(p+1)$ but $XX'$ is $n\\times n$.")
+cat("\n\n**2.** Which product is a small square matrix with one row per coefficient?", quiz_mcq(q2, why2))
+```
+:::::

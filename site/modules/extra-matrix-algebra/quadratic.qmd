@@ -1,0 +1,48 @@
+---
+title: "6. Quadratic forms"
+subtitle: "Extra: Matrix algebra for statisticians"
+engine: knitr
+format:
+  html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(patchwork))
+
+# The 7-point example from Module 5, used for the regression applications
+test_data <- read.csv(paste0(data_url, "test_data.csv"))
+X7  <- cbind(1, test_data$xx)
+y7  <- test_data$yy
+H7  <- X7 %*% solve(crossprod(X7)) %*% t(X7)
+e7  <- drop((diag(7) - H7) %*% y7)
+sse7 <- sum(e7^2)
+f2 <- function(v) sprintf("%.2f", v)
+
+# Small matrices used in the worked examples
+A <- matrix(c(2, 1, 1, 3), 2)       # symmetric
+B <- matrix(c(1, 0, 4, -1), 2)      # A %*% B differs from B %*% A
+```
+
+```{r}
+#| label: earlier-sections
+#| include: false
+# Objects made on the earlier pages of this module
+run_earlier(c("_basics.qmd", "_inverse.qmd", "_special.qmd", "_expectation.qmd", "_variance.qmd"))
+```
+
+{{< include _quadratic.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

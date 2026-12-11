@@ -1,0 +1,61 @@
+---
+title: "9.3 Interpreting the coefficients"
+subtitle: "Module 9: Introduction to logistic regression"
+engine: knitr
+format:
+  html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(patchwork))
+knitr::opts_chunk$set(message = FALSE)   # hides "Waiting for profiling to be done..."
+
+# WCGS: 3154 men, CHD by 1969 (chd69 = 0/1)
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+tab_arcus <- table(arcus = wcgs$arcus, chd69 = wcgs$chd69)
+fit0 <- glm(chd69 ~ arcus, family = binomial, data = wcgs)
+b0 <- coef(fit0); ci0 <- exp(confint(fit0))
+fit_age <- glm(chd69 ~ age, family = binomial, data = wcgs)
+ba <- coef(fit_age); cia <- exp(confint.default(fit_age))
+obs_age <- aggregate(chd69 ~ age, data = wcgs, FUN = function(v) c(p = mean(v), n = length(v)))
+obs_age <- data.frame(age = obs_age$age, p = obs_age$chd69[, "p"], n = obs_age$chd69[, "n"])
+fit_lpm <- lm(chd69 ~ age, data = wcgs)
+
+# §4–§6: complete cases without the cholesterol outlier (645 mg/dL)
+v <- c("chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat", "behpat_type")
+w1 <- na.omit(wcgs[, v])
+w1 <- w1[w1$chol < 645, ]
+w1 <- within(w1, { age_10 <- age / 10; bmi_10 <- bmi / 10; chol_50 <- chol / 50; sbp_50 <- sbp / 50 })
+reduced <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke, family = binomial, data = w1)
+full <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke + factor(behpat_type), family = binomial, data = w1)
+lrt <- as.numeric(2 * (logLik(full) - logLik(reduced)))
+adj <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke + dibpat, family = binomial, data = w1)
+crude <- glm(chd69 ~ dibpat, family = binomial, data = w1)
+or_adj <- exp(cbind(coef(adj), confint(adj)))
+or_crude <- exp(cbind(coef(crude), confint(crude)))
+f2 <- function(v) sprintf("%.2f", v); f3 <- function(v) sprintf("%.3f", v)
+```
+
+```{r}
+#| label: earlier-sections
+#| include: false
+# Objects made on the earlier pages of this module
+run_earlier(c("_why-logistic.qmd", "_odds.qmd"))
+```
+
+{{< include _interpretation.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

@@ -1,0 +1,47 @@
+<!-- Section 7.7 of Module 7: Non-linear effects, the bootstrap and robust standard errors. Included by exercises.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
+
+```{=html}
+<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module07/" title="Module 7 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
+<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module07/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+```
+
+### Independent exercise: HDL and BMI {#independent-exercise}
+
+::: {.column-margin .reading}
+**Reading:** Book section 4.7.1 (pp. 109–114), on modelling HDL as a non-linear function of BMI.
+:::
+
+The book suspects that the association between HDL and BMI in `r dataset("hersdata", label = "hersdata.csv")` is not linear. Use all the women with complete data on `HDL`, `BMI`, `age`, `nonwhite`, `smoking` and `drinkany`.
+
+1. Fit a model with BMI and BMI², adjusted for age, nonwhite, smoking and drinkany. Centre BMI and age at their means first, as the book does (Table 4.20, p. 111). Is there evidence of curvature?
+2. Replace the quadratic with a restricted cubic spline in BMI with 4 knots at the default locations. Test whether the non-linear spline terms are needed. Does your conclusion change?
+3. Plot the fitted relationship between BMI and HDL with its 95% confidence band, holding the other covariates fixed (for example age at its mean, and the binary covariates at 0).
+    - R: `plot(Predict(fit, BMI))` after fitting the spline with `ols()`. It holds the other covariates at their medians (most common category for factors).
+    - Stata: create the spline with `mkspline2` (from `postrcspline`) and plot it with `adjustrcspline, at(age = 67 nonwhite = 0 smoking = 0 drinkany = 0)`, using the mean age in your sample.
+4. Move the 4 knots to locations of your choice, then try 3 and 5 knots. Does any of this change your conclusion? Describe the BMI effect in the model you prefer.
+5. Do we need a spline for age?
+
+### Summary
+
+::: {.callout-tip}
+### This week's key concepts
+
+1. Polynomials and restricted cubic splines model non-linear relationships within linear regression. Test non-linearity with one $F$-test of all the extra terms, and interpret the curve through a plot.
+2. Restricted cubic splines are flexible locally and linear beyond the outer knots. Four knots at the default percentiles is a good starting point; $k$ knots use $k - 1$ coefficients.
+3. Fractional polynomials are another family of smooth curves, using powers from $\{-2, -1, -0.5, 0, 0.5, 1, 2, 3\}$.
+4. The bootstrap gives standard errors and confidence intervals without assuming normality, by resampling rows with replacement and refitting. It also works for statistics with no standard-error formula, but still assumes independent observations.
+5. Robust (sandwich) standard errors are valid when the variance isn't constant. They change the standard errors, not the estimates.
+:::
+
+### Live tutorial and discussion
+
+The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.

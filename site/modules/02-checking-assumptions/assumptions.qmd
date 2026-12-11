@@ -1,0 +1,48 @@
+---
+title: "2.1 The four assumptions"
+subtitle: "Module 2: Checking assumptions"
+engine: knitr
+webr:
+  packages: []
+format:
+  live-html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+brain       <- read.csv(paste0(data_url, "brain_all.csv"))
+assumptions <- read.csv(paste0(data_url, "assumptions.csv"))
+
+fit_dbp   <- lm(DBP ~ BMI, data = hers_subset)
+fit_brain <- lm(log(brainwgt) ~ log(bodywgt), data = brain)
+b_brain   <- coef(fit_brain)[2]
+ci_brain  <- confint(fit_brain)[2, ]
+
+# Simulated right-skewed outcome used in §3 (same as the original notes)
+n <- 80
+set.seed(3546)
+sim <- data.frame(x = runif(n))
+sim$y <- exp(3 + 2.2 * sim$x + rnorm(n, 0, 1.1))
+fit_sim_log <- lm(log(y) ~ x, data = sim)
+b_sim <- coef(fit_sim_log)[2]
+```
+
+{{< include _assumptions.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

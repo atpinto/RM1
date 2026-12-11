@@ -1,0 +1,111 @@
+<!-- Section 11.1 of Module 11: Logistic regression: linearity, discrimination and calibration. Included by diagnostics.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A **dfbeta** measures how much one coefficient changes, in standard errors, when one observation is left out. There is one dfbeta per coefficient per observation, so it tells you *which* estimate an influential observation is pulling on.
+:::
+
+### Video 1: diagnostics and linearity
+
+::: {.panel-tabset group="language"}
+## R
+
+{{< video https://www.youtube.com/embed/JEaqK_18Qow title="Diagnostics and linearity in logistic regression, R" aspect-ratio="16x9" >}}
+
+## Stata
+
+{{< video https://www.youtube.com/embed/pk3aENLqU3o title="Diagnostics and linearity in logistic regression, Stata" aspect-ratio="16x9" >}}
+:::
+
+Residuals, leverage and Cook's distance (Week 10) aren't the only diagnostic tools. As in linear regression (Week 3), you can compute dfbetas for each coefficient:
+$$
+\text{dfbeta}_{ij} = \frac{\hat\beta_j - \hat\beta_{j(i)}}{\text{SE}(\hat\beta_j)},
+$$
+where $\hat\beta_{j(i)}$ is the estimate with observation $i$ left out. In logistic regression these are computed with a one-step approximation rather than by refitting the model $n$ times, so they are fast to get.
+
+We go back to the book's final model for CHD in `r dataset("wcgs")`, but this time we **keep** man 12237, whose cholesterol was recorded as 645 mg/dL (16.7 mmol/L).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+# centre at the sample means and rescale, as in the book
+wcgs$age_10  <- (wcgs$age - mean(wcgs$age)) / 10
+wcgs$bmi_10  <- (wcgs$bmi - mean(wcgs$bmi)) / 10
+wcgs$sbp_50  <- (wcgs$sbp - mean(wcgs$sbp)) / 50
+wcgs$chol_50 <- (wcgs$chol - mean(wcgs$chol, na.rm = TRUE)) / 50
+vars <- c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat",
+          "age_10", "bmi_10", "chol_50", "sbp_50")
+wcgs3 <- na.omit(wcgs[, vars])          # complete cases: man 12237 is still in
+wcgs3$bmichol <- wcgs3$bmi_10 * wcgs3$chol_50
+wcgs3$bmisbp  <- wcgs3$bmi_10 * wcgs3$sbp_50
+
+out5 <- glm(chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp,
+            family = binomial, data = wcgs3)
+dfb <- dfbetas(out5)                     # one column per coefficient
+dim(dfb)
+
+# The man with the largest dfbeta for the BMI x cholesterol interaction
+i <- which.max(abs(dfb[, "bmichol"]))
+wcgs3[i, c("id", "chol", "bmi")]
+round(dfb[i, c("chol_50", "bmichol")], 2)
+c(cooks.distance(out5)[i], hatvalues(out5)[i])
+
+par(mfrow = c(1, 2))
+plot(dfb[, "chol_50"], ylab = "dfbeta for chol_50")
+plot(dfb[, "bmichol"], ylab = "dfbeta for bmi x chol")
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+* centre at the sample means and rescale, as in the book
+foreach v in age bmi sbp chol {
+    quietly summarize `v'
+    gen `v'_c = `v' - r(mean)
+}
+gen age10 = age_c/10
+gen bmi10 = bmi_c/10
+gen chol50 = chol_c/50
+gen sbp50 = sbp_c/50
+gen bmichol = bmi10*chol50
+gen bmisbp = bmi10*sbp50
+drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat)   // n = 3142, man 12237 kept
+
+logistic chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp, coef
+* ldfbeta creates one variable DF<name> per coefficient
+* (if Stata can't find it, type: search ldfbeta, and install it)
+ldfbeta
+gen index = _n
+scatter DFchol50 index, name(g1) mlabel(id)
+scatter DFbmicho index, name(g2) mlabel(id)
+graph combine g1 g2
+```
+:::
+
+```{r}
+#| label: fig-dfbeta
+#| fig-cap: "dfbetas for the cholesterol coefficient and for the BMI × cholesterol interaction, with man 12237 (cholesterol 645 mg/dL) kept in the data. He stands out on both, and is extreme for the interaction."
+#| fig-alt: "Two scatter plots of dfbeta against observation number. Nearly all points lie between -0.25 and 0.25. One point, labelled 12237, is at about 0.38 for cholesterol and 1.26 for the interaction."
+#| fig-height: 3.2
+pdf1 <- function(col, lab) {
+  ggplot(dfbD, aes(idx, .data[[col]])) + geom_point(size = 0.6, alpha = 0.5, colour = rm1_blue) +
+    geom_point(data = dfbD[iout, ], colour = rm1_orange, size = 2.5) +
+    geom_text(data = dfbD[iout, ], aes(label = id), colour = rm1_orange, hjust = 1.2, size = 3.3) +
+    labs(x = "Observation number", y = lab)
+}
+pdf1("chol_50", "dfbeta for chol_50") + pdf1("bmichol", "dfbeta for bmi × chol")
+```
+
+Man 12237 has the largest dfbeta on both plots: `r f2(dfbD[iout, "chol_50"])` for cholesterol and `r f2(dfbD[iout, "bmichol"])` for the interaction, when nearly everyone else is within ±0.25. Leaving him out moves the interaction coefficient by more than one standard error, from `r f2(coef(out5)["bmichol"])` to `r f2(coef(out6)["bmichol"])`. Cook's distance and leverage pick him out too (Cook's D = `r f3(cooks.distance(out5)[iout])`, leverage = `r f3(hatvalues(out5)[iout])`), which is the book's justification for removing him. A cholesterol of 645 mg/dL is possible (familial hypercholesterolaemia) but would be a striking value in a cohort of employed men, so checking the original record is the first step.
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Collinearity
+Collinearity arises in logistic regression for the same reasons as in linear regression (Week 6), and is diagnosed the same way. In R, `car::vif()` works on a `glm` fit and gives generalised VIFs when a covariate has several terms. In Stata, `estat vif` works only after `regress`; you can run it after fitting the same covariates with `regress`, since the VIF depends only on the covariates, or install `collin` (`net install collin`). The interpretation is unchanged.
+:::

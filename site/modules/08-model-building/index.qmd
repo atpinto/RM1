@@ -51,7 +51,7 @@ nz <- do.call(rbind, lapply(0:40, function(j) {
 f3 <- function(v) sprintf("%.3f", v); f1 <- function(v) sprintf("%.1f", v)
 ```
 
-::::: {.week-plan .column-page-right}
+::::: {.week-plan .week-plan-text}
 
 :::: {.plan-objectives}
 ## Learning objectives
@@ -72,364 +72,82 @@ Work through these in order. Tick them off as you go.
 
 | | Activity | Where | Objectives |
 |-|----------|-------|:----------:|
-| ☐ | Comparing models: $F$-tests, $R^2$, AIC and BIC | [§1–§2](#nested) | 1 |
-| ☐ | Watch the derivation: from the likelihood to AIC and BIC | [§2](#aic-bic) | 1 |
-| ☐ | Try it: the overfitting explorer | [§3](#try-overfit) | 1, 2 |
-| ☐ | Video 1: models for prediction | [§4](#prediction) | 2 |
-| ☐ | Video 2: isolating the effect of an exposure | [§5](#exposure) | 3 |
-| ☐ | Video 3: understanding several predictors | [§6](#several) | 4 |
-| ☐ | Practice in your browser | [§7](#practice-in-your-browser) | 1 |
-| ☐ | Independent exercise: how many knots? | [§7](#independent-exercise) | 1 |
+| ☐ | Comparing models: $F$-tests, $R^2$, AIC and BIC | [§1–§2](nested.qmd) | 1 |
+| ☐ | Watch the derivation: from the likelihood to AIC and BIC | [8.2](aic-bic.qmd) | 1 |
+| ☐ | Try it: the overfitting explorer | [8.3](overfitting.qmd#try-overfit) | 1, 2 |
+| ☐ | Video 1: models for prediction | [8.4](prediction.qmd) | 2 |
+| ☐ | Video 2: isolating the effect of an exposure | [8.5](exposure.qmd) | 3 |
+| ☐ | Video 3: understanding several predictors | [8.6](several.qmd) | 4 |
+| ☐ | Practice in your browser | [8.7](exercises.qmd#practice-in-your-browser) | 1 |
+| ☐ | Independent exercise: how many knots? | [8.7](exercises.qmd#independent-exercise) | 1 |
 | ☐ | Live tutorial and discussion | Canvas | All |
 
 ::::
 
 :::::
 
-## 1. Choosing a model, and comparing nested models {#nested}
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
 
-::: {.key-idea}
-Model building means choosing the covariates, their functional form and any transformations. Which model is "best" depends on the **purpose**: prediction, estimating one exposure's effect, or exploring several predictors. Tools for comparing models help, but they don't replace subject-matter reasoning.
+::: {.subpage-list}
+1. [**8.1** Choosing a model, and comparing nested models](nested.qmd)
+2. [**8.2** $R^2$, adjusted $R^2$, AIC and BIC](aic-bic.qmd)
+3. [**8.3** Overfitting](overfitting.qmd)
+4. [**8.4** Models for prediction](prediction.qmd)
+5. [**8.5** Isolating the effect of an exposure](exposure.qmd)
+6. [**8.6** Understanding several predictors](several.qmd)
+7. [**8.7** Exercises](exercises.qmd)
 :::
 
-The previous weeks gave you the tools to fit and interpret a multiple regression. Deciding *which* regression answers your research question is harder. You have to choose which covariates to include, how continuous covariates enter (linear, spline, categories), whether to transform anything, and whether to add interactions. This week starts with ways to measure how well a model performs, then shows how to use them in three different research contexts.
-
-### $F$-tests and likelihood ratio tests
-
-You have been comparing models since Week 4: the $F$-test compares a model with a simpler one that leaves out one or more terms (a categorical covariate's indicators, the non-linear terms of a spline, an interaction). For a single continuous or binary covariate it gives the same $p$-value as the $t$-test in the regression output. In linear regression the **likelihood ratio test** (LRT, which you'll use for logistic regression from Week 9) gives practically the same answer.
-
-::: {.callout-warning}
-$F$-tests and LRTs only compare **nested** models: the smaller model must be the bigger one with some terms removed. They can't compare, say, a model with BMI in categories against one with a spline in BMI, or splines with different knots. For those you need the measures in §2.
-:::
-
-```{r}
-#| label: fig-nested
-#| fig-cap: "Which models are nested? A is nested in B and in C (set the extra coefficients to zero). B and C are not nested in each other: neither is a special case of the other, so compare them with AIC or BIC."
-#| fig-alt: "Diagram with three boxes. A: HDL on BMI and age. B: A plus BMI squared. C: A with BMI as a 4-knot spline. Arrows from A to B and from A to C are labelled nested, F-test or LRT. A dashed line between B and C is labelled not nested, use AIC or BIC."
-#| fig-height: 2.4
-bx <- data.frame(x = c(1, 4, 4), y = c(1.5, 2.4, 0.6),
-                 lab = c("A: HDL ~ BMI + age", "B: HDL ~ BMI + BMI² + age", "C: HDL ~ rcs(BMI, 4) + age"))
-ggplot() +
-  geom_segment(aes(x = 1.9, y = 1.6, xend = 2.85, yend = 2.3), arrow = arrow(length = unit(2, "mm")), colour = rm1_green, linewidth = 0.8) +
-  geom_segment(aes(x = 1.9, y = 1.4, xend = 2.85, yend = 0.7), arrow = arrow(length = unit(2, "mm")), colour = rm1_green, linewidth = 0.8) +
-  geom_segment(aes(x = 4, y = 2.05, xend = 4, yend = 0.95), linetype = "dashed", colour = rm1_orange, linewidth = 0.8) +
-  geom_label(data = bx, aes(x, y, label = lab), size = 3.4, label.padding = unit(2.5, "mm"), fill = "#f4f6f9") +
-  annotate("text", x = 2.2, y = 2.2, label = "nested: F-test or LRT", colour = rm1_green, size = 3.2, hjust = 0.5, angle = 30) +
-  annotate("text", x = 2.2, y = 0.8, label = "nested: F-test or LRT", colour = rm1_green, size = 3.2, hjust = 0.5, angle = -30) +
-  annotate("text", x = 4.1, y = 1.5, label = "not nested:\nuse AIC or BIC", colour = rm1_orange, size = 3.2, hjust = 0) +
-  xlim(0, 5.6) + ylim(0.2, 2.8) + theme_void()
-```
-
-## 2. $R^2$, adjusted $R^2$, AIC and BIC {#aic-bic}
-
-::: {.key-idea}
-$R^2$ never goes down when you add a covariate, so it always favours the bigger model. **Adjusted $R^2$**, **AIC** and **BIC** penalise extra parameters. Higher adjusted $R^2$ is better; **lower** AIC and BIC are better. BIC's penalty is stricter, so it favours simpler models.
-:::
-
-### $R^2$
-
-You met the coefficient of determination in Week 1: the proportion of the variability of the outcome explained by the model,
-$$
-R^2 = \frac{\text{Model sum of squares}}{\text{Total sum of squares}} = 1 - \frac{\text{Residual sum of squares}}{\text{Total sum of squares}}.
-$$
-It is a natural measure of fit, but a poor tool for choosing between models: adding any covariate, even pure noise, lowers the residual sum of squares a little and so raises $R^2$. Used for comparison it leads to **overfitted** models, which describe the noise in this sample as well as the signal. $R^2$ is only fair for comparing models with the same number of parameters.
-
-### Adjusted $R^2$
-
-The adjusted $R^2$ divides each sum of squares by its degrees of freedom:
-$$
-\text{adjusted } R^2 = 1 - \frac{\text{Residual sum of squares}/(n - p)}{\text{Total sum of squares}/(n - 1)},
-$$
-where $n$ is the number of observations and $p$ the number of regression coefficients, including the intercept. It rises only if a new covariate reduces the residual sum of squares by enough to pay for the degree of freedom it uses. Both $R^2$ and adjusted $R^2$ are printed by `summary(lm(...))` in R and by `regress` in Stata.
-
-### AIC and BIC
-
-The **Akaike information criterion** measures fit by the maximised likelihood of the model, $\mathcal{L}$, instead of a sum of squares, and adds a penalty of 2 for each parameter:
-$$
-\text{AIC} = -2\log\mathcal{L} + 2k,
-$$
-where $k$ is the number of estimated parameters. Because it is based on the likelihood, AIC works for any model fitted by maximum likelihood, including the logistic regressions of Weeks 9–12. The **Bayesian information criterion** has a penalty of $\log n$ per parameter:
-$$
-\text{BIC} = -2\log\mathcal{L} + k\log n.
-$$
-Since $\log n > 2$ whenever $n \ge 8$, BIC penalises complexity more than AIC, and more so in larger samples. Both are "smaller is better", and both can be negative: $-250$ is better than $-240$.
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Counting parameters
-For a linear regression R's `AIC()` and `BIC()` count the $p$ regression coefficients **and** the residual variance $\sigma^2$, so $k = p + 1$. Stata's `estat ic` counts only the coefficients. The values differ by a constant (2 for AIC), which cancels when you compare models fitted in the same software. Never compare AIC values across packages, or between models fitted to different observations or different outcomes (`thick` and `logthick`, for example).
-:::
-
-::: {.deriv-link}
-[<span class="deriv-prompt">&gt;_</span> Watch the derivation: from the normal likelihood of a linear regression to $\text{AIC} = n\log(\text{RSS}/n) + \text{constant} + 2k$, run on the triceps data]{.deriv-text} [Open the animation](aic-derivation.html){.deriv-btn target="_blank"}
-:::
-
-### Seeing the penalties at work
-
-To see why the penalty matters, we took the HERS model for HDL from Week 7 (BMI, age and drinkany, `r nrow(hn)` women without diabetes) and added up to 40 covariates that are pure random noise.
-
-```{r}
-#| label: fig-noise
-#| fig-cap: "Adding covariates that are pure random noise to the HERS model for HDL. $R^2$ creeps up with every one. Adjusted $R^2$ wanders around its starting value. AIC and BIC rise (get worse), BIC faster, because each noise covariate costs more than it explains."
-#| fig-alt: "Two panels against the number of noise covariates, 0 to 40. Left: R-squared rises steadily from about 0.065 to 0.082; adjusted R-squared stays near 0.064. Right: AIC rises gently and BIC rises steeply."
-#| fig-height: 3.4
-nl <- rbind(data.frame(j = nz$j, v = nz$R2, m = "R²"), data.frame(j = nz$j, v = nz$adj, m = "adjusted R²"))
-pa <- ggplot(nl, aes(j, v, colour = m)) + geom_line(linewidth = 1.1) + geom_point(size = 1) +
-  scale_colour_manual(values = c(`R²` = rm1_blue, `adjusted R²` = "#6f42c1"), name = NULL) +
-  labs(x = "Number of noise covariates added", y = NULL) + theme(legend.position = "top")
-ic <- rbind(data.frame(j = nz$j, v = nz$AIC - nz$AIC[1], m = "AIC"), data.frame(j = nz$j, v = nz$BIC - nz$BIC[1], m = "BIC"))
-pb <- ggplot(ic, aes(j, v, colour = m)) + geom_hline(yintercept = 0, colour = "grey70") + geom_line(linewidth = 1.1) + geom_point(size = 1) +
-  scale_colour_manual(values = c(AIC = rm1_orange, BIC = rm1_green), name = NULL) +
-  labs(x = "Number of noise covariates added", y = "Change from the model with no noise") + theme(legend.position = "top")
-pa + pb
-```
-
-With 40 useless covariates, $R^2$ went from `r f3(nz$R2[1])` to `r f3(nz$R2[41])`, an "improvement" that is entirely noise. AIC went up by `r f1(nz$AIC[41] - nz$AIC[1])` and BIC by `r f1(nz$BIC[41] - nz$BIC[1])`.
-
-### Example: how many knots for the triceps spline?
-
-In Week 7 we used 4 knots for the triceps data. Splines with different numbers of knots put the knots in different places, so they are not nested and the $F$-test can't compare them. AIC and BIC can.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-library(rms)
-triceps <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv")
-
-# Fit splines with 3 to 7 knots and compare them (smaller is better)
-for (k in 3:7) {
-  fit <- ols(logthick ~ rcs(age, k), data = triceps)
-  cat(k, "knots:  AIC =", round(AIC(fit), 1), "  BIC =", round(BIC(fit), 1), "\n")
-}
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.dta", clear
-
-* Fit splines with 3 to 7 knots and compare them (smaller is better)
-forvalues k = 3/7 {
-    capture drop age_spl*
-    mkspline age_spl = age, cubic nknots(`k')
-    quietly regress logthick age_spl*
-    display "`k' knots"
-    estat ic
-}
-```
-:::
-
-```{r}
-#| echo: false
-#| label: tbl-knots
-#| tbl-cap: "Comparing a straight line and splines with 3 to 7 knots (default locations) for log triceps thickness. Best value in each column in bold."
-kd <- kt
-bold <- function(v, best) ifelse(v == best, paste0("**", sprintf("%.3f", v), "**"), sprintf("%.3f", v))
-boldi <- function(v, best) ifelse(v == best, paste0("**", sprintf("%.1f", v), "**"), sprintf("%.1f", v))
-knitr::kable(data.frame(Model = kd$model, Coefficients = kd$coefs,
-                        R2 = bold(kd$R2, max(kd$R2)), adjR2 = bold(kd$adjR2, max(kd$adjR2)),
-                        AIC = boldi(kd$AIC, min(kd$AIC)), BIC = boldi(kd$BIC, min(kd$BIC))),
-             col.names = c("Model", "Coefficients", "$R^2$", "Adjusted $R^2$", "AIC", "BIC"), align = "lrrrrr")
-```
-
-Three things stand out. Five knots fit *worse* than four, even by $R^2$: the knots move when their number changes, so more knots doesn't guarantee a better fit. AIC prefers 7 knots and BIC 6, but the gain over 4 knots is small next to the huge gain from 3 to 4. And the criteria disagree, which is normal. Rather than picking the minimum mechanically, plot the competing curves: if they tell the same story (here they do), choose the simpler model.
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q1 <- c("$R^2$, because it measures how much variability each model explains",
-        answer = "AIC or BIC, because the models are not nested",
-        "An $F$-test of the categorised model against the spline")
-why1 <- c("$R^2$ favours whichever model has more parameters, regardless of whether they are needed.",
-          "Neither model is a special case of the other. AIC and BIC compare non-nested models fitted to the same data.",
-          "The $F$-test needs one model to be the other with some terms removed.")
-cat("**1.** You want to compare a model with age in 5 categories against one with a 4-knot spline in age. What should you use?", quiz_mcq(q1, why1))
-
-q2 <- c("Model 1, AIC = 1012.4",
-        answer = "Model 2, AIC = 1005.9",
-        "They are equivalent because both AICs are about 1000")
-why2 <- c("Larger AIC is worse.",
-          "Smaller AIC is better. A difference of about 6.5 is meaningful; differences under 2 are usually treated as negligible.",
-          "Only differences in AIC matter, and 6.5 is a clear difference.")
-cat("\n\n**2.** Two non-nested models fitted to the same data have these AICs. Which is preferred?", quiz_mcq(q2, why2))
-```
-:::::
-
-## 3. Overfitting {#overfitting}
-
-::: {.key-idea}
-A model fitted and judged on the same data always looks better than it will on new data. The more complex the model, the bigger the gap. This **optimism** is why penalised criteria exist, and why prediction models must be validated (Week 12).
-:::
-
-::::: {.activity .try-it .column-page-right}
-### Try it: the overfitting explorer {#try-overfit}
-
-Twenty points (blue) are generated from a smooth curve plus noise; twenty new points (orange circles) come from the same curve at the same $x$ values, with fresh noise. A polynomial is fitted to the blue points only. Move the slider to change its degree.
+Start with 8.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 7 sections in one document.
 
 ```{=html}
-<link rel="stylesheet" href="../../assets/diag-widgets.css">
-<div class="ofw" role="group" aria-label="Overfitting explorer">
-  <div class="ofw-panels">
-    <div><svg data-o="fit" viewBox="0 0 330 250" role="img" aria-label="Training data, new data and the fitted polynomial"></svg>
-      <div class="ofw-cap">Filled: data used to fit. Hollow: new data. Green: fitted polynomial.</div></div>
-    <div><svg data-o="metrics" viewBox="0 0 330 250" role="img" aria-label="Prediction error in the data used to fit and in new data, against degree"></svg>
-      <div class="ofw-cap">Root mean squared error against degree. Blue: data used to fit. Orange: new data.</div></div>
-  </div>
-  <div class="ofw-ctl">
-    <label>Polynomial degree <span data-o="degshow"></span><input type="range" data-o="deg" min="1" max="10" step="1" value="1"></label>
-    <button type="button" data-o="new">New data</button>
-  </div>
-  <div class="ofw-out" data-o="out"></div>
-</div>
-<script src="../../assets/overfit-widget.js"></script>
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"nested": "nested.html", "fig-nested": "nested.html#fig-nested", "aic-bic": "aic-bic.html", "fig-noise": "aic-bic.html#fig-noise", "tbl-knots": "aic-bic.html#tbl-knots", "overfitting": "overfitting.html", "try-overfit": "overfitting.html#try-overfit", "prediction": "prediction.html", "exposure": "exposure.html", "fig-dag": "exposure.html#fig-dag", "several": "several.html", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercise": "exercises.html#independent-exercise"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
 ```
-
-Things to try:
-
-- Move from degree 1 to 10. The error in the data used to fit (blue) always falls and $R^2$ always rises, but the error in the new data (orange) falls and then rises again as the curve starts chasing individual points.
-- Find the degree with the smallest error in the new data, then compare it with the degrees AIC, BIC and adjusted $R^2$ choose. Press **New data** a few times: which criterion tracks the prediction error best? (Usually BIC. Adjusted $R^2$ often keeps terms that don't help new data.)
-- Notice how wild the curve gets near the edges at high degrees (Week 7).
-:::::
-
-## 4. Models for prediction {#prediction}
-
-::: {.key-idea}
-For prediction, the goal is small prediction error in **new** patients. Individual coefficients don't need to be interpretable or unconfounded. Use criteria that penalise complexity (or, better, validation: Week 12), and choose predictors that will be available when the prediction is made.
 :::
 
-### Video 1: building a model for prediction
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 8.1 Choosing a model, and comparing nested models {#nested}
 
-{{< video https://www.youtube.com/embed/Ffomiy0qPPg title="Week 8: building regression models for prediction" aspect-ratio="16x9" >}}
+{{< include _nested.qmd >}}
 
-Points to take from the video:
+## 8.2 $R^2$, adjusted $R^2$, AIC and BIC {#aic-bic}
 
-- Candidate predictors come from the literature and clinical knowledge, and must be measurable at the time of prediction, cheaply and reliably.
-- Collinearity is not a problem for prediction (Week 6), but too many parameters for the sample size is: the model overfits.
-- Compare candidate models with adjusted $R^2$, AIC or BIC, not with $p$-values. Week 12 adds internal validation and calibration for logistic models.
+{{< include _aic-bic.qmd >}}
 
-## 5. Isolating the effect of an exposure {#exposure}
+## 8.3 Overfitting {#overfitting}
 
-::: {.key-idea}
-To estimate the effect of one exposure, adjust for **confounders**: variables that cause both the exposure and the outcome. Choose them before looking at the results, from subject-matter knowledge (a causal diagram helps). Don't adjust for variables on the causal pathway, and don't choose confounders by $p$-value.
-:::
+{{< include _overfitting.qmd >}}
 
-### Video 2: isolating the effect of a single predictor
+## 8.4 Models for prediction {#prediction}
 
-{{< video https://www.youtube.com/embed/vSHAb_c78rg title="Week 8: isolating the effect of a single predictor" aspect-ratio="16x9" >}}
+{{< include _prediction.qmd >}}
 
-```{r}
-#| label: fig-dag
-#| fig-cap: "A causal diagram for the effect of physical activity (exposure) on HDL (outcome). Age and smoking affect both, so they are confounders: adjust for them. BMI lies on a pathway from activity to HDL (a mediator): adjusting for it removes part of the effect you want to estimate."
-#| fig-alt: "Diagram: physical activity points to HDL directly and through BMI. Age and smoking each point to both physical activity and HDL."
-#| fig-height: 3
-nodes <- data.frame(x = c(0, 4, 2, 1, 3), y = c(1, 1, 0, 2.3, 2.3),
-                    lab = c("Physical activity\n(exposure)", "HDL\n(outcome)", "BMI\n(mediator)", "Age\n(confounder)", "Smoking\n(confounder)"),
-                    fill = c("#dbe9f6", "#fde3d3", "#eeeeee", "#eef3e6", "#eef3e6"))
-edges <- data.frame(x = c(0.75, 0.6, 2.6, 1.2, 1.5, 2.8, 3.2),
-                    y = c(1, 0.75, 0.25, 2.0, 2.05, 2.0, 2.0),
-                    xend = c(3.25, 1.5, 3.4, 0.3, 3.5, 0.6, 3.8),
-                    yend = c(1, 0.2, 0.75, 1.35, 1.35, 1.35, 1.35),
-                    col = c("a", "m", "m", "c", "c", "c", "c"))
-ggplot() +
-  geom_segment(data = edges, aes(x, y, xend = xend, yend = yend, colour = col), arrow = arrow(length = unit(2.2, "mm")), linewidth = 0.8) +
-  geom_label(data = nodes, aes(x, y, label = lab), fill = nodes$fill, size = 3.2, label.padding = unit(2.5, "mm")) +
-  scale_colour_manual(values = c(a = "grey20", m = "grey60", c = rm1_green), guide = "none") +
-  xlim(-0.8, 4.8) + ylim(-0.4, 2.7) + theme_void()
-```
+## 8.5 Isolating the effect of an exposure {#exposure}
 
-Points to take from the video:
+{{< include _exposure.qmd >}}
 
-- Start from the research question and a list of confounders identified from the literature and a causal diagram, not from the data.
-- Adding a confounder changes the exposure's coefficient (Week 4). Adding a variable that isn't a confounder can still improve precision if it strongly predicts the outcome.
-- Avoid adjusting for mediators (on the causal path) and for consequences of the outcome.
-- With a small sample you may not be able to adjust for everything; prioritise the strongest confounders and say so.
+## 8.6 Understanding several predictors {#several}
 
-## 6. Understanding several predictors {#several}
+{{< include _several.qmd >}}
 
-::: {.key-idea}
-In exploratory research, the aim is to describe which of several candidate covariates are associated with the outcome. Fit a model with the plausible candidates, interpret each coefficient as adjusted for the others, and report the uncertainty honestly. Avoid automatic selection.
-:::
+## 8.7 Exercises {#exercises}
 
-### Video 3: understanding multiple predictors
-
-{{< video https://www.youtube.com/embed/vKXzmSfL9GM title="Week 8: understanding multiple predictors" aspect-ratio="16x9" >}}
-
-Points to take from the video:
-
-- In this kind of research, confounders and predictors of interest are often less well established, so there is no single exposure.
-- Results are hypothesis-generating. Many covariates mean many tests, and some small $p$-values will arise by chance.
-- Interpret each coefficient as conditional on the others in the model; a different set of covariates can change it.
-
-::: {.callout-warning}
-## Don't use automatic selection in this course
-Stepwise, forward and backward selection choose covariates by $p$-values. They give biased (too large) coefficients, standard errors that are too small, $p$-values that are too small, and models that don't replicate. Build models whose every covariate you can justify. Better automatic methods exist for prediction (penalised regression, such as the lasso), and you will meet them in later units.
-:::
-
-::::: {.activity .quick-check}
-### Quick check
+{{< include _exercises.qmd >}}
 
 ```{r}
 #| echo: false
 #| results: asis
-q3 <- c("Include every variable associated with HDL at $p < 0.05$",
-        answer = "Include variables that cause both physical activity and HDL, chosen in advance",
-        "Include BMI, because it is strongly associated with HDL")
-why3 <- c("Selection by $p$-value can miss confounders and include mediators. Confounding is about causal structure, not significance.",
-          "Those are confounders. Choosing them before seeing the results protects against data-driven bias.",
-          "BMI is (partly) on the pathway from activity to HDL. Adjusting for it removes part of the effect of interest.")
-cat("**3.** You want the effect of physical activity on HDL. How should you choose the adjustment variables?", quiz_mcq(q3, why3))
-```
-:::::
-
-## 7. Exercises {#exercises}
-
-::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
-:::
-
-### Practice in your browser {#practice-in-your-browser}
-
-These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
-
-```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module08/" title="Module 8 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module08/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
-```
-
-### Independent exercise: how many knots? {#independent-exercise}
-
-In Week 7 you modelled HDL as a non-linear function of BMI in `r dataset("hersdata", label = "hersdata.csv")`, adjusted for age, nonwhite, smoking and drinkany.
-
-1. Using the women with complete data on these variables, fit models with BMI as: a straight line; a quadratic; restricted cubic splines with 3, 4, 5 and 6 knots at the default locations; and 4 categories (cut at 25, 30 and 35 kg/m², the usual WHO categories).
-2. For each model, report the number of coefficients, $R^2$, adjusted $R^2$, AIC and BIC.
-3. Which pairs of models could you compare with an $F$-test? Do one such test.
-4. Which model would you choose, and why? Plot the fitted curves of your top two models together. Do they tell a different story?
-
-## Summary
-
-::: {.callout-tip}
-## This week's key concepts
-
-1. $F$-tests and likelihood ratio tests compare nested models only.
-2. $R^2$ always increases with more covariates, so it can't choose between models of different sizes. Adjusted $R^2$ (higher is better), AIC and BIC (lower is better) penalise extra parameters; BIC penalises more and favours simpler models. AIC and BIC also compare non-nested models fitted to the same observations.
-3. Models judged on the data used to fit them are optimistic; the more complex the model, the more it overfits.
-4. How you build a model depends on its purpose: prediction (minimise error in new data), estimating one exposure's effect (adjust for confounders chosen a priori, not mediators), or exploring several predictors (fit plausible candidates, report honestly).
-5. Don't use automatic stepwise selection. Be able to justify the inclusion or exclusion of every covariate, using subject-matter knowledge as well as statistics.
-:::
-
-## Live tutorial and discussion
-
-The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
-
-```{r}
-#| echo: false
-#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
 dataset_modals()
 ```
+:::

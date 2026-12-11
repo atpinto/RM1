@@ -1,0 +1,20 @@
+<!-- Section 12.1 of Module 12: Building and validating logistic regression models. Included by prediction-explanation.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+An **explanatory** model aims to estimate the effect of particular covariates without bias. A **predictive** model aims to predict new outcomes accurately, and accepts some bias if that reduces the variance more. The expected prediction error is irreducible error + bias² + variance, so a simpler, slightly wrong model can predict better than the true one.
+:::
+
+To predict an outcome $y$ from covariates $x$ we want a function $f(x)$ close to $y$. With squared error as the measure of closeness, the best possible choice is the regression function $f(x) = E(y \mid x)$. From data we get an estimate $\hat f$, and its **expected prediction error** for a new person is
+$$
+\text{EPE}(x_0) = E\big[(y_0 - \hat f(x_0))^2\big] = \underbrace{\sigma^2}_{\text{irreducible}} + \underbrace{\big[E\hat f(x_0) - f(x_0)\big]^2}_{\text{bias}^2} + \underbrace{\text{var}\,\hat f(x_0)}_{\text{variance}},
+$$
+where the expectation is over the new outcome and over the samples used to estimate $\hat f$. The irreducible error $\sigma^2 = \text{var}(y \mid x)$ remains even with the true model estimated perfectly. Bias comes from a misspecified model; variance from estimating it from a finite sample.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: the three terms of the prediction error, and what adding a covariate does to each]{.deriv-text} [Open the animation](epe-derivation.html){.deriv-btn target="_blank"}
+:::
+
+This is the source of the difference between the two kinds of modelling (Shmueli, 2010, *To explain or to predict?*, Statistical Science). Explanatory modelling focuses on minimising bias, to get the most accurate estimate of an effect. Predictive modelling minimises bias² + variance together, and may sacrifice some correctness for precision. For a binary outcome the same decomposition holds for the Brier score, $E[(y_0 - \hat p(x_0))^2]$, with $p(1 - p)$ as the irreducible part; the AUC and calibration (Week 11) are measures adapted to binary outcomes, but the distinction is the same.
+
+The overfitting explorer in Week 8 showed the variance term at work for a continuous outcome. §3 shows it for logistic regression.

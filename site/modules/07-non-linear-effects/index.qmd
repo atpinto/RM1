@@ -69,7 +69,7 @@ rob_ci <- coefci(fit_hdl, vcov. = vcovHC(fit_hdl, type = "HC3"))
 f2 <- function(v) sprintf("%.2f", v); f3 <- function(v) sprintf("%.3f", v); f4 <- function(v) sprintf("%.4f", v)
 ```
 
-::::: {.week-plan .column-page-right}
+::::: {.week-plan .week-plan-text}
 
 :::: {.plan-objectives}
 ## Learning objectives
@@ -91,14 +91,14 @@ Work through these in order. Tick them off as you go.
 
 | | Activity | Where | Objectives |
 |-|----------|-------|:----------:|
-| ☐ | Video: polynomials and splines | [§1](#non-linear) | 1–3 |
-| ☐ | Try it: fitting non-linear effects | [§3](#try-nonlinear) | 1, 3 |
-| ☐ | Video: the bootstrap and heteroscedasticity | [§5](#bootstrap) | 4, 5 |
-| ☐ | Reading: Book section 3.6 (pp. 62–63) | [§5](#bootstrap) | 4 |
-| ☐ | Try it: the bootstrap explorer | [§5](#try-bootstrap) | 4 |
-| ☐ | Watch the derivation: the sandwich estimator | [§6](#robust) | 5 |
-| ☐ | Practice in your browser | [§7](#practice-in-your-browser) | 2–5 |
-| ☐ | Independent exercise: HDL and BMI | [§7](#independent-exercise) | 2, 3 |
+| ☐ | Video: polynomials and splines | [7.1](non-linear.qmd) | 1–3 |
+| ☐ | Try it: fitting non-linear effects | [7.3](splines.qmd#try-nonlinear) | 1, 3 |
+| ☐ | Video: the bootstrap and heteroscedasticity | [7.5](bootstrap.qmd) | 4, 5 |
+| ☐ | Reading: Book section 3.6 (pp. 62–63) | [7.5](bootstrap.qmd) | 4 |
+| ☐ | Try it: the bootstrap explorer | [7.5](bootstrap.qmd#try-bootstrap) | 4 |
+| ☐ | Watch the derivation: the sandwich estimator | [7.6](robust.qmd) | 5 |
+| ☐ | Practice in your browser | [7.7](exercises.qmd#practice-in-your-browser) | 2–5 |
+| ☐ | Independent exercise: HDL and BMI | [7.7](exercises.qmd#independent-exercise) | 2, 3 |
 | ☐ | Live tutorial and discussion | Canvas | All |
 
 ::::
@@ -109,632 +109,68 @@ Work through these in order. Tick them off as you go.
 "Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
 :::
 
-## 1. When a straight line isn't enough {#non-linear}
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
 
-::: {.key-idea}
-Linearity is an assumption, not a law. When the relationship between a continuous covariate and the outcome curves, model the curve: with a **polynomial**, a **spline** or a **fractional polynomial**. Each of these is still a *linear* regression, because the model is linear in the coefficients.
+::: {.subpage-list}
+1. [**7.1** When a straight line isn't enough](non-linear.qmd)
+2. [**7.2** Polynomial regression](polynomials.qmd)
+3. [**7.3** Restricted cubic splines](splines.qmd)
+4. [**7.4** Fractional polynomials](fractional-polynomials.qmd)
+5. [**7.5** The bootstrap](bootstrap.qmd)
+6. [**7.6** Non-constant variance and robust standard errors](robust.qmd)
+7. [**7.7** Exercises](exercises.qmd)
 :::
 
-In Module 2 we checked linearity with residual plots and fixed some problems with a log transformation. Sometimes no transformation straightens the relationship. Take `r dataset("triceps")`: triceps skinfold thickness, a crude measure of body fat, for 892 women under 50 from three villages in West Africa. The variables are `age` (years), `thick` (mm) and `logthick`, its natural log.
-
-```{r}
-#| label: fig-triceps
-#| fig-cap: "Log triceps skinfold thickness against age in 892 women. The orange curve is a lowess smoother, a curve that follows the local average of the points. Thickness falls in early childhood, rises steeply through adolescence and levels off in adulthood. The dashed straight line misses all of this."
-#| fig-alt: "Scatter plot of log thickness against age 0 to 52. A smooth orange curve dips until about age 7, rises until about 25 and then flattens. A dashed straight line rises gently across the plot."
-#| fig-height: 4
-lw <- lowess(tri$age, tri$logthick, f = 0.3)
-ggplot(tri, aes(age, logthick)) +
-  geom_point(colour = rm1_grey, alpha = 0.5, size = 1.3) +
-  geom_abline(intercept = coef(fit_lin)[1], slope = coef(fit_lin)[2], linetype = "dashed", linewidth = 0.9) +
-  geom_line(data = data.frame(age = lw$x, logthick = lw$y), colour = rm1_orange, linewidth = 1.4) +
-  labs(x = "Age (years)", y = "log(triceps skinfold thickness)")
-```
-
-A straight line would say that skinfold thickness rises steadily with age. The lowess curve shows three phases. Any summary based on one slope would be wrong for children and for adults. This week covers three ways to let the data bend.
-
-### Video: polynomials and splines
-
-::: {.panel-tabset group="language"}
-## R
-
-{{< video https://www.youtube.com/embed/b1Vm9Mg3GyM title="Polynomials and splines in R" aspect-ratio="16x9" >}}
-
-An optional extra lecture in R: [restricted cubic splines with `rms`](https://www.youtube.com/watch?v=iNep-W5SoOA).
-
-## Stata
-
-{{< video https://www.youtube.com/embed/oSib7b4FtP0 title="Polynomials and splines in Stata" aspect-ratio="16x9" >}}
-:::
-
-## 2. Polynomial regression {#polynomials}
-
-::: {.key-idea}
-Add powers of the covariate: $\text{E}(Y) = \beta_0 + \beta_1 x + \beta_2 x^2 + \beta_3 x^3$. Test the curvature with one $F$-test of all the higher-order terms together, not with their individual $p$-values.
-:::
-
-The simplest way to bend the line is to add $x^2$ (a **quadratic**) or $x^2$ and $x^3$ (a **cubic**):
-
-$$
-\text{E}(\text{logthick}) = \beta_0 + \beta_1\,\text{age} + \beta_2\,\text{age}^2 + \beta_3\,\text{age}^3.
-$$
-
-This is still a linear regression: `age²` and `age³` are just two more covariates, and the model is linear in $\beta_0, \dots, \beta_3$. The coefficients no longer have a simple meaning on their own (there is no way to change `age` while holding `age²` fixed), so we interpret the curve as a whole, through a plot.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# Triceps data: age (years), thick (mm), logthick = log(thick)
-triceps <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv")
-
-# raw = TRUE fits age, age^2 and age^3 themselves
-fit.lin <- lm(logthick ~ age, data = triceps)
-fit.cub <- lm(logthick ~ poly(age, 3, raw = TRUE), data = triceps)
-summary(fit.cub)
-
-# One F-test of the two extra terms (age^2 and age^3) together
-anova(fit.lin, fit.cub)
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.dta", clear
-
-* c.age##c.age##c.age gives age, age^2 and age^3
-regress logthick c.age##c.age##c.age
-
-* One F-test of the two extra terms together
-test c.age#c.age c.age#c.age#c.age
-```
-:::
-
-The test of the two extra terms gives $F = `r sprintf("%.1f", f_cub$F[2])`$ on 2 and `r f_cub$Res.Df[2]` degrees of freedom, $p < 0.001$: strong evidence that the relationship is not linear.
-
-```{r}
-#| label: fig-poly
-#| fig-cap: "Linear (dashed) and cubic (blue) fits to the triceps data. The cubic captures the rise and the levelling off, but not the early dip, and it bends down again after age 40 only because a cubic must turn somewhere."
-#| fig-alt: "Scatter plot with a dashed straight line and a blue S-shaped cubic curve that rises from age 0 and turns down slightly after 40."
-#| fig-height: 3.8
-grid <- data.frame(age = seq(min(tri$age), max(tri$age), length.out = 300))
-grid$cub <- predict(fit_cub, grid)
-ggplot(tri, aes(age, logthick)) +
-  geom_point(colour = rm1_grey, alpha = 0.45, size = 1.2) +
-  geom_abline(intercept = coef(fit_lin)[1], slope = coef(fit_lin)[2], linetype = "dashed") +
-  geom_line(data = grid, aes(y = cub), colour = rm1_blue, linewidth = 1.4) +
-  labs(x = "Age (years)", y = "log(thickness)")
-```
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Raw or orthogonal polynomials?
-`poly(age, 3)` without `raw = TRUE` fits **orthogonal** polynomials: combinations of age, age² and age³ that are uncorrelated with each other. The fitted curve, the $F$-test and $R^2$ are identical; only the coefficients change. Orthogonal polynomials avoid the strong collinearity between age, age² and age³ (Module 6), which matters for numerical accuracy with high powers. Raw polynomials are easier to write down. Either way, don't read meaning into the individual coefficients or their $p$-values: in the raw fit the quadratic term is "significant", in the orthogonal fit the corresponding term isn't, and the curve is the same.
-:::
-
-Polynomials have two weaknesses. They are **global**: one coefficient shapes the whole curve, so fitting the adolescent rise better can make the fit worse in adults. And they behave badly at the edges, where they shoot up or down (see the downturn after 40). Splines fix both problems.
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q1 <- c("Look at the $p$-value of $\\beta_3$ (the cubic term) only",
-        answer = "Compare the linear and cubic models with one $F$-test of $\\beta_2 = \\beta_3 = 0$",
-        "Check whether $\\beta_1$ changes when the extra terms are added")
-why1 <- c("The individual $p$-values depend on how the polynomial is coded (raw or orthogonal) and on collinearity between the terms.",
-          "The question is whether the curve as a whole departs from a line, which is a test of both extra terms together.",
-          "$\\beta_1$ changes meaning when $x^2$ and $x^3$ are added, so a change says nothing about curvature.")
-cat("**1.** You fit $\\text{E}(Y) = \\beta_0 + \\beta_1 x + \\beta_2 x^2 + \\beta_3 x^3$. How do you test whether the relationship is linear?", quiz_mcq(q1, why1))
-```
-:::::
-
-## 3. Restricted cubic splines {#splines}
-
-::: {.key-idea}
-A **restricted cubic spline** (RCS) joins cubic pieces smoothly at points called **knots**, and is a straight line beyond the outer knots. With $k$ knots it uses $k - 1$ covariates. Four knots at the 5th, 35th, 65th and 95th percentiles is a good default.
-:::
-
-A spline cuts the range of the covariate at the knots and fits a separate curve in each interval, joined so that the whole curve is smooth (no kinks or jumps). "Restricted" means the curve is forced to be a straight line before the first knot and after the last, where data are sparse and polynomials misbehave.
-
-You don't need the formula. What matters is that the spline is a weighted sum of a few **basis functions**: the covariate itself, plus $k - 2$ extra functions that are zero to the left of the first knot and bend after it. With 4 knots:
-
-$$
-\text{E}(Y) = \beta_0 + \beta_1\,\text{age} + \beta_2\,S_2(\text{age}) + \beta_3\,S_3(\text{age}).
-$$
-
-```{r}
-#| label: fig-basis
-#| fig-cap: "How a restricted cubic spline is built, with 4 knots (dotted lines) at the 5th, 35th, 65th and 95th percentiles of age. Left: the three basis functions, each rescaled to a maximum of 1 for display. Right: the fitted curve is $\\hat\\beta_0 + \\hat\\beta_1\\,\\text{age} + \\hat\\beta_2 S_2 + \\hat\\beta_3 S_3$. It is cubic between the knots and straight beyond the outer ones."
-#| fig-alt: "Two panels. Left: three curves against age, one straight line and two curves that are zero until the first knot and then rise. Right: the triceps scatter plot with a smooth curve that dips, rises and flattens, and four dotted vertical lines at the knots."
-#| fig-height: 3.8
-ga <- seq(min(tri$age), max(tri$age), length.out = 400)
-Sg <- rcspline.eval(ga, knots = knots4, inclx = TRUE)
-bas <- data.frame(age = rep(ga, 3), value = c(Sg[, 1] / max(Sg[, 1]), Sg[, 2] / max(Sg[, 2]), Sg[, 3] / max(Sg[, 3])),
-                  fn = rep(c("age", "S2(age)", "S3(age)"), each = length(ga)))
-p1 <- ggplot(bas, aes(age, value, colour = fn)) +
-  geom_vline(xintercept = knots4, linetype = "dotted") +
-  geom_line(linewidth = 1.2) +
-  scale_colour_manual(values = c(rm1_grey, rm1_blue, rm1_orange), name = NULL) +
-  labs(x = "Age (years)", y = "Basis function (rescaled)", title = "Basis functions") +
-  theme(legend.position = "top")
-fitg <- data.frame(age = ga, y = f_age(ga))
-p2 <- ggplot(tri, aes(age, logthick)) +
-  geom_point(colour = rm1_grey, alpha = 0.4, size = 1) +
-  geom_vline(xintercept = knots4, linetype = "dotted") +
-  geom_line(data = fitg, aes(y = y), colour = rm1_green, linewidth = 1.5) +
-  labs(x = "Age (years)", y = "log(thickness)", title = "Weighted sum = the fitted curve")
-p1 + p2
-```
-
-### Fitting a spline in R and Stata
-
-In R, the `rms` package fits splines with `rcs()` inside `ols()` (`rms`'s version of `lm()`). In Stata, `mkspline` creates the basis variables, which you then put in `regress`.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-library(rms)
-
-# rms needs to know the distribution of the covariates (for plots and summaries)
-dd <- datadist(triceps); options(datadist = "dd")
-
-# 4 knots at the default locations (5th, 35th, 65th, 95th percentiles)
-fit.rcs <- ols(logthick ~ rcs(age, 4), data = triceps)
-fit.rcs
-
-# "Nonlinear" tests the two extra spline terms together: is a straight line enough?
-anova(fit.rcs)
-
-# Fitted curve with its 95% confidence band
-plot(Predict(fit.rcs, age))
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* Create 3 basis variables age_spl1-age_spl3 with 4 knots at the default
-* locations; displayknots shows where they are
-mkspline age_spl = age, cubic nknots(4) displayknots
-regress logthick age_spl*
-
-* Are the extra spline terms needed? (age_spl1 is age itself)
-test age_spl2 age_spl3
-
-* Fitted curve with its 95% confidence band
-predict fit, xb
-predict se, stdp
-gen lo = fit - 1.96*se
-gen hi = fit + 1.96*se
-sort age
-twoway (rarea lo hi age, color(gs13)) (line fit age) (scatter logthick age, msize(tiny))
-```
-:::
-
-The default knots are at ages `r paste(num(knots4, 1), collapse = ", ")`. The test of the two non-linear terms gives $F = `r sprintf("%.1f", an_rcs[grep("Nonlinear", rownames(an_rcs)), "F"])`$ on 2 and `r fit_rcs$df.residual` degrees of freedom, $p < 0.001$, so the spline is needed. Its $R^2$ is `r f2(fit_rcs$stats["R2"])`, against `r f2(summary(fit_lin)$r.squared)` for the straight line and `r f2(summary(fit_cub)$r.squared)` for the cubic, with the same number of coefficients as the cubic.
-
-### Choosing the number and location of knots
-
-- **Number.** Three knots allow one bend, four or five are enough for most relationships in health data, and more than five is rarely needed unless the sample is large. Compare different numbers with AIC (Module 8), not with $p$-values.
-- **Location.** Use the default percentiles unless you have a reason not to. Knots should be where the data are, so that each piece has enough observations to estimate it.
-
-```{r}
-#| label: fig-knots
-#| fig-cap: "Same number of knots, different locations. Green: 4 knots at the default percentiles. Orange: 4 knots placed by hand at ages 10, 20, 35 and 45. With no knot below age 10, the hand-placed spline must be a straight line there and misses the early-childhood dip."
-#| fig-alt: "Scatter plot with two spline curves. The green one dips before age 7 and follows the data. The orange one is straight below age 10 and sits above the data for young children."
-#| fig-height: 3.8
-grid$rcs <- predict(fit_rcs, data.frame(age = grid$age))
-grid$man <- predict(fit_man, data.frame(age = grid$age))
-ggplot(tri, aes(age, logthick)) +
-  geom_point(colour = rm1_grey, alpha = 0.4, size = 1.1) +
-  geom_vline(xintercept = knots4, linetype = "dotted", colour = rm1_green) +
-  geom_vline(xintercept = c(10, 20, 35, 45), linetype = "dotted", colour = rm1_orange) +
-  geom_line(data = grid, aes(y = rcs), colour = rm1_green, linewidth = 1.4) +
-  geom_line(data = grid, aes(y = man), colour = rm1_orange, linewidth = 1.4) +
-  labs(x = "Age (years)", y = "log(thickness)")
-```
-
-To place knots yourself, give their locations: `rcs(age, c(10, 20, 35, 45))` in R, or `mkspline age_spl = age, cubic knots(10 20 35 45)` in Stata.
-
-::::: {.activity .try-it .column-page-right}
-### Try it: fitting non-linear effects {#try-nonlinear}
-
-This simulation, from [atpinto.github.io](https://atpinto.github.io), generates a curved relationship between BMI and systolic blood pressure and fits it in several ways: a straight line, polynomials, fractional polynomials, linear splines and restricted cubic splines.
-
-- Compare a quadratic with a cubic polynomial. Where do they disagree most?
-- Fit restricted cubic splines with 3, 4 and 5 knots. When does adding knots stop helping?
-- Compare a linear spline (straight pieces joined at the knots) with a restricted cubic spline with the same knots. Which looks more biologically plausible?
-
-```{r}
-#| echo: false
-sim_embed("https://atpinto.github.io/MultipleLinearRegression/nonlineareffects.html", "Fitting non-linear effects (interactive simulation)", height = 940)
-```
-:::::
-
-### Interpreting a spline
-
-With a spline there is no single "effect of age". Present the fitted curve with its confidence band, and describe it: thickness falls until about age 6–7, rises until about 25 and changes little after that. When you need a number, give the estimated difference between two chosen ages, which is a linear combination of the coefficients.
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Optional: the effect of a one-year increase at age 10
-On the log scale, the difference between ages 11 and 10 is
-$$
-f(11) - f(10) = \beta_1 (11 - 10) + \beta_2 [S_2(11) - S_2(10)] + \beta_3 [S_3(11) - S_3(10)],
-$$
-a linear combination with known weights. Here it is `r f3(d10)` (95% CI `r f3(d10 - 1.96 * se10)` to `r f3(d10 + 1.96 * se10)`), so thickness is about `r sprintf("%.1f", 100 * (exp(d10) - 1))`% higher at 11 than at 10.
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# Basis functions at ages 10 and 11 (same knots as the fit)
-k <- quantile(triceps$age, c(0.05, 0.35, 0.65, 0.95))
-S10 <- rcspline.eval(10, knots = k, inclx = TRUE)
-S11 <- rcspline.eval(11, knots = k, inclx = TRUE)
-w <- c(0, S11 - S10)        # weights for (intercept, beta1, beta2, beta3)
-w
-
-# The same spline fitted with lm(), then the linear combination with multcomp
-fit.lm <- lm(logthick ~ rcspline.eval(age, knots = k, inclx = TRUE), data = triceps)
-summary(multcomp::glht(fit.lm, linfct = matrix(w, nrow = 1)))
-```
-
-In Stata, `mkspline2` and `mfxrcspline` from the `postrcspline` package (`ssc install postrcspline`) give the **slope** of the curve at each age: the derivative, the change per year for a very small change in age. At age 10 it is `r f3(slope10)`, a little different from $f(11) - f(10)$ = `r f3(d10)` because the curve gets steeper between 10 and 11. Both are correct; they answer slightly different questions.
-:::
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-cat("**2.** How many coefficients (not counting the intercept) does a restricted cubic spline with 5 knots use for one covariate?",
-    quiz_num(4, tol = 0, why = "A restricted cubic spline with $k$ knots uses $k - 1$ covariates: the covariate itself and $k - 2$ non-linear terms. With 5 knots that is 4."))
-
-q3 <- c("The covariate has a cubic relationship with the outcome everywhere",
-        answer = "The fitted curve is a straight line before the first knot and after the last",
-        "The knots are restricted to the 5th, 35th, 65th and 95th percentiles")
-why3 <- c("The pieces between knots are cubic, but the curve is not one cubic.",
-          "That restriction stops the curve shooting off where data are sparse, and saves coefficients.",
-          "Those are the default locations for 4 knots, but you can put knots anywhere.")
-cat("\n\n**3.** What does \"restricted\" mean in restricted cubic spline?", quiz_mcq(q3, why3))
-```
-:::::
-
-## 4. Fractional polynomials {#fractional-polynomials}
-
-::: {.key-idea}
-A **fractional polynomial** uses one or two powers of $x$ chosen from $\{-2, -1, -0.5, 0, 0.5, 1, 2, 3\}$, where power 0 means $\log x$. It gives smooth, global curves that are easy to write down.
-:::
-
-Royston and Altman (1994) proposed replacing $\beta_1 x$ with a combination of powers of $x$. A first-degree fractional polynomial (FP1) has one term, $\beta_1 x^{p}$; a second-degree one (FP2) has two, $\beta_1 x^{p_1} + \beta_2 x^{p_2}$. When a power repeats, the second term is multiplied by $\log x$. For example, powers $(0, 1)$ give $\beta_1 \log x + \beta_2 x$, and powers $(2, 2)$ give $\beta_1 x^2 + \beta_2 x^2 \log x$. The powers are chosen by fitting all the combinations and keeping the best (the one with the smallest residual sum of squares). Because they need $\log x$ and negative powers, the covariate must be positive.
-
-```{r}
-#| label: fig-fp
-#| fig-cap: "Comparing the curves fitted so far to the triceps data by AIC (Module 8: smaller is better). The best FP2 has powers (3, 3). For these data the spline wins clearly: the curve has a dip and a plateau that need local flexibility."
-#| fig-alt: "Horizontal bar chart of AIC. Linear about 661, FP2 about 596, cubic about 569, hand-placed knots about 619, 4-knot spline at the default percentiles about 483, the lowest."
-#| fig-height: 2.8
-#| out-width: "75%"
-ad <- data.frame(model = c("Straight line", sprintf("FP2, powers (%g, %g)", fp2_best$p1, fp2_best$p2), "Cubic polynomial",
-                           "RCS, knots 10, 20, 35, 45", "RCS, 4 default knots"),
-                 aic = aics[c("linear", "fp2", "cubic", "manual", "rcs4")])
-ad$model <- factor(ad$model, levels = ad$model[order(-ad$aic)])
-ggplot(ad, aes(aic, model)) + geom_col(fill = rm1_blue, width = 0.6) +
-  geom_text(aes(label = round(aic)), hjust = -0.15, size = 3.6) +
-  scale_x_continuous(expand = expansion(mult = c(0, 0.12))) + labs(x = "AIC", y = NULL)
-```
-
-Fractional polynomials are fitted by `fp` (and `mfp` for several covariates) in Stata, and by the `mfp` package in R. We don't go further here: think of them as one more tool, useful when you want a smooth global curve that you can write as a formula. Splines and fractional polynomials are not rivals. Splines are better for local features like the triceps dip; fractional polynomials often suit smooth monotone trends.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| eval: false
-#| code-fold: false
-# install.packages("mfp")
-library(mfp)
-# fp(age, df = 4): search all FP2 curves (2 powers = 4 degrees of freedom)
-fit.fp <- mfp(logthick ~ fp(age, df = 4), data = triceps)
-summary(fit.fp)
-```
-
-## Stata
-
-```{stata}
-*| eval: false
-* Search all FP2 curves in age and fit the best one
-fp <age>, dimension(2): regress logthick <age>
-fp plot, residuals(none)
-```
-:::
-
-## 5. The bootstrap {#bootstrap}
-
-::: {.key-idea}
-The **bootstrap** estimates the sampling distribution of an estimate by resampling the data. Draw $n$ rows *with replacement*, refit the model, record the estimate, and repeat 1000 or more times. The SD of the estimates is a standard error; their 2.5th and 97.5th percentiles give a 95% confidence interval. No normality assumption is needed.
-:::
-
-::: {.column-margin .reading}
-**Reading:** Book section 3.6 (pp. 62–63), on the bootstrap.
-:::
-
-### Video: the bootstrap and heteroscedasticity
-
-::: {.panel-tabset group="language"}
-## R
-
-{{< video https://www.youtube.com/embed/68fndnP_PV0 title="The bootstrap and heteroscedasticity in R" aspect-ratio="16x9" >}}
-
-## Stata
-
-{{< video https://www.youtube.com/embed/2PWYd8fWniw title="The bootstrap and heteroscedasticity in Stata" aspect-ratio="16x9" >}}
-:::
-
-The confidence intervals from `lm` and `regress` rely on the residuals being normal, or on the sample being large enough for the central limit theorem to rescue us (Module 1). You met the bootstrap in PSI. It replaces the theory with computing: if the sample is a fair picture of the population, then drawing new samples from the sample mimics drawing new samples from the population. Resampling whole rows (**case resampling**) keeps each person's outcome and covariates together.
-
-```{r}
-#| label: fig-boot-idea
-#| fig-cap: "The bootstrap in four steps. Each resample has the same size as the data, so some people appear several times and others not at all."
-#| fig-alt: "Diagram: the original sample of n people, three arrows to bootstrap resamples where some people repeat, each giving a slope estimate, which together form a histogram."
-#| fig-height: 2.6
-set.seed(3)
-ids <- 1:8
-rs <- lapply(1:3, function(i) sort(sample(ids, replace = TRUE)))
-lab <- c(paste(ids, collapse = " "), sapply(rs, paste, collapse = " "))
-box <- data.frame(x = c(1, 3, 3, 3), y = c(2, 3.2, 2, 0.8), lab = lab,
-                  head = c("Original sample", "Resample 1", "Resample 2", "Resample 3"))
-ggplot() +
-  geom_segment(data = box[2:4, ], aes(x = 1.55, y = 2, xend = 2.4, yend = y), arrow = arrow(length = unit(2, "mm")), colour = rm1_grey) +
-  geom_segment(data = box[2:4, ], aes(x = 3.6, y = y, xend = 4.35, yend = 2), arrow = arrow(length = unit(2, "mm")), colour = rm1_grey) +
-  geom_label(data = box, aes(x, y, label = paste0(head, "\n", lab)), size = 3.2, label.padding = unit(3, "mm"),
-             fill = c("#e8f0f8", rep("#fdf0e6", 3))) +
-  annotate("label", x = 5, y = 2, label = "Refit each one\n→ 1000 slopes\n→ SE and CI", size = 3.2, fill = "#eef3e6") +
-  xlim(0.3, 5.7) + ylim(0.3, 3.7) + theme_void()
-```
-
-::::: {.activity .try-it .column-page-right}
-### Try it: the bootstrap explorer {#try-bootstrap}
-
-Forty people, with errors that are skewed and get larger with $x$, so the usual assumptions fail. Each press draws resamples and refits the line. Hollow dots were not drawn in the latest resample; bigger dots were drawn more than once.
+Start with 7.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 7 sections in one document.
 
 ```{=html}
-<link rel="stylesheet" href="../../assets/diag-widgets.css">
-<div class="bw" role="group" aria-label="Bootstrap explorer">
-  <div class="bw-panels">
-    <div><svg data-b="data" viewBox="0 0 330 260" role="img" aria-label="Scatter plot with the original fitted line (dashed) and the latest bootstrap line (orange)"></svg>
-      <div class="bw-cap">Dashed: fit to the original sample. Orange: fit to the latest resample.</div></div>
-    <div><svg data-b="hist" viewBox="0 0 330 260" role="img" aria-label="Histogram of bootstrap slopes"></svg>
-      <div class="bw-cap">Bootstrap slopes. Blue lines: percentile 95% CI.</div></div>
-  </div>
-  <div class="bw-btns">Draw:
-    <button type="button" data-k="1">1 resample</button>
-    <button type="button" data-k="10">10</button>
-    <button type="button" data-k="100">100</button>
-    <button type="button" data-k="1000">1000</button>
-    <button type="button" data-b="reset">↺ start again</button>
-  </div>
-  <div class="bw-out" data-b="out"></div>
-</div>
-<script src="../../assets/boot-widget.js"></script>
-```
-
-Things to try:
-
-- Draw one resample at a time and watch which points repeat. The orange line wobbles around the dashed one.
-- Draw 1000. Compare the bootstrap SE with the model-based SE. Here the bootstrap SE is larger, because the model-based SE assumes constant variance.
-- Start again and draw 1000 more. The interval changes a little: that is Monte Carlo error, which shrinks as the number of resamples grows.
-:::::
-
-### Example: HDL cholesterol in HERS
-
-The book's example models HDL cholesterol (mg/dL) in the `r nobs(fit_hdl)` women without diabetes in `r dataset("hersdata", label = "hersdata.csv")` with complete data, with BMI, age and alcohol use (`drinkany`) as covariates. The residuals are somewhat skewed, so we check the confidence intervals with the bootstrap.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-library(boot)
-hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
-                 na.strings = c("", "NA"))
-
-# Women without diabetes, complete cases on the variables we need
-# (resampling rows with missing values would change n from sample to sample)
-hers.nd <- na.omit(subset(hers, diabetes == "no")[, c("HDL", "BMI", "age", "drinkany")])
-fit.hdl <- lm(HDL ~ BMI + age + drinkany, data = hers.nd)
-confint(fit.hdl)
-
-# The statistic: refit on the rows in i and return the coefficients
-coefs <- function(data, i) coef(lm(HDL ~ BMI + age + drinkany, data = data[i, ]))
-
-set.seed(12345)                       # for reproducible resamples
-b <- boot(hers.nd, coefs, R = 1000)
-b                                     # bootstrap SEs in the "std. error" column
-
-# 95% CIs for the BMI coefficient (index = 2: the second coefficient)
-boot.ci(b, index = 2, type = c("norm", "perc"))
-# BCa needs an extra step when R is smaller than n (jackknife influence values)
-boot.ci(b, index = 2, type = "bca", L = empinf(b, index = 2, type = "jack"))
-
-hist(b$t[, 2], breaks = 30, main = "Bootstrap distribution", xlab = "BMI coefficient")
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
-keep if diabetes == 0
-regress HDL BMI age i.drinkany
-
-* The bootstrap prefix resamples rows, refits and collects the coefficients
-bootstrap, reps(1000) seed(12345): regress HDL BMI age i.drinkany
-
-* Normal, percentile and BCa intervals
-estat bootstrap, all
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"non-linear": "non-linear.html", "fig-triceps": "non-linear.html#fig-triceps", "polynomials": "polynomials.html", "fig-poly": "polynomials.html#fig-poly", "splines": "splines.html", "try-nonlinear": "splines.html#try-nonlinear", "fig-basis": "splines.html#fig-basis", "fig-knots": "splines.html#fig-knots", "fractional-polynomials": "fractional-polynomials.html", "fig-fp": "fractional-polynomials.html#fig-fp", "bootstrap": "bootstrap.html", "try-bootstrap": "bootstrap.html#try-bootstrap", "fig-boot-idea": "bootstrap.html#fig-boot-idea", "tbl-boot": "bootstrap.html#tbl-boot", "robust": "robust.html", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercise": "exercises.html#independent-exercise"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
 ```
 :::
 
-```{r}
-#| echo: false
-#| label: tbl-boot
-#| tbl-cap: "Four 95% confidence intervals for the BMI coefficient (mg/dL per kg/m²), estimate −0.404."
-tb <- data.frame(
-  Method = c("Model-based (normal theory)", "Bootstrap, normal", "Bootstrap, percentile", "Bootstrap, BCa"),
-  SE = c(f4(summary(fit_hdl)$coefficients["BMI", 2]), f4(sd(b_hdl$t[, 2])), "", ""),
-  CI = c(paste(f3(ci_hdl["BMI", ]), collapse = " to "), paste(f3(bci$normal[2:3]), collapse = " to "),
-         paste(f3(bci$percent[4:5]), collapse = " to "), paste(f3(bca$bca[4:5]), collapse = " to ")))
-knitr::kable(tb, col.names = c("Method", "SE", "95% CI"), align = "lcc")
-```
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 7.1 When a straight line isn't enough {#non-linear}
 
-All four intervals agree closely: with `r nobs(fit_hdl)` women the central limit theorem works well and the mild skewness doesn't matter. That is a useful result, not a wasted effort: the bootstrap has confirmed the standard analysis. The bootstrap earns its keep with small samples, strongly skewed errors, or statistics with no standard-error formula (a ratio of two coefficients, a median, the age at which a spline curve peaks).
+{{< include _non-linear.qmd >}}
 
-Which bootstrap interval? The **percentile** interval is the simplest and doesn't assume a normal sampling distribution. The **BCa** (bias-corrected and accelerated) interval adjusts the percentiles for bias and skewness and is usually the most accurate. Use at least 1000 resamples for a 95% interval, and set a seed so that your results can be reproduced. Different software or seeds give slightly different numbers.
+## 7.2 Polynomial regression {#polynomials}
 
-::: {.callout-warning}
-The bootstrap does not fix every problem. Case resampling still assumes the observations are **independent**, and the estimate itself must make sense: bootstrapping a straight line through curved data gives a precise answer to the wrong question.
-:::
+{{< include _polynomials.qmd >}}
 
-::::: {.activity .quick-check}
-### Quick check
+## 7.3 Restricted cubic splines {#splines}
+
+{{< include _splines.qmd >}}
+
+## 7.4 Fractional polynomials {#fractional-polynomials}
+
+{{< include _fractional-polynomials.qmd >}}
+
+## 7.5 The bootstrap {#bootstrap}
+
+{{< include _bootstrap.qmd >}}
+
+## 7.6 Non-constant variance and robust standard errors {#robust}
+
+{{< include _robust.qmd >}}
+
+## 7.7 Exercises {#exercises}
+
+{{< include _exercises.qmd >}}
 
 ```{r}
 #| echo: false
 #| results: asis
-q4 <- c("Draw $n$ rows without replacement and refit",
-        answer = "Draw $n$ rows with replacement and refit",
-        "Draw $n/2$ rows with replacement and refit")
-why4 <- c("Without replacement you get the original sample back every time (in a different order).",
-          "Sampling with replacement from the data mimics sampling from the population.",
-          "Resamples must be the same size as the data, otherwise the spread of the estimates is too large.")
-cat("**4.** How is one bootstrap resample drawn?", quiz_mcq(q4, why4))
-
-cat("\n\n**5.** You have 1000 bootstrap estimates of a coefficient, sorted from smallest to largest. Which estimate (position in the sorted list) is the lower limit of the percentile 95% CI? Give the nearest whole number.",
-    quiz_num(25, tol = 1, why = "The lower limit is the 2.5th percentile: 2.5% of 1000 is the 25th value (or between the 25th and 26th, depending on the definition)."))
-```
-:::::
-
-## 6. Non-constant variance and robust standard errors {#robust}
-
-::: {.key-idea}
-When the variance of the errors isn't constant, the least squares estimates are still unbiased but the usual standard errors are wrong. **Robust** (sandwich) standard errors are valid with or without constant variance: `vce(hc3)` in Stata, `vcovHC(fit, type = "HC3")` in R.
-:::
-
-Constant variance matters for the standard errors from `lm` and `regress`, and for the simple bootstrap too in small samples. In Module 2 we fixed non-constant variance by transforming the outcome. That doesn't always work, and it changes the meaning of the coefficients. Weighted least squares (Module 2) needs a model for the variance. A third way keeps the ordinary estimates and fixes only their standard errors.
-
-The variance of $\hat\beta$ is a "sandwich": the variance of the outcomes sits between two slices of $(X'X)^{-1}X'$. With constant variance the sandwich collapses to the familiar $\sigma^2(X'X)^{-1}$. Without it, the middle of the sandwich is estimated from the squared residuals.
-
-::: {.deriv-link}
-[<span class="deriv-prompt">&gt;_</span> Watch the derivation: from $\hat\beta = (X'X)^{-1}X'Y$ to the sandwich estimator, and why it reduces to $\sigma^2(X'X)^{-1}$ when the variance is constant]{.deriv-text} [Open the animation](sandwich-derivation.html){.deriv-btn target="_blank"}
-:::
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-library(sandwich)   # robust variance matrices
-library(lmtest)     # coeftest() and coefci() use them
-
-coeftest(fit.hdl, vcov. = vcovHC(fit.hdl, type = "HC3"))   # robust SEs and p-values
-coefci(fit.hdl, vcov. = vcovHC(fit.hdl, type = "HC3"))     # robust 95% CIs
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* HC3 is the small-sample version of the robust (White) standard errors
-regress HDL BMI age i.drinkany, vce(hc3)
-```
-:::
-
-For the HDL model the robust SE of the BMI coefficient is `r f3(rob["BMI", 2])`, against `r f3(summary(fit_hdl)$coefficients["BMI", 2])` from `lm`, and the robust 95% CI is `r paste(f3(rob_ci["BMI", ]), collapse = " to ")`. Here the variance is close enough to constant that nothing changes. When it isn't, the robust SEs can be noticeably larger or smaller than the usual ones.
-
-`vce(robust)` in Stata and `type = "HC1"` in R give the original White estimator. HC3 behaves better in small samples and is a good default.
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Why not always use robust standard errors?
-When the variance really is constant, the ordinary SEs are slightly more precise, and in small samples the robust ones can be unreliable. Robust SEs also don't fix a wrong mean model: if the relationship is curved, model the curve first (§2–§4). Many analysts report ordinary SEs and check them against robust ones or the bootstrap, as we did here.
-:::
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q6 <- c("The estimated coefficients",
-        answer = "The standard errors, confidence intervals and $p$-values",
-        "Both the coefficients and the standard errors")
-why6 <- c("The coefficients are the ordinary least squares estimates, whichever variance estimator you use.",
-          "Only the variance of $\\hat\\beta$ is re-estimated, so everything that depends on it changes.",
-          "The point estimates don't change; only their estimated precision does.")
-cat("**6.** You refit a model with `vce(hc3)`. What changes?", quiz_mcq(q6, why6))
-```
-:::::
-
-## 7. Exercises {#exercises}
-
-::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
-:::
-
-### Practice in your browser {#practice-in-your-browser}
-
-These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
-
-```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module07/" title="Module 7 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module07/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
-```
-
-### Independent exercise: HDL and BMI {#independent-exercise}
-
-::: {.column-margin .reading}
-**Reading:** Book section 4.7.1 (pp. 109–114), on modelling HDL as a non-linear function of BMI.
-:::
-
-The book suspects that the association between HDL and BMI in `r dataset("hersdata", label = "hersdata.csv")` is not linear. Use all the women with complete data on `HDL`, `BMI`, `age`, `nonwhite`, `smoking` and `drinkany`.
-
-1. Fit a model with BMI and BMI², adjusted for age, nonwhite, smoking and drinkany. Centre BMI and age at their means first, as the book does (Table 4.20, p. 111). Is there evidence of curvature?
-2. Replace the quadratic with a restricted cubic spline in BMI with 4 knots at the default locations. Test whether the non-linear spline terms are needed. Does your conclusion change?
-3. Plot the fitted relationship between BMI and HDL with its 95% confidence band, holding the other covariates fixed (for example age at its mean, and the binary covariates at 0).
-    - R: `plot(Predict(fit, BMI))` after fitting the spline with `ols()`. It holds the other covariates at their medians (most common category for factors).
-    - Stata: create the spline with `mkspline2` (from `postrcspline`) and plot it with `adjustrcspline, at(age = 67 nonwhite = 0 smoking = 0 drinkany = 0)`, using the mean age in your sample.
-4. Move the 4 knots to locations of your choice, then try 3 and 5 knots. Does any of this change your conclusion? Describe the BMI effect in the model you prefer.
-5. Do we need a spline for age?
-
-## Summary
-
-::: {.callout-tip}
-## This week's key concepts
-
-1. Polynomials and restricted cubic splines model non-linear relationships within linear regression. Test non-linearity with one $F$-test of all the extra terms, and interpret the curve through a plot.
-2. Restricted cubic splines are flexible locally and linear beyond the outer knots. Four knots at the default percentiles is a good starting point; $k$ knots use $k - 1$ coefficients.
-3. Fractional polynomials are another family of smooth curves, using powers from $\{-2, -1, -0.5, 0, 0.5, 1, 2, 3\}$.
-4. The bootstrap gives standard errors and confidence intervals without assuming normality, by resampling rows with replacement and refitting. It also works for statistics with no standard-error formula, but still assumes independent observations.
-5. Robust (sandwich) standard errors are valid when the variance isn't constant. They change the standard errors, not the estimates.
-:::
-
-## Live tutorial and discussion
-
-The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
-
-```{r}
-#| echo: false
-#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
 dataset_modals()
 ```
+:::

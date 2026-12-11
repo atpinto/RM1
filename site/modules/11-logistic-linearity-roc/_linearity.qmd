@@ -1,0 +1,202 @@
+<!-- Section 11.2 of Module 11: Logistic regression: linearity, discrimination and calibration. Included by linearity.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+The logistic model assumes each continuous covariate has a **linear effect on the log-odds**. Scatter plots and residual plots can't check this with a 0/1 outcome. Instead, fit a more flexible curve (categories, a polynomial or a spline) and compare it with the straight line, by eye, with a likelihood ratio test, or with AIC/BIC.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book Chapter 5, the sections on outlying and influential points and on checking linearity in logistic regression.
+:::
+
+### Categorising
+
+The simplest check is the one we used in Week 9: group the covariate (age into five-year groups, `agec`), fit it as a categorical covariate and plot the log-odds of each group. If the effect is linear, the log-odds rise (or fall) by roughly the same amount from one group to the next.
+
+```{r}
+#| label: fig-agec
+#| fig-cap: "Log-odds of CHD by age group (points with 95% CIs, at the mean age of each group) and the straight line from the model with age as continuous. The categories follow the line closely: no sign of non-linearity."
+#| fig-alt: "Five points rising from about -3.3 at age 38 to -1.7 at age 58, with error bars, close to a straight rising line."
+#| fig-height: 3
+#| out-width: "70%"
+ca <- coef(agec_fit); V <- vcov(agec_fit)
+lo <- c(ca[1], ca[1] + ca[-1])
+se <- sqrt(c(V[1, 1], V[1, 1] + diag(V)[-1] + 2 * V[1, -1]))
+mage <- tapply(wcgs$age, wcgs$agec, mean)
+dc <- data.frame(age = mage, lo = lo, l = lo - 1.96 * se, u = lo + 1.96 * se)
+dl <- data.frame(age = 39:59); dl$lp <- predict(age_lin, dl)
+ggplot(dc, aes(age, lo)) + geom_line(data = dl, aes(age, lp), colour = rm1_blue, linewidth = 1) +
+  geom_errorbar(aes(ymin = l, ymax = u), width = 0.4, colour = rm1_orange) + geom_point(size = 3, colour = rm1_orange) +
+  labs(x = "Age (years)", y = "Log-odds of CHD")
+```
+
+Categorising has real drawbacks. The choice of cut points is arbitrary, some groups may be small, the step function throws away information within each group, and an effect can be masked by cut points that don't match its shape. Use it as a quick look, not as the final model.
+
+### Polynomials
+
+Whether a newborn is admitted to neonatal intensive care matters for hospital resources. The `r dataset("birth")` data record admission (`admit.nc`, 0 = no, 1 = yes; `admitnc` in Stata, which doesn't allow a full stop in a name) and birth weight in kg (`weight`) for 141 babies. A simple logistic regression gives $\hat\beta_1 = `r f2(coef(bm1)[2])`$ (`r p_is(summary(bm1)$coefficients[2, 4])`): the probability of admission falls as birth weight rises. Per 500 g, the OR is $e^{0.5 \times (`r f2(coef(bm1)[2])`)} = `r f2(exp(0.5 * coef(bm1)[2]))`$, a `r round(100 * (1 - exp(0.5 * coef(bm1)[2])))`% decrease in the odds of admission, if the model is right.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+birth <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.csv")
+model1 <- glm(admit.nc ~ weight, family = binomial, data = birth)
+summary(model1)$coefficients
+exp(0.5 * coef(model1)["weight"])     # OR for a 500 g (0.5 kg) increase
+
+# Quadratic and cubic: keep all lower-order terms in the model
+model2 <- glm(admit.nc ~ weight + I(weight^2), family = binomial, data = birth)
+model3 <- glm(admit.nc ~ weight + I(weight^2) + I(weight^3), family = binomial, data = birth)
+AIC(model1, model2, model3)
+BIC(model1, model2, model3)
+anova(model1, model2, test = "Chisq")  # LRT: is the quadratic term needed?
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.dta", clear
+logistic admitnc weight, coef
+lincom 0.5*weight, or                 // OR for a 500 g (0.5 kg) increase
+estimates store m1
+estat ic
+
+gen weight2 = weight^2
+gen weight3 = weight^3
+logistic admitnc weight weight2, coef
+estimates store m2
+estat ic
+logistic admitnc weight weight2 weight3, coef
+estat ic
+lrtest m1 m2                          // LRT: is the quadratic term needed?
+
+* smoother and the fitted curve from the quadratic model
+quietly logistic admitnc weight weight2
+predict p2, pr
+sort weight
+twoway (scatter admitnc weight) (lpoly admitnc weight, degree(1) bwidth(0.8)) (line p2 weight)
+```
+:::
+
+```{r}
+#| label: fig-birth
+#| fig-cap: "Admission to neonatal intensive care against birth weight (points jittered vertically), with a smoothing spline (grey) as a model-free guide. The linear logistic model (blue, dashed) misses the curvature; the quadratic (orange) follows the smoother closely."
+#| fig-alt: "Points at 0 and 1 against weight from 0.9 to 4.4 kg. A grey smoother falls from near 1 at low weights to about 0.1 around 3 kg and then levels off and rises slightly. A dashed blue S-curve falls steadily; an orange curve follows the grey one."
+#| fig-height: 3.4
+#| out-width: "80%"
+gr <- data.frame(weight = seq(min(birth$weight), max(birth$weight), length = 200))
+gr$lin <- predict(bm1, gr, type = "response"); gr$quad <- predict(bm2, gr, type = "response")
+ss <- smooth.spline(birth$weight, birth$admit.nc, df = 5); gr$ss <- pmin(1, pmax(0, predict(ss, gr$weight)$y))
+set.seed(1)
+ggplot(birth, aes(weight, admit.nc)) + geom_jitter(width = 0, height = 0.03, alpha = 0.5, size = 1.4) +
+  geom_line(data = gr, aes(weight, ss), colour = "grey55", linewidth = 1.6) +
+  geom_line(data = gr, aes(weight, lin), colour = rm1_blue, linewidth = 1, linetype = "dashed") +
+  geom_line(data = gr, aes(weight, quad), colour = rm1_orange, linewidth = 1.1) +
+  annotate("text", x = 4.1, y = 0.9, label = "linear", colour = rm1_blue, size = 3.5) +
+  annotate("text", x = 4.1, y = 0.42, label = "quadratic", colour = rm1_orange, size = 3.5) +
+  labs(x = "Birth weight (kg)", y = "Admitted (0/1) and fitted probability")
+```
+
+| Model | AIC | BIC |
+|-------|----:|----:|
+| Linear | `r f1(b_aic[1])` | `r f1(b_bic[1])` |
+| Quadratic | **`r f1(b_aic[2])`** | **`r f1(b_bic[2])`** |
+| Cubic | `r f1(b_aic[3])` | `r f1(b_bic[3])` |
+
+: AIC and BIC for the three polynomial models (smaller is better). {#tbl-birth}
+
+Both criteria favour the quadratic model, and the LRT comparing linear with quadratic gives $p = `r f3(b_lrt)`$. The fitted quadratic curve has a minimum at about `r f1(-coef(bm2)[2] / (2 * coef(bm2)[3]))` kg and rises slightly above it; with only `r sum(birth$weight > 3.7)` babies heavier than 3.7 kg, that upturn is weakly supported by the data and shouldn't be over-interpreted. For higher-order polynomials, `poly()` in R gives orthogonal polynomials, which avoid numerical problems and give the same fitted curve. Whatever the basis, keep all the lower-order terms in the model, even if they aren't significant.
+
+### Restricted cubic splines {#rcs}
+
+Polynomials often aren't flexible enough, or bend where the data don't. Restricted cubic splines (RCS) and fractional polynomials (Week 7) work for logistic regression exactly as they did for linear regression: use `lrm()` instead of `ols()` from the `rms` package in R, and `logistic` instead of `regress` in Stata.
+
+The `r dataset("medcare")` data come from a public insurance programme for 4406 people aged 66 and over. The outcome is self-reported poor health (`healthpoor`, 1 = poor, 0 = average). Age is stored in decades, so we multiply by 10. With 4 knots, the model is
+$$
+\text{logit}\,p = \beta_0 + \beta_1\,\text{age} + \beta_2 S_2(\text{age}) + \beta_3 S_3(\text{age}),
+$$
+and linearity in age is the null hypothesis $H_0: \beta_2 = \beta_3 = 0$.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+library(rms)
+medcare <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.csv")
+medcare$age <- medcare$age * 10          # age is stored in decades
+dd <- datadist(medcare); options(datadist = "dd")
+
+model1 <- lrm(healthpoor ~ rcs(age, 4), data = medcare)
+anova(model1)                            # the "Nonlinear" line tests beta2 = beta3 = 0
+model0 <- lrm(healthpoor ~ age, data = medcare)
+c(linear = AIC(model0), rcs4 = AIC(model1))
+plot(Predict(model1, age))               # on the log-odds scale by default
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.dta", clear
+replace age = age*10                     // age is stored in decades
+mkspline agespl = age, cubic nknots(4) displayknots
+logistic healthpoor agespl*, coef
+test agespl2 agespl3                     // H0: linear in age
+estat ic
+logistic healthpoor age, coef
+estat ic
+
+* plot on the log-odds scale (adjustrcspline needs mkspline2: ssc install postrcspline)
+drop agespl*
+mkspline2 agespl = age, cubic nknots(4)
+logistic healthpoor agespl*, coef
+adjustrcspline, custominvlink("xb()") ytitle("log-odds")
+```
+:::
+
+```{r}
+#| label: fig-rcs-medcare
+#| fig-cap: "Log-odds of poor health against age: the 4-knot restricted cubic spline (orange, with 95% band) and the straight line (blue, dashed). Ticks at the bottom mark the knots. The spline is close to the line wherever the data are dense; the band widens at older ages where there are few people."
+#| fig-alt: "An orange curve with a grey band rising from about -2.2 at age 66 to -1.0 at age 100, close to a straight dashed blue line. The band widens above age 90."
+#| fig-height: 3.2
+#| out-width: "75%"
+pr1 <- as.data.frame(Predict(mc1, age = seq(66, 102, by = 0.5)))
+pr0 <- as.data.frame(Predict(mc0, age = seq(66, 102, by = 0.5)))
+kn <- attr(rcs(medcare$age, 4), "parms")
+ggplot(pr1, aes(age, yhat)) + geom_ribbon(aes(ymin = lower, ymax = upper), fill = "grey85") +
+  geom_line(colour = rm1_orange, linewidth = 1.2) + geom_line(data = pr0, colour = rm1_blue, linetype = "dashed", linewidth = 1) +
+  geom_rug(data = data.frame(age = kn), aes(age), inherit.aes = FALSE, sides = "b", linewidth = 1.2, length = unit(0.06, "npc")) +
+  labs(x = "Age (years)", y = "Log-odds of poor health")
+```
+
+We don't interpret the spline coefficients one by one: we plot the curve they describe and test whether the extra terms are needed. The test of non-linearity gives $p = `r f2(p_nl)`$, and AIC is `r f1(AIC(mc0))` for the straight line against `r f1(AIC(mc1))` for the spline. Both point to the simpler model: linearity in age is plausible here. The plot, the test and AIC agree, which isn't always the case; AIC is the only one of the three that can compare models that aren't nested.
+
+Four knots was an arbitrary choice; 3 to 5 is typical, and you can place the knots yourself if you have a reason to. The Week 7 simulation of non-linear effects applies equally on the log-odds scale.
+
+::: {.column-margin .reading}
+**Optional reading:** Wand (2012), *Using semiparametric regression and parametric regression models: how to use data to get the (right) answer?* AIDS and Behavior ([link](https://link.springer.com/article/10.1007/s10461-011-0118-5)). Shows a semiparametric (smoothing spline) model finding a U-shape that categorising missed. It uses ROC curves, so read it after §3.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("The cubic spline terms are all significantly different from zero",
+        answer = "The non-linear spline terms together are not needed, so a straight line on the log-odds scale is adequate",
+        "Age has no effect on poor health")
+why1 <- c("The test is of the *non-linear* terms only, and a large $p$-value is evidence of no non-linearity, not of significance.",
+          "The test of non-linearity compares the spline with the straight line; $p = 0.26$ gives little evidence that the curve is needed.",
+          "The overall test of age (including the linear term) is highly significant. Only the non-linear part isn't.")
+cat("**1.** In the medcare example the test of $H_0: \\beta_2 = \\beta_3 = 0$ gives $p = 0.26$. What does it tell you?", quiz_mcq(q1, why1))
+```
+:::::

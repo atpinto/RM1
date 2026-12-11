@@ -1,0 +1,78 @@
+<!-- Section 2.3 of Module 2: Checking assumptions. Included by log-outcome.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A right-skewed outcome often gives a curved, fanning, skewed residual plot. Taking $\log Y$ can fix all three. The slope then acts **multiplicatively**: a one-unit increase in $x$ multiplies the **geometric mean** of $Y$ by $e^{\beta_1}$.
+:::
+
+Transformations are one remedy for violated assumptions. They help most when the outcome, a covariate, or both are strongly **right-skewed**, as many clinical measurements are (length of hospital stay, survival times, many serum markers). Skew is not itself a violation, since the assumption is about the residuals, but a skewed outcome often produces non-normal residuals, non-constant variance and a curved relationship all at once.
+
+```{r}
+#| label: fig-skewed
+#| fig-cap: "A simulated right-skewed outcome (n = 80). The relationship is not a straight line, the residuals fan out, and their distribution has a long right tail."
+#| fig-subcap:
+#|   - "Data and fitted line"
+#|   - "Residuals vs fitted"
+#|   - "Histogram of residuals"
+#| fig-alt: "Three plots: a scatterplot where Y increases steeply and spreads out as x increases, a residual plot that fans out, and a right-skewed histogram of residuals."
+#| layout-ncol: 3
+#| fig-width: 3.6
+#| fig-height: 3.3
+fit_sim <- lm(y ~ x, data = sim)
+ggplot(sim, aes(x, y)) + geom_point(colour = rm1_blue, alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#c0392b") + labs(y = "Y")
+ggplot(data.frame(f = fitted(fit_sim), r = resid(fit_sim)), aes(f, r)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(colour = rm1_blue, alpha = 0.6) + labs(x = "Fitted value", y = "Residual")
+ggplot(data.frame(r = resid(fit_sim)), aes(r)) +
+  geom_histogram(bins = 15, fill = rm1_blue, alpha = 0.5, colour = "white") + labs(x = "Residual", y = "Count")
+```
+
+Taking the natural log of $Y$ removes the skew. On the log scale the relationship is a straight line with an even band of residuals, so a linear regression of $\log Y$ on $x$ is appropriate.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: take the log {#try-log}
+
+Press the button and watch the same 80 points move from $Y$ to $\log Y$. The fitted line, the residuals and their histogram are recalculated at every step.
+
+{{< include _log-widget.qmd >}}
+:::::
+
+### Why logs work so often
+
+The log turns **multiplication into addition**. On the log scale 0.1, 1 and 10 become $-2.30$, $0$ and $2.30$: equally spaced, because each is 10 times the one before. Many biological processes are multiplicative (cell division, serial dilution of an assay), and sums of many small effects tend to be normally distributed. So a variable built up by multiplication is often close to normal on the log scale. Such a variable is called **log-normal**: $\log Y \sim N(\mu, \sigma^2)$.
+
+In this unit "log" means the natural logarithm ($\log_e$, or $\ln$). Any base works for fitting the model, because changing the base only rescales the logged values, but the interpretations below use $e$.
+
+::: {.callout-note}
+## Two kinds of mean
+- The **arithmetic mean** is the usual average: $\frac{1}{n}\sum_{i=1}^n Y_i$.
+- The **geometric mean** multiplies the values and takes the $n$-th root: $\text{GM}(Y) = \sqrt[n]{Y_1 Y_2 \cdots Y_n}$. Equivalently, it is the exponential of the mean of the logs.
+:::
+
+::: {.callout-tip collapse="true"}
+## Why the geometric mean? (optional)
+If the logged values $\log Y_1, \dots, \log Y_n$ are roughly symmetric, their sample mean is a natural summary on the log scale. Back-transforming it gives the sample geometric mean:
+$$
+e^{\frac{1}{n}\sum_{i=1}^n \log Y_i} = \Big(\prod_{i=1}^n Y_i\Big)^{1/n}.
+$$
+Because the logged values are roughly symmetric, this is also close to the sample median of $Y$. For a log-normal variable, $\text{GM}(Y) = e^{\text{E}[\log Y]} = e^{\mu}$.
+:::
+
+### Interpreting the slope
+
+After the transformation the model is $\log Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$, so $\text{E}[\log Y \mid x] = \beta_0 + \beta_1 x$. Exponentiating gives the geometric mean of $Y$ at $x$, $\text{GM}(Y \mid x) = e^{\beta_0 + \beta_1 x}$. Compare $x + 1$ with $x$:
+
+$$
+\frac{\text{GM}(Y \mid x+1)}{\text{GM}(Y \mid x)}
+= \frac{e^{\beta_0+\beta_1(x+1)}}{e^{\beta_0+\beta_1 x}}
+= e^{\beta_1}.
+$$
+
+**Interpretation:** each one-unit increase in $x$ multiplies the geometric mean of $Y$ by $e^{\beta_1}$, a $100(e^{\beta_1}-1)\%$ change. For small $\beta_1$, $e^{\beta_1} \approx 1 + \beta_1$, so $\beta_1 = 0.05$ means roughly a 5% higher geometric mean per unit of $x$.
+
+In the simulated example, $\hat\beta_1 = `r sprintf("%.2f", b_sim)`$ and $e^{\hat\beta_1} = `r sprintf("%.2f", exp(b_sim))`$. Here $x$ runs from 0 to 1, so "one unit" is the whole range. A 0.1-unit increase is more useful: it multiplies the geometric mean of $Y$ by $e^{0.1 \times `r sprintf("%.2f", b_sim)`} = `r sprintf("%.2f", exp(0.1 * b_sim))`$, about `r round(100 * (exp(0.1 * b_sim) - 1))`% higher.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: from $\log Y$ to the geometric mean, $e^{\beta_1}$ and $2^{\beta_1}$, step by step, with the numbers from this module]{.deriv-text} [Open the animation](log-derivation.html){.deriv-btn target="_blank"}
+:::

@@ -1,0 +1,116 @@
+<!-- Section 2.4 of Module 2: Checking assumptions. Included by log-both.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+When both are logged, $\log Y = \beta_0 + \beta_1 \log x$, the slope acts on **multiplicative** changes in $x$: doubling $x$ multiplies the geometric mean of $Y$ by $2^{\beta_1}$, and a $k$-fold change multiplies it by $k^{\beta_1}$.
+:::
+
+::: {.column-margin .reading}
+**Optional reading:** Book sections 4.7.5 to 4.7.6 (pp. 128–130), for another way of explaining log-transformed results, as percentage changes.
+:::
+
+`r dataset("brain_all")` has the average body weight (kg) and brain weight (g) of 62 mammal species (Allison and Cicchetti, *Science*, 1976). Body weights range from `r signif(min(brain$bodywgt), 2)` kg to `r format(max(brain$bodywgt), big.mark = ",")` kg.
+
+```{r}
+#| label: fig-brain
+#| fig-cap: "Brain weight against body weight for 62 mammals. On the original scale (left) almost every species is crushed into the bottom-left corner by the two elephants. After logging both variables (right) the species spread out along a straight line."
+#| fig-subcap:
+#|   - "Original scale"
+#|   - "Both variables logged"
+#| fig-alt: "Left: a scatterplot with nearly all points in the bottom-left corner and two elephants far to the top right. Right: the same data on log scales, forming a clear straight-line pattern from mouse to elephant, with humans above the line."
+#| layout-ncol: 2
+#| fig-width: 4.6
+#| fig-height: 4
+lab <- subset(brain, animal %in% c("African elephant", "Man", "Mouse"))
+lab$animal[lab$animal == "Man"] <- "Human"
+ggplot(brain, aes(bodywgt, brainwgt)) +
+  geom_point(colour = rm1_blue, alpha = 0.6) +
+  geom_text(data = lab, aes(label = animal, hjust = ifelse(animal == "African elephant", 1.1, -0.15)),
+            vjust = -0.6, size = 3.3, colour = "grey25") +
+  labs(x = "Body weight (kg)", y = "Brain weight (g)")
+ggplot(brain, aes(log(bodywgt), log(brainwgt))) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#c0392b") +
+  geom_point(colour = rm1_blue, alpha = 0.6) +
+  geom_text(data = lab, aes(label = animal, hjust = ifelse(animal == "African elephant", 1.1, -0.15)),
+            vjust = 1.4, size = 3.3, colour = "grey25") +
+  labs(x = "log(body weight in kg)", y = "log(brain weight in g)")
+```
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the data straight from the course data repository
+brain <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.csv")
+
+# Regress log brain weight on log body weight
+lm.brain <- lm(log(brainwgt) ~ log(bodywgt), data = brain)
+summary(lm.brain)
+
+# Back-transform: factor change in geometric mean brain weight
+# when body weight doubles, with its 95% confidence interval
+2^coef(lm.brain)["log(bodywgt)"]
+2^confint(lm.brain)["log(bodywgt)", ]
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.dta", clear
+
+* Create the logged variables and fit the regression
+gen logbrain = log(brainwgt)
+gen logbody  = log(bodywgt)
+regress logbrain logbody
+
+* Back-transform: factor change in geometric mean brain weight
+* when body weight doubles, with its 95% confidence interval
+display 2^_b[logbody]
+display 2^(_b[logbody] - invttail(e(df_r), 0.025)*_se[logbody])
+display 2^(_b[logbody] + invttail(e(df_r), 0.025)*_se[logbody])
+```
+:::
+
+Adding a constant to $\log x$ multiplies $x$, so compare a species with twice the body weight:
+
+$$
+\frac{\text{GM}(Y \mid 2x)}{\text{GM}(Y \mid x)}
+= \frac{e^{\beta_0+\beta_1\log(2x)}}{e^{\beta_0+\beta_1\log x}}
+= \frac{e^{\beta_0}(2x)^{\beta_1}}{e^{\beta_0}x^{\beta_1}}
+= 2^{\beta_1}.
+$$
+
+The estimated slope is $\hat\beta_1 = `r sprintf("%.3f", b_brain)`$, so $2^{`r sprintf("%.3f", b_brain)`} = `r sprintf("%.2f", 2^b_brain)`$. The 95% confidence interval for $2^{\beta_1}$ comes from raising 2 to the power of the limits of the CI for $\beta_1$ (`r sprintf("%.3f", ci_brain[1])` to `r sprintf("%.3f", ci_brain[2])`).
+
+**Interpretation:** for each doubling of body weight, the geometric mean brain weight of mammals is `r sprintf("%.2f", 2^b_brain)` times as high, or `r round(100 * (2^b_brain - 1))`% higher (95% CI: `r sprintf("%.2f", 2^ci_brain[1])` to `r sprintf("%.2f", 2^ci_brain[2])` times).
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Do I need to transform $x$?
+Usually transforming $x$ matters less than transforming $Y$. The model takes the $x$ values as given and makes no assumption about their distribution, so there is no need for a symmetric $x$. This example is extreme. Very skewed $x$ values are undesirable for another reason, which you will meet in Module 3: one or two points far from the rest (here the elephants) can have a large influence on the fitted line.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat(sprintf("**6.** Using the brain-weight model ($\\hat\\beta_1 = %.3f$), by what factor is the geometric mean brain weight multiplied for a species with **10 times** the body weight? Give two decimal places.", b_brain),
+    quiz_num(round(10^b_brain, 2), tol = 0.02,
+             why = sprintf("A $k$-fold change in $x$ multiplies the geometric mean by $k^{\\beta_1}$, so $10^{%.3f} = %.2f$. A species 10 times as heavy is estimated to have a brain about %.1f times as heavy.",
+                           b_brain, 10^b_brain, 10^b_brain)))
+
+q7 <- c("Mean length of stay increases by 0.08 days per year of age",
+        answer = "The geometric mean length of stay is about 8% higher for each extra year of age",
+        "Length of stay is 8% higher for every patient who is one year older")
+why7 <- c("The model is for $\\log$(length of stay), so 0.08 is a change on the log scale. Back-transformed it acts multiplicatively, on the geometric mean.",
+          sprintf("$e^{0.08} = %.3f$, so each extra year multiplies the geometric mean by about 1.08: roughly 8%% higher. For a small slope, $e^{\\beta_1} \\approx 1 + \\beta_1$.", exp(0.08)),
+          "The model describes the geometric mean of groups of patients, not what happens to each individual patient.")
+cat("\n\n**7.** A regression of $\\log$(length of stay in days) on age (years) gives $\\hat\\beta_1 = 0.08$. Which interpretation is right?", quiz_mcq(q7, why7))
+```
+:::::

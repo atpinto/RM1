@@ -1,0 +1,108 @@
+---
+title: "5.3 Fitted values, residuals and the hat matrix"
+subtitle: "Module 5: Multiple linear regression theory"
+engine: knitr
+format:
+  html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(patchwork))
+
+# §1–§2: the 7-point example used for regression "by hand"
+test_data <- read.csv(paste0(data_url, "test_data.csv"))
+X7   <- cbind(1, test_data$xx)
+XtX7 <- crossprod(X7)
+fit7 <- lm(yy ~ xx, data = test_data)
+b7   <- coef(fit7)
+
+# §2–§6: glucose in women without diabetes (HERS, Table 4.2 of the book).
+# drinkany has 2 blank values in the CSV: na.strings turns them into NA.
+hers <- read.csv(paste0(data_url, "hersdata.csv"), na.strings = c("", "NA"))
+hers_nd <- subset(hers, diabetes == "no")
+hers_nd <- na.omit(hers_nd[, c("glucose", "exercise", "age", "drinkany", "BMI")])
+fit <- lm(glucose ~ exercise + age + drinkany + BMI, data = hers_nd)
+b   <- coef(fit)
+n   <- nobs(fit)
+p   <- length(b) - 1
+V   <- vcov(fit)
+se  <- sqrt(diag(V))
+X   <- model.matrix(fit)
+y   <- hers_nd$glucose
+sst <- sum((y - mean(y))^2)
+sse <- sum(resid(fit)^2)
+ssr <- sst - sse
+mse <- sse / (n - p - 1)
+Fst <- (ssr / p) / mse
+r2  <- ssr / sst
+
+# §6: prediction for a 65-year-old who doesn't exercise or drink, BMI 29
+new <- data.frame(exercise = "no", age = 65, drinkany = "no", BMI = 29)
+ci  <- predict(fit, new, interval = "confidence")
+pint <- predict(fit, new, interval = "prediction")
+xs  <- c(1, 0, 65, 0, 29)
+se_mean <- sqrt(drop(t(xs) %*% V %*% xs))
+f2 <- function(v) sprintf("%.2f", v)
+```
+
+```{r}
+#| label: earlier-sections
+#| include: false
+# Objects made on the earlier pages of this module
+run_earlier(c("_matrix-form.qmd", "_least-squares.qmd"))
+```
+
+```{stata}
+*| collectcode: true
+*| echo: false
+*| output: false
+* Data and models set up on the earlier pages of this module
+* Read the 7 (x, y) pairs from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.dta", clear
+generate cons = 1                 // column of 1s for the intercept
+mkmat cons xx, matrix(X)          // X: the 1s and the covariate
+mkmat yy, matrix(Y)               // Y: the outcome
+matrix XTX = X'*X                 // X'X
+matrix list XTX
+matrix invXTX = inv(XTX)          // (X'X)^-1
+matrix b = invXTX*X'*Y            // least squares estimates (X'X)^-1 X'Y
+matrix list b
+* Standard errors: square roots of the diagonal of MSE x (X'X)^-1
+matrix e = Y - X*b                // residuals
+matrix SSE = e'*e
+scalar MSE = SSE[1,1] / (rowsof(X) - colsof(X))
+matrix V = MSE * invXTX
+display "SE(b0) = " sqrt(V[1,1]) "   SE(b1) = " sqrt(V[2,2])
+* Compare with regress
+regress yy xx
+* Read the full HERS data from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+* The usual fit
+regress glucose exercise age drinkany BMI if diabetes == 0
+* The same estimates from the matrix formula. Keep the women in the model:
+* no diabetes and no missing values (mkmat would keep incomplete rows)
+keep if diabetes == 0
+drop if missing(glucose, exercise, age, drinkany, BMI)
+generate cons = 1
+mkmat cons exercise age drinkany BMI, matrix(X)
+mkmat glucose, matrix(Y)
+matrix b = inv(X'*X)*X'*Y
+matrix list b
+```
+
+{{< include _hat-matrix.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

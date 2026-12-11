@@ -1,0 +1,112 @@
+<!-- Section 10.2 of Module 10: Logistic regression: interaction, prediction and diagnostics. Included by prediction.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+The predicted probability for covariates $x$ is $\hat p = e^{x'\hat\beta}/(1 + e^{x'\hat\beta})$. For a confidence interval, compute the CI for the linear predictor $x'\hat\beta$ (the log-odds) and back-transform its limits. Don't compute $\hat p \pm 1.96\,\text{SE}(\hat p)$, which can stray outside 0 and 1.
+:::
+
+Write $x_i = (1, x_{1i}, \dots, x_{pi})'$ for the covariates of person $i$, with a leading 1 for the intercept. The model is $\text{logit}\,p_i = x_i'\beta$, so plugging in the estimates gives
+$$
+\hat p_i = \frac{\exp(x_i'\hat\beta)}{1 + \exp(x_i'\hat\beta)},
+$$
+which is always between 0 and 1. The same formula gives the predicted probability for a new person with covariates $x_\text{new}$.
+
+As an example, we predict the probability of CHD from age, cholesterol, SBP, BMI, smoking and behaviour pattern, for a man aged 40 with BMI 25 kg/m², cholesterol 400 mg/dL, SBP 130 mmHg, who doesn't smoke and has type B behaviour. The model is refitted on the original scales to make the new values easy to enter.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+vars <- c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")
+wcgs1 <- na.omit(wcgs[, vars])
+wcgs1 <- wcgs1[wcgs1$chol < 645, ]
+fit.p <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+
+# Predicted probabilities for everyone in the data
+wcgs1$p.hat <- predict(fit.p, type = "response")
+
+# A new man: predict on the log-odds ("link") scale with its SE ...
+new <- data.frame(age = 40, bmi = 25, chol = 400, sbp = 130, smoke = 0, dibpat = 0)
+lp <- predict(fit.p, new, type = "link", se.fit = TRUE)
+ci.link <- lp$fit + c(0, -1.96, 1.96) * lp$se.fit
+# ... then back-transform the estimate and the limits with plogis() (the inverse logit)
+plogis(ci.link)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat) | chol >= 645
+logistic chd69 age chol sbp bmi smoke dibpat
+
+* Predicted probabilities for everyone in the data
+predict p_hat, pr
+
+* A new man: margins gives the probability; its CI is computed on the
+* probability scale, so use predict(xb) and transform the limits instead
+margins, at(age = 40 bmi = 25 chol = 400 sbp = 130 smoke = 0 dibpat = 0) predict(xb)
+* then: display invlogit(estimate), invlogit(lower), invlogit(upper)
+```
+:::
+
+The predicted probability is `r f3(p1[1])` (95% CI `r f3(p1[2])` to `r f3(p1[3])`). The interval is wide and asymmetric because a cholesterol of 400 is far above most men in the study, where the model has less information.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: the predicted probability explorer {#try-predict}
+
+This uses the model above, including its variance–covariance matrix, to compute the predicted probability and its 95% CI for any profile. The curve shows the probability against age for the profile you choose; the orange dot and bar are the current age.
+
+```{r}
+#| echo: false
+#| results: asis
+fence <- strrep("`", 3)
+bj <- jsonlite::toJSON(as.list(coef(fit_p)), auto_unbox = TRUE, digits = 10)
+vj <- jsonlite::toJSON(unname(vcov(fit_p)), digits = 12)
+cat(fence, "{=html}\n", sep = "")
+cat(sprintf(
+'<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="rw" role="group" aria-label="Predicted probability explorer" data-beta=\'%s\' data-vcov=\'%s\' data-xvar="age" data-xmin="39" data-xmax="59" data-xlab="Age (years)">
+  <svg viewBox="0 0 640 280" role="img" aria-label="Predicted probability of CHD against age with 95%% confidence band"></svg>
+  <div class="rw-ctl">
+    <label>Age (years) <span data-show="age"></span><input type="range" data-var="age" min="39" max="59" step="1" value="40"></label>
+    <label>Cholesterol (mg/dL) <span data-show="chol"></span><input type="range" data-var="chol" min="100" max="420" step="5" value="400"></label>
+    <label>SBP (mmHg) <span data-show="sbp"></span><input type="range" data-var="sbp" min="98" max="230" step="2" value="130"></label>
+    <label>BMI (kg/m²) <span data-show="bmi"></span><input type="range" data-var="bmi" min="15" max="38" step="0.5" value="25"></label>
+    <label class="chk"><input type="checkbox" data-var="smoke"> Smoker <span data-show="smoke"></span></label>
+    <label class="chk"><input type="checkbox" data-var="dibpat"> Type A behaviour <span data-show="dibpat"></span></label>
+  </div>
+  <div class="rw-out" data-r="out"></div>
+</div>
+<script src="../../assets/risk-widget.js"></script>
+', bj, vj))
+cat(fence, "\n", sep = "")
+```
+
+Things to try:
+
+- Start with the example man (age 40, cholesterol 400). Bring cholesterol down to 220, a typical value. The interval narrows: the model has more information near the middle of the data.
+- Tick **Smoker** and **Type A behaviour**. The curve moves up by the same amount on the log-odds scale, which is not the same amount on the probability scale.
+- Compare the CI for the log-odds (symmetric) with the CI for the probability (asymmetric near 0).
+:::::
+
+::: {.callout-warning}
+## Predictions from case–control studies
+Logistic regression can analyse a case–control study, but there the proportion of cases is fixed by the design (50% with one control per case), so the intercept, and hence the predicted probabilities, don't apply to the population. Only odds ratios can be estimated from a case–control design.
+:::
+
+How well a model predicts (discrimination and calibration) is the topic of Weeks 11 and 12.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**2.** The linear predictor for a patient is $x'\\hat\\beta = -2$. What is the predicted probability? Give three decimal places.",
+    quiz_num(0.119, tol = 0.001, why = "$\\hat p = e^{-2}/(1 + e^{-2}) = 0.1353/1.1353 = 0.119$."))
+```
+:::::

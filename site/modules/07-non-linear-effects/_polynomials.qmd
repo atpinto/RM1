@@ -1,0 +1,86 @@
+<!-- Section 7.2 of Module 7: Non-linear effects, the bootstrap and robust standard errors. Included by polynomials.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Add powers of the covariate: $\text{E}(Y) = \beta_0 + \beta_1 x + \beta_2 x^2 + \beta_3 x^3$. Test the curvature with one $F$-test of all the higher-order terms together, not with their individual $p$-values.
+:::
+
+The simplest way to bend the line is to add $x^2$ (a **quadratic**) or $x^2$ and $x^3$ (a **cubic**):
+
+$$
+\text{E}(\text{logthick}) = \beta_0 + \beta_1\,\text{age} + \beta_2\,\text{age}^2 + \beta_3\,\text{age}^3.
+$$
+
+This is still a linear regression: `age²` and `age³` are just two more covariates, and the model is linear in $\beta_0, \dots, \beta_3$. The coefficients no longer have a simple meaning on their own (there is no way to change `age` while holding `age²` fixed), so we interpret the curve as a whole, through a plot.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Triceps data: age (years), thick (mm), logthick = log(thick)
+triceps <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv")
+
+# raw = TRUE fits age, age^2 and age^3 themselves
+fit.lin <- lm(logthick ~ age, data = triceps)
+fit.cub <- lm(logthick ~ poly(age, 3, raw = TRUE), data = triceps)
+summary(fit.cub)
+
+# One F-test of the two extra terms (age^2 and age^3) together
+anova(fit.lin, fit.cub)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.dta", clear
+
+* c.age##c.age##c.age gives age, age^2 and age^3
+regress logthick c.age##c.age##c.age
+
+* One F-test of the two extra terms together
+test c.age#c.age c.age#c.age#c.age
+```
+:::
+
+The test of the two extra terms gives $F = `r sprintf("%.1f", f_cub$F[2])`$ on 2 and `r f_cub$Res.Df[2]` degrees of freedom, $p < 0.001$: strong evidence that the relationship is not linear.
+
+```{r}
+#| label: fig-poly
+#| fig-cap: "Linear (dashed) and cubic (blue) fits to the triceps data. The cubic captures the rise and the levelling off, but not the early dip, and it bends down again after age 40 only because a cubic must turn somewhere."
+#| fig-alt: "Scatter plot with a dashed straight line and a blue S-shaped cubic curve that rises from age 0 and turns down slightly after 40."
+#| fig-height: 3.8
+grid <- data.frame(age = seq(min(tri$age), max(tri$age), length.out = 300))
+grid$cub <- predict(fit_cub, grid)
+ggplot(tri, aes(age, logthick)) +
+  geom_point(colour = rm1_grey, alpha = 0.45, size = 1.2) +
+  geom_abline(intercept = coef(fit_lin)[1], slope = coef(fit_lin)[2], linetype = "dashed") +
+  geom_line(data = grid, aes(y = cub), colour = rm1_blue, linewidth = 1.4) +
+  labs(x = "Age (years)", y = "log(thickness)")
+```
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Raw or orthogonal polynomials?
+`poly(age, 3)` without `raw = TRUE` fits **orthogonal** polynomials: combinations of age, age² and age³ that are uncorrelated with each other. The fitted curve, the $F$-test and $R^2$ are identical; only the coefficients change. Orthogonal polynomials avoid the strong collinearity between age, age² and age³ (Module 6), which matters for numerical accuracy with high powers. Raw polynomials are easier to write down. Either way, don't read meaning into the individual coefficients or their $p$-values: in the raw fit the quadratic term is "significant", in the orthogonal fit the corresponding term isn't, and the curve is the same.
+:::
+
+Polynomials have two weaknesses. They are **global**: one coefficient shapes the whole curve, so fitting the adolescent rise better can make the fit worse in adults. And they behave badly at the edges, where they shoot up or down (see the downturn after 40). Splines fix both problems.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("Look at the $p$-value of $\\beta_3$ (the cubic term) only",
+        answer = "Compare the linear and cubic models with one $F$-test of $\\beta_2 = \\beta_3 = 0$",
+        "Check whether $\\beta_1$ changes when the extra terms are added")
+why1 <- c("The individual $p$-values depend on how the polynomial is coded (raw or orthogonal) and on collinearity between the terms.",
+          "The question is whether the curve as a whole departs from a line, which is a test of both extra terms together.",
+          "$\\beta_1$ changes meaning when $x^2$ and $x^3$ are added, so a change says nothing about curvature.")
+cat("**1.** You fit $\\text{E}(Y) = \\beta_0 + \\beta_1 x + \\beta_2 x^2 + \\beta_3 x^3$. How do you test whether the relationship is linear?", quiz_mcq(q1, why1))
+```
+:::::

@@ -1,0 +1,176 @@
+<!-- Section 7.3 of Module 7: Non-linear effects, the bootstrap and robust standard errors. Included by splines.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A **restricted cubic spline** (RCS) joins cubic pieces smoothly at points called **knots**, and is a straight line beyond the outer knots. With $k$ knots it uses $k - 1$ covariates. Four knots at the 5th, 35th, 65th and 95th percentiles is a good default.
+:::
+
+A spline cuts the range of the covariate at the knots and fits a separate curve in each interval, joined so that the whole curve is smooth (no kinks or jumps). "Restricted" means the curve is forced to be a straight line before the first knot and after the last, where data are sparse and polynomials misbehave.
+
+You don't need the formula. What matters is that the spline is a weighted sum of a few **basis functions**: the covariate itself, plus $k - 2$ extra functions that are zero to the left of the first knot and bend after it. With 4 knots:
+
+$$
+\text{E}(Y) = \beta_0 + \beta_1\,\text{age} + \beta_2\,S_2(\text{age}) + \beta_3\,S_3(\text{age}).
+$$
+
+```{r}
+#| label: fig-basis
+#| fig-cap: "How a restricted cubic spline is built, with 4 knots (dotted lines) at the 5th, 35th, 65th and 95th percentiles of age. Left: the three basis functions, each rescaled to a maximum of 1 for display. Right: the fitted curve is $\\hat\\beta_0 + \\hat\\beta_1\\,\\text{age} + \\hat\\beta_2 S_2 + \\hat\\beta_3 S_3$. It is cubic between the knots and straight beyond the outer ones."
+#| fig-alt: "Two panels. Left: three curves against age, one straight line and two curves that are zero until the first knot and then rise. Right: the triceps scatter plot with a smooth curve that dips, rises and flattens, and four dotted vertical lines at the knots."
+#| fig-height: 3.8
+ga <- seq(min(tri$age), max(tri$age), length.out = 400)
+Sg <- rcspline.eval(ga, knots = knots4, inclx = TRUE)
+bas <- data.frame(age = rep(ga, 3), value = c(Sg[, 1] / max(Sg[, 1]), Sg[, 2] / max(Sg[, 2]), Sg[, 3] / max(Sg[, 3])),
+                  fn = rep(c("age", "S2(age)", "S3(age)"), each = length(ga)))
+p1 <- ggplot(bas, aes(age, value, colour = fn)) +
+  geom_vline(xintercept = knots4, linetype = "dotted") +
+  geom_line(linewidth = 1.2) +
+  scale_colour_manual(values = c(rm1_grey, rm1_blue, rm1_orange), name = NULL) +
+  labs(x = "Age (years)", y = "Basis function (rescaled)", title = "Basis functions") +
+  theme(legend.position = "top")
+fitg <- data.frame(age = ga, y = f_age(ga))
+p2 <- ggplot(tri, aes(age, logthick)) +
+  geom_point(colour = rm1_grey, alpha = 0.4, size = 1) +
+  geom_vline(xintercept = knots4, linetype = "dotted") +
+  geom_line(data = fitg, aes(y = y), colour = rm1_green, linewidth = 1.5) +
+  labs(x = "Age (years)", y = "log(thickness)", title = "Weighted sum = the fitted curve")
+p1 + p2
+```
+
+### Fitting a spline in R and Stata
+
+In R, the `rms` package fits splines with `rcs()` inside `ols()` (`rms`'s version of `lm()`). In Stata, `mkspline` creates the basis variables, which you then put in `regress`.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+library(rms)
+
+# rms needs to know the distribution of the covariates (for plots and summaries)
+dd <- datadist(triceps); options(datadist = "dd")
+
+# 4 knots at the default locations (5th, 35th, 65th, 95th percentiles)
+fit.rcs <- ols(logthick ~ rcs(age, 4), data = triceps)
+fit.rcs
+
+# "Nonlinear" tests the two extra spline terms together: is a straight line enough?
+anova(fit.rcs)
+
+# Fitted curve with its 95% confidence band
+plot(Predict(fit.rcs, age))
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Create 3 basis variables age_spl1-age_spl3 with 4 knots at the default
+* locations; displayknots shows where they are
+mkspline age_spl = age, cubic nknots(4) displayknots
+regress logthick age_spl*
+
+* Are the extra spline terms needed? (age_spl1 is age itself)
+test age_spl2 age_spl3
+
+* Fitted curve with its 95% confidence band
+predict fit, xb
+predict se, stdp
+gen lo = fit - 1.96*se
+gen hi = fit + 1.96*se
+sort age
+twoway (rarea lo hi age, color(gs13)) (line fit age) (scatter logthick age, msize(tiny))
+```
+:::
+
+The default knots are at ages `r paste(num(knots4, 1), collapse = ", ")`. The test of the two non-linear terms gives $F = `r sprintf("%.1f", an_rcs[grep("Nonlinear", rownames(an_rcs)), "F"])`$ on 2 and `r fit_rcs$df.residual` degrees of freedom, $p < 0.001$, so the spline is needed. Its $R^2$ is `r f2(fit_rcs$stats["R2"])`, against `r f2(summary(fit_lin)$r.squared)` for the straight line and `r f2(summary(fit_cub)$r.squared)` for the cubic, with the same number of coefficients as the cubic.
+
+### Choosing the number and location of knots
+
+- **Number.** Three knots allow one bend, four or five are enough for most relationships in health data, and more than five is rarely needed unless the sample is large. Compare different numbers with AIC (Module 8), not with $p$-values.
+- **Location.** Use the default percentiles unless you have a reason not to. Knots should be where the data are, so that each piece has enough observations to estimate it.
+
+```{r}
+#| label: fig-knots
+#| fig-cap: "Same number of knots, different locations. Green: 4 knots at the default percentiles. Orange: 4 knots placed by hand at ages 10, 20, 35 and 45. With no knot below age 10, the hand-placed spline must be a straight line there and misses the early-childhood dip."
+#| fig-alt: "Scatter plot with two spline curves. The green one dips before age 7 and follows the data. The orange one is straight below age 10 and sits above the data for young children."
+#| fig-height: 3.8
+grid$rcs <- predict(fit_rcs, data.frame(age = grid$age))
+grid$man <- predict(fit_man, data.frame(age = grid$age))
+ggplot(tri, aes(age, logthick)) +
+  geom_point(colour = rm1_grey, alpha = 0.4, size = 1.1) +
+  geom_vline(xintercept = knots4, linetype = "dotted", colour = rm1_green) +
+  geom_vline(xintercept = c(10, 20, 35, 45), linetype = "dotted", colour = rm1_orange) +
+  geom_line(data = grid, aes(y = rcs), colour = rm1_green, linewidth = 1.4) +
+  geom_line(data = grid, aes(y = man), colour = rm1_orange, linewidth = 1.4) +
+  labs(x = "Age (years)", y = "log(thickness)")
+```
+
+To place knots yourself, give their locations: `rcs(age, c(10, 20, 35, 45))` in R, or `mkspline age_spl = age, cubic knots(10 20 35 45)` in Stata.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: fitting non-linear effects {#try-nonlinear}
+
+This simulation, from [atpinto.github.io](https://atpinto.github.io), generates a curved relationship between BMI and systolic blood pressure and fits it in several ways: a straight line, polynomials, fractional polynomials, linear splines and restricted cubic splines.
+
+- Compare a quadratic with a cubic polynomial. Where do they disagree most?
+- Fit restricted cubic splines with 3, 4 and 5 knots. When does adding knots stop helping?
+- Compare a linear spline (straight pieces joined at the knots) with a restricted cubic spline with the same knots. Which looks more biologically plausible?
+
+```{r}
+#| echo: false
+sim_embed("https://atpinto.github.io/MultipleLinearRegression/nonlineareffects.html", "Fitting non-linear effects (interactive simulation)", height = 940)
+```
+:::::
+
+### Interpreting a spline
+
+With a spline there is no single "effect of age". Present the fitted curve with its confidence band, and describe it: thickness falls until about age 6–7, rises until about 25 and changes little after that. When you need a number, give the estimated difference between two chosen ages, which is a linear combination of the coefficients.
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Optional: the effect of a one-year increase at age 10
+On the log scale, the difference between ages 11 and 10 is
+$$
+f(11) - f(10) = \beta_1 (11 - 10) + \beta_2 [S_2(11) - S_2(10)] + \beta_3 [S_3(11) - S_3(10)],
+$$
+a linear combination with known weights. Here it is `r f3(d10)` (95% CI `r f3(d10 - 1.96 * se10)` to `r f3(d10 + 1.96 * se10)`), so thickness is about `r sprintf("%.1f", 100 * (exp(d10) - 1))`% higher at 11 than at 10.
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Basis functions at ages 10 and 11 (same knots as the fit)
+k <- quantile(triceps$age, c(0.05, 0.35, 0.65, 0.95))
+S10 <- rcspline.eval(10, knots = k, inclx = TRUE)
+S11 <- rcspline.eval(11, knots = k, inclx = TRUE)
+w <- c(0, S11 - S10)        # weights for (intercept, beta1, beta2, beta3)
+w
+
+# The same spline fitted with lm(), then the linear combination with multcomp
+fit.lm <- lm(logthick ~ rcspline.eval(age, knots = k, inclx = TRUE), data = triceps)
+summary(multcomp::glht(fit.lm, linfct = matrix(w, nrow = 1)))
+```
+
+In Stata, `mkspline2` and `mfxrcspline` from the `postrcspline` package (`ssc install postrcspline`) give the **slope** of the curve at each age: the derivative, the change per year for a very small change in age. At age 10 it is `r f3(slope10)`, a little different from $f(11) - f(10)$ = `r f3(d10)` because the curve gets steeper between 10 and 11. Both are correct; they answer slightly different questions.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**2.** How many coefficients (not counting the intercept) does a restricted cubic spline with 5 knots use for one covariate?",
+    quiz_num(4, tol = 0, why = "A restricted cubic spline with $k$ knots uses $k - 1$ covariates: the covariate itself and $k - 2$ non-linear terms. With 5 knots that is 4."))
+
+q3 <- c("The covariate has a cubic relationship with the outcome everywhere",
+        answer = "The fitted curve is a straight line before the first knot and after the last",
+        "The knots are restricted to the 5th, 35th, 65th and 95th percentiles")
+why3 <- c("The pieces between knots are cubic, but the curve is not one cubic.",
+          "That restriction stops the curve shooting off where data are sparse, and saves coefficients.",
+          "Those are the default locations for 4 knots, but you can put knots anywhere.")
+cat("\n\n**3.** What does \"restricted\" mean in restricted cubic spline?", quiz_mcq(q3, why3))
+```
+:::::

@@ -1,0 +1,67 @@
+<!-- Section 3.4 of Module 3: Binary covariates, outliers and influential observations. Included by plots.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Plot the measures rather than scanning tables. The **residual vs leverage** plot shows both ingredients of influence at once: look for points in the top-right or bottom-right corners.
+:::
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| label: fig-diag
+#| layout-ncol: 3
+#| fig-width: 4.2
+#| fig-height: 4.2
+#| fig-cap: "R's influence plots for the 10-point example. Observation 10 has by far the highest leverage and the largest Cook's distance."
+#| fig-subcap:
+#|   - "Residuals vs leverage, with Cook's distance contours (dashed)"
+#|   - "Cook's distance for each observation"
+#|   - "Cook's distance vs leverage"
+plot(lmodel, which = 5)           # standardised residuals vs leverage
+plot(lmodel, which = 4)           # Cook's distance by observation number
+plot(lmodel, which = 6)           # Cook's distance vs leverage
+```
+
+R labels the three most extreme points with their row numbers.
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+quietly regress y x
+lvr2plot, mlabel(id)              // leverage vs normalised residual squared
+
+* Cook's distance for each observation, with the 4/n line
+quietly predict cook2, cooksd
+scatter cook2 id, yline(`=4/_N') mlabel(id)
+```
+
+![Stata's `lvr2plot`. The lines mark the average leverage and the average normalised residual squared. Points far above the horizontal line have high leverage; points far to the right have large residuals.](images/stata_lvr2plot.png){width="60%" fig-alt="Stata leverage versus normalised residual squared plot. One point sits at leverage about 0.86, far above the others, which are all below 0.2."}
+:::
+
+In every plot observation 10 stands out because of its leverage. Its residual is not especially large, but its Cook's distance is the largest.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q4 <- c("An outlier", answer = "A high-leverage point that is not very influential", "An influential outlier")
+why4 <- c("An outlier has a large residual. This point lies on the line, so its residual is small.",
+          "It is far from the other $x$ values, so its leverage is high, but it agrees with the rest of the data, so removing it barely changes the line (plot B of the figure in section 3.2).",
+          "To be influential it must change the fit when removed. A point on the line doesn't.")
+cat("**4.** A point has an $x$ value far from all the others but lies almost exactly on the line fitted to the rest of the data. It is:", quiz_mcq(q4, why4))
+
+cat("\n\n**5.** In a simple linear regression with $n = 50$, what is the leverage of an observation whose $x$ equals $\\bar x$ exactly?",
+    quiz_num(0.02, tol = 0.0005,
+             why = "With $x_i = \\bar x$ the second term of $h_i$ is zero, so $h_i = 1/n = 1/50 = 0.02$, the smallest leverage possible."))
+
+cat("\n\n**6.** A regression has $n = 189$ observations. Using the rule of thumb $4/n$, above what value is a Cook's distance flagged? Give three decimal places.",
+    quiz_num(round(4/189, 3), tol = 0.0006,
+             why = sprintf("$4/n = 4/189 = %.3f$. You will meet this number again in the independent exercise.", 4/189)))
+```
+:::::

@@ -1,0 +1,82 @@
+<!-- Section 2.2 of Module 2: Checking assumptions. Included by worked-example.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Fit the model, then look at two plots: residuals vs fitted (linearity, equal variance) and a normal quantile plot (normality). Say what you see, then think about independence from the study design. Write "no evidence against" rather than "the assumption is true".
+:::
+
+### Video: Checking assumptions in Stata and R
+
+::: {.panel-tabset group="language"}
+## R
+
+```{=html}
+<div class="ratio ratio-16x9">
+<iframe src="https://sydney.instructuremedia.com/embed/eac8eebe-7b75-4e48-bb97-02a33d9677c4" title="Checking assumptions in R" allowfullscreen></iframe>
+</div>
+```
+
+## Stata
+
+```{=html}
+<div class="ratio ratio-16x9">
+<iframe src="https://sydney.instructuremedia.com/embed/6db4263e-3964-4c8e-9121-62112a477d89" title="Checking assumptions in Stata" allowfullscreen></iframe>
+</div>
+```
+:::
+
+### The example
+
+In the Module 1 exercise you used `r dataset("hers_subset")` to estimate the association between diastolic blood pressure (DBP, the outcome) and body mass index (BMI, the covariate). Let's check the assumptions of that regression.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| fig-height: 4
+#| layout-ncol: 2
+#| fig-cap:
+#|   - "Residuals vs fitted"
+#|   - "Normal quantile plot"
+# Read the data straight from the course data repository
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# Fit the regression of DBP (outcome) on BMI (covariate)
+lm.hers <- lm(DBP ~ BMI, data = hers_subset)
+
+# Plot 1: residuals vs fitted values (linearity and equal variance)
+plot(lm.hers, which = 1)
+
+# Plot 2: normal quantile plot of the residuals (normality)
+plot(lm.hers, which = 2)
+```
+
+`plot(lm.hers, which = 1)` draws a red smooth curve through the residuals. You can also build these plots yourself from `fitted(lm.hers)` and `residuals(lm.hers)`, which is useful when you want to use the residuals in other ways.
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* Fit the regression of DBP (outcome) on BMI (covariate)
+regress DBP BMI
+
+* Plot 1: residuals vs fitted values (linearity and equal variance)
+rvfplot, yline(0)
+
+* Save the residuals in a new variable, then
+* Plot 2: normal quantile plot of the residuals (normality)
+predict res, residuals
+qnorm res
+```
+
+![Stata's residual vs fitted plot (left) and normal quantile plot (right) for the same regression.](images/Stata_resid.jpg){width="95%" fig-alt="Two Stata graphs: residuals against fitted values with an even scatter around zero, and a normal quantile plot close to the straight line."}
+:::
+
+**What we see.** In the residual vs fitted plot the residuals scatter evenly around zero with no curve and no fan across most of the range. At the highest fitted values (above about `r round(quantile(fitted(fit_dbp), 0.97))` mmHg) the residuals are mostly negative, but there are only a handful of women with very high BMI there, too few to tell a real pattern from chance. In the normal quantile plot the points follow the straight line closely.
+
+**Conclusion.** There is no evidence against linearity, equal variance or normality. The data are a random sample of women in a randomised trial, each measured once, so independence is reasonable. A simple linear regression is appropriate. (More data at high BMI would let us check linearity there.)

@@ -1,0 +1,82 @@
+<!-- Section 4.3 of Module 4: Multiple linear regression. Included by categorical.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A covariate with $k$ categories enters the model as $k - 1$ indicator (0/1) variables. Each coefficient is the difference in mean outcome between one category and the **reference category**. Test the covariate as a whole with an $F$-test of all $k - 1$ coefficients.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book sections 4.3 to 4.3.2 (pp. 76–81) on categorical covariates.
+:::
+
+Physical activity has five categories. R and Stata create four indicator variables, one for each category except the reference (here "about as active"). Writing MLA, SLA, SMA and MMA for much less, somewhat less, somewhat more and much more active, the model is
+
+$$
+\text{E}(\text{SBP}) = \beta_0 + \beta_1\,\text{age} + \beta_2\,\text{BMI} + \beta_3\,\text{drinkany} + \beta_4\,\text{MLA} + \beta_5\,\text{SLA} + \beta_6\,\text{SMA} + \beta_7\,\text{MMA}.
+$$
+
+A woman in the reference group has all four indicators equal to 0. So for two women with the same age, BMI and alcohol use, $\beta_4$ is the difference in mean SBP between the much less active and the about as active, and similarly for the others:
+
+$$
+\beta_4 = \mu_{\text{MLA}} - \mu_{\text{ref}}, \quad \beta_5 = \mu_{\text{SLA}} - \mu_{\text{ref}}, \quad \beta_6 = \mu_{\text{SMA}} - \mu_{\text{ref}}, \quad \beta_7 = \mu_{\text{MMA}} - \mu_{\text{ref}}.
+$$
+
+### Try it: coding dummy variables
+
+See how a categorical variable becomes a set of 0/1 columns. Change the reference group and watch which column disappears and what each remaining coefficient compares.
+
+```{r}
+#| echo: false
+sim_embed("https://atpinto.github.io/MultipleLinearRegression/dummy.html", "Coding dummy variables (interactive demonstration)", height = 820)
+```
+
+```{r}
+#| label: fig-physact
+#| fig-cap: "Adjusted differences in mean SBP between each physical activity category and the reference group (about as active), with 95% confidence intervals, from the model above. Every interval includes 0."
+#| fig-alt: "Dot and whisker plot with five rows, from much less active to much more active. The reference row sits at zero with no interval. The four other estimates range from about minus 5.5 to 0, with wide intervals all crossing zero."
+#| fig-height: 3.2
+pa <- data.frame(level = factor(pa_levels, levels = rev(pa_levels[c(2, 3, 1, 4, 5)])),
+                 est = c(0, b[paste0("physact", pa_levels[-1])]),
+                 lo = c(NA, ci[paste0("physact", pa_levels[-1]), 1]),
+                 hi = c(NA, ci[paste0("physact", pa_levels[-1]), 2]))
+pa$ref <- pa$level == "about as active"
+ggplot(pa, aes(est, level)) +
+  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.2, orientation = "y", colour = rm1_blue, na.rm = TRUE) +
+  geom_point(aes(shape = ref), size = 3.2, colour = rm1_blue, fill = "white") +
+  scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 21), labels = c("Estimate", "Reference (0 by definition)"), name = NULL) +
+  labs(x = "Difference in mean SBP from 'about as active' (mmHg)", y = NULL) +
+  theme(legend.position = "bottom")
+```
+
+### One $p$-value for the whole covariate
+
+Each of the four $p$-values answers a question about one category against the reference, and they change if you choose a different reference. To ask "is physical activity associated with SBP at all, after adjustment?", test all four coefficients together, $H_0: \beta_4 = \beta_5 = \beta_6 = \beta_7 = 0$. Compare the model with and without physact using an $F$-test:
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Fit the model without physact, on the same women, and compare the two
+lm.reduced <- lm(SBP ~ age + BMI + drinkany, data = hers_subset)
+anova(lm.reduced, lm.multiple)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+quietly regress SBP age BMI i.drinkany ib3.physact
+testparm i.physact                // all physact coefficients equal to 0
+```
+:::
+
+$F = `r f2(aov_pa$F[2])`$ on (`r aov_pa$Df[2]`, `r aov_pa$Res.Df[2]`) degrees of freedom, `r p_is(aov_pa[["Pr(>F)"]][2])`: no evidence that SBP differs between the activity groups once age, BMI and alcohol use are accounted for. This $p$-value is the same whatever category is the reference.
+
+::: {.callout-warning collapse="true"}
+## A trap in R: `anova()` on a single model
+`anova(lm.multiple)` on one model gives **sequential** sums of squares: each row tests a covariate adjusted only for the covariates listed *before* it in the formula. Its $p$-values change if you reorder the formula. Use `anova()` to compare two models, as above. To test every covariate adjusted for all the others, use `drop1(lm.multiple, test = "F")` or `car::Anova(lm.multiple)`. Week 5 explains the sums of squares behind these tests.
+:::

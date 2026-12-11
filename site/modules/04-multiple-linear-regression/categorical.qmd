@@ -1,0 +1,80 @@
+---
+title: "4.3 Categorical covariates with more than two categories"
+subtitle: "Module 4: Multiple linear regression"
+engine: knitr
+format:
+  html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(patchwork))
+
+# §1: glucose and exercise in women without diabetes (book Tables 4.1 and 4.2).
+# drinkany has 2 blank values in the CSV: na.strings turns them into NA.
+hers <- read.csv(paste0(data_url, "hersdata.csv"), na.strings = c("", "NA"))
+hers_nd <- subset(hers, diabetes == "no")
+fit_crude <- lm(glucose ~ exercise, data = hers_nd)
+fit_adj   <- lm(glucose ~ exercise + age + drinkany + BMI, data = hers_nd)
+fit_bmi   <- lm(glucose ~ exercise + BMI, data = hers_nd)
+ci_crude  <- confint(fit_crude)
+ci_adj    <- confint(fit_adj)
+bmi_ex    <- tapply(hers_nd$BMI, hers_nd$exercise, mean, na.rm = TRUE)
+
+# §2–§5: SBP in the HERS subset, physical activity in its natural order with
+# "about as active" as the reference group
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+pa_levels <- c("about as active", "much less active", "somewhat less active",
+               "somewhat more active", "much more active")
+hers_subset$physact <- factor(hers_subset$physact, levels = pa_levels)
+fit_sbp <- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+b   <- coef(fit_sbp)
+ci  <- confint(fit_sbp)
+fit_sbp0 <- lm(SBP ~ age + BMI + drinkany, data = hers_subset)
+aov_pa <- anova(fit_sbp0, fit_sbp)
+fit_age <- lm(SBP ~ age, data = hers_subset)
+# §4: much more active minus much less active
+L <- c(0, 0, 0, 0, -1, 0, 0, 1)
+est_L <- sum(L * b)
+se_L  <- sqrt(drop(t(L) %*% vcov(fit_sbp) %*% L))
+tq    <- qt(0.975, fit_sbp$df.residual)
+p_L   <- 2 * pt(-abs(est_L / se_L), fit_sbp$df.residual)
+f2 <- function(v) sprintf("%.2f", v)
+f1 <- function(v) num(v, 1)
+```
+
+```{r}
+#| label: earlier-sections
+#| include: false
+# Objects made on the earlier pages of this module
+run_earlier(c("_confounding.qmd", "_mlr.qmd"))
+```
+
+```{stata}
+*| collectcode: true
+*| echo: false
+*| output: false
+* Data and models set up on the earlier pages of this module
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+* physact is coded 1 = much less active ... 5 = much more active.
+* i. makes it categorical; ib3. makes category 3 (about as active) the reference
+codebook physact
+regress SBP age BMI i.drinkany ib3.physact
+```
+
+{{< include _categorical.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

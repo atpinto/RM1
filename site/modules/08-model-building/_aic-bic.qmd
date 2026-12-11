@@ -1,0 +1,142 @@
+<!-- Section 8.2 of Module 8: Model building. Included by aic-bic.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+$R^2$ never goes down when you add a covariate, so it always favours the bigger model. **Adjusted $R^2$**, **AIC** and **BIC** penalise extra parameters. Higher adjusted $R^2$ is better; **lower** AIC and BIC are better. BIC's penalty is stricter, so it favours simpler models.
+:::
+
+### $R^2$
+
+You met the coefficient of determination in Week 1: the proportion of the variability of the outcome explained by the model,
+$$
+R^2 = \frac{\text{Model sum of squares}}{\text{Total sum of squares}} = 1 - \frac{\text{Residual sum of squares}}{\text{Total sum of squares}}.
+$$
+It is a natural measure of fit, but a poor tool for choosing between models: adding any covariate, even pure noise, lowers the residual sum of squares a little and so raises $R^2$. Used for comparison it leads to **overfitted** models, which describe the noise in this sample as well as the signal. $R^2$ is only fair for comparing models with the same number of parameters.
+
+### Adjusted $R^2$
+
+The adjusted $R^2$ divides each sum of squares by its degrees of freedom:
+$$
+\text{adjusted } R^2 = 1 - \frac{\text{Residual sum of squares}/(n - p)}{\text{Total sum of squares}/(n - 1)},
+$$
+where $n$ is the number of observations and $p$ the number of regression coefficients, including the intercept. It rises only if a new covariate reduces the residual sum of squares by enough to pay for the degree of freedom it uses. Both $R^2$ and adjusted $R^2$ are printed by `summary(lm(...))` in R and by `regress` in Stata.
+
+### AIC and BIC
+
+The **Akaike information criterion** measures fit by the maximised likelihood of the model, $\mathcal{L}$, instead of a sum of squares, and adds a penalty of 2 for each parameter:
+$$
+\text{AIC} = -2\log\mathcal{L} + 2k,
+$$
+where $k$ is the number of estimated parameters. Because it is based on the likelihood, AIC works for any model fitted by maximum likelihood, including the logistic regressions of Weeks 9–12. The **Bayesian information criterion** has a penalty of $\log n$ per parameter:
+$$
+\text{BIC} = -2\log\mathcal{L} + k\log n.
+$$
+Since $\log n > 2$ whenever $n \ge 8$, BIC penalises complexity more than AIC, and more so in larger samples. Both are "smaller is better", and both can be negative: $-250$ is better than $-240$.
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Counting parameters
+For a linear regression R's `AIC()` and `BIC()` count the $p$ regression coefficients **and** the residual variance $\sigma^2$, so $k = p + 1$. Stata's `estat ic` counts only the coefficients. The values differ by a constant (2 for AIC), which cancels when you compare models fitted in the same software. Never compare AIC values across packages, or between models fitted to different observations or different outcomes (`thick` and `logthick`, for example).
+:::
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: from the normal likelihood of a linear regression to $\text{AIC} = n\log(\text{RSS}/n) + \text{constant} + 2k$, run on the triceps data]{.deriv-text} [Open the animation](aic-derivation.html){.deriv-btn target="_blank"}
+:::
+
+### Seeing the penalties at work
+
+To see why the penalty matters, we took the HERS model for HDL from Week 7 (BMI, age and drinkany, `r nrow(hn)` women without diabetes) and added up to 40 covariates that are pure random noise.
+
+```{r}
+#| label: fig-noise
+#| fig-cap: "Adding covariates that are pure random noise to the HERS model for HDL. $R^2$ creeps up with every one. Adjusted $R^2$ wanders around its starting value. AIC and BIC rise (get worse), BIC faster, because each noise covariate costs more than it explains."
+#| fig-alt: "Two panels against the number of noise covariates, 0 to 40. Left: R-squared rises steadily from about 0.065 to 0.082; adjusted R-squared stays near 0.064. Right: AIC rises gently and BIC rises steeply."
+#| fig-height: 3.4
+nl <- rbind(data.frame(j = nz$j, v = nz$R2, m = "R²"), data.frame(j = nz$j, v = nz$adj, m = "adjusted R²"))
+pa <- ggplot(nl, aes(j, v, colour = m)) + geom_line(linewidth = 1.1) + geom_point(size = 1) +
+  scale_colour_manual(values = c(`R²` = rm1_blue, `adjusted R²` = "#6f42c1"), name = NULL) +
+  labs(x = "Number of noise covariates added", y = NULL) + theme(legend.position = "top")
+ic <- rbind(data.frame(j = nz$j, v = nz$AIC - nz$AIC[1], m = "AIC"), data.frame(j = nz$j, v = nz$BIC - nz$BIC[1], m = "BIC"))
+pb <- ggplot(ic, aes(j, v, colour = m)) + geom_hline(yintercept = 0, colour = "grey70") + geom_line(linewidth = 1.1) + geom_point(size = 1) +
+  scale_colour_manual(values = c(AIC = rm1_orange, BIC = rm1_green), name = NULL) +
+  labs(x = "Number of noise covariates added", y = "Change from the model with no noise") + theme(legend.position = "top")
+pa + pb
+```
+
+With 40 useless covariates, $R^2$ went from `r f3(nz$R2[1])` to `r f3(nz$R2[41])`, an "improvement" that is entirely noise. AIC went up by `r f1(nz$AIC[41] - nz$AIC[1])` and BIC by `r f1(nz$BIC[41] - nz$BIC[1])`.
+
+### Example: how many knots for the triceps spline?
+
+In Week 7 we used 4 knots for the triceps data. Splines with different numbers of knots put the knots in different places, so they are not nested and the $F$-test can't compare them. AIC and BIC can.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+library(rms)
+triceps <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv")
+
+# Fit splines with 3 to 7 knots and compare them (smaller is better)
+for (k in 3:7) {
+  fit <- ols(logthick ~ rcs(age, k), data = triceps)
+  cat(k, "knots:  AIC =", round(AIC(fit), 1), "  BIC =", round(BIC(fit), 1), "\n")
+}
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.dta", clear
+
+* Fit splines with 3 to 7 knots and compare them (smaller is better)
+forvalues k = 3/7 {
+    capture drop age_spl*
+    mkspline age_spl = age, cubic nknots(`k')
+    quietly regress logthick age_spl*
+    display "`k' knots"
+    estat ic
+}
+```
+:::
+
+```{r}
+#| echo: false
+#| label: tbl-knots
+#| tbl-cap: "Comparing a straight line and splines with 3 to 7 knots (default locations) for log triceps thickness. Best value in each column in bold."
+kd <- kt
+bold <- function(v, best) ifelse(v == best, paste0("**", sprintf("%.3f", v), "**"), sprintf("%.3f", v))
+boldi <- function(v, best) ifelse(v == best, paste0("**", sprintf("%.1f", v), "**"), sprintf("%.1f", v))
+knitr::kable(data.frame(Model = kd$model, Coefficients = kd$coefs,
+                        R2 = bold(kd$R2, max(kd$R2)), adjR2 = bold(kd$adjR2, max(kd$adjR2)),
+                        AIC = boldi(kd$AIC, min(kd$AIC)), BIC = boldi(kd$BIC, min(kd$BIC))),
+             col.names = c("Model", "Coefficients", "$R^2$", "Adjusted $R^2$", "AIC", "BIC"), align = "lrrrrr")
+```
+
+Three things stand out. Five knots fit *worse* than four, even by $R^2$: the knots move when their number changes, so more knots doesn't guarantee a better fit. AIC prefers 7 knots and BIC 6, but the gain over 4 knots is small next to the huge gain from 3 to 4. And the criteria disagree, which is normal. Rather than picking the minimum mechanically, plot the competing curves: if they tell the same story (here they do), choose the simpler model.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("$R^2$, because it measures how much variability each model explains",
+        answer = "AIC or BIC, because the models are not nested",
+        "An $F$-test of the categorised model against the spline")
+why1 <- c("$R^2$ favours whichever model has more parameters, regardless of whether they are needed.",
+          "Neither model is a special case of the other. AIC and BIC compare non-nested models fitted to the same data.",
+          "The $F$-test needs one model to be the other with some terms removed.")
+cat("**1.** You want to compare a model with age in 5 categories against one with a 4-knot spline in age. What should you use?", quiz_mcq(q1, why1))
+
+q2 <- c("Model 1, AIC = 1012.4",
+        answer = "Model 2, AIC = 1005.9",
+        "They are equivalent because both AICs are about 1000")
+why2 <- c("Larger AIC is worse.",
+          "Smaller AIC is better. A difference of about 6.5 is meaningful; differences under 2 are usually treated as negligible.",
+          "Only differences in AIC matter, and 6.5 is a clear difference.")
+cat("\n\n**2.** Two non-nested models fitted to the same data have these AICs. Which is preferred?", quiz_mcq(q2, why2))
+```
+:::::

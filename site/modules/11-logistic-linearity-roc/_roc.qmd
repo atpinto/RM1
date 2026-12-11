@@ -1,0 +1,129 @@
+<!-- Section 11.3 of Module 11: Logistic regression: linearity, discrimination and calibration. Included by roc.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A model **discriminates** well if people with the outcome get higher predicted probabilities than people without it. Each cutoff on $\hat p$ gives a sensitivity and a specificity; the ROC curve plots sensitivity against 1 − specificity over all cutoffs. The **AUC** (C-statistic) is the probability that a random person with the outcome has a higher $\hat p$ than a random person without it.
+:::
+
+### Video 2: ROC curves and goodness of fit
+
+::: {.panel-tabset group="language"}
+## R
+
+{{< video https://www.youtube.com/embed/lcXJ6BnwdSM title="ROC curves and goodness of fit, R" aspect-ratio="16x9" >}}
+
+## Stata
+
+{{< video https://www.youtube.com/embed/oZQL7Eh2TWM title="ROC curves and goodness of fit, Stata" aspect-ratio="16x9" >}}
+:::
+
+A logistic regression can be used to classify people: call someone "positive" if $\hat p_i \ge c$ for a cutoff $c$. Comparing with what happened gives
+
+- **sensitivity**: the proportion of people with the outcome classified positive (true positive rate),
+- **specificity**: the proportion of people without the outcome classified negative; 1 − specificity is the false positive rate.
+
+Both depend on $c$. A low cutoff catches most events at the cost of many false positives; a high cutoff does the reverse. The **ROC curve** (receiver operating characteristic, a name from signal detection) shows every cutoff at once.
+
+### Try it: the ROC simulation {#try-roc}
+
+This simulation uses a single biomarker rather than a model, but the logic is identical: a predicted probability from a logistic regression is just a score, like NGAL, and the ROC curve is built the same way. Move the cutoff and add points to the ROC curve. Then make the two groups overlap less (raise the median NGAL in AKI patients, or lower the variability) and watch the curve move towards the top-left corner.
+
+```{r}
+#| echo: false
+sim_embed("https://atpinto.github.io/ROC/ROC_AUC.html", "Building a ROC curve: urinary NGAL and acute kidney injury (interactive simulation)", height = 2450)
+```
+
+### The ROC curve for the CHD model {#auc}
+
+Back to the book's final model for CHD, now without man 12237.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+library(pROC)
+wcgs4 <- wcgs3[wcgs3$chol < 645, ]       # drop the outlier: n = 3141
+out6 <- glm(chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp,
+            family = binomial, data = wcgs4)
+wcgs4$pred.prob <- fitted(out6)
+
+roc6 <- roc(wcgs4$chd69, wcgs4$pred.prob, ci = TRUE)   # outcome first, then the score
+roc6                                                    # AUC with a 95% CI
+plot(roc6, legacy.axes = TRUE)                          # x-axis = 1 - specificity
+# sensitivity and specificity at chosen cutoffs
+coords(roc6, c(0.05, 0.10, 0.20), input = "threshold",
+       ret = c("threshold", "sensitivity", "specificity"))
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+foreach v in age bmi sbp chol {
+    quietly summarize `v'
+    gen `v'_c = `v' - r(mean)
+}
+gen age10 = age_c/10
+gen bmi10 = bmi_c/10
+gen chol50 = chol_c/50
+gen sbp50 = sbp_c/50
+gen bmichol = bmi10*chol50
+gen bmisbp = bmi10*sbp50
+drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat) | chol >= 645   // n = 3141
+
+logistic chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp
+lroc                                     // ROC curve and AUC
+predict p, pr
+roctab chd69 p                           // AUC with a 95% CI
+estat classification, cutoff(0.1)        // sensitivity and specificity at 0.1
+```
+:::
+
+```{r}
+#| label: fig-roc
+#| fig-cap: "Left: predicted probabilities of CHD for men who did (orange) and did not (blue) have a CHD event; the dashed lines are three cutoffs. Right: the ROC curve, with the same three cutoffs marked. The shaded area is the AUC."
+#| fig-alt: "Left: two overlapping density curves, the CHD curve shifted to the right, with dashed vertical lines at 0.05, 0.10 and 0.20. Right: a ROC curve bowed towards the top left, with three labelled points; the area under it is shaded."
+#| fig-height: 3.4
+rd <- data.frame(fpr = 1 - roc6$specificities, tpr = roc6$sensitivities)
+rd <- rd[order(rd$fpr, rd$tpr), ]
+cp <- data.frame(fpr = 1 - cut3$specificity, tpr = cut3$sensitivity, lab = paste0("c = ", cut3$threshold))
+ra <- ggplot(w4, aes(p, fill = factor(chd69), colour = factor(chd69))) + geom_density(alpha = 0.25, adjust = 1.2) +
+  geom_vline(xintercept = c(0.05, 0.1, 0.2), linetype = "dashed", colour = "grey40") +
+  scale_fill_manual(values = c(`0` = rm1_blue, `1` = rm1_orange), labels = c("No CHD", "CHD"), name = NULL) +
+  scale_colour_manual(values = c(`0` = rm1_blue, `1` = rm1_orange), labels = c("No CHD", "CHD"), name = NULL) +
+  coord_cartesian(xlim = c(0, 0.45)) + labs(x = "Predicted probability of CHD", y = "Density") + theme(legend.position = "top")
+rb <- ggplot(rd, aes(fpr, tpr)) + geom_area(fill = rm1_green, alpha = 0.15) + geom_abline(linetype = "dotted", colour = "grey50") +
+  geom_step(colour = rm1_green, linewidth = 1) + geom_point(data = cp, colour = rm1_orange, size = 3) +
+  geom_text(data = cp, aes(label = lab), hjust = -0.2, vjust = 1.2, size = 3.2) +
+  annotate("text", x = 0.62, y = 0.3, label = sprintf("AUC = %.2f", auc(roc6)), size = 4) +
+  coord_equal() + labs(x = "1 − specificity", y = "Sensitivity")
+ra + rb
+```
+
+At a cutoff of 0.10, the model flags `r round(100 * cut3$sensitivity[2])`% of the men who went on to have CHD, and `r round(100 * (1 - cut3$specificity[2]))`% of those who didn't. The AUC is `r f2(auc(roc6))` (95% CI `r f2(ci(roc6)[1])` to `r f2(ci(roc6)[3])`). A rough guide: 0.5 to 0.6 is no discrimination, 0.6 to 0.7 poor, 0.7 to 0.8 fair, 0.8 to 0.9 good and 0.9 to 1 excellent. So this model is fair, which is typical for a cardiovascular risk model with a handful of risk factors.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: why the area under the ROC curve is the probability that a random case is ranked above a random non-case]{.deriv-text} [Open the animation](auc-derivation.html){.deriv-btn target="_blank"}
+:::
+
+The AUC isn't the only measure of predictive performance. Others are the Brier score (the mean squared difference between $y_i$ and $\hat p_i$) and Somers' $D_{xy} = 2(\text{AUC} - 0.5)$, which `lrm()` prints. Whatever the measure, the same data were used to build the model and to assess it, so the estimate is **optimistic**: on new data the model will usually do a little worse. Week 12 corrects for this optimism with the bootstrap and cross-validation.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q2 <- c("75% of the men are correctly classified",
+        answer = "For a random man with CHD and a random man without, the model gives the man with CHD the higher probability 75% of the time",
+        "The predicted probabilities are within 0.25 of the truth")
+why2 <- c("The proportion correctly classified depends on the cutoff; the AUC summarises all cutoffs.",
+          "That's the pairwise interpretation of the AUC (the derivation shows why).",
+          "That would be about calibration or accuracy of the probabilities, which the AUC doesn't measure.")
+cat("**2.** The AUC is 0.75. Which statement is correct?", quiz_mcq(q2, why2))
+```
+:::::

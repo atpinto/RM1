@@ -1,0 +1,65 @@
+---
+title: "6.1 Interaction (effect modification)"
+subtitle: "Module 6: Interaction and collinearity"
+engine: knitr
+format:
+  html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(patchwork))
+
+# HERS: drinkany has 2 blank values in the CSV; na.strings turns them into NA.
+# HT: placebo as the reference group, as in Stata (0 = placebo)
+hers <- read.csv(paste0(data_url, "hersdata.csv"), na.strings = c("", "NA"))
+hers$HT <- relevel(factor(hers$HT), ref = "placebo")
+
+# §2 Example 1: two binary covariates
+fit_ht <- lm(LDL ~ HT * statins, data = hers)
+b_ht <- coef(fit_ht)
+ci_ht <- confint(fit_ht)
+p_ht <- summary(fit_ht)$coefficients[4, 4]
+m_ht <- tapply(hers$LDL, list(hers$HT, hers$statins), mean, na.rm = TRUE)
+
+# §2 Example 2: binary x continuous, BMI centred at its mean
+bmi_mean <- mean(hers$BMI, na.rm = TRUE)
+hers$BMIc <- hers$BMI - bmi_mean
+fit_bmi <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+b2  <- coef(fit_bmi)
+ci2 <- confint(fit_bmi)
+p_int <- summary(fit_bmi)$coefficients["statinsyes:BMIc", 4]
+L <- setNames(rep(0, length(b2)), names(b2)); L[c("BMIc", "statinsyes:BMIc")] <- 1
+slope_st <- sum(L * b2)
+se_st <- sqrt(drop(t(L) %*% vcov(fit_bmi) %*% L))
+tq <- qt(0.975, fit_bmi$df.residual)
+# mean LDL with no statins at mean BMI, other covariates at their sample means
+mf <- model.frame(fit_bmi)
+b0_mean <- b2[1] + b2["age"] * mean(mf$age) + b2["nonwhiteyes"] * mean(mf$nonwhite == "yes") +
+  b2["smokingyes"] * mean(mf$smoking == "yes") + b2["drinkanyyes"] * mean(mf$drinkany == "yes")
+
+# §4 collinearity: body size measures in the HERS subset
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+fit_w  <- lm(SBP ~ age + weight, data = hers_subset)
+fit_4  <- lm(SBP ~ age + weight + BMI + waist, data = hers_subset)
+vars <- c("age", "weight", "BMI", "waist")
+vif4 <- sapply(vars, function(v) 1 / (1 - summary(lm(reformulate(setdiff(vars, v), v), data = hers_subset))$r.squared))
+f2 <- function(v) sprintf("%.2f", v)
+f1 <- function(v) num(v, 1)
+```
+
+{{< include _interaction.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

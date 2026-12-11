@@ -1,0 +1,43 @@
+<!-- Section 8. of Extra: Matrix algebra for statisticians. Included by calculus.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+The derivative of a single number $g(\beta)$ with respect to a vector $\beta$ is the vector of partial derivatives (the **gradient**). Setting it to zero finds the minimum of a sum of squares, or the maximum of a log-likelihood.
+:::
+
+For $g(\beta)$ a scalar function of $\beta = (\beta_0, \dots, \beta_p)'$, $\partial g/\partial\beta$ is the $(p+1) \times 1$ vector with elements $\partial g/\partial\beta_j$, and the matrix of second derivatives $\partial^2 g/\partial\beta\,\partial\beta'$ is the **Hessian**. The rules needed in this unit, with $a$ and $A$ fixed:
+
+| Function $g(\beta)$ | Gradient $\partial g / \partial \beta$ | Hessian |
+|---------------------|----------------------------------------|---------|
+| $a'\beta$ (or $\beta'a$) | $a$ | $0$ |
+| $\beta'\beta = \sum_j \beta_j^2$ | $2\beta$ | $2I$ |
+| $\beta'A\beta$ | $(A + A')\beta$, which is $2A\beta$ for symmetric $A$ | $A + A'$ |
+| $(y - X\beta)'W(y - X\beta)$, $W$ symmetric | $-2X'W(y - X\beta)$ | $2X'WX$ |
+
+They mirror the one-variable rules $d(ab)/db = a$ and $d(ab^2)/db = 2ab$.
+
+**Least squares.** $S(\beta) = (y - X\beta)'(y - X\beta)$ is the last row with $W = I$. Setting the gradient $-2X'(y - X\beta)$ to zero gives the normal equations $X'X\hat\beta = X'y$, and the Hessian $2X'X$ is positive definite, so this is a minimum (Module 5, §2).
+
+**Weighted least squares.** With $\text{var}(\varepsilon) = \sigma^2 W^{-1}$ for a known diagonal $W$ of weights (Module 2), minimising $(y - X\beta)'W(y - X\beta)$ gives $X'WX\hat\beta = X'Wy$, so
+
+$$
+\hat\beta_W = (X'WX)^{-1}X'Wy, \qquad \text{var}(\hat\beta_W) = (X'WX)^{-1}X'W(\sigma^2W^{-1})WX(X'WX)^{-1} = \sigma^2(X'WX)^{-1}.
+$$
+
+The same algebra with a full matrix $W = \Sigma^{-1}$ is generalised least squares, used for correlated data in later units.
+
+**Maximum likelihood.** For $Y \sim N(X\beta, \sigma^2 I)$, the log-likelihood is $\ell(\beta, \sigma^2) = -\tfrac n2\log(2\pi\sigma^2) - \tfrac{1}{2\sigma^2}(y - X\beta)'(y - X\beta)$. Its gradient in $\beta$ is $\tfrac{1}{\sigma^2}X'(y - X\beta)$, zero at the least squares estimate; the Hessian $-X'X/\sigma^2$ gives the information matrix $X'X/\sigma^2$, whose inverse is $\text{var}(\hat\beta)$. In logistic regression (Module 9) the gradient has no closed-form zero and the computer finds it by Newton–Raphson, using the same gradient and Hessian.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q12 <- c("$2\\beta$", answer = "$2\\lambda\\beta$", "$\\lambda\\beta'\\beta$")
+why12 <- c("This is the gradient of $\\beta'\\beta$; the constant $\\lambda$ stays in front.",
+           "$\\lambda\\beta'\\beta = \\beta'(\\lambda I)\\beta$, and the rule for a symmetric $A = \\lambda I$ gives $2\\lambda I\\beta = 2\\lambda\\beta$. Added to the gradient of the sum of squares, it leads to the ridge estimator $(X'X + \\lambda I)^{-1}X'y$.",
+           "That is the function itself, a single number; the gradient is a vector.")
+cat("**12.** Ridge regression adds the penalty $\\lambda\\beta'\\beta$ to the sum of squares. What is the gradient of the penalty?", quiz_mcq(q12, why12))
+```
+:::::

@@ -1,0 +1,91 @@
+<!-- Section 9.2 of Module 9: Introduction to logistic regression. Included by odds.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+$\text{odds} = p/(1 - p)$ runs from 0 to $\infty$; the **log-odds**, or **logit**, $\log\{p/(1-p)\}$, runs from $-\infty$ to $\infty$. Any straight line is a valid model for the log-odds. Back-transform with $p = \dfrac{e^{\eta}}{1 + e^{\eta}}$, where $\eta = \beta_0 + \beta_1 x$.
+:::
+
+The odds compare the chance that the event happens with the chance that it doesn't. A probability of 0.2 is odds of $0.2/0.8 = 0.25$ ("1 to 4"); a probability of 0.5 is odds of 1. Taking logs stretches the odds over the whole real line, with $p = 0.5$ at log-odds 0, so the log-odds can be modelled by a straight line without ever producing an impossible probability. The model is
+
+$$
+\text{logit}\, p(x) = \log\frac{p(x)}{1 - p(x)} = \beta_0 + \beta_1 x,
+\qquad\text{equivalently}\qquad
+p(x) = \frac{e^{\beta_0 + \beta_1 x}}{1 + e^{\beta_0 + \beta_1 x}}.
+$$
+
+```{r}
+#| label: fig-scales
+#| fig-cap: "The same three probabilities on the probability, odds and log-odds scales. For small probabilities the odds and the probability are close (0.05 and 0.053), which is why odds ratios approximate risk ratios when the event is rare."
+#| fig-alt: "Three horizontal number lines. Probability from 0 to 1 with marks at 0.05, 0.5 and 0.9. Odds from 0 to 10 with marks at 0.053, 1 and 9. Log-odds from minus 4 to 4 with marks at minus 2.94, 0 and 2.2."
+#| fig-height: 2.2
+pp <- c(0.05, 0.5, 0.9)
+sc <- rbind(data.frame(scale = "Probability", pos = pp, lab = pp, lo = 0, hi = 1),
+            data.frame(scale = "Odds", pos = pp / (1 - pp) / 10, lab = round(pp / (1 - pp), 3), lo = 0, hi = 1),
+            data.frame(scale = "Log-odds", pos = (log(pp / (1 - pp)) + 4) / 8, lab = round(log(pp / (1 - pp)), 2), lo = 0, hi = 1))
+sc$scale <- factor(sc$scale, levels = c("Probability", "Odds", "Log-odds"))
+ends <- data.frame(scale = factor(levels(sc$scale), levels = levels(sc$scale)), l = c("0", "0", "−4"), r = c("1", "10", "4"))
+ggplot(sc, aes(pos, scale)) + geom_segment(aes(x = 0, xend = 1, yend = scale), colour = "grey60") +
+  geom_point(aes(colour = factor(pos > 0.3 & pos < 0.7 | pos == 0.5)), size = 3, colour = rep(c(rm1_blue, rm1_green, rm1_orange), 3)) +
+  geom_text(aes(label = lab), vjust = -1, size = 3.3) +
+  geom_text(data = ends, aes(x = -0.04, y = scale, label = l), size = 3, colour = "grey40") +
+  geom_text(data = ends, aes(x = 1.04, y = scale, label = r), size = 3, colour = "grey40") +
+  scale_y_discrete(limits = rev) + labs(x = NULL, y = NULL) +
+  theme(axis.text.x = element_blank(), panel.grid = element_blank())
+```
+
+::::: {.activity .try-it .column-page-right}
+### Try it: the logistic curve explorer {#try-logistic}
+
+The model is $\text{logit}\,p = \beta_0 + \beta_1\,\text{age}$, starting from the fit to WCGS. The dots are the observed proportions with CHD at each age. Change the coefficients and watch both scales.
+
+```{r}
+#| echo: false
+#| results: asis
+fence <- strrep("`", 3)   # a literal triple backtick here would end the chunk
+obs_json <- paste0("[", paste(sprintf('{"x":%d,"p":%.4f,"n":%d}', obs_age$age, obs_age$p, obs_age$n), collapse = ","), "]")
+cat(fence, "{=html}\n", sep = "")
+cat(sprintf(
+'<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="lw" role="group" aria-label="Logistic curve explorer" data-obs=\'%s\' data-xmin="35" data-xmax="65" data-xa="45" data-xb="55" data-xlab="Age (years)" data-xname="age">
+  <div class="lw-eq" data-l="eq"></div>
+  <div class="lw-panels">
+    <svg data-l="p" viewBox="0 0 330 250" role="img" aria-label="Probability of CHD against age: an S-shaped curve"></svg>
+    <svg data-l="logit" viewBox="0 0 330 250" role="img" aria-label="Log-odds of CHD against age: a straight line"></svg>
+  </div>
+  <div class="lw-ctl">
+    <label>β₀: intercept <span data-show="b0"></span><input type="range" data-l="b0" min="-12" max="4" step="0.05" value="%.2f"></label>
+    <label>β₁: change in log-odds per year of age <span data-show="b1"></span><input type="range" data-l="b1" min="-0.2" max="0.3" step="0.002" value="%.3f"></label>
+    <label class="chk"><input type="checkbox" data-l="wide"> Show ages 0–120 (the whole S)</label>
+  </div>
+  <div class="lw-out" data-l="out"></div>
+  <div class="lw-btns">Presets:
+    <button type="button" data-preset=\'{"b0":%.2f,"b1":%.3f}\'>WCGS estimates</button>
+    <button type="button" data-preset=\'{"b0":-2.4,"b1":0}\'>No association</button>
+    <button type="button" data-preset=\'{"b0":-12,"b1":0.25}\'>Steep</button>
+  </div>
+</div>
+<script src="../../assets/logit-widget.js"></script>
+', obs_json, ba[1], ba[2], ba[1], ba[2]))
+cat(fence, "\n", sep = "")
+```
+
+Things to try:
+
+- With the WCGS estimates, compare the odds ratio per year and per 10 years. The OR per 10 years is the OR per year raised to the 10th power.
+- Tick **Show ages 0–120**. Within the observed ages (39–59) the curve is nearly straight; the S only shows over a wide range.
+- Compare the risk difference and risk ratio between ages 45 and 55 for different $\beta_0$ with $\beta_1$ fixed. The odds ratio stays the same; the risk difference and risk ratio don't.
+- Set $\beta_1 = 0$: the curve is flat and the odds ratio is 1.
+:::::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**1.** The probability of an event is 0.2. What are the odds? Give two decimal places.",
+    quiz_num(0.25, tol = 0.005, why = "$0.2/(1 - 0.2) = 0.2/0.8 = 0.25$: the event is a quarter as likely to happen as not."))
+cat("\n\n**2.** The log-odds of an event is 0. What is its probability?",
+    quiz_num(0.5, tol = 0.005, why = "Log-odds 0 means odds $e^0 = 1$, so $p/(1-p) = 1$ and $p = 0.5$."))
+```
+:::::

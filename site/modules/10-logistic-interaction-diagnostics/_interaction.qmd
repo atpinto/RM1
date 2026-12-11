@@ -1,0 +1,111 @@
+<!-- Section 10.1 of Module 10: Logistic regression: interaction, prediction and diagnostics. Included by interaction.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+An interaction is a product term on the **log-odds** scale: $\text{logit}\,p = \beta_0 + \beta_1 x_1 + \beta_2 x_2 + \beta_3 x_1 x_2$. On the **odds ratio** scale it is multiplicative: the OR for $x_1$ when $x_2 = 1$ is $e^{\beta_1} \times e^{\beta_3}$. Report the OR in each subgroup, using a linear combination for the CI.
+:::
+
+### Video 1: interaction and prediction
+
+::: {.panel-tabset group="language"}
+## R
+
+{{< video https://www.youtube.com/embed/mlIuhqOu-VM title="Interaction and prediction in logistic regression, R" aspect-ratio="16x9" >}}
+
+## Stata
+
+{{< video https://www.youtube.com/embed/O7oPfDeabB8 title="Interaction and prediction in logistic regression, Stata" aspect-ratio="16x9" >}}
+:::
+
+Interaction (effect modification) means the same as in linear regression (Week 6): the effect of one covariate depends on the value of another. Logistic regression adds one twist. The product term is added on the log-odds scale, but we report odds ratios, and exponentiating turns sums into products.
+
+### Two binary covariates
+
+Does the association between arcus senilis and CHD in `r dataset("wcgs")` depend on age? Define `bage_50` = 1 for men aged 50 or over, 0 otherwise.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+wcgs$bage_50 <- as.numeric(wcgs$age >= 50)    # 1 = aged 50 or over
+
+# arcus * bage_50 gives arcus + bage_50 + arcus:bage_50 (both are coded 0/1)
+fit <- glm(chd69 ~ arcus * bage_50, family = binomial, data = wcgs)
+summary(fit)
+exp(cbind(OR = coef(fit), confint.default(fit)))
+
+# OR for arcus in men aged 50+: exp(beta1 + beta3), CI from a linear combination
+library(multcomp)
+lc <- summary(glht(fit, linfct = c("arcus + arcus:bage_50 = 0")))$test
+exp(c(OR = lc$coefficients, lower = lc$coefficients - 1.96 * lc$sigma,
+      upper = lc$coefficients + 1.96 * lc$sigma))
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+gen bage50 = (age >= 50)
+
+logistic chd69 i.arcus##i.bage50, coef
+logistic chd69 i.arcus##i.bage50          // ORs: the arcus OR is for men under 50
+
+* OR for arcus in men aged 50+
+lincom 1.arcus + 1.arcus#1.bage50, or
+```
+:::
+
+```{r}
+#| label: fig-int-bb
+#| fig-cap: "Proportion with CHD by arcus and age group (the four fitted probabilities from the interaction model). Arcus is associated with a clear increase in CHD in men under 50, and almost none in men aged 50 or over."
+#| fig-alt: "Two lines from no arcus to arcus. Under 50: rises from about 5% to 10%. 50 and over: almost flat at about 12%."
+#| fig-height: 3.2
+#| out-width: "70%"
+dp <- data.frame(arcus = rep(c("No arcus", "Arcus"), 2), age = rep(c("Under 50", "50 or over"), each = 2), p = c(props[, 1], props[, 2]))
+dp$arcus <- factor(dp$arcus, levels = c("No arcus", "Arcus"))
+ggplot(dp, aes(arcus, p, colour = age, group = age)) + geom_line(linewidth = 1.2) + geom_point(size = 3.5) +
+  geom_text(aes(label = sprintf("%.1f%%", 100 * p)), vjust = -1, size = 3.3, show.legend = FALSE) +
+  scale_colour_manual(values = c(`Under 50` = rm1_blue, `50 or over` = rm1_orange), name = NULL) +
+  scale_y_continuous(labels = scales::percent, limits = c(0, 0.15)) +
+  labs(x = NULL, y = "Proportion with CHD") + theme(legend.position = "top")
+```
+
+The interaction is statistically significant ($p = `r f3(summary(fit_bb)$coefficients[4, 4])`$). In men under 50, the OR for arcus is $e^{\hat\beta_1} = `r f2(exp(bb[2]))`$ (95% CI `r f2(ci_bb[2, 1])` to `r f2(ci_bb[2, 2])`). In men aged 50 or over it is $e^{\hat\beta_1 + \hat\beta_3} = `r f2(or_old[1])`$ (`r f2(or_old[2])` to `r f2(or_old[3])`): no evidence of an association. The ratio of the two ORs is $e^{\hat\beta_3} = `r f2(exp(bb[4]))`$.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: the log-odds in the four groups, why $\beta_3$ is a difference of log ORs, and why it multiplies the OR]{.deriv-text} [Open the animation](interaction-derivation.html){.deriv-btn target="_blank"}
+:::
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Interaction on which scale?
+"No interaction" in logistic regression means the **odds ratios** are the same in each subgroup. That isn't the same as the **risk differences** being the same. In the figure, the risk difference for arcus is about 5 percentage points under 50 and under 1 point at 50+; on the risk ratio scale the pattern would be different again. Whether an interaction is present can depend on the scale. Logistic regression tests it on the odds ratio scale.
+:::
+
+### A binary and a continuous covariate {#binary-continuous}
+
+::: {.column-margin .reading}
+**Reading:** Book section 5.2.4 (pp. 163–165), on an interaction between age (continuous) and arcus.
+:::
+
+With a continuous covariate the idea is the same: the OR per year of age is $e^{\beta_\text{age}}$ in men without arcus and $e^{\beta_\text{age} + \beta_\text{arcus:age}}$ in men with arcus. This is the first independent exercise below.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("$e^{\\beta_1} + e^{\\beta_3}$",
+        answer = "$e^{\\beta_1} \\times e^{\\beta_3}$",
+        "$e^{\\beta_3}$")
+why1 <- c("Effects add on the log-odds scale, so on the OR scale they multiply.",
+          "The log OR is $\\beta_1 + \\beta_3$, so the OR is $e^{\\beta_1 + \\beta_3} = e^{\\beta_1} e^{\\beta_3}$.",
+          "$e^{\\beta_3}$ is the ratio of the two ORs, not the OR itself.")
+cat("**1.** In $\\text{logit}\\,p = \\beta_0 + \\beta_1 x_1 + \\beta_2 x_2 + \\beta_3 x_1 x_2$ with binary $x_1$ and $x_2$, what is the OR for $x_1$ when $x_2 = 1$?", quiz_mcq(q1, why1))
+```
+:::::

@@ -1,0 +1,62 @@
+<!-- Section 5.7 of Module 5: Multiple linear regression theory. Included by likelihood.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+If the errors are normal, the least squares estimate of $\beta$ is also the **maximum likelihood estimate**. The likelihood estimate of $\sigma^2$, $\text{SSE}/n$, is slightly biased; software uses the unbiased MSE instead.
+:::
+
+Under the normal error model, $y_i \sim N(x_i'\beta, \sigma^2)$ independently, where $x_i'$ is row $i$ of $X$. The log-likelihood is
+
+$$
+\ell(\beta, \sigma^2) = -\frac{n}{2}\log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\sum_{i=1}^n \big(y_i - x_i'\beta\big)^2
+= -\frac{n}{2}\log(2\pi\sigma^2) - \frac{S(\beta)}{2\sigma^2}.
+$$
+
+For any fixed $\sigma^2$, the first term doesn't involve $\beta$, and the second is $-S(\beta)$ times a positive constant. So the $\beta$ that **maximises** the log-likelihood is the one that **minimises** the sum of squares: $\hat\beta_{\text{ML}} = \hat\beta_{\text{LS}}$.
+
+```{r}
+#| label: fig-ml
+#| fig-cap: "Least squares and maximum likelihood give the same slope. For the 7-point example, the sum of squares $S$ (left) and the normal log-likelihood $\\ell$ (right) as the slope varies (with the intercept at its best value for each slope, and $\\sigma^2$ at its maximum likelihood estimate). One curve is an upside-down, rescaled copy of the other, so the minimum of one and the maximum of the other are at the same slope."
+#| fig-alt: "Two curves side by side. The left is a U-shaped parabola with its minimum marked at a slope of 1.46. The right is an upside-down parabola with its maximum marked at the same slope."
+#| fig-height: 3.5
+b1s <- seq(0.4, 2.5, length.out = 200)
+xbar <- mean(test_data$xx); yb <- mean(test_data$yy)
+S <- sapply(b1s, function(s) sum((test_data$yy - (yb - s * xbar) - s * test_data$xx)^2))
+s2ml <- sum(resid(fit7)^2) / nrow(test_data)
+LL <- -nrow(test_data) / 2 * log(2 * pi * s2ml) - S / (2 * s2ml)
+curves <- rbind(data.frame(slope = b1s, val = S, what = "Sum of squares S(β): minimise"),
+                data.frame(slope = b1s, val = LL, what = "Log-likelihood ℓ(β): maximise"))
+curves$what <- factor(curves$what, levels = unique(curves$what))
+best <- data.frame(slope = unname(b7[2]), what = levels(curves$what),
+                   val = c(sum(resid(fit7)^2), -nrow(test_data) / 2 * log(2 * pi * s2ml) - nrow(test_data) / 2))
+best$what <- factor(best$what, levels = levels(curves$what))
+ggplot(curves, aes(slope, val)) +
+  geom_line(colour = rm1_blue, linewidth = 1.1) +
+  geom_vline(xintercept = b7[2], linetype = "dashed", colour = "grey40") +
+  geom_point(data = best, colour = rm1_orange, size = 3) +
+  facet_wrap(~what, scales = "free_y") +
+  labs(x = expression("Slope " * beta[1]), y = NULL) +
+  theme(strip.text = element_text(face = "bold", hjust = 0))
+```
+
+Maximising over $\sigma^2$ as well gives
+
+$$
+\hat\sigma^2_{\text{ML}} = \frac{(Y - X\hat\beta)'(Y - X\hat\beta)}{n} = \frac{\text{SSE}}{n} = \frac{n - (p+1)}{n}\,\text{MSE}.
+$$
+
+It divides by $n$ instead of $n - (p+1)$, so it underestimates $\sigma^2$ on average. The bias is negligible in large samples but not in small ones: for the 7-point example, $\text{SSE}/n = `r sprintf("%.1f", sum(resid(fit7)^2)/7)`$ while $\text{MSE} = `r sprintf("%.1f", sum(resid(fit7)^2)/5)`$. Regression software reports the unbiased MSE.
+
+The $F$-tests of multiple regression are also **likelihood ratio tests**. For normal errors the $F$ distribution is exact; as $n$ grows, the test statistic multiplied by its numerator df approaches the chi-squared distribution that applies to all likelihood ratio tests in large samples. This connection matters because the generalised linear models later in the unit, starting with logistic regression in Week 9, are fitted by maximum likelihood, not least squares.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**11.** A regression with 2 covariates and an intercept is fitted to 13 people, and SSE = 120. What is the maximum likelihood estimate of $\\sigma^2$? Give two decimal places.",
+    quiz_num(round(120/13, 2), tol = 0.006,
+             why = sprintf("$\\hat\\sigma^2_{\\text{ML}} = \\text{SSE}/n = 120/13 = %.2f$. The MSE, which software reports, is $120/(13 - 3) = 12.00$.", 120/13)))
+```
+:::::

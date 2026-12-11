@@ -1,0 +1,100 @@
+<!-- Section 12.4 of Module 12: Building and validating logistic regression models. Included by calibration.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A calibration plot compares predicted probabilities with observed proportions across the range of risk, ideally in validation data. Summarise it with the **calibration-in-the-large** (are predictions too high or too low on average? ideal 0) and the **calibration slope** (are they too extreme or too modest? ideal 1).
+:::
+
+### Video 2: calibration
+
+::: {.panel-tabset group="language"}
+## R
+
+{{< video https://www.youtube.com/embed/mFZSkriV6Gc title="Calibration plots, R" aspect-ratio="16x9" >}}
+
+## Stata
+
+{{< video https://www.youtube.com/embed/blw8FfWCrts title="Calibration plots, Stata" aspect-ratio="16x9" >}}
+:::
+
+A model can discriminate well and still predict the wrong risks (Week 11). Poorly calibrated risks mislead patients and clinicians, so a prediction model must be checked over the whole range of predicted values: perhaps the WCGS model is right for men at low risk but not for those at high risk. Calibration plots are also affected by optimism, so draw them on validation data. Cross-validation is awkward here (there is no simple way to combine 10 calibration plots), so we use the split sample.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+#| fig-show: hide
+# Calibration of the development-set model in the validation half
+vld$lp <- qlogis(vld$pred)                          # predicted log-odds
+
+# calibration-in-the-large: intercept with the predicted log-odds as an offset (ideal 0)
+coef(glm(chd69 ~ offset(lp), family = binomial, data = vld))
+# calibration slope: coefficient of the predicted log-odds (ideal 1)
+coef(glm(chd69 ~ lp, family = binomial, data = vld))["lp"]
+
+# observed vs predicted in 10 groups of predicted risk
+g <- cut(vld$pred, quantile(vld$pred, 0:10 / 10), include.lowest = TRUE)
+cbind(predicted = tapply(vld$pred, g, mean), observed = tapply(vld$chd69, g, mean))
+
+# rms draws the plot with a smoother and grouped points. Its "Slope" is the
+# calibration slope; its "Intercept" is estimated together with the slope, so it is
+# not the calibration-in-the-large computed above
+library(rms)
+val.prob(vld$pred, vld$chd69, g = 10)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* continuing from the split-sample example: fitted = predictions from the development fit
+* pmcalplot: ssc install pmcalplot (it needs the package sed9_2: findit sed9_2)
+pmcalplot fitted chd69 if val == 0, ci           // apparent: development set
+pmcalplot fitted chd69 if val == 1, ci           // validation set: the one we want
+* groups defined by clinical risk thresholds, useful for decision making
+pmcalplot fitted chd69 if val == 1, cut(.05 .10 .15 .20) ci
+```
+:::
+
+```{r}
+#| label: fig-cal
+#| fig-cap: "Calibration of the CHD model in the validation half: observed proportion against mean predicted probability in tenths of predicted risk (points with 95% CIs), a smoother through the individual outcomes (green), and the line of perfect calibration (dashed). Ticks at the bottom show the predicted risks of men with (up) and without (down) CHD."
+#| fig-alt: "Ten points close to the dashed diagonal up to a predicted risk of about 0.15, then one point at predicted 0.25 with observed 0.18, below the line. A green smoother follows the points. Rug marks along the bottom."
+#| fig-height: 3.8
+#| out-width: "75%"
+sm <- as.data.frame(lowess(vld$pred, vld$chd69, iter = 0)); names(sm) <- c("pred", "obs")
+ggplot(calg, aes(pred, obs)) + geom_abline(linetype = "dashed", colour = "grey50") +
+  geom_line(data = sm, colour = rm1_green, linewidth = 1) +
+  geom_errorbar(aes(ymin = lo, ymax = hi), width = 0, colour = rm1_blue, alpha = 0.6) + geom_point(colour = rm1_blue, size = 2.8) +
+  geom_rug(data = vld[vld$chd69 == 0, ], aes(pred), inherit.aes = FALSE, sides = "b", alpha = 0.15, colour = rm1_blue) +
+  geom_rug(data = vld[vld$chd69 == 1, ], aes(pred), inherit.aes = FALSE, sides = "t", alpha = 0.3, colour = rm1_orange) +
+  coord_cartesian(xlim = c(0, 0.4), ylim = c(0, 0.4)) +
+  labs(x = "Predicted probability (development model)", y = "Observed proportion with CHD")
+```
+
+The plot is close to the diagonal, except in the highest tenth of risk, where the model overestimates CHD (the 95% CI just reaches the line). The calibration-in-the-large is `r f2(cal_large)`, close to 0: on average the predictions are about right and the calibration slope is `r f2(cal_slope)`: the predictions are a little too extreme, the usual sign of mild overfitting. In external validation we'd fit the model to all the WCGS data and draw the plot in the new data.
+
+What if calibration is poor? This happens most often in external validation, for example when the baseline risk in the new population is higher. There is no single fix. The options are, in increasing order of change: re-estimate the intercept (recalibration-in-the-large); re-estimate the intercept and a common slope applied to the linear predictor (logistic recalibration); re-estimate some or all coefficients; or build a different model. The Steyerberg and Vergouwe reading discusses these.
+
+::: {.column-margin .reading}
+**Optional reading:** Van Calster B et al. (2019). Calibration: the Achilles heel of predictive analytics. *BMC Medicine* 17: 230. [DOI: 10.1186/s12916-019-1466-7](https://doi.org/10.1186/s12916-019-1466-7). Clear examples and plots of the levels of calibration.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q2 <- c("The predictions are too high on average",
+        answer = "The predictions are too extreme: too low for low-risk and too high for high-risk patients",
+        "The model discriminates poorly")
+why2 <- c("Too high on average shows up as a negative calibration-in-the-large, not a slope below 1.",
+          "A slope below 1 means the observed log-odds change less than the predicted ones: the model spreads the predictions too far, the signature of overfitting.",
+          "Discrimination is measured by the AUC; the slope is about calibration.")
+cat("**2.** In external validation the calibration slope is 0.7. What does that mean?", quiz_mcq(q2, why2))
+```
+:::::

@@ -1,0 +1,101 @@
+<!-- Section 3. of Extra: Matrix algebra for statisticians. Included by special.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+An **idempotent** matrix satisfies $AA = A$. Symmetric idempotent matrices are **projections**: the hat matrix $H$, the residual-maker $I - H$ and the centring matrix $C$ are the three you will meet. For any of them, rank = trace.
+:::
+
+### Projections
+
+The **centring matrix** $C = I_n - \tfrac1n J$, with $J = 11'$, subtracts the mean:
+
+$$
+Cy = y - \bar y\,1 = \begin{bmatrix} y_1 - \bar y \\ \vdots \\ y_n - \bar y \end{bmatrix}, \qquad
+y'Cy = (Cy)'(Cy) = \sum_{i=1}^n (y_i - \bar y)^2.
+$$
+
+The second identity uses $C' = C$ and $CC = C$: centring data that are already centred changes nothing. The **hat matrix** $H = X(X'X)^{-1}X'$ projects $y$ onto the fitted values, $\hat y = Hy$, and $I - H$ produces the residuals, $e = (I - H)y$. Both are symmetric and idempotent, $HX = X$ (fitting the model to one of its own columns reproduces it exactly) and $H(I - H) = 0$: fitted values and residuals are at right angles, which is the geometry of least squares in Module 5, §3.
+
+The rank of a symmetric idempotent matrix equals its trace. So
+
+$$
+\text{tr}(H) = \text{tr}\big(X(X'X)^{-1}X'\big) = \text{tr}\big((X'X)^{-1}X'X\big) = \text{tr}(I_{p+1}) = p + 1,
+\qquad \text{tr}(I - H) = n - p - 1, \qquad \text{tr}(C) = n - 1.
+$$
+
+These are the degrees of freedom of the model, of the residuals and of the total sum of squares. The middle step is the cyclic rule for the trace.
+
+### Positive definite matrices and eigenvalues
+
+A symmetric matrix $A$ is **positive definite** if $a'Aa > 0$ for every vector $a \neq 0$, and **positive semi-definite** if $a'Aa \ge 0$. Every variance-covariance matrix is at least positive semi-definite, because $a'\Sigma a$ is the variance of $a'Y$ (§5) and a variance can't be negative. $X'X$ is positive definite when $X$ has full column rank: $a'X'Xa = (Xa)'(Xa)$ is a sum of squares, zero only if $Xa = 0$.
+
+Every symmetric matrix can be written as $A = Q\Lambda Q'$, where $\Lambda = \text{diag}(\lambda_1, \dots, \lambda_n)$ holds the **eigenvalues** and the columns of $Q$ are the matching **eigenvectors**, with $Q'Q = I$ (the spectral decomposition). Then:
+
+- $A$ is positive definite if and only if all $\lambda_i > 0$; semi-definite if all $\lambda_i \ge 0$
+- $\det(A) = \prod_i \lambda_i$ and $\text{tr}(A) = \sum_i \lambda_i$
+- a symmetric idempotent matrix has eigenvalues 0 and 1 only, so its trace counts the 1s and equals its rank
+- a positive definite $A$ has a square root $A^{1/2} = Q\Lambda^{1/2}Q'$ and a **Cholesky factor**, a lower-triangular $L$ with $LL' = A$. §5 uses $L$ to simulate correlated data.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# The centring matrix for n = 7
+n <- 7
+C <- diag(n) - matrix(1, n, n) / n
+y <- c(100, 130, 125, 98, 149, 89, 149)
+all.equal(drop(C %*% y), y - mean(y))          # centring
+all.equal(C %*% C, C)                          # idempotent
+c(sum(diag(C)), qr(C)$rank)                    # trace = rank = n - 1
+
+# The hat matrix for test_data: trace = number of coefficients
+X <- cbind(1, c(10, 20, 25, 18, 43, 13, 50))
+H <- X %*% solve(t(X) %*% X) %*% t(X)
+sum(diag(H))
+
+# Eigenvalues: positive definite or not?
+eigen(matrix(c(2, 1, 1, 3), 2))$values         # both > 0
+eigen(H)$values |> round(10)                   # 0s and 1s
+t(chol(matrix(c(2, 1, 1, 3), 2)))              # Cholesky: R returns the upper factor, so transpose
+```
+
+## Stata
+
+```{stata}
+*| collapse: true
+mata:
+n = 7
+C = I(n) - J(n, n, 1/n)                        // centring matrix
+y = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)
+C * y                                          // deviations from the mean
+mreldif(C * C, C)                              // 0: idempotent
+trace(C), rank(C)
+
+X = J(n, 1, 1), (10 \ 20 \ 25 \ 18 \ 43 \ 13 \ 50)
+H = X * invsym(X' * X) * X'
+trace(H)
+
+symeigenvalues((2, 1 \ 1, 3))                  // both > 0
+cholesky((2, 1 \ 1, 3))                        // Mata returns the lower factor L
+end
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**5.** A regression with 4 covariates and an intercept is fitted to 100 people. What is $\\text{tr}(I - H)$?",
+    quiz_num(95, tol = 0,
+             why = "$\\text{tr}(I_{100}) - \\text{tr}(H) = 100 - (4 + 1) = 95$: the residual degrees of freedom."))
+q6 <- c("$\\begin{bmatrix} 1 & 2 \\\\ 2 & 1 \\end{bmatrix}$", answer = "$\\begin{bmatrix} 4 & 2 \\\\ 2 & 3 \\end{bmatrix}$", "$\\begin{bmatrix} 1 & 0 \\\\ 3 & 1 \\end{bmatrix}$")
+why6 <- c("Its eigenvalues are 3 and $-1$. With $a = (1, -1)'$, $a'Aa = 1 - 4 + 1 = -2$, a negative \"variance\".",
+          "Symmetric, with eigenvalues $(7 \\pm \\sqrt{17})/2 \\approx 5.56$ and $1.44$, both positive. As a covariance matrix: variances 4 and 3, correlation $2/\\sqrt{12} = 0.58$.",
+          "It isn't symmetric, and covariance matrices always are.")
+cat("\n\n**6.** Which of these could be a variance-covariance matrix?", quiz_mcq(q6, why6))
+```
+:::::

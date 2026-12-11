@@ -1,0 +1,118 @@
+<!-- Section 5.4 of Module 5: Multiple linear regression theory. Included by inference.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+If the errors have mean 0 and variance $\sigma^2 I$, then $\hat\beta$ is unbiased with $\text{var}(\hat\beta) = \sigma^2 (X'X)^{-1}$. Replace $\sigma^2$ by the MSE to get the standard errors. Normality of the errors is what makes the $t$-tests and confidence intervals exact.
+:::
+
+### Lecture 2
+
+::: {.panel-tabset group="language"}
+## R
+
+```{=html}
+<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/8b1db15b-4c2d-4160-8606-2f5249cf4534" title="Week 5 lecture 2 (R)" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
+```
+
+## Stata
+
+```{=html}
+<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/0c4e181b-c9c7-4080-8b01-8dca9fe6d7ad" title="Week 5 lecture 2 (Stata)" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
+```
+:::
+
+### Mean and variance of $\hat\beta$
+
+The first results need no assumption about the *shape* of the error distribution, only $\varepsilon \sim (0, \sigma^2 I_n)$. Substituting $Y = X\beta + \varepsilon$ into the formula for $\hat\beta$:
+
+$$
+\hat\beta = (X'X)^{-1}X'(X\beta + \varepsilon) = \beta + (X'X)^{-1}X'\varepsilon
+\quad\Longrightarrow\quad
+\text{E}(\hat\beta) = \beta.
+$$
+
+So $\hat\beta$ is **unbiased**. For the variance, use the rule $\text{var}(CY) = C\,\text{var}(Y)\,C'$ for any fixed matrix $C$, here with $C = (X'X)^{-1}X'$ and $\text{var}(Y) = \sigma^2 I_n$:
+
+$$
+\text{var}(\hat\beta) = (X'X)^{-1}X' \,\sigma^2 I_n\, X(X'X)^{-1} = \sigma^2 (X'X)^{-1}.
+$$
+
+This is the **variance-covariance matrix** of $\hat\beta$: a $(p+1)\times(p+1)$ matrix with the variances of the estimates on the diagonal and the covariances between pairs of estimates off the diagonal. For simple linear regression its (2,2) element is $\sigma^2 / \sum_i (x_i - \bar x)^2$, the formula from Week 1.
+
+In practice $\sigma^2$ is unknown. Its unbiased estimate is the mean square for error, $\text{MSE} = \text{SSE}/[n - (p+1)]$ (§5), so
+
+$$
+\widehat{\text{var}}(\hat\beta) = \text{MSE} \times (X'X)^{-1}, \qquad \text{SE}(\hat\beta_j) = \sqrt{j\text{th diagonal element}}.
+$$
+
+If, in addition, the errors are normally distributed, $(\hat\beta_j - \beta_j)/\text{SE}(\hat\beta_j)$ has a $t$ distribution with $n - (p+1)$ degrees of freedom. That is where the $t$-tests and confidence intervals in every regression output come from.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Continuing with fit, X and Y from §2
+e   <- Y - X %*% b                          # residuals
+MSE <- sum(e^2) / (nrow(X) - ncol(X))       # SSE / (n - (p+1))
+V   <- MSE * solve(t(X) %*% X)              # estimated var(beta-hat)
+sqrt(diag(V))                               # standard errors
+
+# R computes the same matrix with vcov()
+vcov(fit)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Continuing with X, Y and b from §2
+matrix e = Y - X*b                          // residuals
+matrix SSE = e'*e
+scalar MSE = SSE[1,1] / (rowsof(X) - colsof(X))
+matrix V = MSE * inv(X'*X)                  // estimated var(beta-hat)
+matrix list V
+
+* Stata stores the same matrix after regress as e(V)
+quietly regress glucose exercise age drinkany BMI
+matrix list e(V)
+```
+:::
+
+### Why the covariances matter: linear combinations
+
+The off-diagonal elements are needed whenever we estimate a combination of coefficients. For any vector of constants $a$, the rule $\text{var}(CY) = C\,\text{var}(Y)\,C'$ gives
+
+$$
+\text{var}(a'\hat\beta) = a'\,\text{var}(\hat\beta)\,a.
+$$
+
+In Week 4 you compared two physical activity groups with $\beta_4 - \beta_5$, which is $a'\beta$ with $a = (0, 0, 0, 0, 1, -1, \dots)'$. Multiplying out:
+
+$$
+\widehat{\text{var}}(\hat\beta_4 - \hat\beta_5) = \widehat{\text{var}}(\hat\beta_4) + \widehat{\text{var}}(\hat\beta_5) - 2\,\widehat{\text{cov}}(\hat\beta_4, \hat\beta_5).
+$$
+
+Its square root is the standard error that `lincom` in Stata and `glht` in R report. Ignoring the covariance term would give the wrong standard error. A predicted mean (§6) is another linear combination, with $a$ the covariate values of the person.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat(sprintf("**6.** In the glucose model, the diagonal element of $\\widehat{\\text{var}}(\\hat\\beta)$ for `exercise` is %.5f. What is the standard error of $\\hat\\beta_{\\text{exercise}}$? Give three decimal places.", V["exerciseyes", "exerciseyes"]),
+    quiz_num(round(se["exerciseyes"], 3), tol = 0.0006,
+             why = sprintf("The standard error is the square root of the variance: $\\sqrt{%.5f} = %.3f$, the Std. Error in the regression output.", V["exerciseyes", "exerciseyes"], se["exerciseyes"])))
+
+q7 <- c("$\\widehat{\\text{var}}(\\hat\\beta_1) + \\widehat{\\text{var}}(\\hat\\beta_2)$",
+        answer = "$\\widehat{\\text{var}}(\\hat\\beta_1) + \\widehat{\\text{var}}(\\hat\\beta_2) + 2\\,\\widehat{\\text{cov}}(\\hat\\beta_1, \\hat\\beta_2)$",
+        "$\\widehat{\\text{var}}(\\hat\\beta_1) + \\widehat{\\text{var}}(\\hat\\beta_2) - 2\\,\\widehat{\\text{cov}}(\\hat\\beta_1, \\hat\\beta_2)$")
+why7 <- c("This would only be right if the two estimates were uncorrelated. In general they aren't.",
+          "With $a = (0, 1, 1, 0, \\dots)'$, $a'Va$ adds the two variances and twice the covariance. For a *difference* the covariance is subtracted.",
+          "That is the variance of the difference $\\hat\\beta_1 - \\hat\\beta_2$. For a sum the covariance is added.")
+cat("\n\n**7.** What is $\\widehat{\\text{var}}(\\hat\\beta_1 + \\hat\\beta_2)$?", quiz_mcq(q7, why7))
+```
+:::::

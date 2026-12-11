@@ -1,0 +1,193 @@
+<!-- Section 3.3 of Module 3: Binary covariates, outliers and influential observations. Included by measures.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+**Leverage** $h_i$ measures how far $x_i$ is from the other $x$ values. **DFBETA** is the change in a coefficient when observation $i$ is deleted. **Cook's distance** $D_i$ combines leverage and the residual into one number for the overall influence of observation $i$.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book section 4.7.4, "Outlying, high leverage, and influential points" (pp. 124–128), which adds DFBETA plots. It appears after multiple regression (Module 4) is introduced, but only a few parts refer to more than one covariate.
+:::
+
+We use a tiny simulated dataset with 10 observations, where the 10th value of $x$ was chosen to be far from the others.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| fig-height: 4
+#| out-width: "60%"
+set.seed(1011)                    # makes the random numbers reproducible
+x <- rnorm(9)                     # 9 values from a standard normal
+x[10] <- 5                        # a 10th value far from the others
+y <- rnorm(10, 0.5 + 2 * x, 1)    # y = 0.5 + 2x + normal error (SD 1)
+
+lmodel <- lm(y ~ x)               # fit the least squares line
+plot(x, y)                        # plot the data
+abline(lmodel, col = "red")       # add the fitted line
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+clear
+set seed 1011                     // makes the random numbers reproducible
+set obs 10                        // 10 observations
+generate id = _n                  // an id for each observation
+generate x = rnormal()            // values from a standard normal
+replace x = 5 in 10               // a 10th value far from the others
+generate y = rnormal(0.5 + 2*x, 1) // y = 0.5 + 2x + normal error (SD 1)
+
+regress y x                       // fit the least squares line
+twoway (scatter y x) (lfit y x)   // plot the data and the fitted line
+```
+
+Stata's random number generator is different from R's, so the numbers in Stata will not match the R output on this page, but the pattern is the same: observation 10 stands out.
+:::
+
+### Leverage
+
+The leverage of observation $i$ in simple linear regression is
+
+$$
+h_i = \frac{1}{n} + \frac{(x_i - \bar x)^2}{\sum_{j=1}^n (x_j - \bar x)^2}.
+$$
+
+It depends only on the $x$ values, not on $Y$. It is smallest, $1/n$, for a point at $x_i = \bar x$, and it can be at most 1. The leverages always add up to the number of coefficients $p$ ($p = 2$ in simple linear regression), so their average is $p/n$. A common rule of thumb flags points with $h_i > 2p/n$, which is $4/n$ here.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+hatvalues(lmodel)                 # leverage of each observation
+# the same, from the formula above
+1/10 + (x - mean(x))^2 / sum((x - mean(x))^2)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+predict lev, leverage             // leverage of each observation
+
+* the same, from the formula above
+quietly summarize x               // stores the mean and SD of x in r()
+generate lev_manual = 1/r(N) + (x - r(mean))^2 / (r(Var) * (r(N) - 1))
+list id x lev lev_manual, sep(0)
+```
+:::
+
+Observation 10 has leverage `r sprintf("%.2f", h10)`, close to the maximum of 1, far above $4/n = 0.4$. All the others are between 0.10 and 0.17.
+
+### DFBETA: how much does each coefficient change?
+
+Fit the regression $n$ times, leaving out one observation each time, and record how much each coefficient changes. The difference between the estimate from all the data and the estimate without observation $i$ is called **DFBETA**:
+
+$$
+\text{DFBETA}_{1,i} = \hat\beta_1 - \hat\beta_{1(-i)},
+$$
+
+where $\hat\beta_{1(-i)}$ is the slope estimated without observation $i$ (and the same for $\beta_0$).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+dfbeta(lmodel)                    # DFBETA for the intercept and slope
+
+# check observation 10 by hand: full estimates minus estimates without it
+coef(lm(y ~ x)) - coef(lm(y[-10] ~ x[-10]))
+```
+
+## Stata
+
+Stata has no built-in command for the unstandardised DFBETA, so the code below refits the model without each observation in turn.
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+quietly regress y x
+scalar b0_full = _b[_cons]        // intercept from all the data
+scalar b1_full = _b[x]            // slope from all the data
+
+generate dfb0 = .
+generate dfb1 = .
+forvalues i = 1/`=_N' {
+    quietly regress y x if id != `i'            // leave out observation i
+    quietly replace dfb0 = b0_full - _b[_cons] in `i'
+    quietly replace dfb1 = b1_full - _b[x]     in `i'
+}
+list id dfb0 dfb1, sep(0)
+```
+:::
+
+Without observation 10 the slope changes by `r sprintf("%.2f", dfb10[2])`, from `r sprintf("%.2f", coef(lmodel)[2])` to `r sprintf("%.2f", coef(lmodel)[2] - dfb10[2])`.
+
+DFBETA is in the units of the coefficient, so whether a change is large depends on the scale of the data. The **standardised** version, DFBETAS, divides it by the standard error of the coefficient (estimated without observation $i$). It tells you by how many standard errors the coefficient moves when the observation is left out. Common cut-offs are $|\text{DFBETAS}| > 1$ in small datasets and $|\text{DFBETAS}| > 2/\sqrt{n}$ in large ones (Belsley, Kuh and Welsch, 1980).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+dfbetas(lmodel)                   # standardised DFBETA
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+quietly regress y x
+dfbeta                            // creates _dfbeta_1, the standardised DFBETA for x
+list id _dfbeta_1, sep(0)
+```
+:::
+
+Observation 10 moves the slope by `r sprintf("%.2f", abs(dfs10[2]))` standard errors, above the cut-off of 1 for a dataset this small, so it is influential for the slope.
+
+### Cook's distance
+
+Cook's distance summarises how much **all the fitted values** change when observation $i$ is removed:
+
+$$
+D_i = \frac{\sum_{j=1}^n \big(\hat Y_j - \hat Y_{j(-i)}\big)^2}{p\,\hat\sigma^2}
+\;=\; \frac{r_i^2}{p}\cdot\frac{h_i}{1 - h_i},
+$$
+
+where $\hat Y_{j(-i)}$ is the fitted value for observation $j$ from the model without observation $i$, $p = 2$ is the number of coefficients, and $r_i$ is the standardised residual. The second form shows that Cook's distance is large when the residual is large **and** the leverage is high. A common rule of thumb flags $D_i > 4/n$; a stricter one flags $D_i > 1$.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+cooks.distance(lmodel)            # Cook's distance
+
+# influence.measures() gives DFBETAS, Cook's distance (cook.d), leverage (hat)
+# and more in one table, and marks the values that exceed common cut-offs
+influence.measures(lmodel)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+quietly regress y x
+predict cooksd, cooksd            // Cook's distance
+list id cooksd, sep(0)
+```
+:::
+
+Observation 10 has $D_{10} = `r sprintf("%.2f", cd10)`$, above $4/n = 0.4$. It deserves a closer look.

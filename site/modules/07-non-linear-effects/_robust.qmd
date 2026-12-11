@@ -1,0 +1,62 @@
+<!-- Section 7.6 of Module 7: Non-linear effects, the bootstrap and robust standard errors. Included by robust.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+When the variance of the errors isn't constant, the least squares estimates are still unbiased but the usual standard errors are wrong. **Robust** (sandwich) standard errors are valid with or without constant variance: `vce(hc3)` in Stata, `vcovHC(fit, type = "HC3")` in R.
+:::
+
+Constant variance matters for the standard errors from `lm` and `regress`, and for the simple bootstrap too in small samples. In Module 2 we fixed non-constant variance by transforming the outcome. That doesn't always work, and it changes the meaning of the coefficients. Weighted least squares (Module 2) needs a model for the variance. A third way keeps the ordinary estimates and fixes only their standard errors.
+
+The variance of $\hat\beta$ is a "sandwich": the variance of the outcomes sits between two slices of $(X'X)^{-1}X'$. With constant variance the sandwich collapses to the familiar $\sigma^2(X'X)^{-1}$. Without it, the middle of the sandwich is estimated from the squared residuals.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: from $\hat\beta = (X'X)^{-1}X'Y$ to the sandwich estimator, and why it reduces to $\sigma^2(X'X)^{-1}$ when the variance is constant]{.deriv-text} [Open the animation](sandwich-derivation.html){.deriv-btn target="_blank"}
+:::
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+library(sandwich)   # robust variance matrices
+library(lmtest)     # coeftest() and coefci() use them
+
+coeftest(fit.hdl, vcov. = vcovHC(fit.hdl, type = "HC3"))   # robust SEs and p-values
+coefci(fit.hdl, vcov. = vcovHC(fit.hdl, type = "HC3"))     # robust 95% CIs
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* HC3 is the small-sample version of the robust (White) standard errors
+regress HDL BMI age i.drinkany, vce(hc3)
+```
+:::
+
+For the HDL model the robust SE of the BMI coefficient is `r f3(rob["BMI", 2])`, against `r f3(summary(fit_hdl)$coefficients["BMI", 2])` from `lm`, and the robust 95% CI is `r paste(f3(rob_ci["BMI", ]), collapse = " to ")`. Here the variance is close enough to constant that nothing changes. When it isn't, the robust SEs can be noticeably larger or smaller than the usual ones.
+
+`vce(robust)` in Stata and `type = "HC1"` in R give the original White estimator. HC3 behaves better in small samples and is a good default.
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Why not always use robust standard errors?
+When the variance really is constant, the ordinary SEs are slightly more precise, and in small samples the robust ones can be unreliable. Robust SEs also don't fix a wrong mean model: if the relationship is curved, model the curve first (§2–§4). Many analysts report ordinary SEs and check them against robust ones or the bootstrap, as we did here.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q6 <- c("The estimated coefficients",
+        answer = "The standard errors, confidence intervals and $p$-values",
+        "Both the coefficients and the standard errors")
+why6 <- c("The coefficients are the ordinary least squares estimates, whichever variance estimator you use.",
+          "Only the variance of $\\hat\\beta$ is re-estimated, so everything that depends on it changes.",
+          "The point estimates don't change; only their estimated precision does.")
+cat("**6.** You refit a model with `vce(hc3)`. What changes?", quiz_mcq(q6, why6))
+```
+:::::

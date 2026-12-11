@@ -51,7 +51,7 @@ or_crude <- exp(cbind(coef(crude), confint(crude)))
 f2 <- function(v) sprintf("%.2f", v); f3 <- function(v) sprintf("%.3f", v)
 ```
 
-::::: {.week-plan .column-page-right}
+::::: {.week-plan .week-plan-text}
 
 :::: {.plan-objectives}
 ## Learning objectives
@@ -74,14 +74,14 @@ Work through these in order. Tick them off as you go.
 
 | | Activity | Where | Objectives |
 |-|----------|-------|:----------:|
-| ☐ | Video 1: introduction to logistic regression | [§1](#why-logistic) | 1, 2 |
-| ☐ | Try it: the logistic curve explorer | [§2](#try-logistic) | 2, 3 |
-| ☐ | Watch the derivation: from the 2×2 table to logistic regression | [§3](#interpretation) | 2, 3 |
-| ☐ | Reading: Book pp. 139–146 and section 5.1.1 | [§3](#interpretation) | 1–3 |
-| ☐ | Video 2 and reading: multiple logistic regression (section 5.2) | [§4](#multiple) | 3 |
-| ☐ | Reading: Book section 5.2.1 (pp. 154–156), the likelihood ratio test | [§5](#lrt) | 4 |
-| ☐ | Practice in your browser | [§7](#practice-in-your-browser) | 2–5 |
-| ☐ | Exercises: 2×2 tables and grouped age | [§7](#independent-exercises) | 2, 6 |
+| ☐ | Video 1: introduction to logistic regression | [9.1](why-logistic.qmd) | 1, 2 |
+| ☐ | Try it: the logistic curve explorer | [9.2](odds.qmd#try-logistic) | 2, 3 |
+| ☐ | Watch the derivation: from the 2×2 table to logistic regression | [9.3](interpretation.qmd) | 2, 3 |
+| ☐ | Reading: Book pp. 139–146 and section 5.1.1 | [9.3](interpretation.qmd) | 1–3 |
+| ☐ | Video 2 and reading: multiple logistic regression (section 5.2) | [9.4](multiple.qmd) | 3 |
+| ☐ | Reading: Book section 5.2.1 (pp. 154–156), the likelihood ratio test | [9.5](lrt.qmd) | 4 |
+| ☐ | Practice in your browser | [9.7](exercises.qmd#practice-in-your-browser) | 2–5 |
+| ☐ | Exercises: 2×2 tables and grouped age | [9.7](exercises.qmd#independent-exercises) | 2, 6 |
 | ☐ | Live tutorial and discussion | Canvas | All |
 
 ::::
@@ -92,481 +92,68 @@ Work through these in order. Tick them off as you go.
 "Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
 :::
 
-## 1. Why a new model for binary outcomes? {#why-logistic}
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
 
-::: {.key-idea}
-For a binary outcome $Y$ (0 or 1), the mean is a probability: $\text{E}(Y \mid x) = P(Y = 1 \mid x) = p(x)$. A straight line for $p(x)$ can give probabilities below 0 or above 1. Logistic regression puts the straight line on the **log-odds** scale instead: $\log\{p/(1-p)\} = \beta_0 + \beta_1 x$.
+::: {.subpage-list}
+1. [**9.1** Why a new model for binary outcomes?](why-logistic.qmd)
+2. [**9.2** Probability, odds and log-odds](odds.qmd)
+3. [**9.3** Interpreting the coefficients](interpretation.qmd)
+4. [**9.4** Multiple logistic regression](multiple.qmd)
+5. [**9.5** The likelihood ratio test](lrt.qmd)
+6. [**9.6** Confounding](confounding.qmd)
+7. [**9.7** Exercises](exercises.qmd)
 :::
 
-Many outcomes in health research are binary: death within 28 days, complete response at 3 months, a coronary event during follow-up. Code the event as $Y = 1$ and its absence as $Y = 0$. The mean of a 0/1 variable is the proportion of 1s, so modelling the mean of $Y$ means modelling the **probability** of the event.
-
-We could try simple linear regression, $p(x) = \beta_0 + \beta_1 x$, but it fails in three ways. The line is unbounded, so it eventually predicts probabilities below 0 or above 1. The variance of a binary outcome, $p(1 - p)$, depends on the mean, so it can't be constant. And the residuals can only take two values at each $x$, so they are nothing like normal.
-
-Throughout the second half of RM1 we use `r dataset("wcgs")`, from the Western Collaborative Group Study: 3154 men aged 39–59 who were free of coronary heart disease (CHD) at entry in 1960–61 and were followed for about 8.5 years. The outcome `chd69` is 1 if the man had a CHD event by 1969.
-
-```{r}
-#| label: fig-why
-#| fig-cap: "Proportion of men with a CHD event by age at entry (dots, size proportional to the number of men). Left: a straight line for the probability fits reasonably here, but extended to ages 20–90 it predicts negative probabilities for young men. Right: the logistic curve stays between 0 and 1."
-#| fig-alt: "Two panels of CHD proportion against age 20 to 90. Dots rise from about 0.05 at 40 to 0.15 at 59. Left: a straight line crosses zero below about age 33. Right: an S-shaped curve that approaches 0 at young ages."
-#| fig-height: 3.4
-gx <- data.frame(age = seq(20, 90, by = 0.5))
-gx$lin <- predict(fit_lpm, gx); gx$logit <- predict(fit_age, gx, type = "response")
-base <- ggplot(obs_age, aes(age, p)) + geom_hline(yintercept = 0, colour = "grey60") +
-  annotate("rect", xmin = 39, xmax = 59, ymin = -Inf, ymax = Inf, alpha = 0.08, fill = rm1_blue) +
-  geom_point(aes(size = n), colour = rm1_orange, alpha = 0.6, show.legend = FALSE) + scale_size_area(max_size = 3.5) +
-  coord_cartesian(ylim = c(-0.15, 0.5)) + labs(x = "Age (years)", y = "P(CHD)")
-(base + geom_line(data = gx, aes(y = lin), colour = rm1_blue, linewidth = 1.2) + labs(title = "Linear: p = β₀ + β₁ age")) +
-  (base + geom_line(data = gx, aes(y = logit), colour = rm1_green, linewidth = 1.2) + labs(title = "Logistic: logit p = β₀ + β₁ age"))
-```
-
-### Video 1: introduction to logistic regression
-
-::: {.panel-tabset group="language"}
-## R
-
-{{< video https://www.youtube.com/embed/oLHoGYNgaJY title="Introduction to logistic regression in R" aspect-ratio="16x9" >}}
-
-## Stata
-
-{{< video https://www.youtube.com/embed/_EPOoxmacOU title="Introduction to logistic regression in Stata" aspect-ratio="16x9" >}}
-:::
-
-## 2. Probability, odds and log-odds {#odds}
-
-::: {.key-idea}
-$\text{odds} = p/(1 - p)$ runs from 0 to $\infty$; the **log-odds**, or **logit**, $\log\{p/(1-p)\}$, runs from $-\infty$ to $\infty$. Any straight line is a valid model for the log-odds. Back-transform with $p = \dfrac{e^{\eta}}{1 + e^{\eta}}$, where $\eta = \beta_0 + \beta_1 x$.
-:::
-
-The odds compare the chance that the event happens with the chance that it doesn't. A probability of 0.2 is odds of $0.2/0.8 = 0.25$ ("1 to 4"); a probability of 0.5 is odds of 1. Taking logs stretches the odds over the whole real line, with $p = 0.5$ at log-odds 0, so the log-odds can be modelled by a straight line without ever producing an impossible probability. The model is
-
-$$
-\text{logit}\, p(x) = \log\frac{p(x)}{1 - p(x)} = \beta_0 + \beta_1 x,
-\qquad\text{equivalently}\qquad
-p(x) = \frac{e^{\beta_0 + \beta_1 x}}{1 + e^{\beta_0 + \beta_1 x}}.
-$$
-
-```{r}
-#| label: fig-scales
-#| fig-cap: "The same three probabilities on the probability, odds and log-odds scales. For small probabilities the odds and the probability are close (0.05 and 0.053), which is why odds ratios approximate risk ratios when the event is rare."
-#| fig-alt: "Three horizontal number lines. Probability from 0 to 1 with marks at 0.05, 0.5 and 0.9. Odds from 0 to 10 with marks at 0.053, 1 and 9. Log-odds from minus 4 to 4 with marks at minus 2.94, 0 and 2.2."
-#| fig-height: 2.2
-pp <- c(0.05, 0.5, 0.9)
-sc <- rbind(data.frame(scale = "Probability", pos = pp, lab = pp, lo = 0, hi = 1),
-            data.frame(scale = "Odds", pos = pp / (1 - pp) / 10, lab = round(pp / (1 - pp), 3), lo = 0, hi = 1),
-            data.frame(scale = "Log-odds", pos = (log(pp / (1 - pp)) + 4) / 8, lab = round(log(pp / (1 - pp)), 2), lo = 0, hi = 1))
-sc$scale <- factor(sc$scale, levels = c("Probability", "Odds", "Log-odds"))
-ends <- data.frame(scale = factor(levels(sc$scale), levels = levels(sc$scale)), l = c("0", "0", "−4"), r = c("1", "10", "4"))
-ggplot(sc, aes(pos, scale)) + geom_segment(aes(x = 0, xend = 1, yend = scale), colour = "grey60") +
-  geom_point(aes(colour = factor(pos > 0.3 & pos < 0.7 | pos == 0.5)), size = 3, colour = rep(c(rm1_blue, rm1_green, rm1_orange), 3)) +
-  geom_text(aes(label = lab), vjust = -1, size = 3.3) +
-  geom_text(data = ends, aes(x = -0.04, y = scale, label = l), size = 3, colour = "grey40") +
-  geom_text(data = ends, aes(x = 1.04, y = scale, label = r), size = 3, colour = "grey40") +
-  scale_y_discrete(limits = rev) + labs(x = NULL, y = NULL) +
-  theme(axis.text.x = element_blank(), panel.grid = element_blank())
-```
-
-::::: {.activity .try-it .column-page-right}
-### Try it: the logistic curve explorer {#try-logistic}
-
-The model is $\text{logit}\,p = \beta_0 + \beta_1\,\text{age}$, starting from the fit to WCGS. The dots are the observed proportions with CHD at each age. Change the coefficients and watch both scales.
-
-```{r}
-#| echo: false
-#| results: asis
-fence <- strrep("`", 3)   # a literal triple backtick here would end the chunk
-obs_json <- paste0("[", paste(sprintf('{"x":%d,"p":%.4f,"n":%d}', obs_age$age, obs_age$p, obs_age$n), collapse = ","), "]")
-cat(fence, "{=html}\n", sep = "")
-cat(sprintf(
-'<link rel="stylesheet" href="../../assets/diag-widgets.css">
-<div class="lw" role="group" aria-label="Logistic curve explorer" data-obs=\'%s\' data-xmin="35" data-xmax="65" data-xa="45" data-xb="55" data-xlab="Age (years)" data-xname="age">
-  <div class="lw-eq" data-l="eq"></div>
-  <div class="lw-panels">
-    <svg data-l="p" viewBox="0 0 330 250" role="img" aria-label="Probability of CHD against age: an S-shaped curve"></svg>
-    <svg data-l="logit" viewBox="0 0 330 250" role="img" aria-label="Log-odds of CHD against age: a straight line"></svg>
-  </div>
-  <div class="lw-ctl">
-    <label>β₀: intercept <span data-show="b0"></span><input type="range" data-l="b0" min="-12" max="4" step="0.05" value="%.2f"></label>
-    <label>β₁: change in log-odds per year of age <span data-show="b1"></span><input type="range" data-l="b1" min="-0.2" max="0.3" step="0.002" value="%.3f"></label>
-    <label class="chk"><input type="checkbox" data-l="wide"> Show ages 0–120 (the whole S)</label>
-  </div>
-  <div class="lw-out" data-l="out"></div>
-  <div class="lw-btns">Presets:
-    <button type="button" data-preset=\'{"b0":%.2f,"b1":%.3f}\'>WCGS estimates</button>
-    <button type="button" data-preset=\'{"b0":-2.4,"b1":0}\'>No association</button>
-    <button type="button" data-preset=\'{"b0":-12,"b1":0.25}\'>Steep</button>
-  </div>
-</div>
-<script src="../../assets/logit-widget.js"></script>
-', obs_json, ba[1], ba[2], ba[1], ba[2]))
-cat(fence, "\n", sep = "")
-```
-
-Things to try:
-
-- With the WCGS estimates, compare the odds ratio per year and per 10 years. The OR per 10 years is the OR per year raised to the 10th power.
-- Tick **Show ages 0–120**. Within the observed ages (39–59) the curve is nearly straight; the S only shows over a wide range.
-- Compare the risk difference and risk ratio between ages 45 and 55 for different $\beta_0$ with $\beta_1$ fixed. The odds ratio stays the same; the risk difference and risk ratio don't.
-- Set $\beta_1 = 0$: the curve is flat and the odds ratio is 1.
-:::::
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-cat("**1.** The probability of an event is 0.2. What are the odds? Give two decimal places.",
-    quiz_num(0.25, tol = 0.005, why = "$0.2/(1 - 0.2) = 0.2/0.8 = 0.25$: the event is a quarter as likely to happen as not."))
-cat("\n\n**2.** The log-odds of an event is 0. What is its probability?",
-    quiz_num(0.5, tol = 0.005, why = "Log-odds 0 means odds $e^0 = 1$, so $p/(1-p) = 1$ and $p = 0.5$."))
-```
-:::::
-
-## 3. Interpreting the coefficients {#interpretation}
-
-::: {.key-idea}
-$\beta_1$ is the change in **log-odds** for a one-unit increase in $x$, so $e^{\beta_1}$ is the **odds ratio** (OR). For a binary covariate, $e^{\beta_1}$ is exactly the OR from the 2×2 table. $e^{\beta_0}$ is the odds (not the probability) when every covariate is 0.
-:::
-
-::: {.column-margin .reading}
-**Reading:** Book pp. 139–146 for an introduction to logistic regression, including section 5.1.1 (pp. 144–146) on interpreting a continuous covariate.
-:::
-
-### A binary covariate: arcus senilis
-
-Arcus senilis is a whitish ring around the iris that appears in some older adults and is thought to be related to serum cholesterol. In WCGS, `r sprintf("%.1f%%", 100 * tab_arcus[2, 2] / sum(tab_arcus[2, ]))` of men with arcus had a CHD event, against `r sprintf("%.1f%%", 100 * tab_arcus[1, 2] / sum(tab_arcus[1, ]))` of men without; a $\chi^2$ test gives $p < 0.001$. Logistic regression gives the same comparison as an odds ratio.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
-
-# family = binomial makes glm() fit a logistic regression (logit link by default)
-fit0 <- glm(chd69 ~ arcus, family = binomial, data = wcgs)
-summary(fit0)
-
-# Odds ratios and 95% CIs: exponentiate the coefficients and their CI limits
-exp(coef(fit0))
-exp(confint(fit0))
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
-
-* logistic reports odds ratios; add coef to see the coefficients (log-odds)
-logistic chd69 arcus, coef
-logistic chd69 arcus
-
-* logit chd69 arcus gives the coefficients too; logit ..., or gives the ORs
-```
-:::
-
-The intercept, $\hat\beta_0 = `r f3(b0[1])`$, is the log-odds of CHD in men **without** arcus (odds $e^{`r f3(b0[1])`} = `r f3(exp(b0[1]))`$). In men with arcus the log-odds is $\hat\beta_0 + \hat\beta_1 = `r f3(sum(b0))`$. The difference, $\hat\beta_1 = `r f3(b0[2])`$, is the log odds ratio, so men with arcus had $e^{`r f3(b0[2])`} = `r f2(exp(b0[2]))`$ times the odds of CHD of men without (95% CI `r f2(ci0[2, 1])` to `r f2(ci0[2, 2])`).
-
-::: {.deriv-link}
-[<span class="deriv-prompt">&gt;_</span> Watch the derivation: from the 2×2 table of CHD by arcus to $\hat\beta_0$, $\hat\beta_1 = \log \text{OR}$ and its standard error]{.deriv-text} [Open the animation](logit-derivation.html){.deriv-btn target="_blank"}
-:::
-
-::: {.callout-note collapse="true" appearance="simple"}
-## Maximum likelihood, Wald tests and confidence intervals
-Logistic regression is fitted by **maximum likelihood**, not least squares: the estimates are the values of $\beta$ that make the observed 0s and 1s most probable. There is no closed formula; the software iterates to the answer. The $z$ statistic and $p$-value in the output are a **Wald test**, $\hat\beta/\text{SE}(\hat\beta)$ compared with a standard normal distribution. In R, `confint()` on a `glm` gives **profile likelihood** intervals, which can differ slightly from the Wald intervals $\hat\beta \pm 1.96\,\text{SE}$ given by `confint.default()` and by Stata. Both are valid in large samples.
-:::
-
-### A continuous covariate: age
-
-For a continuous covariate the interpretation is the same, per unit of $x$. The model for CHD and age gives $\hat\beta_1 = `r f3(ba[2])`$: each extra year of age multiplies the odds of CHD by $e^{`r f3(ba[2])`} = `r f2(exp(ba[2]))`$ (95% CI `r f2(cia[2, 1])` to `r f2(cia[2, 2])`), an increase of `r sprintf("%.1f%%", 100 * (exp(ba[2]) - 1))`. Over 10 years the odds ratio is $e^{10\hat\beta_1} = `r f2(exp(10 * ba[2]))`$, not $10 \times `r f2(exp(ba[2]))`$: effects add on the log-odds scale, so they multiply on the odds scale. To get the OR per 10 years directly, rescale the covariate first (`age_10 = age/10`), as the book does.
-
-::: {.callout-warning}
-An odds ratio is not a risk ratio. When the event is rare (below about 10%), the two are close. When it is common, the OR is further from 1 than the risk ratio. Say "the odds of CHD were 1.64 times as high", not "the risk was 1.64 times as high".
-:::
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-cat("**3.** In a logistic regression, the coefficient of a binary covariate is 0.7. What is the odds ratio? Give two decimal places.",
-    quiz_num(2.01, tol = 0.01, why = "$e^{0.7} = 2.01$: the odds in the group coded 1 are about twice the odds in the reference group."))
-
-q4 <- c("$5 \\times 1.10 = 1.50$",
-        answer = "$1.10^5 = 1.61$",
-        "$1.10 + 5 = 6.10$")
-why4 <- c("Effects add on the log-odds scale, so they multiply on the odds scale, not add.",
-          "Five one-unit steps each multiply the odds by 1.10: $1.10^5 = e^{5\\beta_1} = 1.61$.",
-          "Odds ratios combine by multiplication, not addition.")
-cat("\n\n**4.** The OR for a one-unit increase in $x$ is 1.10. What is the OR for a five-unit increase?", quiz_mcq(q4, why4))
-```
-:::::
-
-## 4. Multiple logistic regression {#multiple}
-
-::: {.key-idea}
-With several covariates, $\text{logit}\, p = \beta_0 + \beta_1 x_1 + \dots + \beta_p x_p$. Each $e^{\beta_j}$ is an **adjusted** odds ratio: the OR for a one-unit increase in $x_j$ with the other covariates held fixed.
-:::
-
-::: {.column-margin .reading}
-**Reading:** Book section 5.2 (pp. 150–154), on multiple logistic regression for CHD with age, cholesterol, SBP, BMI and smoking, and how rescaling covariates changes the coefficients but not the conclusions.
-:::
-
-### Video 2: multiple logistic regression
-
-::: {.panel-tabset group="language"}
-## R
-
-{{< video https://www.youtube.com/embed/RlCbF0Mr8pQ title="Multiple logistic regression in R" aspect-ratio="16x9" >}}
-
-## Stata
-
-{{< video https://www.youtube.com/embed/ZmpAaCZE5dU title="Multiple logistic regression in Stata" aspect-ratio="16x9" >}}
-:::
-
-Following the book, we model CHD with age, cholesterol, BMI, systolic blood pressure and smoking. One man has a cholesterol of 645 mg/dL, far above everyone else, and is left out; so are the 12 men with missing cholesterol. To get odds ratios on a useful scale, the covariates are rescaled: age per 10 years, BMI per 10 kg/m², cholesterol and SBP per 50 units.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# Keep the variables we need, drop the outlier and the rows with missing values
-vars <- c("chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat", "behpat_type")
-wcgs1 <- na.omit(wcgs[, vars])
-wcgs1 <- wcgs1[wcgs1$chol < 645, ]
-
-# Rescale so that each OR refers to a meaningful change
-wcgs1$age_10  <- wcgs1$age / 10
-wcgs1$bmi_10  <- wcgs1$bmi / 10
-wcgs1$chol_50 <- wcgs1$chol / 50
-wcgs1$sbp_50  <- wcgs1$sbp / 50
-
-reduced <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke,
-               family = binomial, data = wcgs1)
-summary(reduced)
-round(exp(cbind(OR = coef(reduced), confint(reduced))), 3)   # ORs with 95% CIs
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-gen age_10  = age/10
-gen chol_50 = chol/50
-gen bmi_10  = bmi/10
-gen sbp_50  = sbp/50
-
-* Leave out the man with cholesterol 645 (missing values are dropped automatically)
-logistic chd69 age_10 chol_50 bmi_10 sbp_50 i.smoke if chol < 645
-```
-:::
-
-```{r}
-#| label: fig-forest
-#| fig-cap: "Adjusted odds ratios for CHD with 95% confidence intervals (log scale). Each OR is adjusted for the other four covariates."
-#| fig-alt: "Forest plot of five odds ratios, all above 1: age per 10 years about 1.8, cholesterol per 50 mg/dL about 1.7, BMI per 10 about 1.8 with a wide interval, SBP per 50 mmHg about 2.6, smoking about 1.8."
-#| fig-height: 2.6
-#| out-width: "80%"
-orr <- exp(cbind(coef(reduced), confint(reduced)))[-1, ]
-fd <- data.frame(term = c("Age (per 10 years)", "Cholesterol (per 50 mg/dL)", "BMI (per 10 kg/m²)", "SBP (per 50 mmHg)", "Smoker vs non-smoker"),
-                 or = orr[, 1], lo = orr[, 2], hi = orr[, 3])
-fd$term <- factor(fd$term, levels = rev(fd$term))
-ggplot(fd, aes(or, term)) + geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
-  geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.2, orientation = "y", colour = rm1_blue) + geom_point(size = 3, colour = rm1_blue) +
-  geom_text(aes(label = sprintf("%.2f", or)), vjust = -0.9, size = 3.2) +
-  scale_x_log10(breaks = c(0.8, 1, 1.5, 2, 3, 4)) + labs(x = "Adjusted odds ratio (log scale)", y = NULL)
-```
-
-For example, holding cholesterol, BMI, SBP and smoking fixed, the odds of CHD were `r f2(orr[1, 1])` times as high for each extra 10 years of age (95% CI `r f2(orr[1, 2])` to `r f2(orr[1, 3])`).
-
-## 5. The likelihood ratio test {#lrt}
-
-::: {.key-idea}
-The **likelihood ratio test** (LRT) compares two nested models: $\text{LRT} = 2(\log\mathcal{L}_\text{full} - \log\mathcal{L}_\text{reduced})$, compared with a $\chi^2$ distribution whose degrees of freedom are the number of extra parameters. Use it to test several coefficients at once, such as all the indicators of a categorical covariate. Both models must use the same observations.
-:::
-
-::: {.column-margin .reading}
-**Reading:** Book section 5.2.1 (pp. 154–156). Do this reading before the notes below.
-:::
-
-You met the LRT in PSI. In logistic regression it plays the role of the $F$-test in linear regression. The WCGS investigators recorded a behaviour pattern with four categories: types A1 and A2 (competitive, time-pressured: "type A") and B3 and B4 (more relaxed). Adding it to the model above needs three indicators, with A1 as the reference, so the question "is behaviour pattern associated with CHD, after adjustment?" is $H_0: \beta_6 = \beta_7 = \beta_8 = 0$.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-full <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke + factor(behpat_type),
-            family = binomial, data = wcgs1)
-
-# The LRT by hand: twice the difference in log-likelihoods, on 3 df
-LRT <- 2 * (logLik(full) - logLik(reduced))
-LRT
-pchisq(as.numeric(LRT), df = 3, lower.tail = FALSE)
-
-# The same test in one step
-anova(reduced, full, test = "Chisq")
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-quietly logistic chd69 age_10 chol_50 bmi_10 sbp_50 i.smoke if chol < 645
-estimates store reduced
-logistic chd69 age_10 chol_50 bmi_10 sbp_50 i.smoke i.behpat if chol < 645
-lrtest reduced
-```
-:::
-
-The log-likelihoods are `r f2(logLik(full))` (full) and `r f2(logLik(reduced))` (reduced), so $\text{LRT} = 2 \times (`r f2(logLik(full))` - (`r f2(logLik(reduced))`)) = `r num(lrt, 1)`$ on 3 degrees of freedom, `r p_is(pchisq(lrt, 3, lower.tail = FALSE))`. There is strong evidence that behaviour pattern is associated with CHD, after adjustment for the other risk factors.
-
-```{r}
-#| label: fig-lrt
-#| fig-cap: "The $\\chi^2$ distribution with 3 degrees of freedom: what the LRT statistic would look like if behaviour pattern had no effect. The observed value is far in the tail; the shaded area beyond 7.81 is 5%."
-#| fig-alt: "A right-skewed density curve from 0 to 30, with a shaded tail beyond 7.81 and a vertical orange line at 24.8."
-#| fig-height: 2.6
-#| out-width: "75%"
-cx <- data.frame(x = seq(0, 30, by = 0.05)); cx$d <- dchisq(cx$x, 3)
-ggplot(cx, aes(x, d)) + geom_area(data = subset(cx, x >= qchisq(0.95, 3)), fill = rm1_blue, alpha = 0.3) +
-  geom_line(linewidth = 1) + geom_vline(xintercept = lrt, colour = rm1_orange, linewidth = 1.1) +
-  annotate("text", x = lrt - 0.4, y = 0.18, label = sprintf("LRT = %.1f", lrt), hjust = 1, colour = rm1_orange) +
-  labs(x = expression(chi[3]^2), y = "Density")
-```
-
-::: {.callout-warning}
-## Missing values and the LRT
-Software drops rows with missing values separately for each model. If the full model has a covariate with missing values that the reduced model doesn't, the two models are fitted to **different** people, and the LRT is meaningless (R's `anova()` stops with an error; Stata's `lrtest` warns). Fit both models to the same complete cases, as we did by creating `wcgs1` first.
-:::
-
-## 6. Confounding {#confounding}
-
-::: {.key-idea}
-Confounding works as in linear regression: compare the crude (unadjusted) odds ratio with the adjusted one. If adjusting for plausible confounders changes the OR materially, report the adjusted OR.
-:::
-
-A confounder of the association between an exposure and a binary outcome is associated with the outcome, associated with the exposure, and not on the causal pathway between them (Week 4). Consider type A behaviour (`dibpat` = 1) against type B (`dibpat` = 0). Age, cholesterol, SBP and smoking are all associated with CHD and with behaviour pattern, and are unlikely to be consequences of it, so they are potential confounders. BMI is associated with CHD but not with behaviour pattern (check this yourself).
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-crude <- glm(chd69 ~ dibpat, family = binomial, data = wcgs1)
-adj   <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke + dibpat,
-             family = binomial, data = wcgs1)
-exp(cbind(OR = coef(crude), confint(crude)))["dibpat", ]   # crude OR
-exp(cbind(OR = coef(adj), confint(adj)))["dibpat", ]       # adjusted OR
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* Use the same men in both models: complete cases without the outlier
-logistic chd69 dibpat if chol < 645 & !missing(age_10, chol_50, bmi_10, sbp_50, smoke)
-logistic chd69 age_10 chol_50 bmi_10 sbp_50 i.smoke i.dibpat if chol < 645
-```
-:::
-
-```{r}
-#| label: fig-confound
-#| fig-cap: "Odds ratio for CHD, type A vs type B behaviour pattern, before and after adjustment for age, cholesterol, BMI, SBP and smoking."
-#| fig-alt: "Two odds ratios with confidence intervals: crude about 2.36, adjusted about 2.01, both clearly above 1."
-#| fig-height: 1.8
-#| out-width: "75%"
-cd <- data.frame(m = factor(c("Crude", "Adjusted"), levels = c("Adjusted", "Crude")),
-                 or = c(or_crude["dibpat", 1], or_adj["dibpat", 1]), lo = c(or_crude["dibpat", 2], or_adj["dibpat", 2]), hi = c(or_crude["dibpat", 3], or_adj["dibpat", 3]))
-ggplot(cd, aes(or, m)) + geom_vline(xintercept = 1, linetype = "dashed", colour = "grey50") +
-  geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.15, orientation = "y", colour = c(rm1_grey, rm1_blue)) +
-  geom_point(size = 3.2, colour = c(rm1_grey, rm1_blue)) + geom_text(aes(label = sprintf("%.2f", or)), vjust = -1, size = 3.3) +
-  scale_x_log10(breaks = c(1, 1.5, 2, 2.5, 3)) + coord_cartesian(xlim = c(0.9, 3.3)) + labs(x = "Odds ratio, type A vs type B (log scale)", y = NULL)
-```
-
-The crude OR is `r f2(or_crude["dibpat", 1])` (95% CI `r f2(or_crude["dibpat", 2])` to `r f2(or_crude["dibpat", 3])`); adjusted, it is `r f2(or_adj["dibpat", 1])` (`r f2(or_adj["dibpat", 2])` to `r f2(or_adj["dibpat", 3])`). Part of the crude association was due to the other risk factors, so there is some confounding, but the conclusion is unchanged: type A men had about twice the odds of CHD. As often in practice, the adjusted model includes all the plausible confounders, BMI too, even though BMI doesn't confound in these data; it might in other studies, and including it costs little. Book section 5.2.2 (pp. 156–158, optional) discusses this example further.
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-cat("**5.** A categorical covariate with 5 categories is added to a logistic regression. How many degrees of freedom does the LRT for this covariate have?",
-    quiz_num(4, tol = 0, why = "Five categories need four indicators (one category is the reference), so the full model has four more parameters."))
-
-q6 <- c("Neither model has missing values in the variables they use",
-        answer = "Both models are fitted to exactly the same observations",
-        "The reduced model has fewer than half the parameters of the full model")
-why6 <- c("They may each be complete, yet based on different people if the extra covariate has missing values.",
-          "The log-likelihoods must come from the same data, otherwise their difference is meaningless.",
-          "The LRT works for any number of extra parameters, as long as the models are nested.")
-cat("\n\n**6.** What must be true for an LRT comparing two nested logistic models to be valid?", quiz_mcq(q6, why6))
-```
-:::::
-
-## 7. Exercises {#exercises}
-
-::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the exercises in R or Stata. Solutions are released at the end of the week.
-:::
-
-### Practice in your browser {#practice-in-your-browser}
-
-These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
+Start with 9.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 7 sections in one document.
 
 ```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module09/" title="Module 9 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module09/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"why-logistic": "why-logistic.html", "fig-why": "why-logistic.html#fig-why", "odds": "odds.html", "try-logistic": "odds.html#try-logistic", "fig-scales": "odds.html#fig-scales", "interpretation": "interpretation.html", "multiple": "multiple.html", "fig-forest": "multiple.html#fig-forest", "lrt": "lrt.html", "fig-lrt": "lrt.html#fig-lrt", "confounding": "confounding.html", "fig-confound": "confounding.html#fig-confound", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercises": "exercises.html#independent-exercises"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
 ```
-
-### Independent exercises {#independent-exercises}
-
-**Exercise 1: an odds ratio from a 2×2 table**
-
-Use `r dataset("wcgs")` to study the association between smoking (`smoke`) and CHD (`chd69`).
-
-1. Make the 2×2 table of `smoke` by `chd69` and do a $\chi^2$ test.
-2. Compute the odds ratio by hand from the table, and check that it equals $e^{\hat\beta_1}$ from a logistic regression of `chd69` on `smoke`.
-3. A large-sample formula for the standard error of the log OR is $\text{SE}(\log\widehat{\text{OR}}) = \sqrt{1/a + 1/b + 1/c + 1/d}$, where $a, b, c, d$ are the four counts. Compute a 95% CI for the log OR, then for the OR. Compare it with the intervals from the logistic regression.
-
-**Exercise 2: grouped age**
-
-Age has been grouped into five categories in `agec` (`agec_type` has the labels: 35–40, 41–45, 46–50, 51–55 and 56–60).
-
-1. Make the 2×5 table of `chd69` by age group, and compute the odds ratio for each age group compared with the youngest. (Hint: Book pp. 146–148.)
-2. Get the same odds ratios from a logistic regression.
-3. Test the overall association between age group and CHD.
-4. This analysis is unadjusted. What would you do next?
-
-## Summary
-
-::: {.callout-tip}
-## This week's key concepts
-
-1. For a binary outcome the mean is a probability. Logistic regression models the log-odds of the event as a linear combination of the covariates, which keeps fitted probabilities between 0 and 1.
-2. $e^{\beta_j}$ is an odds ratio for a one-unit increase in $x_j$, adjusted for the other covariates. With one binary covariate it equals the OR from the 2×2 table. ORs multiply: the OR for $k$ units is $e^{k\beta_j}$.
-3. Logistic regression is fitted by maximum likelihood. The output gives Wald tests and confidence intervals.
-4. The likelihood ratio test compares nested models and can test several coefficients at once. Both models must use the same observations.
-5. Adjustment and confounding work as in linear regression: compare crude and adjusted odds ratios.
 :::
 
-## Live tutorial and discussion
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 9.1 Why a new model for binary outcomes? {#why-logistic}
 
-The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
+{{< include _why-logistic.qmd >}}
+
+## 9.2 Probability, odds and log-odds {#odds}
+
+{{< include _odds.qmd >}}
+
+## 9.3 Interpreting the coefficients {#interpretation}
+
+{{< include _interpretation.qmd >}}
+
+## 9.4 Multiple logistic regression {#multiple}
+
+{{< include _multiple.qmd >}}
+
+## 9.5 The likelihood ratio test {#lrt}
+
+{{< include _lrt.qmd >}}
+
+## 9.6 Confounding {#confounding}
+
+{{< include _confounding.qmd >}}
+
+## 9.7 Exercises {#exercises}
+
+{{< include _exercises.qmd >}}
 
 ```{r}
 #| echo: false
 #| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
 dataset_modals()
 ```
+:::

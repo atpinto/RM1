@@ -1,0 +1,59 @@
+<!-- Section 7. of Extra: Matrix algebra for statisticians. Included by mvn.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+If $Y \sim N_n(\mu, \Sigma)$, every linear transformation $AY + b$ is normal too, with mean $A\mu + b$ and variance $A\Sigma A'$. For normal vectors, zero covariance means independence.
+:::
+
+$Y$ has an $n$-dimensional normal distribution, $Y \sim N_n(\mu, \Sigma)$, when its density is
+
+$$
+f(y) = (2\pi)^{-n/2}\,\det(\Sigma)^{-1/2} \exp\Big\{-\tfrac12 (y - \mu)'\Sigma^{-1}(y - \mu)\Big\}.
+$$
+
+The exponent is a quadratic form: the density is constant on the ellipses $(y - \mu)'\Sigma^{-1}(y - \mu) = c$ (@fig-mvn), and $\det(\Sigma)$ plays the role that $\sigma^2$ plays in one dimension. The properties used in regression:
+
+1. **Linear transformations**: $AY + b \sim N(A\mu + b, A\Sigma A')$. So $\hat\beta = (X'X)^{-1}X'Y \sim N\big(\beta, \sigma^2(X'X)^{-1}\big)$ when the errors are normal.
+2. **Marginals**: any subset of the elements of $Y$ is normal, with the matching parts of $\mu$ and $\Sigma$. Each $\hat\beta_j \sim N\big(\beta_j, \sigma^2[(X'X)^{-1}]_{jj}\big)$.
+3. **Zero covariance means independence**, for jointly normal vectors (not for random variables in general). Since $\text{cov}(\hat\beta, e) = 0$ (§5), $\hat\beta$ and the residuals, and hence $\hat\beta$ and SSE, are independent.
+4. **Quadratic forms and the chi-squared distribution**: if $Y \sim N(0, \sigma^2 I)$ and $A$ is symmetric and idempotent with rank $r$, then $Y'AY/\sigma^2 \sim \chi^2_r$. Applied to $\varepsilon$ with $A = I - H$: $\text{SSE}/\sigma^2 \sim \chi^2_{n - p - 1}$.
+
+Properties 1, 3 and 4 together give the $t$ distribution of $(\hat\beta_j - \beta_j)/\text{SE}(\hat\beta_j)$: a standard normal divided by the square root of an independent $\chi^2_{n-p-1}/(n - p - 1)$. The $F$ test of Module 5 is a ratio of two independent chi-squared quadratic forms, SSR and SSE, each divided by its degrees of freedom.
+
+```{r}
+#| label: fig-mvn
+#| fig-cap: "Bivariate normal densities with mean $(0, 0)$ and three covariance matrices. The contours are the ellipses $y'\\Sigma^{-1}y = c$. Equal variances with no correlation give circles; a positive covariance tilts the ellipse along the line $y_2 = y_1$; a negative one tilts it the other way. The dots are 300 draws simulated with the Cholesky factor of $\\Sigma$."
+#| fig-alt: "Three panels of contour lines with a cloud of points. Left: circles, labelled no correlation. Middle: ellipses tilted upwards, labelled correlation 0.7. Right: ellipses tilted downwards and stretched horizontally, labelled var 4 and 1, correlation minus 0.6."
+#| fig-height: 3.2
+set.seed(3)
+sig <- list(matrix(c(1, 0, 0, 1), 2), matrix(c(1, .7, .7, 1), 2), matrix(c(4, -1.2, -1.2, 1), 2))
+nm <- c("Σ = [1 0; 0 1]", "Σ = [1 0.7; 0.7 1]", "Σ = [4 −1.2; −1.2 1]")
+grid <- expand.grid(y1 = seq(-4.5, 4.5, length = 120), y2 = seq(-4.5, 4.5, length = 120))
+dens <- do.call(rbind, lapply(1:3, function(k)
+  data.frame(grid, d = mvtnorm::dmvnorm(as.matrix(grid), sigma = sig[[k]]), lab = nm[k])))
+pts <- do.call(rbind, lapply(1:3, function(k) {
+  z <- matrix(rnorm(600), 2); y <- t(t(chol(sig[[k]])) %*% z)
+  data.frame(y1 = y[, 1], y2 = y[, 2], lab = nm[k]) }))
+dens$lab <- factor(dens$lab, levels = nm); pts$lab <- factor(pts$lab, levels = nm)
+ggplot(dens, aes(y1, y2)) +
+  geom_point(data = pts, colour = "#0072B2", alpha = .25, size = .7) +
+  geom_contour(aes(z = d), colour = "#D55E00", bins = 6) +
+  facet_wrap(~lab) + coord_fixed(xlim = c(-4.5, 4.5), ylim = c(-4.5, 4.5)) +
+  labs(x = expression(y[1]), y = expression(y[2])) + theme_minimal(base_size = 12)
+```
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q11 <- c("Yes: zero covariance always means independence",
+         answer = "Only if $(U, V)$ is jointly normal",
+         "No: zero covariance never implies independence")
+why11 <- c("Counter-example: $U \\sim N(0, 1)$ and $V = U^2$ have $\\text{cov}(U, V) = \\text{E}(U^3) = 0$, yet $V$ is a function of $U$.",
+           "For jointly normal vectors the density factorises when the covariance is zero. This is what makes $\\hat\\beta$ and SSE independent under normal errors.",
+           "It does for jointly normal vectors, which is the case that matters in linear regression.")
+cat("**11.** $\\text{cov}(U, V) = 0$. Are $U$ and $V$ independent?", quiz_mcq(q11, why11))
+```
+:::::

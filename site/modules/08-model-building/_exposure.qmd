@@ -1,0 +1,37 @@
+<!-- Section 8.5 of Module 8: Model building. Included by exposure.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+To estimate the effect of one exposure, adjust for **confounders**: variables that cause both the exposure and the outcome. Choose them before looking at the results, from subject-matter knowledge (a causal diagram helps). Don't adjust for variables on the causal pathway, and don't choose confounders by $p$-value.
+:::
+
+### Video 2: isolating the effect of a single predictor
+
+{{< video https://www.youtube.com/embed/vSHAb_c78rg title="Week 8: isolating the effect of a single predictor" aspect-ratio="16x9" >}}
+
+```{r}
+#| label: fig-dag
+#| fig-cap: "A causal diagram for the effect of physical activity (exposure) on HDL (outcome). Age and smoking affect both, so they are confounders: adjust for them. BMI lies on a pathway from activity to HDL (a mediator): adjusting for it removes part of the effect you want to estimate."
+#| fig-alt: "Diagram: physical activity points to HDL directly and through BMI. Age and smoking each point to both physical activity and HDL."
+#| fig-height: 3
+nodes <- data.frame(x = c(0, 4, 2, 1, 3), y = c(1, 1, 0, 2.3, 2.3),
+                    lab = c("Physical activity\n(exposure)", "HDL\n(outcome)", "BMI\n(mediator)", "Age\n(confounder)", "Smoking\n(confounder)"),
+                    fill = c("#dbe9f6", "#fde3d3", "#eeeeee", "#eef3e6", "#eef3e6"))
+edges <- data.frame(x = c(0.75, 0.6, 2.6, 1.2, 1.5, 2.8, 3.2),
+                    y = c(1, 0.75, 0.25, 2.0, 2.05, 2.0, 2.0),
+                    xend = c(3.25, 1.5, 3.4, 0.3, 3.5, 0.6, 3.8),
+                    yend = c(1, 0.2, 0.75, 1.35, 1.35, 1.35, 1.35),
+                    col = c("a", "m", "m", "c", "c", "c", "c"))
+ggplot() +
+  geom_segment(data = edges, aes(x, y, xend = xend, yend = yend, colour = col), arrow = arrow(length = unit(2.2, "mm")), linewidth = 0.8) +
+  geom_label(data = nodes, aes(x, y, label = lab), fill = nodes$fill, size = 3.2, label.padding = unit(2.5, "mm")) +
+  scale_colour_manual(values = c(a = "grey20", m = "grey60", c = rm1_green), guide = "none") +
+  xlim(-0.8, 4.8) + ylim(-0.4, 2.7) + theme_void()
+```
+
+Points to take from the video:
+
+- Start from the research question and a list of confounders identified from the literature and a causal diagram, not from the data.
+- Adding a confounder changes the exposure's coefficient (Week 4). Adding a variable that isn't a confounder can still improve precision if it strongly predicts the outcome.
+- Avoid adjusting for mediators (on the causal path) and for consequences of the outcome.
+- With a small sample you may not be able to adjust for everything; prioritise the strongest confounders and say so.

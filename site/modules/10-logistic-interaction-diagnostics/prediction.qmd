@@ -1,0 +1,85 @@
+---
+title: "10.2 Predicted probabilities"
+subtitle: "Module 10: Logistic regression: interaction, prediction and diagnostics"
+engine: knitr
+format:
+  html:
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    other-links:              # the PDF covers the whole module (all sub-pages)
+      - text: "Download the notes (PDF)"
+        href: index.pdf
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages({library(patchwork); library(multcomp)})
+knitr::opts_chunk$set(message = FALSE)
+
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+wcgs$bage_50 <- as.numeric(wcgs$age >= 50)
+
+# §1 two binary covariates
+fit_bb <- glm(chd69 ~ arcus * bage_50, family = binomial, data = wcgs)
+bb <- coef(fit_bb); ci_bb <- exp(confint.default(fit_bb))
+lc <- summary(glht(fit_bb, linfct = c("arcus + arcus:bage_50 = 0")))$test
+or_old <- exp(c(lc$coefficients, lc$coefficients + c(-1, 1) * 1.96 * lc$sigma))
+props <- with(wcgs, tapply(chd69, list(arcus = arcus, age50 = bage_50), mean, na.rm = TRUE))
+
+# §2 prediction
+v <- c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")
+w1 <- na.omit(wcgs[, v]); w1 <- w1[w1$chol < 645, ]
+fit_p <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = w1)
+new1 <- data.frame(age = 40, bmi = 25, chol = 400, sbp = 130, smoke = 0, dibpat = 0)
+pr1 <- predict(fit_p, new1, type = "link", se.fit = TRUE)
+p1 <- plogis(pr1$fit + c(0, -1.96, 1.96) * pr1$se.fit)
+
+# §3 diagnostics: the book's final model (centred, rescaled, two interactions)
+w2 <- wcgs
+w2$age_10 <- (w2$age - mean(w2$age)) / 10
+w2$bmi_10 <- (w2$bmi - mean(w2$bmi)) / 10
+w2$sbp_50 <- (w2$sbp - mean(w2$sbp)) / 50
+w2$chol_50 <- (w2$chol - mean(w2$chol, na.rm = TRUE)) / 50
+w2 <- na.omit(w2[, c(v, "age_10", "bmi_10", "sbp_50", "chol_50")]); w2 <- w2[w2$chol < 645, ]
+w2$bmichol <- w2$bmi_10 * w2$chol_50; w2$bmisbp <- w2$bmi_10 * w2$sbp_50
+fit3 <- glm(chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp, family = binomial, data = w2)
+w2$res <- residuals(fit3, "pearson"); w2$dev <- residuals(fit3, "deviance")
+w2$p <- fitted(fit3); w2$lev <- hatvalues(fit3); w2$cd <- cooks.distance(fit3)
+set.seed(10)
+u <- ifelse(w2$chd69 == 1, runif(nrow(w2), 1 - w2$p, 1), runif(nrow(w2), 0, 1 - w2$p))
+w2$rq <- qnorm(u)
+top <- w2[order(-w2$cd), ][1:2, ]
+fit3b <- update(fit3, data = w2[w2$id != top$id[1], ])
+f2 <- function(x) sprintf("%.2f", x); f3 <- function(x) sprintf("%.3f", x)
+```
+
+```{r}
+#| label: earlier-sections
+#| include: false
+# Objects made on the earlier pages of this module
+run_earlier(c("_interaction.qmd"))
+```
+
+```{stata}
+*| collectcode: true
+*| echo: false
+*| output: false
+* Data and models set up on the earlier pages of this module
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+gen bage50 = (age >= 50)
+logistic chd69 i.arcus##i.bage50, coef
+logistic chd69 i.arcus##i.bage50          // ORs: the arcus OR is for men under 50
+* OR for arcus in men aged 50+
+lincom 1.arcus + 1.arcus#1.bage50, or
+```
+
+{{< include _prediction.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# Dataset pop-ups for every file mentioned on this page
+dataset_modals()
+```

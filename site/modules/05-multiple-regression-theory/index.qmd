@@ -60,7 +60,7 @@ se_mean <- sqrt(drop(t(xs) %*% V %*% xs))
 f2 <- function(v) sprintf("%.2f", v)
 ```
 
-::::: {.week-plan .column-page-right}
+::::: {.week-plan .week-plan-text}
 
 :::: {.plan-objectives}
 ## Learning objectives
@@ -84,12 +84,12 @@ Work through these in order. Tick them off as you go.
 
 | | Activity | Where | Objectives |
 |-|----------|-------|:----------:|
-| ☐ | Lecture 1 (R or Stata) | [§1](#matrix-form) | 1, 2, 3 |
-| ☐ | Regression by hand | [§1](#by-hand) | 1, 2 |
-| ☐ | Watch the derivation: least squares in matrix form | [§2](#least-squares) | 2 |
-| ☐ | Lecture 2 (R or Stata) | [§4](#inference) | 3, 4, 5 |
-| ☐ | Practice in your browser | [§8](#practice-in-your-browser) | 1, 2, 4 |
-| ☐ | Independent exercises | [§8](#independent-exercises) | 1, 2, 4 |
+| ☐ | Lecture 1 (R or Stata) | [5.1](matrix-form.qmd) | 1, 2, 3 |
+| ☐ | Regression by hand | [5.1](matrix-form.qmd#by-hand) | 1, 2 |
+| ☐ | Watch the derivation: least squares in matrix form | [5.2](least-squares.qmd) | 2 |
+| ☐ | Lecture 2 (R or Stata) | [5.4](inference.qmd) | 3, 4, 5 |
+| ☐ | Practice in your browser | [5.8](exercises.qmd#practice-in-your-browser) | 1, 2, 4 |
+| ☐ | Independent exercises | [5.8](exercises.qmd#independent-exercises) | 1, 2, 4 |
 | ☐ | Live tutorial and discussion | Canvas | All |
 
 ::::
@@ -100,864 +100,73 @@ Work through these in order. Tick them off as you go.
 "Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
 :::
 
-## 1. Regression in matrix form {#matrix-form}
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
 
-::: {.key-idea}
-Stack the $n$ observations on top of each other and the whole model fits in one line: $Y = X\beta + \varepsilon$. The **design matrix** $X$ has a column of 1s for the intercept and one column per covariate.
+::: {.subpage-list}
+1. [**5.1** Regression in matrix form](matrix-form.qmd)
+2. [**5.2** Least squares estimates](least-squares.qmd)
+3. [**5.3** Fitted values, residuals and the hat matrix](hat-matrix.qmd)
+4. [**5.4** Inference for the coefficients](inference.qmd)
+5. [**5.5** The analysis of variance](anova.qmd)
+6. [**5.6** Prediction: confidence and prediction intervals](prediction.qmd)
+7. [**5.7** Least squares and maximum likelihood](likelihood.qmd)
+8. [**5.8** Exercises](exercises.qmd)
 :::
 
-### Lecture 1
-
-::: {.panel-tabset group="language"}
-## R
+Start with 5.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 8 sections in one document.
 
 ```{=html}
-<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/50ded7bd-f88c-4931-8a47-750970694ff7" title="Week 5 lecture 1 (R)" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
-```
-
-## Stata
-
-```{=html}
-<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/ca1a7448-fc89-4213-8f38-d461beb8391c" title="Week 5 lecture 1 (Stata)" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"matrix-form": "matrix-form.html", "by-hand": "matrix-form.html#by-hand", "fig-design": "matrix-form.html#fig-design", "least-squares": "least-squares.html", "hat-matrix": "hat-matrix.html", "inference": "inference.html", "anova": "anova.html", "fig-sst": "anova.html#fig-sst", "prediction": "prediction.html", "fig-pred": "prediction.html#fig-pred", "likelihood": "likelihood.html", "fig-ml": "likelihood.html#fig-ml", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercises": "exercises.html#independent-exercises"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
 ```
 :::
 
-### Notation
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 5.1 Regression in matrix form {#matrix-form}
 
-Vectors are columns. A vector $a$ of length $n$ has elements $a_1, \dots, a_n$ stacked vertically, and its **transpose** $a'$ (also written $a^T$) is the row $(a_1, \dots, a_n)$. Capital letters are matrices. Many books print vectors and matrices in bold; we don't, to keep the notation light.
+{{< include _matrix-form.qmd >}}
 
-::: {.column-margin}
-The matrix rules used this week, with more detail and practice, are collected in the optional [Extra: matrix algebra for statisticians](../extra-matrix-algebra/index.qmd).
-:::
+## 5.2 Least squares estimates {#least-squares}
 
-The simple linear regression model $y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$ is really $n$ equations, one per person. Written as vectors and matrices:
+{{< include _least-squares.qmd >}}
 
-$$
-\underbrace{\begin{bmatrix} y_1 \\ y_2 \\ \vdots \\ y_n \end{bmatrix}}_{Y\ (n\times 1)}
-=
-\underbrace{\begin{bmatrix} 1 & x_1 \\ 1 & x_2 \\ \vdots & \vdots \\ 1 & x_n \end{bmatrix}}_{X\ (n\times 2)}
-\underbrace{\begin{bmatrix} \beta_0 \\ \beta_1 \end{bmatrix}}_{\beta\ (2\times 1)}
-+
-\underbrace{\begin{bmatrix} \varepsilon_1 \\ \varepsilon_2 \\ \vdots \\ \varepsilon_n \end{bmatrix}}_{\varepsilon\ (n\times 1)}
-$$
+## 5.3 Fitted values, residuals and the hat matrix {#hat-matrix}
 
-Each row is one observation. Multiply out row $i$ and you get back $y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$.
+{{< include _hat-matrix.qmd >}}
 
-With $p$ covariates, $X$ just gets more columns. Writing $x_{ij}$ for the value of covariate $j$ for person $i$ (row $i$, column $j$):
+## 5.4 Inference for the coefficients {#inference}
 
-$$
-Y = X\beta + \varepsilon, \qquad
-X = \begin{bmatrix} 1 & x_{11} & x_{12} & \cdots & x_{1p} \\ 1 & x_{21} & x_{22} & \cdots & x_{2p} \\ \vdots & \vdots & \vdots & & \vdots \\ 1 & x_{n1} & x_{n2} & \cdots & x_{np} \end{bmatrix},
-\qquad \beta = \begin{bmatrix} \beta_0 \\ \beta_1 \\ \vdots \\ \beta_p \end{bmatrix}.
-$$
+{{< include _inference.qmd >}}
 
-$X$ is $n \times (p+1)$ and $\beta$ has $p+1$ elements: one intercept and $p$ slopes. The assumptions from Week 1 become one statement about the error vector: $\varepsilon \sim (0, \sigma^2 I_n)$, meaning every error has mean 0 and variance $\sigma^2$, and errors of different people are uncorrelated. ($I_n$ is the $n \times n$ identity matrix: 1s on the diagonal, 0s elsewhere.)
+## 5.5 The analysis of variance {#anova}
 
-```{r}
-#| label: fig-design
-#| fig-cap: "What R builds from the formula `glucose ~ exercise + age + drinkany + BMI`: the first six rows of the design matrix $X$ for the glucose example in §2. The binary covariates become 0/1 columns; the column of 1s carries the intercept. The full matrix has one row for each of the 2,028 women."
-#| fig-alt: "A table of six rows and five columns labelled (Intercept), exerciseyes, age, drinkanyyes and BMI. The intercept column is all 1s, the exercise and drinking columns contain 0s and 1s, and age and BMI contain measured values."
-#| fig-height: 2.6
-xm <- as.data.frame(head(X, 6))
-xm$row <- seq_len(nrow(xm))
-long <- do.call(rbind, lapply(names(xm)[1:5], function(v)
-  data.frame(row = xm$row, col = v, val = xm[[v]])))
-long$col <- factor(long$col, levels = names(xm)[1:5])
-long$lab <- ifelse(long$val %% 1 == 0, sprintf("%.0f", long$val), sprintf("%.1f", long$val))
-long$kind <- ifelse(long$col == "(Intercept)", "1s", ifelse(long$col %in% c("exerciseyes", "drinkanyyes"), "0/1", "measured"))
-ggplot(long, aes(col, -row)) +
-  geom_tile(aes(fill = kind), colour = "white", linewidth = 1.2) +
-  geom_text(aes(label = lab), size = 4.2, family = "mono") +
-  scale_fill_manual(values = c("1s" = "#e9ecef", "0/1" = "#dbe8f3", "measured" = "#eef2e3"), guide = "none") +
-  scale_x_discrete(position = "top") +
-  labs(x = NULL, y = NULL) +
-  theme_void(base_size = 13) +
-  theme(axis.text.x = element_text(face = "bold", family = "mono", size = 11))
-```
+{{< include _anova.qmd >}}
 
-### Regression by hand {#by-hand}
+## 5.6 Prediction: confidence and prediction intervals {#prediction}
 
-To see the matrix operations at work, here is a regression on just 7 pairs of values, in `r dataset("test_data")`: $x' = (10, 20, 25, 18, 43, 13, 50)$ and $y' = (100, 130, 125, 98, 149, 89, 149)$. The interactive tutorial below takes you through it step by step in R. The same steps are in the code tabs.
+{{< include _prediction.qmd >}}
 
-```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/regression/" title="Regression by hand (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/regression/" target="_blank" rel="noopener">Open the tutorial in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
-```
+## 5.7 Least squares and maximum likelihood {#likelihood}
 
-::: {.panel-tabset group="language"}
-## R
+{{< include _likelihood.qmd >}}
 
-```{r}
-#| code-fold: false
-#| collapse: true
-# Read the 7 (x, y) pairs from the course data repository
-test_data <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv")
+## 5.8 Exercises {#exercises}
 
-# Y is a column vector; X has a column of 1s (intercept) and the covariate
-Y <- as.matrix(test_data$yy)
-X <- cbind(1, test_data$xx)
-dim(X)                            # 7 rows, 2 columns
-
-# Matrix operations in R:  %*% multiplies,  t() transposes,  solve() inverts
-XTX <- t(X) %*% X                 # X'X, a 2 x 2 matrix
-XTX
-invXTX <- solve(XTX)              # (X'X)^-1
-b <- invXTX %*% t(X) %*% Y        # least squares estimates (X'X)^-1 X'Y
-b
-
-# Standard errors: square roots of the diagonal of MSE x (X'X)^-1
-e   <- Y - X %*% b                # residuals
-MSE <- sum(e^2) / (nrow(X) - ncol(X))
-sqrt(MSE * diag(invXTX))
-
-# Compare with lm()
-summary(lm(yy ~ xx, data = test_data))$coefficients
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* Read the 7 (x, y) pairs from the course data repository
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.dta", clear
-
-generate cons = 1                 // column of 1s for the intercept
-mkmat cons xx, matrix(X)          // X: the 1s and the covariate
-mkmat yy, matrix(Y)               // Y: the outcome
-
-matrix XTX = X'*X                 // X'X
-matrix list XTX
-matrix invXTX = inv(XTX)          // (X'X)^-1
-matrix b = invXTX*X'*Y            // least squares estimates (X'X)^-1 X'Y
-matrix list b
-
-* Standard errors: square roots of the diagonal of MSE x (X'X)^-1
-matrix e = Y - X*b                // residuals
-matrix SSE = e'*e
-scalar MSE = SSE[1,1] / (rowsof(X) - colsof(X))
-matrix V = MSE * invXTX
-display "SE(b0) = " sqrt(V[1,1]) "   SE(b1) = " sqrt(V[2,2])
-
-* Compare with regress
-regress yy xx
-```
-
-More on matrix expressions in Stata: [Stata User's Guide, chapter 14](https://www.stata.com/manuals/u14.pdf).
-:::
-
-The estimates are $\hat\beta_0 = `r f2(b7[1])`$ and $\hat\beta_1 = `r sprintf("%.3f", b7[2])`$, the same as `lm()` or `regress`.
-
-::::: {.activity .quick-check}
-### Quick check
+{{< include _exercises.qmd >}}
 
 ```{r}
 #| echo: false
 #| results: asis
-cat("**1.** The glucose model in §2 has 4 covariates and is fitted to 2,028 women. How many **columns** does its design matrix $X$ have?",
-    quiz_num(5, tol = 0,
-             why = "One column of 1s for the intercept plus one column per covariate: $p + 1 = 4 + 1 = 5$. $X$ is $2028 \\times 5$."))
-
-q2 <- c("$XX'$", answer = "$X'X$", "Both: matrix multiplication doesn't depend on the order")
-why2 <- c("$X$ is $n\\times(p+1)$, so $XX'$ is $n \\times n$: one row and column per person, not per coefficient.",
-          "$X'$ is $(p+1)\\times n$ and $X$ is $n\\times(p+1)$, so $X'X$ is $(p+1)\\times(p+1)$: one row and column per coefficient. For test_data it is $2\\times 2$.",
-          "Order matters for matrices: $X'X$ is $(p+1)\\times(p+1)$ but $XX'$ is $n\\times n$.")
-cat("\n\n**2.** Which product is a small square matrix with one row per coefficient?", quiz_mcq(q2, why2))
-```
-:::::
-
-## 2. Least squares estimates {#least-squares}
-
-::: {.key-idea}
-Minimising the sum of squared residuals gives the **normal equations** $X'X\hat\beta = X'Y$, so $\hat\beta = (X'X)^{-1}X'Y$. The same formula works for one covariate or twenty.
-:::
-
-Least squares chooses $\beta_0, \beta_1, \dots, \beta_p$ to make the sum of squared residuals as small as possible:
-
-$$
-S(\beta) = \sum_{i=1}^n \big[y_i - (\beta_0 + \beta_1 x_{i1} + \dots + \beta_p x_{ip})\big]^2 = (Y - X\beta)'(Y - X\beta) = Y'Y - 2Y'X\beta + \beta'X'X\beta.
-$$
-
-$S$ is a single number computed from vectors and matrices. To minimise it we set its derivative with respect to $\beta$ to zero.
-
-### Differentiating with respect to a vector
-
-For a function $g(\beta)$ that returns a single number, $\partial g / \partial \beta$ is the column vector of partial derivatives, one for each element of $\beta$. Two rules are all we need:
-
-$$
-\frac{\partial (a'\beta)}{\partial \beta} =
-\begin{bmatrix} \partial(a'\beta)/\partial\beta_0 \\ \vdots \\ \partial(a'\beta)/\partial\beta_p \end{bmatrix}
-= \begin{bmatrix} a_0 \\ \vdots \\ a_p \end{bmatrix} = a,
-\qquad
-\frac{\partial (\beta'A\beta)}{\partial \beta} = (A + A')\beta = 2A\beta \ \text{ if } A \text{ is symmetric.}
-$$
-
-The first is easy to check: $a'\beta = a_0\beta_0 + \dots + a_p\beta_p$, and its derivative with respect to $\beta_j$ is $a_j$. The second takes more algebra.
-
-### The normal equations
-
-Applying the two rules with $a = X'Y$ and $A = X'X$ (which is symmetric):
-
-$$
-\frac{\partial S}{\partial \beta} = -2X'Y + 2X'X\beta = 0
-\quad\Longrightarrow\quad
-X'X\hat\beta = X'Y
-\quad\Longrightarrow\quad
-\hat\beta = (X'X)^{-1}X'Y.
-$$
-
-$X'X\hat\beta = X'Y$ are called the **normal equations**. Their solution is the least squares estimate, provided $(X'X)^{-1}$ exists. With $p = 1$ it gives exactly the formulas for $\hat\beta_0$ and $\hat\beta_1$ from Week 1.
-
-::: {.deriv-link}
-[<span class="deriv-prompt">&gt;_</span> Watch the derivation: from the sum of squares to $\hat\beta = (X'X)^{-1}X'Y$, run on the 7-point example, then on to $\text{var}(\hat\beta)$ and the hat matrix]{.deriv-text} [Open the animation](matrix-derivation.html){.deriv-btn target="_blank"}
-:::
-
-::: {.callout-note collapse="true" appearance="simple"}
-## When does $(X'X)^{-1}$ exist?
-$X'X$ has an inverse when it is **non-singular**. That happens when both of these hold:
-
-1. There are at least as many observations as coefficients: $n \ge p + 1$. (To estimate $\sigma^2$ as well you need $n > p + 1$.)
-2. The columns of $X$ are **linearly independent**: no column is an exact linear combination of the others. Including weight in kg *and* weight in pounds breaks this rule, and so does including an indicator for every category of a categorical variable together with the intercept.
-
-When the columns are almost, but not exactly, linearly dependent, the inverse exists but is unstable and the standard errors are large. That is **collinearity**, the topic of Week 6.
-:::
-
-### Example: glucose in women without diabetes
-
-The book (Table 4.2, p. 72) models fasting glucose in the `r n` women without diabetes in `r dataset("hersdata", label = "hersdata.csv")` who have complete data, with exercise, age, any alcohol use and BMI as covariates. We get the estimates from the matrix formula and check them against `lm()` or `regress`.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# Read the full HERS data. drinkany has two blank values: na.strings
-# makes them missing (NA) instead of a third category ""
-hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
-                 na.strings = c("", "NA"))
-
-# Women without diabetes, keeping complete cases for the model variables.
-# The matrix calculation needs this step; lm() drops missing values itself.
-hers_nd <- subset(hers, diabetes == "no")
-hers_nd <- na.omit(hers_nd[, c("glucose", "exercise", "age", "drinkany", "BMI")])
-
-# The usual fit
-fit <- lm(glucose ~ exercise + age + drinkany + BMI, data = hers_nd)
-summary(fit)
-
-# The same estimates from the matrix formula
-X <- model.matrix(fit)            # design matrix: 1s, 0/1 indicators, age, BMI
-Y <- hers_nd$glucose
-dim(X)
-b <- solve(t(X) %*% X) %*% t(X) %*% Y
-t(b)
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* Read the full HERS data from the course data repository
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
-
-* The usual fit
-regress glucose exercise age drinkany BMI if diabetes == 0
-
-* The same estimates from the matrix formula. Keep the women in the model:
-* no diabetes and no missing values (mkmat would keep incomplete rows)
-keep if diabetes == 0
-drop if missing(glucose, exercise, age, drinkany, BMI)
-generate cons = 1
-mkmat cons exercise age drinkany BMI, matrix(X)
-mkmat glucose, matrix(Y)
-matrix b = inv(X'*X)*X'*Y
-matrix list b
-```
-
-In Stata 15 and earlier you may first need `set matsize 2500` to allow matrices this large.
-:::
-
-Software doesn't actually compute $(X'X)^{-1}$ to fit a regression. It solves the normal equations with numerical methods (such as the QR decomposition) that are faster and less affected by rounding error. The formula is for understanding, not for computing.
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q3 <- c("Age and age squared",
-        answer = "Height in cm and height in metres",
-        "Weight and BMI")
-why3 <- c("Age squared is a function of age, but not a *linear* one, so the columns are linearly independent and $(X'X)^{-1}$ exists. Quadratic terms come in Week 7.",
-          "Height in metres is height in cm divided by 100, so one column of $X$ is an exact multiple of another. $X'X$ is singular and has no inverse.",
-          "Weight and BMI are strongly correlated but neither is an exact linear combination of the other (BMI also depends on height), so $(X'X)^{-1}$ exists. Expect collinearity, though: Week 6.")
-cat("**3.** Which pair of covariates makes $(X'X)^{-1}$ impossible to compute?", quiz_mcq(q3, why3))
-```
-:::::
-
-## 3. Fitted values, residuals and the hat matrix {#hat-matrix}
-
-::: {.key-idea}
-The fitted values are $\hat Y = HY$, where $H = X(X'X)^{-1}X'$ is the **hat matrix**: it "puts the hat on $Y$". Its diagonal elements $h_{ii}$ are the **leverages** from Week 3.
-:::
-
-The fitted values at the observed covariate values are
-
-$$
-\hat Y = X\hat\beta = X(X'X)^{-1}X'Y = HY, \qquad H = X(X'X)^{-1}X'.
-$$
-
-$H$ is $n \times n$ and depends only on $X$. Two properties are easy to check from the formula:
-
-1. $H$ is **symmetric**: $H' = H$.
-2. $H$ is **idempotent**: $HH = H$. Applying it twice changes nothing, because $\hat Y$ is already a fitted value.
-
-For an idempotent matrix, the trace (sum of the diagonal elements) equals the rank. So $\sum_i h_{ii} = p + 1$, the number of columns of $X$ (when $X$ has full rank). This is why the average leverage is $(p+1)/n$, which Week 3 wrote as $p/n$ with $p$ counting all the coefficients, and why the rule of thumb flags $h_{ii} > 2(p+1)/n$.
-
-The residuals are $e = Y - \hat Y = (I - H)Y$. A few lines of algebra using $HX = X$ give
-
-$$
-\text{E}(e) = 0, \qquad \text{var}(e) = \sigma^2 (I - H), \qquad \text{so } \text{var}(e_i) = \sigma^2 (1 - h_{ii}).
-$$
-
-Two things follow. The residuals don't all have the same variance, even though the errors $\varepsilon_i$ do: points with high leverage have *smaller* residual variance, because they pull the line towards themselves. Standardised residuals divide each $e_i$ by its own standard deviation $\hat\sigma\sqrt{1 - h_{ii}}$, which is what `rstandard()` in R and `predict, rstandard` in Stata compute. And the residuals are correlated with each other (the off-diagonal elements of $I - H$ aren't zero), unlike the errors. In a model with an intercept the residuals also add up to zero.
-
-### The geometry of least squares
-
-```{=html}
-<figure class="figure" id="fig-projection">
-<svg viewBox="0 0 640 330" role="img" aria-label="Diagram: the vector Y points up out of a tilted plane labelled 'all possible X beta'. A dashed perpendicular drops from the tip of Y to the plane, landing at Y-hat. The residual e is the vertical segment from Y-hat to Y and meets the plane at a right angle." style="max-width:640px;width:100%;height:auto;display:block;margin:0 auto">
-  <defs>
-    <marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0072B2"/></marker>
-    <marker id="pr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
-    <marker id="pg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#637238"/></marker>
-    <marker id="pk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6c757d"/></marker>
-  </defs>
-  <polygon points="40,250 420,300 610,200 230,150" fill="#eef2e3" stroke="#637238" stroke-width="1.5"/>
-  <text x="470" y="282" font-size="15" fill="#637238" font-style="italic">all possible Xβ</text>
-  <text x="470" y="300" font-size="12" fill="#637238">(the column space of X)</text>
-  <line x1="120" y1="240" x2="300" y2="174" stroke="#6c757d" stroke-width="1.4" marker-end="url(#pk)"/>
-  <text x="255" y="166" font-size="13" fill="#6c757d">column 1 of X</text>
-  <line x1="120" y1="240" x2="250" y2="274" stroke="#6c757d" stroke-width="1.4" marker-end="url(#pk)"/>
-  <text x="230" y="296" font-size="13" fill="#6c757d">column 2 of X</text>
-  <line x1="120" y1="240" x2="380" y2="40" stroke="#0072B2" stroke-width="3" marker-end="url(#pa)"/>
-  <text x="388" y="40" font-size="20" fill="#0072B2" font-weight="700">Y</text>
-  <line x1="120" y1="240" x2="380" y2="218" stroke="#637238" stroke-width="3" marker-end="url(#pg)"/>
-  <text x="388" y="236" font-size="20" fill="#637238" font-weight="700">Ŷ = HY</text>
-  <line x1="380" y1="218" x2="380" y2="46" stroke="#c0392b" stroke-width="3" stroke-dasharray="7 5" marker-end="url(#pr)"/>
-  <text x="392" y="135" font-size="20" fill="#c0392b" font-weight="700">e = (I − H)Y</text>
-  <polyline points="380,204 366,205 366,219" fill="none" stroke="#c0392b" stroke-width="1.5"/>
-  <circle cx="120" cy="240" r="3.5" fill="#333"/><text x="96" y="262" font-size="13" fill="#333">0</text>
-</svg>
-<figcaption>Least squares as a projection. Each vector has $n$ elements, one per person, so it lives in $n$-dimensional space; the picture shows 3. The columns of $X$ span a flat surface (here a plane) of all the fitted values $X\beta$ the model can produce. $\hat Y$ is the point on that surface closest to $Y$: the foot of the perpendicular. The residual vector $e$ is at right angles to every column of $X$, which is exactly what the normal equations say: $X'(Y - X\hat\beta) = X'e = 0$.</figcaption>
-</figure>
-```
-
-There is a geometric way to see least squares. The vector $Y$ has $n$ elements, so it is a point in $n$-dimensional space. As $\beta$ varies, $X\beta$ traces out a flat subspace of dimension $p+1$. Least squares picks the point $\hat Y$ in that subspace closest to $Y$, and the closest point is always the **orthogonal projection**. $H$ is the matrix that does the projecting, which is why projecting twice changes nothing ($HH = H$). Pythagoras on the right-angled triangle formed by $\hat Y - \bar Y$, $e$ and $Y - \bar Y$ gives the sum-of-squares decomposition in §5.
-
-This [short video](https://www.youtube.com/watch?v=XfgohvQmKPU) explains the projection idea.
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-cat("**4.** What is the sum of the leverages $h_{ii}$ for the glucose model in §2 (four covariates and an intercept)?",
-    quiz_num(5, tol = 0,
-             why = sprintf("The leverages are the diagonal of $H$, and its trace is the number of columns of $X$: $p + 1 = 5$. Check: `sum(hatvalues(fit))` gives %.0f. Their average is $5/%d = %.4f$.", sum(hatvalues(fit)), n, 5/n)))
-
-q5 <- c("The errors $\\varepsilon_i$ have different variances",
-        answer = "Each residual has variance $\\sigma^2(1 - h_{ii})$, which depends on its leverage",
-        "Residuals are always larger than the errors")
-why5 <- c("The model assumes all the errors have the same variance $\\sigma^2$. It is the residuals whose variances differ.",
-          "$\\text{var}(e) = \\sigma^2(I - H)$, so the $i$th residual has variance $\\sigma^2(1 - h_{ii})$. Dividing by $\\hat\\sigma\\sqrt{1 - h_{ii}}$ puts them all on the same scale.",
-          "Not so: high-leverage points pull the fitted line towards themselves, so their residuals tend to be *smaller*.")
-cat("\n\n**5.** Why are residuals standardised by $\\hat\\sigma\\sqrt{1 - h_{ii}}$ rather than just $\\hat\\sigma$?", quiz_mcq(q5, why5))
-```
-:::::
-
-## 4. Inference for the coefficients {#inference}
-
-::: {.key-idea}
-If the errors have mean 0 and variance $\sigma^2 I$, then $\hat\beta$ is unbiased with $\text{var}(\hat\beta) = \sigma^2 (X'X)^{-1}$. Replace $\sigma^2$ by the MSE to get the standard errors. Normality of the errors is what makes the $t$-tests and confidence intervals exact.
-:::
-
-### Lecture 2
-
-::: {.panel-tabset group="language"}
-## R
-
-```{=html}
-<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/8b1db15b-4c2d-4160-8606-2f5249cf4534" title="Week 5 lecture 2 (R)" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
-```
-
-## Stata
-
-```{=html}
-<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/0c4e181b-c9c7-4080-8b01-8dca9fe6d7ad" title="Week 5 lecture 2 (Stata)" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
-```
-:::
-
-### Mean and variance of $\hat\beta$
-
-The first results need no assumption about the *shape* of the error distribution, only $\varepsilon \sim (0, \sigma^2 I_n)$. Substituting $Y = X\beta + \varepsilon$ into the formula for $\hat\beta$:
-
-$$
-\hat\beta = (X'X)^{-1}X'(X\beta + \varepsilon) = \beta + (X'X)^{-1}X'\varepsilon
-\quad\Longrightarrow\quad
-\text{E}(\hat\beta) = \beta.
-$$
-
-So $\hat\beta$ is **unbiased**. For the variance, use the rule $\text{var}(CY) = C\,\text{var}(Y)\,C'$ for any fixed matrix $C$, here with $C = (X'X)^{-1}X'$ and $\text{var}(Y) = \sigma^2 I_n$:
-
-$$
-\text{var}(\hat\beta) = (X'X)^{-1}X' \,\sigma^2 I_n\, X(X'X)^{-1} = \sigma^2 (X'X)^{-1}.
-$$
-
-This is the **variance-covariance matrix** of $\hat\beta$: a $(p+1)\times(p+1)$ matrix with the variances of the estimates on the diagonal and the covariances between pairs of estimates off the diagonal. For simple linear regression its (2,2) element is $\sigma^2 / \sum_i (x_i - \bar x)^2$, the formula from Week 1.
-
-In practice $\sigma^2$ is unknown. Its unbiased estimate is the mean square for error, $\text{MSE} = \text{SSE}/[n - (p+1)]$ (§5), so
-
-$$
-\widehat{\text{var}}(\hat\beta) = \text{MSE} \times (X'X)^{-1}, \qquad \text{SE}(\hat\beta_j) = \sqrt{j\text{th diagonal element}}.
-$$
-
-If, in addition, the errors are normally distributed, $(\hat\beta_j - \beta_j)/\text{SE}(\hat\beta_j)$ has a $t$ distribution with $n - (p+1)$ degrees of freedom. That is where the $t$-tests and confidence intervals in every regression output come from.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# Continuing with fit, X and Y from §2
-e   <- Y - X %*% b                          # residuals
-MSE <- sum(e^2) / (nrow(X) - ncol(X))       # SSE / (n - (p+1))
-V   <- MSE * solve(t(X) %*% X)              # estimated var(beta-hat)
-sqrt(diag(V))                               # standard errors
-
-# R computes the same matrix with vcov()
-vcov(fit)
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* Continuing with X, Y and b from §2
-matrix e = Y - X*b                          // residuals
-matrix SSE = e'*e
-scalar MSE = SSE[1,1] / (rowsof(X) - colsof(X))
-matrix V = MSE * inv(X'*X)                  // estimated var(beta-hat)
-matrix list V
-
-* Stata stores the same matrix after regress as e(V)
-quietly regress glucose exercise age drinkany BMI
-matrix list e(V)
-```
-:::
-
-### Why the covariances matter: linear combinations
-
-The off-diagonal elements are needed whenever we estimate a combination of coefficients. For any vector of constants $a$, the rule $\text{var}(CY) = C\,\text{var}(Y)\,C'$ gives
-
-$$
-\text{var}(a'\hat\beta) = a'\,\text{var}(\hat\beta)\,a.
-$$
-
-In Week 4 you compared two physical activity groups with $\beta_4 - \beta_5$, which is $a'\beta$ with $a = (0, 0, 0, 0, 1, -1, \dots)'$. Multiplying out:
-
-$$
-\widehat{\text{var}}(\hat\beta_4 - \hat\beta_5) = \widehat{\text{var}}(\hat\beta_4) + \widehat{\text{var}}(\hat\beta_5) - 2\,\widehat{\text{cov}}(\hat\beta_4, \hat\beta_5).
-$$
-
-Its square root is the standard error that `lincom` in Stata and `glht` in R report. Ignoring the covariance term would give the wrong standard error. A predicted mean (§6) is another linear combination, with $a$ the covariate values of the person.
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-cat(sprintf("**6.** In the glucose model, the diagonal element of $\\widehat{\\text{var}}(\\hat\\beta)$ for `exercise` is %.5f. What is the standard error of $\\hat\\beta_{\\text{exercise}}$? Give three decimal places.", V["exerciseyes", "exerciseyes"]),
-    quiz_num(round(se["exerciseyes"], 3), tol = 0.0006,
-             why = sprintf("The standard error is the square root of the variance: $\\sqrt{%.5f} = %.3f$, the Std. Error in the regression output.", V["exerciseyes", "exerciseyes"], se["exerciseyes"])))
-
-q7 <- c("$\\widehat{\\text{var}}(\\hat\\beta_1) + \\widehat{\\text{var}}(\\hat\\beta_2)$",
-        answer = "$\\widehat{\\text{var}}(\\hat\\beta_1) + \\widehat{\\text{var}}(\\hat\\beta_2) + 2\\,\\widehat{\\text{cov}}(\\hat\\beta_1, \\hat\\beta_2)$",
-        "$\\widehat{\\text{var}}(\\hat\\beta_1) + \\widehat{\\text{var}}(\\hat\\beta_2) - 2\\,\\widehat{\\text{cov}}(\\hat\\beta_1, \\hat\\beta_2)$")
-why7 <- c("This would only be right if the two estimates were uncorrelated. In general they aren't.",
-          "With $a = (0, 1, 1, 0, \\dots)'$, $a'Va$ adds the two variances and twice the covariance. For a *difference* the covariance is subtracted.",
-          "That is the variance of the difference $\\hat\\beta_1 - \\hat\\beta_2$. For a sum the covariance is added.")
-cat("\n\n**7.** What is $\\widehat{\\text{var}}(\\hat\\beta_1 + \\hat\\beta_2)$?", quiz_mcq(q7, why7))
-```
-:::::
-
-## 5. The analysis of variance {#anova}
-
-::: {.key-idea}
-The total variation in $Y$ splits into a part explained by the model and a part left in the residuals: $\text{SST} = \text{SSR} + \text{SSE}$. $R^2 = \text{SSR}/\text{SST}$, and the overall $F$-test compares the two parts.
-:::
-
-The **total sum of squares** measures the variation of the outcome around its mean. It splits into two parts:
-
-$$
-\underbrace{\sum_i (y_i - \bar y)^2}_{\text{SST (total)}} = \underbrace{\sum_i (\hat y_i - \bar y)^2}_{\text{SSR (regression)}} + \underbrace{\sum_i (y_i - \hat y_i)^2}_{\text{SSE (error)}}.
-$$
-
-```{r}
-#| label: fig-sst
-#| fig-cap: "The sum-of-squares decomposition for the 7-point example. Left: for each point, the total deviation $y_i - \\bar y$ (grey) is the sum of the part explained by the line, $\\hat y_i - \\bar y$ (green), and the residual $y_i - \\hat y_i$ (red). Right: square the deviations and add them up. The two parts add up to the total, because the residuals are uncorrelated with the fitted values (the right angle in the projection picture in §3)."
-#| fig-alt: "Left: seven points with a fitted line and a horizontal dashed line at the mean of y. For each point, three vertical segments show the total, explained and residual deviations. Right: a bar for SST of 3652 next to a stacked bar of SSR 2945 and SSE 707."
-#| fig-height: 4.2
-td <- test_data
-td$fit <- fitted(fit7)
-ybar <- mean(td$yy)
-off <- 0.9
-p1 <- ggplot(td, aes(xx, yy)) +
-  geom_hline(yintercept = ybar, linetype = "dashed", colour = "grey40") +
-  geom_abline(intercept = b7[1], slope = b7[2], colour = rm1_blue, linewidth = 1) +
-  geom_segment(aes(x = xx - off, xend = xx - off, y = ybar, yend = yy), colour = "grey55", linewidth = 1.6) +
-  geom_segment(aes(x = xx + off, xend = xx + off, y = ybar, yend = fit), colour = rm1_green, linewidth = 1.6) +
-  geom_segment(aes(x = xx + off, xend = xx + off, y = fit, yend = yy), colour = "#c0392b", linewidth = 1.6) +
-  geom_point(size = 2.8) +
-  annotate("text", x = 52, y = ybar - 3, label = "bar(y)", parse = TRUE, hjust = 1, colour = "grey30") +
-  labs(x = "x", y = "y")
-ss <- data.frame(bar = factor(c("SST", "SSR + SSE", "SSR + SSE"), levels = c("SST", "SSR + SSE")),
-                 part = factor(c("Total", "Explained (SSR)", "Residual (SSE)"),
-                               levels = c("Total", "Residual (SSE)", "Explained (SSR)")),
-                 val = c(sum((td$yy - ybar)^2), sum((td$fit - ybar)^2), sum(resid(fit7)^2)))
-p2 <- ggplot(ss, aes(bar, val, fill = part)) +
-  geom_col(width = 0.6, colour = "white") +
-  geom_text(aes(label = paste0(c("SST", "SSR", "SSE"), "\n", round(val))), position = position_stack(vjust = 0.5), colour = "white", fontface = "bold") +
-  scale_fill_manual(values = c("Total" = "grey55", "Explained (SSR)" = rm1_green, "Residual (SSE)" = "#c0392b"), name = NULL) +
-  labs(x = NULL, y = "Sum of squares") +
-  theme(legend.position = "none")
-p1 + p2 + plot_layout(widths = c(1.6, 1))
-```
-
-The fraction explained, $R^2 = \text{SSR}/\text{SST} = 1 - \text{SSE}/\text{SST}$, is the **coefficient of determination**. It is a descriptive measure of how strongly the covariates, taken together, are associated with the outcome. In simple linear regression it equals the squared correlation between $x$ and $Y$.
-
-All three sums of squares are **quadratic forms**: each can be written $Y'AY$ for a symmetric matrix $A$ (for example, $\text{SSE} = Y'(I - H)Y$). Under the normal error model, a quadratic form in $Y$, suitably scaled, has a chi-squared distribution. That fact is behind the distributions of the test statistics below, which we state without proof.
-
-### The ANOVA table
-
-| Source | Sum of squares | df | Mean square |
-|:-------|:--------------:|:--:|:-----------:|
-| Regression | SSR | $p$ | $\text{MSR} = \text{SSR}/p$ |
-| Error | SSE | $n - (p+1)$ | $\text{MSE} = \text{SSE}/[n-(p+1)]$ |
-| Total | SST | $n - 1$ | |
-
-: The ANOVA table for a model with $p$ covariates and an intercept. {.striped .hover}
-
-- The regression df is $p$, the number of slopes (the intercept isn't counted).
-- $\text{E}(\text{MSE}) = \sigma^2$, so MSE is the unbiased estimate of $\sigma^2$ used for the standard errors in §4. Its square root, $\hat\sigma$, is the "residual standard error" in R and "Root MSE" in Stata. Under normality, $\text{SSE}/\sigma^2 \sim \chi^2_{n-(p+1)}$.
-- The **overall $F$-test** tests the null hypothesis $\beta_1 = \beta_2 = \dots = \beta_p = 0$: does the model do better than the intercept alone? The statistic is $F = \text{MSR}/\text{MSE}$. Under the null hypothesis $\text{E}(\text{MSR}) = \sigma^2$ too, so $F$ should be near 1, and it has an $F$ distribution with $p$ and $n-(p+1)$ degrees of freedom.
-
-For the glucose model:
-
-```{r}
-#| echo: false
-aov_tab <- data.frame(
-  Source = c("Regression", "Error", "Total"),
-  `Sum of squares` = formatC(c(ssr, sse, sst), format = "f", digits = 0, big.mark = ","),
-  df = c(p, n - p - 1, n - 1),
-  `Mean square` = c(formatC(c(ssr / p, mse), format = "f", digits = 1, big.mark = ","), ""),
-  check.names = FALSE)
-knitr::kable(aov_tab, align = "lrrr")
-```
-
-$F = `r sprintf("%.1f", ssr/p)` / `r sprintf("%.2f", mse)` = `r num(Fst, 1)`$ on $(`r p`, `r n - p - 1`)$ degrees of freedom, $p < 0.001$: very strong evidence that at least one of the covariates is associated with glucose. Yet $R^2 = `r sprintf("%.2f", r2)`$: together they explain only `r round(100 * r2)`% of the variation. A tiny $p$-value and a small $R^2$ are not a contradiction. With 2,028 women, even modest associations are detected with confidence.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# summary() prints R-squared and the overall F-test at the bottom
-summary(fit)
-
-# The pieces of the ANOVA table by hand
-SST <- sum((Y - mean(Y))^2)
-SSE <- sum(resid(fit)^2)
-SSR <- SST - SSE
-c(SST = SST, SSR = SSR, SSE = SSE, R2 = SSR / SST)
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* regress prints the ANOVA table above the coefficients:
-* Model = SSR, Residual = SSE, Total = SST
-regress glucose exercise age drinkany BMI
-```
-:::
-
-::: {.callout-warning collapse="true"}
-## A trap in R: `anova()` on a single model
-`anova(fit)` on one `lm` model gives **sequential** (Type I) sums of squares: each row tests a covariate *after* the covariates listed above it in the formula, ignoring those below it. Its $p$-values depend on the order of the covariates, and only the last row matches the $t$-test in `summary()`. That is rarely what you want in an adjusted analysis.
-
-```{r}
-#| code-fold: false
-#| collapse: true
-anova(fit)                       # sequential: exercise is tested ignoring age, drinkany and BMI
-```
-
-Use `anova()` to **compare two nested models**, as in Week 4: `anova(fit_without, fit_with)`. To test each covariate adjusted for all the others, use `drop1(fit, test = "F")` or `car::Anova(fit)`. For covariates with one coefficient each, these match the $t$-tests in `summary()`. Stata's `regress` output and its `test` command already work this way.
-:::
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-cat("**8.** A model with 3 covariates is fitted to 50 people. SST = 1,000 and SSE = 600. What is $R^2$? Give two decimal places.",
-    quiz_num(0.40, tol = 0.005,
-             why = "SSR = SST − SSE = 400, so $R^2 = 400/1000 = 0.40$. Equivalently $1 - 600/1000$."))
-cat("\n\n**9.** For the same model, what is the overall $F$ statistic? Give one decimal place.",
-    quiz_num(round((400/3)/(600/46), 1), tol = 0.06,
-             why = sprintf("MSR = 400/3 = 133.3 and MSE = 600/(50 − 4) = 600/46 = 13.04, so $F = 133.3/13.04 = %.1f$ on (3, 46) df.", (400/3)/(600/46))))
-```
-:::::
-
-## 6. Prediction: confidence and prediction intervals {#prediction}
-
-::: {.key-idea}
-For a person with covariate vector $x^*$, the estimated mean is $\hat y^* = x^{*\prime}\hat\beta$ with $\text{SE} = \hat\sigma\sqrt{x^{*\prime}(X'X)^{-1}x^*}$. For a single new person, add 1 under the square root to allow for their own random error.
-:::
-
-Week 1 introduced the two kinds of interval for simple linear regression. Matrix notation makes the multiple regression version short. Let $x^*$ be the $(p+1) \times 1$ vector of a person's covariate values, starting with a 1 for the intercept. The estimated mean outcome for people like them is
-
-$$
-\hat y^* = x^{*\prime}\hat\beta,
-$$
-
-a linear combination of the coefficients. By §4, its variance is $x^{*\prime}\,\text{var}(\hat\beta)\,x^* = \sigma^2 x^{*\prime}(X'X)^{-1}x^*$, so
-
-$$
-\text{SE}(\hat y^*) = \hat\sigma \sqrt{x^{*\prime}(X'X)^{-1}x^*} \qquad \text{(for the mean)},
-$$
-
-$$
-\text{SE}_{\text{pred}} = \hat\sigma \sqrt{1 + x^{*\prime}(X'X)^{-1}x^*} \qquad \text{(for one new person, } y^* = x^{*\prime}\beta + \varepsilon^*\text{)}.
-$$
-
-The extra 1 is the variance of the new person's own error, $\varepsilon^*$, relative to $\sigma^2$. The 95% intervals are $\hat y^* \pm t_{0.975,\,n-(p+1)} \times \text{SE}$. With large $n$ the $t$ quantile is close to 1.96.
-
-For a woman aged 65 who doesn't exercise or drink and has a BMI of 29, $x^{*\prime} = (1, 0, 65, 0, 29)$ and
-
-- the estimated **mean** glucose is `r num(ci[1], 1)` mg/dL, 95% CI `r num(ci[2], 1)` to `r num(ci[3], 1)` mg/dL (one decimal here, because the interval is under 2 mg/dL wide);
-- the 95% **prediction interval** for one such woman is `r num(pint[2], 1)` to `r num(pint[3], 1)` mg/dL.
-
-```{r}
-#| label: fig-pred
-#| fig-cap: "Estimated mean fasting glucose against BMI for women aged 65 who don't exercise or drink, with the 95% confidence interval for the mean (dark band) and the 95% prediction interval for one woman (light band). The dots are the women without diabetes aged 63 to 67. The vertical line marks BMI 29."
-#| fig-alt: "A rising line from about 87 mg/dL at BMI 20 to about 107 mg/dL at BMI 40. A narrow dark band hugs the line; a light band about 37 mg/dL wide surrounds it. Grey points are scattered mostly inside the light band. A vertical dotted line is at BMI 29."
-#| fig-height: 4.3
-grid <- data.frame(exercise = "no", age = 65, drinkany = "no", BMI = seq(18, 45, by = 0.25))
-cg <- cbind(grid, predict(fit, grid, interval = "confidence"))
-pg <- cbind(grid, predict(fit, grid, interval = "prediction"))
-near <- subset(hers_nd, age >= 63 & age <= 67)
-ggplot() +
-  geom_point(data = near, aes(BMI, glucose), colour = "grey55", alpha = 0.5, size = 1.4) +
-  geom_ribbon(data = pg, aes(BMI, ymin = lwr, ymax = upr), fill = rm1_blue, alpha = 0.15) +
-  geom_ribbon(data = cg, aes(BMI, ymin = lwr, ymax = upr), fill = rm1_blue, alpha = 0.45) +
-  geom_line(data = cg, aes(BMI, fit), colour = rm1_blue, linewidth = 1.1) +
-  geom_vline(xintercept = 29, linetype = "dotted") +
-  annotate("point", x = 29, y = ci[1], size = 3, colour = rm1_orange) +
-  coord_cartesian(xlim = c(18, 45), ylim = c(60, 135)) +
-  labs(x = expression("BMI (kg/m"^2*")"), y = "Fasting glucose (mg/dL)")
-```
-
-The confidence interval is narrow because it describes a mean estimated from 2,028 women. The prediction interval is about `r round((pint[3] - pint[2]) / (ci[3] - ci[2]))` times as wide: the uncertainty about one woman is dominated by how much individual women vary around the mean, $\sigma^2$, which no amount of data removes.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# Covariate values of the new woman, named as in the data
-new <- data.frame(exercise = "no", age = 65, drinkany = "no", BMI = 29)
-predict(fit, newdata = new, interval = "confidence")   # 95% CI for the mean
-predict(fit, newdata = new, interval = "prediction")   # 95% prediction interval
-
-# The same by hand with the matrix formulas
-xs <- c(1, 0, 65, 0, 29)                    # 1 for the intercept, then the covariates
-yhat <- sum(xs * coef(fit))                 # x*' beta-hat
-se_mean <- sqrt(t(xs) %*% vcov(fit) %*% xs) # sigma-hat * sqrt(x*'(X'X)^-1 x*)
-se_pred <- sqrt(sigma(fit)^2 + se_mean^2)   # adds sigma-hat^2 under the root
-tq <- qt(0.975, df = fit$df.residual)
-c(yhat, yhat - tq * se_mean, yhat + tq * se_mean)
-c(yhat, yhat - tq * se_pred, yhat + tq * se_pred)
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
-regress glucose exercise age drinkany BMI if diabetes == 0
-
-* margins gives the estimated mean and its 95% CI at chosen covariate values
-margins, at(exercise = 0 age = 65 drinkany = 0 BMI = 29)
-
-* For the prediction interval, add the new woman as an extra row and use predict
-set obs `=_N + 1'
-replace exercise = 0 in L
-replace age = 65 in L
-replace drinkany = 0 in L
-replace BMI = 29 in L
-predict yhat in L, xb              // estimated mean
-predict se_mean in L, stdp         // SE for the mean
-predict se_pred in L, stdf         // SE for one new woman
-scalar tq = invttail(e(df_r), 0.025)
-list yhat se_mean se_pred in L
-display "95% CI: " yhat[_N] - tq*se_mean[_N] " to " yhat[_N] + tq*se_mean[_N]
-display "95% PI: " yhat[_N] - tq*se_pred[_N] " to " yhat[_N] + tq*se_pred[_N]
-```
-:::
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q10 <- c("Both would shrink towards zero width",
-         answer = "The confidence interval would shrink towards zero width; the prediction interval would shrink towards $\\pm 1.96\\sigma$",
-         "Neither would change")
-why10 <- c("The prediction interval can never be narrower than the spread of individuals around the mean, $\\sigma$.",
-           "As $n$ grows, $x^{*\\prime}(X'X)^{-1}x^*$ goes to 0, so the CI shrinks. The prediction interval keeps the 1 under the square root: about $\\hat y^* \\pm 1.96\\sigma$.",
-           "Both depend on $n$ through $(X'X)^{-1}$, which gets smaller as data are added.")
-cat("**10.** Imagine HERS had 100 times as many women. What would happen to the two intervals for the 65-year-old woman?", quiz_mcq(q10, why10))
-```
-:::::
-
-## 7. Least squares and maximum likelihood {#likelihood}
-
-::: {.key-idea}
-If the errors are normal, the least squares estimate of $\beta$ is also the **maximum likelihood estimate**. The likelihood estimate of $\sigma^2$, $\text{SSE}/n$, is slightly biased; software uses the unbiased MSE instead.
-:::
-
-Under the normal error model, $y_i \sim N(x_i'\beta, \sigma^2)$ independently, where $x_i'$ is row $i$ of $X$. The log-likelihood is
-
-$$
-\ell(\beta, \sigma^2) = -\frac{n}{2}\log(2\pi\sigma^2) - \frac{1}{2\sigma^2}\sum_{i=1}^n \big(y_i - x_i'\beta\big)^2
-= -\frac{n}{2}\log(2\pi\sigma^2) - \frac{S(\beta)}{2\sigma^2}.
-$$
-
-For any fixed $\sigma^2$, the first term doesn't involve $\beta$, and the second is $-S(\beta)$ times a positive constant. So the $\beta$ that **maximises** the log-likelihood is the one that **minimises** the sum of squares: $\hat\beta_{\text{ML}} = \hat\beta_{\text{LS}}$.
-
-```{r}
-#| label: fig-ml
-#| fig-cap: "Least squares and maximum likelihood give the same slope. For the 7-point example, the sum of squares $S$ (left) and the normal log-likelihood $\\ell$ (right) as the slope varies (with the intercept at its best value for each slope, and $\\sigma^2$ at its maximum likelihood estimate). One curve is an upside-down, rescaled copy of the other, so the minimum of one and the maximum of the other are at the same slope."
-#| fig-alt: "Two curves side by side. The left is a U-shaped parabola with its minimum marked at a slope of 1.46. The right is an upside-down parabola with its maximum marked at the same slope."
-#| fig-height: 3.5
-b1s <- seq(0.4, 2.5, length.out = 200)
-xbar <- mean(test_data$xx); yb <- mean(test_data$yy)
-S <- sapply(b1s, function(s) sum((test_data$yy - (yb - s * xbar) - s * test_data$xx)^2))
-s2ml <- sum(resid(fit7)^2) / nrow(test_data)
-LL <- -nrow(test_data) / 2 * log(2 * pi * s2ml) - S / (2 * s2ml)
-curves <- rbind(data.frame(slope = b1s, val = S, what = "Sum of squares S(β): minimise"),
-                data.frame(slope = b1s, val = LL, what = "Log-likelihood ℓ(β): maximise"))
-curves$what <- factor(curves$what, levels = unique(curves$what))
-best <- data.frame(slope = unname(b7[2]), what = levels(curves$what),
-                   val = c(sum(resid(fit7)^2), -nrow(test_data) / 2 * log(2 * pi * s2ml) - nrow(test_data) / 2))
-best$what <- factor(best$what, levels = levels(curves$what))
-ggplot(curves, aes(slope, val)) +
-  geom_line(colour = rm1_blue, linewidth = 1.1) +
-  geom_vline(xintercept = b7[2], linetype = "dashed", colour = "grey40") +
-  geom_point(data = best, colour = rm1_orange, size = 3) +
-  facet_wrap(~what, scales = "free_y") +
-  labs(x = expression("Slope " * beta[1]), y = NULL) +
-  theme(strip.text = element_text(face = "bold", hjust = 0))
-```
-
-Maximising over $\sigma^2$ as well gives
-
-$$
-\hat\sigma^2_{\text{ML}} = \frac{(Y - X\hat\beta)'(Y - X\hat\beta)}{n} = \frac{\text{SSE}}{n} = \frac{n - (p+1)}{n}\,\text{MSE}.
-$$
-
-It divides by $n$ instead of $n - (p+1)$, so it underestimates $\sigma^2$ on average. The bias is negligible in large samples but not in small ones: for the 7-point example, $\text{SSE}/n = `r sprintf("%.1f", sum(resid(fit7)^2)/7)`$ while $\text{MSE} = `r sprintf("%.1f", sum(resid(fit7)^2)/5)`$. Regression software reports the unbiased MSE.
-
-The $F$-tests of multiple regression are also **likelihood ratio tests**. For normal errors the $F$ distribution is exact; as $n$ grows, the test statistic multiplied by its numerator df approaches the chi-squared distribution that applies to all likelihood ratio tests in large samples. This connection matters because the generalised linear models later in the unit, starting with logistic regression in Week 9, are fitted by maximum likelihood, not least squares.
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-cat("**11.** A regression with 2 covariates and an intercept is fitted to 13 people, and SSE = 120. What is the maximum likelihood estimate of $\\sigma^2$? Give two decimal places.",
-    quiz_num(round(120/13, 2), tol = 0.006,
-             why = sprintf("$\\hat\\sigma^2_{\\text{ML}} = \\text{SSE}/n = 120/13 = %.2f$. The MSE, which software reports, is $120/(13 - 3) = 12.00$.", 120/13)))
-```
-:::::
-
-## 8. Exercises {#exercises}
-
-::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the independent exercises in R or Stata. Solutions are released at the end of the week.
-:::
-
-### Practice in your browser {#practice-in-your-browser}
-
-These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
-
-```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module05/" title="Module 5 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module05/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
-```
-
-### Independent exercises {#independent-exercises}
-
-Use `r dataset("hersdata", label = "hersdata.csv")` for both exercises. In R, read it with `na.strings = c("", "NA")` so that the two blank values of `drinkany` are treated as missing.
-
-**Exercise 1: glucose by matrix algebra** (Book Table 4.2, p. 72)
-
-1. Reproduce the adjusted regression of glucose on exercise, age, drinkany and BMI in women **without** diabetes.
-2. Use matrix operations in R or Stata to create $X$, $Y$, $X'X$ and $X'Y$, and use them to obtain the least squares estimates. Remove the observations with missing values first.
-3. Calculate the variance-covariance matrix of $\hat\beta$ and the standard errors with matrix operations, and check them against the regression output.
-
-**Exercise 2: a 95% confidence interval by matrix algebra** (optional)
-
-1. Using your software's prediction commands, compute the 95% CI for the mean glucose of a woman aged 65 who doesn't drink or exercise and has BMI 29.
-2. Reproduce the interval with the matrix formula from §6.
-
-Discuss your answers on the discussion board.
-
-## Summary
-
-::: {.callout-tip}
-## This week's key concepts
-
-1. The multiple regression model is $Y = X\beta + \varepsilon$ with $\varepsilon \sim (0, \sigma^2 I)$. The design matrix $X$ has a column of 1s and one column per covariate.
-2. The least squares estimate solves the normal equations $X'X\hat\beta = X'Y$: $\hat\beta = (X'X)^{-1}X'Y$. It exists when the columns of $X$ are linearly independent and $n \ge p + 1$.
-3. $\hat\beta$ is unbiased with $\text{var}(\hat\beta) = \sigma^2(X'X)^{-1}$, estimated by $\text{MSE}\times(X'X)^{-1}$. The covariances are needed for linear combinations: $\text{var}(a'\hat\beta) = a'\,\text{var}(\hat\beta)\,a$.
-4. The hat matrix $H = X(X'X)^{-1}X'$ projects $Y$ onto the fitted values. Its diagonal holds the leverages, which add up to $p + 1$, and $\text{var}(e_i) = \sigma^2(1 - h_{ii})$.
-5. $\text{SST} = \text{SSR} + \text{SSE}$. $R^2 = \text{SSR}/\text{SST}$, MSE estimates $\sigma^2$, and $F = \text{MSR}/\text{MSE}$ tests whether all the slopes are zero.
-6. The 95% CI for a mean uses $\hat\sigma\sqrt{x^{*\prime}(X'X)^{-1}x^*}$; the prediction interval for one person adds 1 under the square root.
-7. With normal errors, least squares is maximum likelihood for $\beta$. The ML estimate of $\sigma^2$, SSE$/n$, is biased downwards.
-:::
-
-## Live tutorial and discussion
-
-The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
-
-```{r}
-#| echo: false
-#| results: asis
-# Dataset pop-ups for every file mentioned on this page
+# PDF appendix: quick-check answers and the data dictionaries
 dataset_modals()
 ```
+:::

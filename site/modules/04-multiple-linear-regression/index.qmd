@@ -57,7 +57,7 @@ f2 <- function(v) sprintf("%.2f", v)
 f1 <- function(v) num(v, 1)
 ```
 
-::::: {.week-plan .column-page-right}
+::::: {.week-plan .week-plan-text}
 
 :::: {.plan-objectives}
 ## Learning objectives
@@ -78,12 +78,12 @@ Work through these in order. Tick them off as you go.
 
 | | Activity | Where | Objectives |
 |-|----------|-------|:----------:|
-| ☐ | Video 1: Confounding | [§1](#confounding) | 1 |
-| ☐ | Try it: confounding explorer | [§1](#try-confounding) | 1 |
-| ☐ | Video 2: Multiple linear regression (R or Stata) | [§2](#mlr) | 2 |
-| ☐ | Reading: Book sections 4.1–4.3.2 (pp. 69–81) | [§2](#mlr), [§3](#categorical) | 1, 2 |
-| ☐ | Practice in your browser | [§6](#practice-in-your-browser) | 2, 3 |
-| ☐ | Independent exercise | [§6](#independent-exercise) | 2, 3, 4 |
+| ☐ | Video 1: Confounding | [4.1](confounding.qmd) | 1 |
+| ☐ | Try it: confounding explorer | [4.1](confounding.qmd#try-confounding) | 1 |
+| ☐ | Video 2: Multiple linear regression (R or Stata) | [4.2](mlr.qmd) | 2 |
+| ☐ | Reading: Book sections 4.1–4.3.2 (pp. 69–81) | [4.2](mlr.qmd), [4.3](categorical.qmd) | 1, 2 |
+| ☐ | Practice in your browser | [4.6](exercises.qmd#practice-in-your-browser) | 2, 3 |
+| ☐ | Independent exercise | [4.6](exercises.qmd#independent-exercise) | 2, 3, 4 |
 | ☐ | Live tutorial and discussion | Canvas | All |
 
 ::::
@@ -94,456 +94,63 @@ Work through these in order. Tick them off as you go.
 "Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
 :::
 
-## 1. Confounding {#confounding}
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
 
-::: {.key-idea}
-A **confounder** is associated with both the exposure and the outcome, and is not on the causal path between them. Ignoring it mixes its effect into the estimated effect of the exposure. Adding it to the regression compares people with the **same** value of the confounder.
+::: {.subpage-list}
+1. [**4.1** Confounding](confounding.qmd)
+2. [**4.2** The multiple linear regression model](mlr.qmd)
+3. [**4.3** Categorical covariates with more than two categories](categorical.qmd)
+4. [**4.4** Linear combinations of coefficients](lincom.qmd)
+5. [**4.5** Checking the assumptions](checking.qmd)
+6. [**4.6** Exercises](exercises.qmd)
 :::
 
-Until now each model had one covariate. Most real questions involve more. The main reason in health research is **confounding**: a comparison between exposed and unexposed people is distorted when the groups also differ in some other factor that affects the outcome.
-
-### Video: Confounding
+Start with 4.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 6 sections in one document.
 
 ```{=html}
-<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/cb97015d-c2ca-4cb1-a646-a2ffc9a5e485" title="Week 4 video 1: confounding" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
-```
-
-### Example: does exercise lower glucose?
-
-In the `r sum(!is.na(hers_nd$glucose))` women without diabetes in `r dataset("hersdata", label = "hersdata.csv")`, those who exercised at least three times a week had a mean fasting glucose `r f1(abs(coef(fit_crude)[2]))` mg/dL lower than those who didn't (95% CI `r f1(abs(ci_crude[2, 2]))` to `r f1(abs(ci_crude[2, 1]))` mg/dL lower). But women who exercise also differ in other ways. On average they had a lower BMI (`r sprintf("%.1f", bmi_ex[["yes"]])` vs `r sprintf("%.1f", bmi_ex[["no"]])` kg/m²), and BMI is strongly associated with glucose. Part of the crude difference may be a BMI difference in disguise.
-
-```{r}
-#| label: fig-confounding
-#| fig-cap: "Glucose against BMI in women without diabetes, by exercise. The lines are the fitted model `glucose ~ exercise + BMI`: two parallel lines, because the model assumes the same BMI slope in both groups. The vertical gap between them is the exercise difference **at the same BMI** (adjusted). The diamonds at the right are the crude group means; they differ by more, because the women who exercise also sit further to the left (lower BMI)."
-#| fig-alt: "Scatterplot of glucose against BMI with blue points for no exercise and orange for exercise. Two parallel rising lines, orange slightly below blue. At the right edge two diamonds show the group means, further apart than the lines."
-#| fig-height: 4.6
-cf <- coef(fit_bmi)
-d <- subset(hers_nd, !is.na(BMI) & !is.na(glucose))
-mg <- tapply(d$glucose, d$exercise, mean)
-ggplot(d, aes(BMI, glucose, colour = exercise)) +
-  geom_point(alpha = 0.25, size = 1.2) +
-  geom_abline(intercept = cf[1], slope = cf[3], colour = rm1_blue, linewidth = 1.3) +
-  geom_abline(intercept = cf[1] + cf[2], slope = cf[3], colour = rm1_orange, linewidth = 1.3) +
-  annotate("point", x = 51.5, y = mg[["no"]], shape = 23, size = 4.5, fill = rm1_blue, colour = "white") +
-  annotate("point", x = 51.5, y = mg[["yes"]], shape = 23, size = 4.5, fill = rm1_orange, colour = "white") +
-  annotate("text", x = 51.5, y = 113, label = "crude\nmeans", size = 3.4, colour = "grey30") +
-  scale_colour_manual(values = c(no = rm1_blue, yes = rm1_orange), labels = c("No exercise", "Exercise"), name = NULL) +
-  coord_cartesian(xlim = c(16, 53), ylim = c(70, 125)) +
-  labs(x = expression("BMI (kg/m"^2*")"), y = "Fasting glucose (mg/dL)") +
-  theme(legend.position = "top")
-```
-
-After adjusting for age, alcohol use and BMI, the difference shrinks to `r f1(abs(coef(fit_adj)[2]))` mg/dL (95% CI `r f1(abs(ci_adj[2, 2]))` to `r f1(abs(ci_adj[2, 1]))` mg/dL lower): about `r round(100 * (1 - coef(fit_adj)[2] / coef(fit_crude)[2]))`% smaller than the crude difference. Some of the crude association was due to confounding, mainly by BMI. Some remains after adjustment. These are the book's Tables 4.1 and 4.2.
-
-Adjustment can only deal with confounders that were measured, and measured well. And a variable that lies on the causal path (exercise → lower weight → lower glucose) is a **mediator**, not a confounder: adjusting for it removes part of the effect you are trying to estimate. Whether BMI here is a confounder, a mediator or both is a question about the science, not the data. Your epidemiology unit covers this in more depth.
-
-::::: {.activity .try-it .column-page-right}
-### Try it: confounding explorer {#try-confounding}
-
-Each dot is a person. The confounder $Z$ affects who is exposed (orange) and the outcome $Y$. The two parallel lines are the regression of $Y$ on $X$ and $Z$; the bars at the right are the crude group means.
-
-```{=html}
-<link rel="stylesheet" href="../../assets/diag-widgets.css">
-<div class="cw" role="group" aria-label="Confounding explorer">
-  <svg viewBox="0 0 640 330" role="img" aria-label="Outcome against the confounder, coloured by exposure, with two parallel fitted lines"></svg>
-  <div class="cw-legend"><span><i style="background:#0072B2"></i>Not exposed (X = 0)</span><span><i style="background:#D55E00"></i>Exposed (X = 1)</span></div>
-  <div class="cw-ctl">
-    <label>Z → X: how much Z changes who is exposed <span data-show="zx"></span><input type="range" data-c="zx" min="-3" max="3" step="0.1" value="2"></label>
-    <label>Z → Y: effect of Z on the outcome <span data-show="zy"></span><input type="range" data-c="zy" min="-4" max="4" step="0.1" value="3"></label>
-    <label>X → Y: true effect of the exposure <span data-show="bx"></span><input type="range" data-c="bx" min="-3" max="3" step="0.1" value="0"></label>
-  </div>
-  <div class="cw-out" data-c="out"></div>
-  <div class="cw-btns">Presets:
-    <button type="button" data-preset='{"zx":2,"zy":3,"bx":0}'>An effect out of nothing</button>
-    <button type="button" data-preset='{"zx":2,"zy":-3,"bx":2}'>A real effect hidden</button>
-    <button type="button" data-preset='{"zx":0,"zy":3,"bx":2}'>Z unrelated to X</button>
-    <button type="button" data-preset='{"zx":2,"zy":0,"bx":2}'>Z unrelated to Y</button>
-  </div>
-</div>
-<script src="../../assets/mlr-widgets.js"></script>
-```
-
-Things to try:
-
-- **An effect out of nothing.** The exposure does nothing (true effect 0), but people with high $Z$ are more often exposed and have higher $Y$. The crude difference is large; the adjusted estimate is close to 0.
-- **A real effect hidden.** Now $Z$ lowers $Y$. The crude difference is much smaller than the true effect of 2, or even has the wrong sign.
-- Set either arrow from $Z$ to 0. The crude and adjusted estimates agree: a variable must be related to **both** exposure and outcome to confound.
-:::::
-
-## 2. The multiple linear regression model {#mlr}
-
-::: {.key-idea}
-With several covariates, each slope is the difference in the mean outcome for a one-unit difference in that covariate, **holding the other covariates constant**. That "holding constant" is what adjusts for confounding.
-:::
-
-### Video: Multiple linear regression
-
-::: {.panel-tabset group="language"}
-## R
-
-```{=html}
-<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/c5e9e31a-9cad-47cc-8d3c-c69f2993ae15" title="Week 4 video 2: multiple linear regression in R" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
-```
-
-## Stata
-
-```{=html}
-<div class="ratio ratio-16x9 mb-3"><iframe src="https://sydney.instructuremedia.com/embed/23c852e9-6f9c-4402-8a10-97a47b69dbc8" title="Week 4 video 2: multiple linear regression in Stata" allowfullscreen allow="autoplay *" loading="lazy" style="border:0"></iframe></div>
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"confounding": "confounding.html", "try-confounding": "confounding.html#try-confounding", "fig-confounding": "confounding.html#fig-confounding", "mlr": "mlr.html", "categorical": "categorical.html", "fig-physact": "categorical.html#fig-physact", "lincom": "lincom.html", "checking": "checking.html", "fig-resid": "checking.html#fig-resid", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercise": "exercises.html#independent-exercise"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
 ```
 :::
 
-::: {.column-margin .reading}
-**Reading:** Book sections 4.1 to 4.2.1.1 (pp. 69–73) on confounding and its adjustment, and 4.2.2 to 4.2.3 (pp. 73–75) on the variance of the coefficients, confidence intervals and $R^2$.
-:::
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 4.1 Confounding {#confounding}
 
-The model with $p$ covariates is
+{{< include _confounding.qmd >}}
 
-$$
-Y_i = \beta_0 + \beta_1 x_{i1} + \beta_2 x_{i2} + \dots + \beta_p x_{ip} + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma^2),
-$$
+## 4.2 The multiple linear regression model {#mlr}
 
-with the same four assumptions as before (linearity, independence, equal variance, normality), now about the errors given **all** the covariates.
+{{< include _mlr.qmd >}}
 
-- $\beta_0$ is the mean outcome when every covariate equals 0 (meaningful only if 0 is a sensible value for all of them).
-- $\beta_j$ is the difference in the mean outcome for a one-unit difference in $x_j$, **when all the other covariates are held fixed**. Each slope is an *adjusted* or *partial* effect.
+## 4.3 Categorical covariates with more than two categories {#categorical}
 
-The estimates come from least squares, as before. Week 5 shows how in matrix form.
+{{< include _categorical.qmd >}}
 
-### Example: SBP, age, BMI, alcohol and physical activity
+## 4.4 Linear combinations of coefficients {#lincom}
 
-We return to SBP in `r dataset("hers_subset")` and add BMI, any alcohol use (`drinkany`) and physical activity (`physact`, 5 categories) to age:
+{{< include _lincom.qmd >}}
 
-::: {.panel-tabset group="language"}
-## R
+## 4.5 Checking the assumptions {#checking}
 
-```{r}
-#| code-fold: false
-#| collapse: true
-# Read the data straight from the course data repository
-hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+{{< include _checking.qmd >}}
 
-# physact is text. Put its categories in their natural order, with
-# "about as active" first so that it is the reference group (as in Stata below)
-hers_subset$physact <- factor(hers_subset$physact,
-  levels = c("about as active", "much less active", "somewhat less active",
-             "somewhat more active", "much more active"))
+## 4.6 Exercises {#exercises}
 
-# Several covariates: separate them with +
-lm.multiple <- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)
-summary(lm.multiple)
-confint(lm.multiple)
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-* Read the data straight from the course data repository
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
-
-* physact is coded 1 = much less active ... 5 = much more active.
-* i. makes it categorical; ib3. makes category 3 (about as active) the reference
-codebook physact
-regress SBP age BMI i.drinkany ib3.physact
-```
-:::
-
-**Interpretation.** Holding BMI, alcohol use and physical activity constant, mean SBP was `r f2(b["age"])` mmHg higher for each additional year of age (95% CI `r f2(ci["age", 1])` to `r f2(ci["age", 2])` mmHg). On its own, age had a slope of `r f2(coef(fit_age)[2])` mmHg per year (Module 1), so adjusting for these factors changed the age estimate very little: they don't confound the association between age and SBP much in this sample. Women who drank alcohol had a mean SBP `r f1(abs(b["drinkanyyes"]))` mmHg lower than those who didn't, at the same age, BMI and activity level (95% CI `r f1(ci["drinkanyyes", 1])` to `r f1(ci["drinkanyyes", 2])` mmHg), with no clear evidence of a difference.
-
-$R^2 = `r sprintf("%.2f", summary(fit_sbp)$r.squared)`$: the model explains about `r round(100 * summary(fit_sbp)$r.squared)`% of the variation in SBP. $R^2$ never decreases when a covariate is added, even a useless one. The **adjusted $R^2$** (`r sprintf("%.2f", summary(fit_sbp)$adj.r.squared)` here) includes a penalty for the number of covariates. Neither tells you whether the model is right.
-
-### Try it: one continuous and one binary covariate
-
-With one continuous covariate and one binary covariate (and no interaction), the model is two **parallel lines**, one for each group: the binary coefficient is the vertical gap between them and the continuous coefficient is their common slope. Change the correlation between the two covariates, the $R^2$ and the sample size, and watch the fitted lines.
-
-```{r}
-#| echo: false
-sim_embed("https://atpinto.github.io/MultipleLinearRegression/cont_bin.html", "One continuous and one binary covariate (interactive simulation)", height = 860)
-```
-
-::::: {.activity .quick-check}
-### Quick check
+{{< include _exercises.qmd >}}
 
 ```{r}
 #| echo: false
 #| results: asis
-q1 <- c("Each woman's SBP rises by 0.68 mmHg per year",
-        answer = "Among women with the same BMI, alcohol use and activity level, mean SBP is 0.68 mmHg higher per extra year of age",
-        "Age explains 68% of the variation in SBP")
-why1 <- c("Each woman was measured once, so the model compares different women of different ages, not changes within a woman.",
-          sprintf("That is the adjusted interpretation: the comparison holds the other covariates fixed. (The estimate is %.2f.)", b["age"]),
-          sprintf("The proportion of variation explained is $R^2$, %.2f for the whole model.", summary(fit_sbp)$r.squared))
-cat("**1.** How do you interpret the age coefficient in the model above?", quiz_mcq(q1, why1))
-
-q2 <- c("Smoking: smokers exercise less and smoking affects glucose",
-        answer = "Hair colour: unrelated to exercise, but suppose it was associated with glucose",
-        "Age: older women exercise less and have higher glucose")
-why2 <- c("Smoking could be associated with both exercise and glucose, so it is a potential confounder.",
-          "A confounder must be associated with the exposure as well as the outcome. A variable unrelated to exercise can't distort the exercise comparison (try it in the explorer: set Z → X to 0).",
-          "Age is associated with both, so it is a potential confounder. That is why it is in the book's model.")
-cat("\n\n**2.** Which of these could **not** confound the association between exercise and glucose?", quiz_mcq(q2, why2))
-```
-:::::
-
-## 3. Categorical covariates with more than two categories {#categorical}
-
-::: {.key-idea}
-A covariate with $k$ categories enters the model as $k - 1$ indicator (0/1) variables. Each coefficient is the difference in mean outcome between one category and the **reference category**. Test the covariate as a whole with an $F$-test of all $k - 1$ coefficients.
-:::
-
-::: {.column-margin .reading}
-**Reading:** Book sections 4.3 to 4.3.2 (pp. 76–81) on categorical covariates.
-:::
-
-Physical activity has five categories. R and Stata create four indicator variables, one for each category except the reference (here "about as active"). Writing MLA, SLA, SMA and MMA for much less, somewhat less, somewhat more and much more active, the model is
-
-$$
-\text{E}(\text{SBP}) = \beta_0 + \beta_1\,\text{age} + \beta_2\,\text{BMI} + \beta_3\,\text{drinkany} + \beta_4\,\text{MLA} + \beta_5\,\text{SLA} + \beta_6\,\text{SMA} + \beta_7\,\text{MMA}.
-$$
-
-A woman in the reference group has all four indicators equal to 0. So for two women with the same age, BMI and alcohol use, $\beta_4$ is the difference in mean SBP between the much less active and the about as active, and similarly for the others:
-
-$$
-\beta_4 = \mu_{\text{MLA}} - \mu_{\text{ref}}, \quad \beta_5 = \mu_{\text{SLA}} - \mu_{\text{ref}}, \quad \beta_6 = \mu_{\text{SMA}} - \mu_{\text{ref}}, \quad \beta_7 = \mu_{\text{MMA}} - \mu_{\text{ref}}.
-$$
-
-### Try it: coding dummy variables
-
-See how a categorical variable becomes a set of 0/1 columns. Change the reference group and watch which column disappears and what each remaining coefficient compares.
-
-```{r}
-#| echo: false
-sim_embed("https://atpinto.github.io/MultipleLinearRegression/dummy.html", "Coding dummy variables (interactive demonstration)", height = 820)
-```
-
-```{r}
-#| label: fig-physact
-#| fig-cap: "Adjusted differences in mean SBP between each physical activity category and the reference group (about as active), with 95% confidence intervals, from the model above. Every interval includes 0."
-#| fig-alt: "Dot and whisker plot with five rows, from much less active to much more active. The reference row sits at zero with no interval. The four other estimates range from about minus 5.5 to 0, with wide intervals all crossing zero."
-#| fig-height: 3.2
-pa <- data.frame(level = factor(pa_levels, levels = rev(pa_levels[c(2, 3, 1, 4, 5)])),
-                 est = c(0, b[paste0("physact", pa_levels[-1])]),
-                 lo = c(NA, ci[paste0("physact", pa_levels[-1]), 1]),
-                 hi = c(NA, ci[paste0("physact", pa_levels[-1]), 2]))
-pa$ref <- pa$level == "about as active"
-ggplot(pa, aes(est, level)) +
-  geom_vline(xintercept = 0, linetype = "dashed", colour = "grey50") +
-  geom_errorbar(aes(xmin = lo, xmax = hi), width = 0.2, orientation = "y", colour = rm1_blue, na.rm = TRUE) +
-  geom_point(aes(shape = ref), size = 3.2, colour = rm1_blue, fill = "white") +
-  scale_shape_manual(values = c(`FALSE` = 16, `TRUE` = 21), labels = c("Estimate", "Reference (0 by definition)"), name = NULL) +
-  labs(x = "Difference in mean SBP from 'about as active' (mmHg)", y = NULL) +
-  theme(legend.position = "bottom")
-```
-
-### One $p$-value for the whole covariate
-
-Each of the four $p$-values answers a question about one category against the reference, and they change if you choose a different reference. To ask "is physical activity associated with SBP at all, after adjustment?", test all four coefficients together, $H_0: \beta_4 = \beta_5 = \beta_6 = \beta_7 = 0$. Compare the model with and without physact using an $F$-test:
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-# Fit the model without physact, on the same women, and compare the two
-lm.reduced <- lm(SBP ~ age + BMI + drinkany, data = hers_subset)
-anova(lm.reduced, lm.multiple)
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-quietly regress SBP age BMI i.drinkany ib3.physact
-testparm i.physact                // all physact coefficients equal to 0
-```
-:::
-
-$F = `r f2(aov_pa$F[2])`$ on (`r aov_pa$Df[2]`, `r aov_pa$Res.Df[2]`) degrees of freedom, `r p_is(aov_pa[["Pr(>F)"]][2])`: no evidence that SBP differs between the activity groups once age, BMI and alcohol use are accounted for. This $p$-value is the same whatever category is the reference.
-
-::: {.callout-warning collapse="true"}
-## A trap in R: `anova()` on a single model
-`anova(lm.multiple)` on one model gives **sequential** sums of squares: each row tests a covariate adjusted only for the covariates listed *before* it in the formula. Its $p$-values change if you reorder the formula. Use `anova()` to compare two models, as above. To test every covariate adjusted for all the others, use `drop1(lm.multiple, test = "F")` or `car::Anova(lm.multiple)`. Week 5 explains the sums of squares behind these tests.
-:::
-
-## 4. Linear combinations of coefficients {#lincom}
-
-::: {.key-idea}
-Any comparison that can be written as a sum of coefficients times constants, $a'\beta$, can be estimated with a standard error, confidence interval and $p$-value: `lincom` in Stata, `glht()` in R.
-:::
-
-The model compares each activity category with the reference. Suppose we want to compare the much more active with the much less active. Since $\beta_7 = \mu_{\text{MMA}} - \mu_{\text{ref}}$ and $\beta_4 = \mu_{\text{MLA}} - \mu_{\text{ref}}$, the reference mean cancels:
-
-$$
-\beta_7 - \beta_4 = \mu_{\text{MMA}} - \mu_{\text{MLA}}.
-$$
-
-The estimate is easy: $`r f1(b[8])` - (`r f1(b[5])`) = `r f1(est_L)`$ mmHg. Its standard error is not $\text{SE}(\hat\beta_7) + \text{SE}(\hat\beta_4)$; it needs the covariance between the two estimates (Week 5 shows why). Software does this for you.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| collapse: true
-#| message: false
-library(multcomp)                 # for glht()
-
-# One row with one entry per coefficient, in the order of coef(lm.multiple):
-# (Intercept) age BMI drinkany MLA SLA SMA MMA  ->  -1 x MLA + 1 x MMA
-names(coef(lm.multiple))
-comparison <- matrix(c(0, 0, 0, 0, -1, 0, 0, 1), nrow = 1)
-lincom <- glht(lm.multiple, linfct = comparison)
-summary(lincom)                   # estimate, SE and p-value
-confint(lincom)                   # 95% CI
-```
-
-## Stata
-
-```{stata}
-*| collectcode: true
-*| collapse: true
-quietly regress SBP age BMI i.drinkany ib3.physact
-* n.physact is the coefficient of category n: 5 = much more, 1 = much less active
-lincom 5.physact - 1.physact
-```
-:::
-
-Holding age, BMI and alcohol use constant, the much more active women had a mean SBP `r f1(abs(est_L))` mmHg lower than the much less active (95% CI from `r f1(abs(est_L - tq * se_L))` mmHg lower to `r f1(est_L + tq * se_L)` mmHg higher, `r p_is(p_L)`). The interval is wide and includes 0: no evidence of a difference. (Only 21 women were much less active and 35 much more active.)
-
-::::: {.activity .quick-check}
-### Quick check
-
-```{r}
-#| echo: false
-#| results: asis
-q3 <- c("$\\beta_6 + \\beta_7$", answer = "$\\beta_7 - \\beta_6$", "$\\beta_7 - \\beta_6 - \\beta_0$")
-why3 <- c("Adding them gives the sum of two differences from the reference, which isn't a comparison of two groups.",
-          "$\\beta_7 - \\beta_6 = (\\mu_{\\text{MMA}} - \\mu_{\\text{ref}}) - (\\mu_{\\text{SMA}} - \\mu_{\\text{ref}}) = \\mu_{\\text{MMA}} - \\mu_{\\text{SMA}}$. In Stata: `lincom 5.physact - 4.physact`.",
-          "The intercept is not involved: the reference mean cancels in the difference.")
-cat("**3.** Which combination gives the adjusted difference in mean SBP between the much more active and the **somewhat more** active?", quiz_mcq(q3, why3))
-
-cat("\n\n**4.** Using the estimates above, what is the estimated difference in mean SBP between the somewhat more active and the somewhat less active (somewhat more minus somewhat less)? Give one decimal place.",
-    quiz_num(round(b[7] - b[6], 1), tol = 0.06,
-             why = sprintf("$\\hat\\beta_6 - \\hat\\beta_5 = %.1f - (%.1f) = %.1f$ mmHg. To get its CI you would use `lincom 4.physact - 2.physact` or `glht`.", b[7], b[6], b[7] - b[6])))
-```
-:::::
-
-## 5. Checking the assumptions {#checking}
-
-::: {.key-idea}
-The Week 2 tools still work: residuals vs fitted values for linearity and equal variance, and a normal quantile plot for normality. Add a plot of the residuals against each continuous covariate to find **which** covariate is causing a problem.
-:::
-
-- **Linearity.** Start with the residuals vs fitted values. If it shows a curve, plot the residuals against each **continuous** covariate to find the culprit. Linearity is automatic for binary and categorical covariates: each category gets its own mean.
-- **Equal variance.** The residuals vs fitted plot again. Follow up with residuals against each covariate: a scatterplot for continuous covariates, box plots by category for categorical ones.
-- **Normality.** A normal quantile plot or histogram of the residuals.
-- **Independence.** From the study design, as always.
-
-Outliers and influential points (Week 3) are checked the same way too: leverage and Cook's distance are defined for any number of covariates.
-
-```{r}
-#| label: fig-resid
-#| fig-cap: "Residual plots for the SBP model. (A) Residuals vs fitted values. (B, C) Residuals against the two continuous covariates, with a smooth curve. (D) Residuals by physical activity group. (E) Normal quantile plot. There is no clear curvature or fanning, the spread is similar across the activity groups, and the residuals are close to normal, with a slight right skew: the most negative residuals are less extreme than a normal distribution would give."
-#| fig-alt: "Five small panels. A, B and C are scatterplots of residuals with flat smooth curves near zero. D shows five box plots of similar spread. E shows points following a straight line except a few high points at the upper right."
-#| fig-height: 6
-d4 <- data.frame(fitted = fitted(fit_sbp), res = resid(fit_sbp), rstd = rstandard(fit_sbp),
-                 age = hers_subset$age, BMI = hers_subset$BMI, physact = hers_subset$physact)
-sm <- function(x) list(geom_hline(yintercept = 0, colour = "grey50"),
-                       geom_point(colour = rm1_blue, alpha = 0.45, size = 1.3),
-                       geom_smooth(method = "loess", formula = y ~ x, se = FALSE, colour = rm1_orange, linewidth = 1))
-pA <- ggplot(d4, aes(fitted, res)) + sm() + labs(x = "Fitted values", y = "Residuals", title = "A")
-pB <- ggplot(d4, aes(age, res)) + sm() + labs(x = "Age (years)", y = "Residuals", title = "B")
-pC <- ggplot(d4, aes(BMI, res)) + sm() + labs(x = "BMI", y = "Residuals", title = "C")
-pD <- ggplot(d4, aes(physact, res)) + geom_hline(yintercept = 0, colour = "grey50") +
-  geom_boxplot(fill = "#dbe8f3", outlier.size = 1) +
-  scale_x_discrete(labels = c("about", "much\nless", "smwht\nless", "smwht\nmore", "much\nmore")) +
-  labs(x = "Physical activity", y = "Residuals", title = "D")
-pE <- ggplot(d4, aes(sample = rstd)) + stat_qq(colour = rm1_blue, alpha = 0.6, size = 1.3) +
-  stat_qq_line(colour = rm1_orange) + labs(x = "Normal quantiles", y = "Standardised residuals", title = "E")
-(pA | pB | pC) / (pD | pE)
-```
-
-::: {.panel-tabset group="language"}
-## R
-
-```{r}
-#| code-fold: false
-#| eval: false
-plot(lm.multiple, which = 1)                       # residuals vs fitted
-plot(lm.multiple, which = 2)                       # normal quantile plot
-res <- resid(lm.multiple)
-plot(hers_subset$age, res); abline(h = 0)          # residuals vs age
-plot(hers_subset$BMI, res); abline(h = 0)          # residuals vs BMI
-boxplot(res ~ hers_subset$physact)                 # residuals by activity group
-```
-
-## Stata
-
-```{stata}
-*| eval: false
-quietly regress SBP age BMI i.drinkany ib3.physact
-rvfplot, yline(0)                  // residuals vs fitted
-rvpplot age, yline(0)              // residuals vs age
-rvpplot BMI, yline(0)              // residuals vs BMI
-predict res, residuals
-graph box res, over(physact)       // residuals by activity group
-qnorm res                          // normal quantile plot
-```
-:::
-
-## 6. Exercises {#exercises}
-
-::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
-:::
-
-### Practice in your browser {#practice-in-your-browser}
-
-These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
-
-```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module04/" title="Module 4 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module04/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
-```
-
-### Independent exercise {#independent-exercise}
-
-Use `r dataset("hers_subset")` again.
-
-1. Write down the regression equation for a model with BMI as the outcome and age and physical activity (`physact`) as covariates, with "about as active" as the reference group. Interpret each parameter.
-2. Fit the model and report the key findings: interpret the coefficients, with their 95% CIs and $p$-values, and give one $p$-value for physical activity as a whole.
-3. Check the assumptions.
-4. Express these comparisons in terms of the coefficients, and estimate them with `lincom` or `glht`:
-    a. the mean difference between the much more active and the much less active;
-    b. the mean difference between the much more active and the somewhat more active;
-    c. (challenge) the difference between the average of the two more active groups (somewhat and much more active) and the average of the two less active groups (somewhat and much less active). Use a linear combination, not a new variable.
-
-Discuss your answers on the discussion board.
-
-## Summary
-
-::: {.callout-tip}
-## This week's key concepts
-
-1. Multiple linear regression extends simple linear regression to several covariates: $Y_i = \beta_0 + \beta_1 x_{i1} + \dots + \beta_p x_{ip} + \varepsilon_i$.
-    - $\beta_0$ is the mean outcome when all covariates are 0.
-    - $\beta_j$ is the difference in mean outcome for a one-unit difference in $x_j$, holding the other covariates constant. For an indicator of a category, it is the difference in mean outcome between that category and the reference category.
-2. Adjusting for a confounder compares people with the same value of the confounder. A confounder must be associated with both the exposure and the outcome, and not lie on the causal path.
-3. A categorical covariate with $k$ categories needs $k - 1$ indicators. One $p$-value for the whole covariate comes from an $F$-test comparing the models with and without it (`anova(model1, model2)` in R, `testparm` in Stata). It doesn't depend on the reference category.
-4. Linear combinations of coefficients, such as the difference between two non-reference categories, are estimated with `lincom` in Stata and `glht()` from the multcomp package in R.
-5. Assumptions are checked as in Week 2, with residual vs covariate plots added to find the source of any problem.
-:::
-
-## Live tutorial and discussion
-
-The live tutorial is your chance to ask your teachers questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.
-
-```{r}
-#| echo: false
-#| results: asis
-# Dataset pop-ups for every file mentioned on this page
+# PDF appendix: quick-check answers and the data dictionaries
 dataset_modals()
 ```
+:::

@@ -1,0 +1,31 @@
+<!-- Section 12.5 of Module 12: Building and validating logistic regression models. Included by explanation.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+For explanation the goal is an unbiased estimate of the effect of interest, so the choice of covariates is driven by subject-matter knowledge (for example a DAG), not by prediction performance. The Week 8 recommendations apply to logistic regression unchanged.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book Chapter 10, pp. 395–402.
+:::
+
+Prediction is one of two purposes of a regression analysis. The other is explanation, which itself splits into two cases (Week 8): evaluating one exposure of primary interest, and identifying which factors are associated with the outcome.
+
+**Evaluating an exposure.** In a randomised trial, randomisation removes confounding, so adjustment isn't needed to avoid bias. Adjusting for a small number of strongly prognostic covariates, pre-specified in the statistical analysis plan, is now recommended by regulators (FDA guidance, 2023) because it increases power. With a binary outcome the adjusted OR is a **conditional** OR: because the OR is non-collapsible (Week 9), it is further from 1 than the unadjusted, **marginal** OR even without confounding, and the difference grows with the strength of the covariates. Report which you estimated. In non-randomised comparisons, adjustment for confounders is essential. An alternative to putting the confounders in the outcome model is the **propensity score**, the probability of exposure given the confounders, usually estimated by a logistic regression; you'll meet it in later units.
+
+::::: {.activity .try-it}
+### Try it (optional): propensity score matching
+
+This simulation estimates whether preeclampsia raises the risk of end-stage renal disease, with BMI and age as confounders. Step through the tabs: the propensity score is estimated, women with and without preeclampsia are matched on it, and the balance of the confounders and the risk ratio are compared before and after matching. Switch to IPW (inverse probability weighting) for the other main use of the score.
+
+```{r}
+#| echo: false
+sim_embed("https://atpinto.github.io/propensity/", "Propensity score matching and weighting (interactive simulation)", height = 880)
+```
+:::::
+
+**Identifying associated factors.** Model building is hard and there is no consensus on the best approach. We don't recommend automated selection (stepwise, forward or backward) for the reasons given in Week 8, although the book uses backward selection; if an automated procedure is used, backward is preferable to forward. The STRATOS initiative reviewed the state of the art in 2020 (Sauerbrei et al., *Diagnostic and Prognostic Research* 4: 3) and concluded:
+
+> *Our overview revealed that there is not yet enough evidence on which to base recommendations for the selection of variables and functional forms in multivariable analysis. Such evidence may come from comparisons between alternative methods.*
+
+They list seven topics for further research. The paper is worth reading after you finish RM1 and RM2.

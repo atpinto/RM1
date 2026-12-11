@@ -1,0 +1,62 @@
+<!-- Section 9.5 of Module 9: Introduction to logistic regression. Included by lrt.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+The **likelihood ratio test** (LRT) compares two nested models: $\text{LRT} = 2(\log\mathcal{L}_\text{full} - \log\mathcal{L}_\text{reduced})$, compared with a $\chi^2$ distribution whose degrees of freedom are the number of extra parameters. Use it to test several coefficients at once, such as all the indicators of a categorical covariate. Both models must use the same observations.
+:::
+
+::: {.column-margin .reading}
+**Reading:** Book section 5.2.1 (pp. 154–156). Do this reading before the notes below.
+:::
+
+You met the LRT in PSI. In logistic regression it plays the role of the $F$-test in linear regression. The WCGS investigators recorded a behaviour pattern with four categories: types A1 and A2 (competitive, time-pressured: "type A") and B3 and B4 (more relaxed). Adding it to the model above needs three indicators, with A1 as the reference, so the question "is behaviour pattern associated with CHD, after adjustment?" is $H_0: \beta_6 = \beta_7 = \beta_8 = 0$.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+full <- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke + factor(behpat_type),
+            family = binomial, data = wcgs1)
+
+# The LRT by hand: twice the difference in log-likelihoods, on 3 df
+LRT <- 2 * (logLik(full) - logLik(reduced))
+LRT
+pchisq(as.numeric(LRT), df = 3, lower.tail = FALSE)
+
+# The same test in one step
+anova(reduced, full, test = "Chisq")
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+quietly logistic chd69 age_10 chol_50 bmi_10 sbp_50 i.smoke if chol < 645
+estimates store reduced
+logistic chd69 age_10 chol_50 bmi_10 sbp_50 i.smoke i.behpat if chol < 645
+lrtest reduced
+```
+:::
+
+The log-likelihoods are `r f2(logLik(full))` (full) and `r f2(logLik(reduced))` (reduced), so $\text{LRT} = 2 \times (`r f2(logLik(full))` - (`r f2(logLik(reduced))`)) = `r num(lrt, 1)`$ on 3 degrees of freedom, `r p_is(pchisq(lrt, 3, lower.tail = FALSE))`. There is strong evidence that behaviour pattern is associated with CHD, after adjustment for the other risk factors.
+
+```{r}
+#| label: fig-lrt
+#| fig-cap: "The $\\chi^2$ distribution with 3 degrees of freedom: what the LRT statistic would look like if behaviour pattern had no effect. The observed value is far in the tail; the shaded area beyond 7.81 is 5%."
+#| fig-alt: "A right-skewed density curve from 0 to 30, with a shaded tail beyond 7.81 and a vertical orange line at 24.8."
+#| fig-height: 2.6
+#| out-width: "75%"
+cx <- data.frame(x = seq(0, 30, by = 0.05)); cx$d <- dchisq(cx$x, 3)
+ggplot(cx, aes(x, d)) + geom_area(data = subset(cx, x >= qchisq(0.95, 3)), fill = rm1_blue, alpha = 0.3) +
+  geom_line(linewidth = 1) + geom_vline(xintercept = lrt, colour = rm1_orange, linewidth = 1.1) +
+  annotate("text", x = lrt - 0.4, y = 0.18, label = sprintf("LRT = %.1f", lrt), hjust = 1, colour = rm1_orange) +
+  labs(x = expression(chi[3]^2), y = "Density")
+```
+
+::: {.callout-warning}
+## Missing values and the LRT
+Software drops rows with missing values separately for each model. If the full model has a covariate with missing values that the reduced model doesn't, the two models are fitted to **different** people, and the LRT is meaningless (R's `anova()` stops with an error; Stata's `lrtest` warns). Fit both models to the same complete cases, as we did by creating `wcgs1` first.
+:::

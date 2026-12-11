@@ -102,6 +102,31 @@ dataset_modals <- function() {
                             "\n```\n"))
 }
 
+# ---- Sub-pages ----------------------------------------------------------
+# A module split into one page per section: each page runs, quietly, the R
+# code of the module's earlier sections (their partials, _<id>.qmd), so the
+# objects they made exist on this page too, as they did on the single page.
+run_earlier <- function(files) {
+  grDevices::pdf(NULL); on.exit(grDevices::dev.off())
+  for (f in files) {
+    L <- readLines(f, warn = FALSE)
+    i <- 1
+    while (i <= length(L)) {
+      if (grepl("^```\\{r[ ,}]", L[i])) {
+        j <- i + 1
+        while (j <= length(L) && !grepl("^```\\s*$", L[j])) j <- j + 1
+        code <- if (j > i + 1) L[(i + 1):(j - 1)] else character()
+        opts <- code[grepl("^#\\|", code)]
+        if (length(code) && !any(grepl("eval:\\s*false", opts)))
+          invisible(utils::capture.output(suppressMessages(suppressWarnings(
+            try(eval(parse(text = code), envir = knitr::knit_global()), silent = TRUE)))))
+        i <- j
+      }
+      i <- i + 1
+    }
+  }
+}
+
 # ---- Stata ------------------------------------------------------------
 # First path that exists wins; add yours here instead of editing each page.
 stata_paths <- c(

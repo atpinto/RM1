@@ -1,0 +1,137 @@
+<!-- Section 2. of Extra: Matrix algebra for statisticians. Included by inverse.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A square matrix $A$ has an **inverse** $A^{-1}$, with $AA^{-1} = A^{-1}A = I$, exactly when its columns are linearly independent. That is the same as $\det(A) \neq 0$ and as $A$ having full **rank**.
+:::
+
+### The identity, diagonal and symmetric matrices
+
+The **identity matrix** $I_n$ has 1s on the diagonal and 0s elsewhere; $IA = AI = A$ for any $A$ of compatible size. A **diagonal** matrix $D = \text{diag}(d_1, \dots, d_n)$ has zeros off the diagonal. A square matrix is **symmetric** when $A' = A$. $X'X$ is always symmetric, because $(X'X)' = X'(X')' = X'X$, and so is every variance-covariance matrix.
+
+### The inverse
+
+For a $2 \times 2$ matrix there is a formula worth remembering:
+
+$$
+\begin{bmatrix} a & b \\ c & d \end{bmatrix}^{-1} = \frac{1}{ad - bc} \begin{bmatrix} d & -b \\ -c & a \end{bmatrix},
+$$
+
+which exists only when $ad - bc \neq 0$. For larger matrices we let the computer do it. The rules to know:
+
+$$
+(AB)^{-1} = B^{-1}A^{-1}, \qquad (A')^{-1} = (A^{-1})', \qquad (kA)^{-1} = \tfrac{1}{k}A^{-1}, \qquad \text{diag}(d_1, \dots, d_n)^{-1} = \text{diag}(1/d_1, \dots, 1/d_n).
+$$
+
+The inverse of a symmetric matrix is symmetric. Matrices that aren't square have no inverse: you can't write $\hat\beta = X^{-1}Y$, which is why least squares goes through the square matrix $X'X$.
+
+### The determinant
+
+$\det(A)$, also written $|A|$, is a single number computed from a square matrix. For $2 \times 2$ it is $ad - bc$. Geometrically, $|\det(A)|$ is the factor by which $A$ stretches areas (volumes, in more dimensions): the columns of $A$ span a parallelogram whose area is $|\det(A)|$ (@fig-det). When the columns point in the same direction the parallelogram is flat, the determinant is zero and $A$ has no inverse. Useful rules: $\det(AB) = \det(A)\det(B)$, $\det(A') = \det(A)$, $\det(A^{-1}) = 1/\det(A)$, and $\det(kA) = k^n\det(A)$ for $n \times n$ $A$.
+
+```{r}
+#| label: fig-det
+#| fig-cap: "The determinant as an area. The columns of each matrix are drawn as arrows from the origin; the shaded parallelogram they span has area $|\\det|$. Left: independent columns, determinant 5. Middle: the columns are closer to each other, the area shrinks to 1. Right: the second column is twice the first, the parallelogram collapses to a line and the matrix has no inverse."
+#| fig-alt: "Three panels. Each shows two arrows from the origin and the parallelogram they span. In the first the arrows are far apart and the area is 5; in the second they are close and the area is 1; in the third they lie on the same line and the shape is flat, labelled determinant 0, singular."
+#| fig-height: 3
+par_df <- function(M, lab) {
+  a <- M[, 1]; b <- M[, 2]
+  list(poly = data.frame(x = c(0, a[1], a[1] + b[1], b[1]), y = c(0, a[2], a[2] + b[2], b[2]), lab = lab),
+       arr  = data.frame(x = 0, y = 0, xe = c(a[1], b[1]), ye = c(a[2], b[2]), col = c("column 1", "column 2"), lab = lab))
+}
+mats <- list(matrix(c(2, 1, 1, 3), 2), matrix(c(2, 1, 3, 2), 2), matrix(c(1, 1, 2, 2), 2))
+labs <- sprintf("det = %g%s", sapply(mats, det) |> round(), c("", "", ": singular"))
+labs <- paste0(c("[2 1; 1 3]", "[2 3; 1 2]", "[1 2; 1 2]"), "   ", labs)
+pp <- lapply(seq_along(mats), function(i) par_df(mats[[i]], labs[i]))
+poly <- do.call(rbind, lapply(pp, `[[`, "poly")); arr <- do.call(rbind, lapply(pp, `[[`, "arr"))
+poly$lab <- factor(poly$lab, levels = labs); arr$lab <- factor(arr$lab, levels = labs)
+ggplot() +
+  geom_polygon(data = poly, aes(x, y), fill = "#637238", alpha = .18, colour = "#637238") +
+  geom_segment(data = arr, aes(x, y, xend = xe, yend = ye, colour = col), linewidth = 1.1,
+               arrow = arrow(length = unit(.18, "cm"))) +
+  scale_colour_manual(values = c("#0072B2", "#D55E00"), name = NULL) +
+  facet_wrap(~lab) + coord_fixed(xlim = c(0, 5), ylim = c(0, 5)) +
+  labs(x = NULL, y = NULL) + theme_minimal(base_size = 12) + theme(legend.position = "bottom")
+```
+
+### Rank and linear independence
+
+The **rank** of a matrix is the number of linearly independent columns (which always equals the number of linearly independent rows). An $n \times c$ matrix with $n \ge c$ has **full column rank** when $\text{rank} = c$. For a design matrix this is the condition from Module 5: no column of $X$ is a linear combination of the others. Then $\text{rank}(X'X) = \text{rank}(X) = p + 1$ and $(X'X)^{-1}$ exists. Exact collinearity drops the rank; near-collinearity keeps full rank but makes $\det(X'X)$ close to zero and the inverse unstable (Module 6).
+
+### The trace
+
+The **trace** of a square matrix is the sum of its diagonal elements, $\text{tr}(A) = \sum_i a_{ii}$. It is linear, $\text{tr}(A + B) = \text{tr}(A) + \text{tr}(B)$ and $\text{tr}(kA) = k\,\text{tr}(A)$, and it has one property that does a surprising amount of work:
+
+$$
+\text{tr}(AB) = \text{tr}(BA) \quad \text{whenever both products exist}, \qquad \text{so } \text{tr}(ABC) = \text{tr}(CAB) = \text{tr}(BCA).
+$$
+
+$A$ and $B$ need not be square, only $AB$ and $BA$. A $1 \times 1$ matrix is its own trace, so $a'b = \text{tr}(a'b) = \text{tr}(ba')$. §6 uses exactly this.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+A <- matrix(c(2, 1, 1, 3), 2)
+solve(A)                 # the inverse
+A %*% solve(A)           # the identity, up to rounding
+det(A)                   # 2*3 - 1*1 = 5
+sum(diag(A))             # the trace (R has no trace() function for matrices)
+qr(A)$rank               # the rank
+
+# A singular matrix: column 2 is twice column 1
+S <- matrix(c(1, 1, 2, 2), 2)
+det(S)
+qr(S)$rank
+try(solve(S))            # fails: "system is exactly singular"
+
+# tr(AB) = tr(BA) even for non-square A and B
+P <- matrix(1:6, 2)      # 2 x 3
+Q <- matrix(1:6, 3)      # 3 x 2
+c(sum(diag(P %*% Q)), sum(diag(Q %*% P)))
+```
+
+## Stata
+
+```{stata}
+*| collapse: true
+mata:
+A = (2, 1 \ 1, 3)
+luinv(A)                 // inverse of a general square matrix
+invsym(A)                // faster inverse for a symmetric matrix
+A * luinv(A)             // the identity, up to rounding
+det(A)
+trace(A)
+rank(A)
+
+S = (1, 2 \ 1, 2)        // column 2 is twice column 1
+det(S)
+rank(S)
+luinv(S)                 // a matrix of missing values: no inverse
+
+P = (1, 3, 5 \ 2, 4, 6)  // 2 x 3
+Q = (1, 4 \ 2, 5 \ 3, 6) // 3 x 2
+trace(P * Q), trace(Q * P)
+end
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**3.** What is the (1,1) element of $\\begin{bmatrix} 4 & 2 \\\\ 1 & 3 \\end{bmatrix}^{-1}$? Give two decimal places.",
+    quiz_num(0.30, tol = 0.005,
+             why = "The determinant is $4 \\times 3 - 2 \\times 1 = 10$. The inverse is $\\frac{1}{10}\\begin{bmatrix} 3 & -2 \\\\ -1 & 4 \\end{bmatrix}$, so the (1,1) element is $3/10 = 0.30$."))
+q4 <- c("The model has too many observations", answer = "The rank of $X$ is less than its number of columns, so $X'X$ is singular",
+        "$X'X$ is not symmetric")
+why4 <- c("More observations never removes an inverse; too few ($n < p + 1$) does.",
+          "The two weight columns are exact multiples ($\\text{lb} = 2.2046 \\times \\text{kg}$), so the columns of $X$ are linearly dependent, $\\det(X'X) = 0$ and there is no inverse. R reports `NA` for one coefficient; Stata omits one variable.",
+          "$X'X$ is always symmetric.")
+cat("\n\n**4.** Why can't a regression include weight in kg *and* weight in pounds?", quiz_mcq(q4, why4))
+```
+:::::

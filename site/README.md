@@ -101,23 +101,32 @@ What the PDF does with the interactive parts (`_pdf/rm1-pdf.lua`, plus the
   as an appendix.
 - Callouts are printed open.
 
-## Module split into sub-pages (module 1 trial)
+## Modules split into sub-pages
 
-Module 1 is split into one page per section. `index.qmd` is the landing page
-(objectives, activities, links to the sections) and still builds the PDF of
-the whole module. Each section's text lives once, in a partial
-(`_what-is-regression.qmd`, `_regression-model.qmd`, ...), which is included by
-both the section's own page (`what-is-regression.qmd`, ...) and the
+Every module (and the matrix extra) is split into one page per numbered
+section. `index.qmd` is the landing page (objectives and activities panels
+inside the text column, links to the sections) and still builds the PDF of the
+whole module. Each section's text lives once, in a partial (`_<id>.qmd`), which
+is included by the section's own page (`<id>.qmd`) and by the
 `when-format="typst"` block of `index.qmd`. Edit the partials, not the wrappers.
+Summary, key concepts and the live tutorial note sit at the end of the last
+(Exercises) page.
 
-- Each section page has its own setup chunk and `dataset_modals()`; 1.4 also
-  refits the model (R and a hidden Stata chunk), since it was fitted in 1.2.
+- A section page has the module's setup chunk, then `run_earlier()` (in
+  `_setup.R`), which quietly runs the R code of the earlier sections' partials
+  so their objects exist, and a hidden Stata chunk repeating the earlier
+  `collectcode: true` Stata code (data loaded, models fitted). Then the
+  partial and `dataset_modals()`.
 - Sub-pages link to the module PDF with `other-links`; `quiz.js` turns that
-  into the "Download the notes (PDF)" button.
+  into the "Download the notes (PDF)" button. The right-margin "Other formats"
+  / "Other links" entries are hidden (`quiz.css`), and the site has no
+  "On this page" table of contents (`toc: false`).
 - `_pdf/rm1-pdf.lua` rewrites links to sibling pages (`least-squares.qmd`) into
   links to the matching section of the PDF, so a page's file name must equal its
   section id in `index.qmd`.
 - Old links such as `index.html#least-squares` are redirected to the section's
   page by a small script in `index.qmd`.
-- Sidebar entries are nested under the module in `_quarto.yml`; Quarto's
+- Figure cross-references (`@fig-...`) only work within one page.
+- Sidebar entries are nested under each module in `_quarto.yml`; Quarto's
   previous/next links then step through the sections in order.
+- For a new module, write it as one page first, then split it the same way.
