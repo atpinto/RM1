@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.10.19">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>1.3 Estimating the line: least squares – Regression Modelling for Biostatistics 1</title>
+<style>
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="../../site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="../../site_libs/quarto-nav/headroom.min.js"></script>
+<script src="../../site_libs/clipboard/clipboard.min.js"></script>
+<script src="../../site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="../../site_libs/quarto-search/fuse.min.js"></script>
+<script src="../../site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="../../">
+<link href="../../modules/01-simple-linear-regression/reading-output.html" rel="next">
+<link href="../../modules/01-simple-linear-regression/regression-model.html" rel="prev">
+<link href="../../images/favicon.png" rel="icon" type="image/png">
+<script src="../../site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="../../site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="../../site_libs/quarto-html/popper.min.js"></script>
+<script src="../../site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="../../site_libs/quarto-html/anchor.min.js"></script>
+<link href="../../site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="../../site_libs/bootstrap/bootstrap-820765d88cb2725119e7dfa6593e5d06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
+<link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
+<link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="../../quiz.css">
+</head>
+
+<body class="nav-sidebar docked qc-popups slimcontent quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">Modules</a></li><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">1. Simple linear regression</a></li><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/least-squares.html">1.3 Least squares</a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation docked overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+      <a href="../../index.html" class="sidebar-logo-link">
+      <img src="../../images/bca-logo.png" alt="BIO Statistics Collaboration of Australia" class="sidebar-logo light-content py-0 d-lg-inline d-none">
+      <img src="../../images/bca-logo.png" alt="BIO Statistics Collaboration of Australia" class="sidebar-logo dark-content py-0 d-lg-inline d-none">
+      </a>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Unit home</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Modules</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="../../modules/01-simple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Simple linear regression</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth2 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/01-simple-linear-regression/what-is-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1.1 What is regression?</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/01-simple-linear-regression/regression-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1.2 The regression model</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/01-simple-linear-regression/least-squares.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text">1.3 Least squares</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/01-simple-linear-regression/reading-output.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1.4 Reading the output</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/01-simple-linear-regression/exercises.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1.5 Exercises</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/02-checking-assumptions/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2. Checking assumptions</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/03-binary-covariates-outliers/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">3. Binary covariates and outliers</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/04-multiple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">4. Multiple linear regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/05-multiple-regression-theory/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">5. Multiple regression theory</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/06-interaction-collinearity/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">6. Interaction and collinearity</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/07-non-linear-effects/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">7. Non-linear effects</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/08-model-building/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">8. Model building</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/09-logistic-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">9. Logistic regression</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/10-logistic-interaction-diagnostics/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">10. Logistic: interaction and diagnostics</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/11-logistic-linearity-roc/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">11. Logistic: linearity, ROC, calibration</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/12-logistic-model-building/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">12. Building and validating models</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+ <span class="menu-text">Extra material</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="../../modules/extra-matrix-algebra/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Matrix algebra for statisticians</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
+ <span class="menu-text">Exercise solutions</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
+      </ul>
+  </li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">On this page</h2>
+   
+  <ul>
+  <li><a href="#try-it" id="toc-try-it" class="nav-link active" data-scroll-target="#try-it">Try it: drag the points</a></li>
+  <li><a href="#why-least-squares-blue" id="toc-why-least-squares-blue" class="nav-link" data-scroll-target="#why-least-squares-blue">Why least squares? BLUE</a></li>
+  <li><a href="#quick-check" id="toc-quick-check" class="nav-link" data-scroll-target="#quick-check">Quick check</a></li>
+  </ul>
+<div class="quarto-other-links"><h2>Other Links</h2><ul><li><a href="index.pdf"><i class="bi bi-link-45deg"></i>Download the notes (PDF)</a></li></ul></div></nav>
+    </div>
+<!-- main -->
+<main class="content page-columns page-full" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">Modules</a></li><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/index.html">1. Simple linear regression</a></li><li class="breadcrumb-item"><a href="../../modules/01-simple-linear-regression/least-squares.html">1.3 Least squares</a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title">1.3 Estimating the line: least squares</h1>
+<p class="subtitle lead">Module 1: Simple linear regression</p>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<!-- Section 1.3 of Module 1. Included by least-squares.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+<div class="key-idea">
+<p>Least squares chooses the line that makes the sum of squared vertical distances (residuals) as small as possible. When the assumptions hold, it is the best linear unbiased estimator (BLUE). When the errors are also independent and normally distributed with a common variance, the least squares coefficients are the maximum likelihood estimates. The two methods still estimate <span class="math inline">\(\sigma^2\)</span> differently: SSE/<span class="math inline">\((n-2)\)</span>, which is unbiased, against SSE/<span class="math inline">\(n\)</span> for maximum likelihood.</p>
+</div>
+<p>There are many ways to draw a straight line through a scatterplot. Linear regression uses <strong>ordinary least squares</strong> (OLS): it chooses the <span class="math inline">\(\hat\beta_0\)</span> and <span class="math inline">\(\hat\beta_1\)</span> that minimise the sum of squared <em>vertical</em> distances between each point and the line,</p>
+<p><span class="math display">\[
+\text{SSE} = \sum_{i=1}^n (Y_i - \hat Y_i)^2 = \sum_{i=1}^n \left(Y_i - (\hat\beta_0 + \hat\beta_1 x_i)\right)^2 .
+\]</span></p>
+<p>The vertical distances <span class="math inline">\(Y_i - \hat Y_i\)</span> are the <strong>residuals</strong>. In <a href="#fig-ols" class="quarto-xref">Figure&nbsp;1</a>, each residual is drawn as a vertical segment, and the left panel shows a line chosen by eye. Any line other than the least squares line gives a larger sum of squared residuals.</p>
+<div class="deriv-link">
+<p><span class="deriv-text"><span class="deriv-prompt">&gt;_</span> Watch the derivation: how calculus turns “minimise the SSE” into formulas for <span class="math inline">\(\hat\beta_0\)</span> and <span class="math inline">\(\hat\beta_1\)</span>, step by step</span> <a href="ols-derivation.html" class="deriv-btn" target="_blank">Open the animation</a></p>
+</div>
+<div class="cell page-columns page-full">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co"># 25 women, each of a different age, with SBP inside the plotted 100-200 range</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>pool <span class="ot">&lt;-</span> hers_subset[hers_subset<span class="sc">$</span>SBP <span class="sc">&gt;=</span> <span class="dv">100</span> <span class="sc">&amp;</span> hers_subset<span class="sc">$</span>SBP <span class="sc">&lt;=</span> <span class="dv">200</span>, <span class="fu">c</span>(<span class="st">"age"</span>, <span class="st">"SBP"</span>)]</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>pool <span class="ot">&lt;-</span> pool[<span class="fu">sample</span>(<span class="fu">nrow</span>(pool)), ]</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>sm <span class="ot">&lt;-</span> <span class="fu">head</span>(pool[<span class="sc">!</span><span class="fu">duplicated</span>(pool<span class="sc">$</span>age), ], <span class="dv">25</span>)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>f_sm <span class="ot">&lt;-</span> <span class="fu">coef</span>(<span class="fu">lm</span>(SBP <span class="sc">~</span> age, <span class="at">data =</span> sm))</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>by_eye <span class="ot">&lt;-</span> <span class="fu">c</span>(f_sm[<span class="dv">1</span>] <span class="sc">-</span> <span class="dv">60</span>, f_sm[<span class="dv">2</span>] <span class="sc">+</span> <span class="dv">1</span>)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>make <span class="ot">&lt;-</span> <span class="cf">function</span>(cf, lab) {</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>  d <span class="ot">&lt;-</span> <span class="fu">transform</span>(sm, <span class="at">fitted =</span> cf[<span class="dv">1</span>] <span class="sc">+</span> cf[<span class="dv">2</span>] <span class="sc">*</span> age)</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>  d<span class="sc">$</span>panel <span class="ot">&lt;-</span> <span class="fu">sprintf</span>(<span class="st">"%s</span><span class="sc">\n</span><span class="st">SSE = %s"</span>, lab, <span class="fu">format</span>(<span class="fu">round</span>(<span class="fu">sum</span>((d<span class="sc">$</span>SBP <span class="sc">-</span> d<span class="sc">$</span>fitted)<span class="sc">^</span><span class="dv">2</span>)), <span class="at">big.mark =</span> <span class="st">","</span>))</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>  d<span class="sc">$</span>b0 <span class="ot">&lt;-</span> cf[<span class="dv">1</span>]; d<span class="sc">$</span>b1 <span class="ot">&lt;-</span> cf[<span class="dv">2</span>]</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>  d</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>d <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">make</span>(by_eye, <span class="st">"Line drawn by eye"</span>), <span class="fu">make</span>(f_sm, <span class="st">"Least squares line"</span>))</span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>d<span class="sc">$</span>panel <span class="ot">&lt;-</span> <span class="fu">factor</span>(d<span class="sc">$</span>panel, <span class="at">levels =</span> <span class="fu">unique</span>(d<span class="sc">$</span>panel))</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a><span class="co"># Label the largest positive residual between ages 60 and 70 in the least squares panel</span></span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>ls_panel <span class="ot">&lt;-</span> d[d<span class="sc">$</span>panel <span class="sc">==</span> <span class="fu">levels</span>(d<span class="sc">$</span>panel)[<span class="dv">2</span>] <span class="sc">&amp;</span> d<span class="sc">$</span>age <span class="sc">&gt;=</span> <span class="dv">60</span> <span class="sc">&amp;</span> d<span class="sc">$</span>age <span class="sc">&lt;=</span> <span class="dv">70</span>, ]</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>hl <span class="ot">&lt;-</span> ls_panel[<span class="fu">which.max</span>(ls_panel<span class="sc">$</span>SBP <span class="sc">-</span> ls_panel<span class="sc">$</span>fitted), ]</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>hl_lab <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">panel =</span> hl<span class="sc">$</span>panel, <span class="at">age =</span> hl<span class="sc">$</span>age <span class="sc">-</span> <span class="fl">0.6</span>,</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>                     <span class="at">SBP =</span> hl<span class="sc">$</span>fitted <span class="sc">+</span> <span class="fl">0.75</span> <span class="sc">*</span> (hl<span class="sc">$</span>SBP <span class="sc">-</span> hl<span class="sc">$</span>fitted),</span>
+<span id="cb1-21"><a href="#cb1-21" aria-hidden="true" tabindex="-1"></a>                     <span class="at">lab =</span> <span class="st">"hat(epsilon)[i] == y[i] - hat(y)[i]"</span>)</span>
+<span id="cb1-22"><a href="#cb1-22" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(d, <span class="fu">aes</span>(age, SBP)) <span class="sc">+</span></span>
+<span id="cb1-23"><a href="#cb1-23" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_segment</span>(<span class="fu">aes</span>(<span class="at">xend =</span> age, <span class="at">yend =</span> fitted), <span class="at">colour =</span> rm1_orange, <span class="at">linewidth =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb1-24"><a href="#cb1-24" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="fu">aes</span>(<span class="at">intercept =</span> b0, <span class="at">slope =</span> b1), <span class="at">colour =</span> rm1_green, <span class="at">linewidth =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb1-25"><a href="#cb1-25" aria-hidden="true" tabindex="-1"></a>  <span class="co"># the labelled residual: thicker bar, darker colour</span></span>
+<span id="cb1-26"><a href="#cb1-26" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_segment</span>(<span class="at">data =</span> hl, <span class="fu">aes</span>(<span class="at">xend =</span> age, <span class="at">yend =</span> fitted), <span class="at">colour =</span> <span class="st">"#8a3200"</span>, <span class="at">linewidth =</span> <span class="fl">1.8</span>) <span class="sc">+</span></span>
+<span id="cb1-27"><a href="#cb1-27" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">size =</span> <span class="fl">2.2</span>) <span class="sc">+</span></span>
+<span id="cb1-28"><a href="#cb1-28" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_label</span>(<span class="at">data =</span> hl_lab, <span class="fu">aes</span>(<span class="at">label =</span> lab), <span class="at">parse =</span> <span class="cn">TRUE</span>, <span class="at">hjust =</span> <span class="dv">1</span>, <span class="at">size =</span> <span class="fl">4.2</span>,</span>
+<span id="cb1-29"><a href="#cb1-29" aria-hidden="true" tabindex="-1"></a>             <span class="at">colour =</span> <span class="st">"#8a3200"</span>, <span class="at">fill =</span> <span class="st">"white"</span>, <span class="at">linewidth =</span> <span class="dv">0</span>, <span class="at">label.padding =</span> <span class="fu">unit</span>(<span class="fl">0.15</span>, <span class="st">"lines"</span>)) <span class="sc">+</span></span>
+<span id="cb1-30"><a href="#cb1-30" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> <span class="fu">transform</span>(hl, <span class="at">age =</span> age <span class="sc">+</span> <span class="fl">0.7</span>), <span class="fu">aes</span>(<span class="at">label =</span> <span class="st">"y[i]"</span>), <span class="at">parse =</span> <span class="cn">TRUE</span>,</span>
+<span id="cb1-31"><a href="#cb1-31" aria-hidden="true" tabindex="-1"></a>            <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">size =</span> <span class="dv">4</span>, <span class="at">colour =</span> rm1_blue) <span class="sc">+</span></span>
+<span id="cb1-32"><a href="#cb1-32" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_text</span>(<span class="at">data =</span> <span class="fu">transform</span>(hl, <span class="at">age =</span> age <span class="sc">+</span> <span class="fl">0.5</span>, <span class="at">SBP =</span> fitted <span class="sc">+</span> <span class="dv">5</span>), <span class="fu">aes</span>(<span class="at">label =</span> <span class="st">"hat(y)[i]"</span>),</span>
+<span id="cb1-33"><a href="#cb1-33" aria-hidden="true" tabindex="-1"></a>            <span class="at">parse =</span> <span class="cn">TRUE</span>, <span class="at">hjust =</span> <span class="dv">0</span>, <span class="at">size =</span> <span class="dv">4</span>, <span class="at">colour =</span> rm1_green) <span class="sc">+</span></span>
+<span id="cb1-34"><a href="#cb1-34" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> <span class="fu">transform</span>(hl, <span class="at">SBP =</span> fitted), <span class="at">shape =</span> <span class="dv">21</span>, <span class="at">fill =</span> <span class="st">"white"</span>,</span>
+<span id="cb1-35"><a href="#cb1-35" aria-hidden="true" tabindex="-1"></a>             <span class="at">colour =</span> rm1_green, <span class="at">size =</span> <span class="fl">2.4</span>, <span class="at">stroke =</span> <span class="fl">1.2</span>) <span class="sc">+</span></span>
+<span id="cb1-36"><a href="#cb1-36" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span>panel) <span class="sc">+</span></span>
+<span id="cb1-37"><a href="#cb1-37" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_y_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">100</span>, <span class="dv">200</span>, <span class="dv">20</span>)) <span class="sc">+</span></span>
+<span id="cb1-38"><a href="#cb1-38" aria-hidden="true" tabindex="-1"></a>  <span class="fu">coord_cartesian</span>(<span class="at">ylim =</span> <span class="fu">c</span>(<span class="dv">100</span>, <span class="dv">200</span>)) <span class="sc">+</span></span>
+<span id="cb1-39"><a href="#cb1-39" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Age (years)"</span>, <span class="at">y =</span> <span class="st">"SBP (mmHg)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div class="cell-output-display page-columns page-full">
+<div id="fig-ols" class="quarto-float quarto-figure quarto-figure-center anchored page-columns page-full" alt="Two panels with the same 25 points. Each has a line and vertical segments to each point. The left panel's line is steeper and its SSE is larger than the right panel's.">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-ols-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="least-squares_files/figure-html/fig-ols-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-1" title="Figure&nbsp;1: Residuals are vertical distances from each point to the line (shown for 25 women). The labelled bar is one residual, \hat\varepsilon_i = y_i - \hat y_i: observed SBP minus the SBP predicted by the line. Left: a line drawn by eye. Right: the least squares line. The least squares line has the smallest possible sum of squared residuals (SSE) of any straight line."><img src="least-squares_files/figure-html/fig-ols-1.png" class="img-fluid figure-img" style="width:85.0%" alt="Two panels with the same 25 points. Each has a line and vertical segments to each point. The left panel's line is steeper and its SSE is larger than the right panel's."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-ols-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: Residuals are vertical distances from each point to the line (shown for 25 women). The labelled bar is one residual, <span class="math inline">\(\hat\varepsilon_i = y_i - \hat y_i\)</span>: observed SBP minus the SBP predicted by the line. Left: a line drawn by eye. Right: the least squares line. The least squares line has the smallest possible sum of squared residuals (SSE) of any straight line.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="try-it" class="level3 activity try-it">
+<h3 class="anchored" data-anchor-id="try-it">Try it: drag the points</h3>
+<p>The red line below is the least squares line for 30 women from the HERS sample. <strong>Drag</strong> any point and the line, equation and sum of squared residuals (SSE) update instantly. <strong>Click</strong> an empty spot to add a point, and <strong>double-click</strong> a point to remove it.</p>
+<p>Things to try:</p>
+<ul>
+<li>Drag a point at the far left or right up and down, then do the same with a point in the middle. Points at the extremes of age pull the line much more. This is why we need to be careful with outliers (Module 3).</li>
+<li>Tick <strong>Fit your own line</strong>. A second plot shows the same points without the fitted line. Move your line to make the SSE as small as you can, then reveal the least squares line and compare.</li>
+</ul>
+<script>window.OLS_DATA = [[62,111],[65,131],[78,151],[69,149],[59,131],[68,182],[73,145],[69,128],[65,141],[69,128],[59,121],[73,154],[55,129],[66,108],[75,148],[63,176],[64,129],[72,124],[72,188],[65,134],[75,128],[71,138],[69,122],[57,135],[60,160],[71,160],[69,175],[65,157],[67,169],[77,103]];</script>
+<style>
+.olsw { --g:#637238; --o:#D55E00; --b:#0072B2; --line:#c0392b; --mut:#6c757d;
+        border:1px solid #dee2e6; border-radius:12px; padding:14px 16px 10px; margin:1.25rem 0 1.75rem;
+        background:#fff; }
+.olsw h4 { margin:0 0 6px; font-size:1rem; font-weight:700; color:#333; }
+.olsw-top { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:baseline; margin-bottom:6px; min-height:1.6rem; }
+.olsw-eq { font-size:1.15rem; font-weight:600; color:var(--line); font-variant-numeric:tabular-nums; }
+.olsw-eq.you { color:var(--b); }
+.olsw-stat { color:var(--mut); font-variant-numeric:tabular-nums; font-size:.95rem; }
+.olsw-stat b { color:#212529; font-weight:600; }
+.olsw svg { width:100%; height:auto; display:block; touch-action:none; user-select:none; }
+.olsw svg.add { cursor:crosshair; }
+.olsw .pt { fill:var(--b); stroke:#fff; stroke-width:1.5; }
+.olsw svg.add .pt { cursor:grab; }
+.olsw svg.add .pt:hover, .olsw .pt.drag { r:9; fill:var(--o); }
+.olsw .pt.drag { cursor:grabbing; }
+.olsw .res { stroke:var(--o); stroke-width:1.5; stroke-dasharray:3 3; }
+.olsw .sq { fill:var(--o); fill-opacity:.13; stroke:var(--o); stroke-opacity:.5; }
+.olsw .sq.you { fill:var(--b); stroke:var(--b); }
+.olsw .fit { stroke:var(--line); stroke-width:3; }
+.olsw .yourline { stroke:var(--b); stroke-width:3; }
+.olsw .handle { fill:#fff; stroke:var(--b); stroke-width:2.5; cursor:grab; }
+.olsw .handle:hover { fill:#d6e9f5; }
+.olsw .grid line { stroke:#eef0f2; }
+.olsw .axis text { fill:var(--mut); font-size:12px; }
+.olsw .axis .lab { fill:#495057; font-size:13px; }
+.olsw-ctl { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; margin-top:8px; font-size:.95rem; }
+.olsw-ctl label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+.olsw-ctl button { border:1px solid var(--g); color:var(--g); background:#fff; border-radius:6px;
+                   padding:3px 12px; font-size:.9rem; }
+.olsw-ctl button:hover { background:var(--g); color:#fff; }
+.olsw-ctl button.primary { border-color:var(--b); color:var(--b); }
+.olsw-ctl button.primary:hover { background:var(--b); color:#fff; }
+.olsw-note { color:var(--mut); font-size:.85rem; margin-top:4px; }
+</style>
+
+<div class="olsw" id="olsw-a">
+  <div class="olsw-top"><span class="olsw-eq" data-r="eq"></span><span class="olsw-stat" data-r="stat"></span></div>
+  <svg viewbox="0 0 720 420" class="add" role="img" aria-label="Scatterplot of SBP against age with a least squares line that updates as points are moved"></svg>
+  <div class="olsw-ctl">
+    <label><input type="checkbox" data-o="res" checked=""> Show residuals</label>
+    <label><input type="checkbox" data-o="sq"> Show squared residuals</label>
+    <label><input type="checkbox" data-o="you"> Fit your own line</label>
+    <button type="button" data-o="reset">Reset</button>
+  </div>
+  <div class="olsw-note">Drag a point · click empty space to add a point · double-click (or double-tap) a point to remove it</div>
+</div>
+
+<div class="olsw" id="olsw-b" hidden="">
+  <h4 class="anchored">Fit your own line</h4>
+  <div class="olsw-top"><span class="olsw-eq you" data-r="eq"></span><span class="olsw-stat" data-r="stat"></span></div>
+  <svg viewbox="0 0 720 420" role="img" aria-label="The same scatterplot without the fitted line, with a line you can move by dragging its two handles"></svg>
+  <div class="olsw-ctl">
+    <label><input type="checkbox" data-o="res" checked=""> Show residuals</label>
+    <label><input type="checkbox" data-o="sq"> Show squared residuals</label>
+    <button type="button" class="primary" data-o="reveal">Reveal least squares line</button>
+    <button type="button" data-o="reset">Reset</button>
+  </div>
+  <div class="olsw-note">Drag the two white handles to move your line. Try to make the sum of squared residuals (SSE) as small as you can, then reveal the least squares line.</div>
+</div>
+
+<script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  var W = 720, H = 420, M = {l: 58, r: 18, t: 14, b: 48};
+  var X0 = 40, X1 = 85, Y0 = 80, Y1 = 210;
+  var START = (window.OLS_DATA || []).map(function (p) { return {x: p[0], y: p[1]}; });
+
+  function sx(x) { return M.l + (x - X0) / (X1 - X0) * (W - M.l - M.r); }
+  function sy(y) { return H - M.b - (y - Y0) / (Y1 - Y0) * (H - M.t - M.b); }
+  function ix(px) { return X0 + (px - M.l) / (W - M.l - M.r) * (X1 - X0); }
+  function iy(py) { return Y0 + (H - M.b - py) / (H - M.t - M.b) * (Y1 - Y0); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function copy(p) { return p.map(function (q) { return {x: q.x, y: q.y}; }); }
+
+  function sseOf(p, b0, b1) { var s = 0; p.forEach(function (q) { var e = q.y - b0 - b1 * q.x; s += e * e; }); return s; }
+  function ols(p) {
+    var n = p.length, mx = 0, my = 0, sxx = 0, sxy = 0, syy = 0;
+    p.forEach(function (q) { mx += q.x; my += q.y; }); mx /= n; my /= n;
+    p.forEach(function (q) { sxx += (q.x - mx) * (q.x - mx); sxy += (q.x - mx) * (q.y - my); syy += (q.y - my) * (q.y - my); });
+    var b1 = sxx > 0 ? sxy / sxx : 0, b0 = my - b1 * mx, sse = sseOf(p, b0, b1);
+    return {b0: b0, b1: b1, sse: sse, r2: syy > 0 ? 1 - sse / syy : 0, n: n};
+  }
+  function fmt(v, d) { return v.toFixed(d).replace("-", "−"); }
+  function eq(lab, b0, b1) {
+    return lab + "  ŷ = " + fmt(b0, 1) + (b1 < 0 ? " − " : " + ") + Math.abs(b1).toFixed(2) + " × age";
+  }
+  function big(v) { return Math.round(v).toLocaleString(); }
+
+  // Axes, residuals/squares for line L, the given lines. Returns an element factory.
+  function plot(svg, pts, L, lines, o) {
+    function el(tag, attrs, parent) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      (parent || svg).appendChild(e); return e;
+    }
+    svg.innerHTML = "";
+    var cid = svg.parentNode.id + "-clip";
+    var cp = el("clipPath", {id: cid}, el("defs", {}));
+    el("rect", {x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b}, cp);
+    var g = el("g", {"class": "grid"}), ax = el("g", {"class": "axis"});
+    for (var x = 40; x <= 85; x += 5) {
+      el("line", {x1: sx(x), x2: sx(x), y1: M.t, y2: H - M.b}, g);
+      el("text", {x: sx(x), y: H - M.b + 18, "text-anchor": "middle"}, ax).textContent = x;
+    }
+    for (var y = 80; y <= 210; y += 20) {
+      el("line", {x1: M.l, x2: W - M.r, y1: sy(y), y2: sy(y)}, g);
+      el("text", {x: M.l - 8, y: sy(y) + 4, "text-anchor": "end"}, ax).textContent = y;
+    }
+    el("text", {x: (M.l + W - M.r) / 2, y: H - 8, "text-anchor": "middle", "class": "lab"}, ax).textContent = "Age (years)";
+    el("text", {x: 16, y: (M.t + H - M.b) / 2, "text-anchor": "middle", "class": "lab",
+                transform: "rotate(-90 16 " + (M.t + H - M.b) / 2 + ")"}, ax).textContent = "SBP (mmHg)";
+    var gs = el("g", {"clip-path": "url(#" + cid + ")"});
+    pts.forEach(function (q) {
+      var py = sy(q.y), pf = sy(L.b0 + L.b1 * q.x), side = Math.abs(py - pf);
+      if (o.sq && side > 0.5) el("rect", {x: sx(q.x), y: Math.min(py, pf), width: side, height: side, "class": "sq" + (L.you ? " you" : "")}, gs);
+      if (o.res) el("line", {x1: sx(q.x), x2: sx(q.x), y1: py, y2: pf, "class": "res"}, gs);
+    });
+    lines.forEach(function (l) {
+      el("line", {x1: sx(X0), y1: sy(l.b0 + l.b1 * X0), x2: sx(X1), y2: sy(l.b0 + l.b1 * X1),
+                  "class": l.cls, "clip-path": "url(#" + cid + ")"});
+    });
+    return el;
+  }
+  function svgPoint(svg, e) {
+    var r = svg.getBoundingClientRect();
+    return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
+  }
+  function opts(box) {
+    var o = {};
+    box.querySelectorAll("input[data-o]").forEach(function (c) { o[c.dataset.o] = c.checked; });
+    return o;
+  }
+
+  var A = document.getElementById("olsw-a"), svgA = A.querySelector("svg");
+  var B = document.getElementById("olsw-b"), svgB = B.querySelector("svg");
+
+  // ---------- Plot A: least squares line, draggable points ----------
+  var pts, drag = null, lastTap = {i: -1, t: 0};
+  function drawA() {
+    var f = ols(pts);
+    var el = plot(svgA, pts, f, [{b0: f.b0, b1: f.b1, cls: "fit"}], opts(A));
+    pts.forEach(function (q, i) {
+      var c = el("circle", {cx: sx(q.x), cy: sy(q.y), r: 6.5, "class": "pt" + (drag && drag.i === i ? " drag" : "")});
+      c.dataset.i = i;
+    });
+    A.querySelector('[data-r="eq"]').textContent = eq("Least squares:", f.b0, f.b1);
+    A.querySelector('[data-r="stat"]').innerHTML = "n = <b>" + f.n + "</b> &nbsp; SSE = <b>" + big(f.sse) +
+      "</b> &nbsp; R² = <b>" + f.r2.toFixed(3) + "</b>";
+  }
+  svgA.addEventListener("pointerdown", function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains("pt")) {
+      var i = +t.dataset.i, now = Date.now();
+      // The plot is redrawn on every press, so the browser's dblclick never fires;
+      // detect two presses on the same point within 400 ms instead.
+      if (lastTap.i === i && now - lastTap.t < 400) {
+        lastTap = {i: -1, t: 0};
+        if (pts.length > 3) pts.splice(i, 1);
+        drag = null; drawA(); drawB(); return;
+      }
+      lastTap = {i: i, t: now};
+      drag = {i: i}; svgA.setPointerCapture(e.pointerId); drawA(); return;
+    }
+    var p = svgPoint(svgA, e);
+    if (p.x < M.l || p.x > W - M.r || p.y < M.t || p.y > H - M.b) return;
+    pts.push({x: ix(p.x), y: iy(p.y)}); drawA(); drawB();
+  });
+  svgA.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var p = svgPoint(svgA, e);
+    pts[drag.i].x = clamp(ix(p.x), X0, X1); pts[drag.i].y = clamp(iy(p.y), Y0, Y1);
+    drawA();
+  });
+  function endA() { if (drag) { drag = null; drawA(); drawB(); } }
+  svgA.addEventListener("pointerup", endA);
+  svgA.addEventListener("pointercancel", endA);
+
+  // ---------- Plot B: same points, no fitted line, your line ----------
+  var you, hdrag = null, revealed = false, XA = 48, XB = 80;
+  function resetYou() {
+    var m = pts.reduce(function (s, q) { return s + q.y; }, 0) / pts.length;
+    you = {b0: m, b1: 0}; revealed = false;                 // start flat at the mean SBP
+  }
+  function drawB() {
+    if (B.hidden) return;
+    var f = ols(pts);
+    var lines = revealed ? [{b0: f.b0, b1: f.b1, cls: "fit"}] : [];
+    lines.push({b0: you.b0, b1: you.b1, cls: "yourline"});
+    var el = plot(svgB, pts, {b0: you.b0, b1: you.b1, you: true}, lines, opts(B));
+    pts.forEach(function (q) { el("circle", {cx: sx(q.x), cy: sy(q.y), r: 6.5, "class": "pt"}); });
+    [XA, XB].forEach(function (hx, i) {
+      el("circle", {cx: sx(hx), cy: sy(you.b0 + you.b1 * hx), r: 9, "class": "handle"}).dataset.h = i;
+    });
+    var s = sseOf(pts, you.b0, you.b1);
+    B.querySelector('[data-r="eq"]').textContent = eq("Your line:", you.b0, you.b1);
+    B.querySelector('[data-r="stat"]').innerHTML = "SSE = <b>" + big(s) + "</b>" + (revealed
+      ? " &nbsp; least squares SSE = <b>" + big(f.sse) + "</b> &nbsp; (yours is " + Math.max(0, s / f.sse * 100 - 100).toFixed(0) + "% larger)"
+      : "");
+    B.querySelector('[data-o="reveal"]').textContent = revealed ? "Hide least squares line" : "Reveal least squares line";
+  }
+  svgB.addEventListener("pointerdown", function (e) {
+    if (e.target.dataset && e.target.dataset.h !== undefined) {
+      hdrag = +e.target.dataset.h; svgB.setPointerCapture(e.pointerId);
+    }
+  });
+  svgB.addEventListener("pointermove", function (e) {
+    if (hdrag === null) return;
+    var y = clamp(iy(svgPoint(svgB, e).y), Y0, Y1);
+    var ya = you.b0 + you.b1 * XA, yb = you.b0 + you.b1 * XB;
+    if (hdrag === 0) ya = y; else yb = y;
+    you.b1 = (yb - ya) / (XB - XA); you.b0 = ya - you.b1 * XA;
+    drawB();
+  });
+  svgB.addEventListener("pointerup", function () { hdrag = null; });
+  svgB.addEventListener("pointercancel", function () { hdrag = null; });
+
+  // ---------- Controls ----------
+  A.querySelectorAll("input[data-o]").forEach(function (c) {
+    c.addEventListener("change", function () {
+      if (c.dataset.o !== "you") return drawA();
+      B.hidden = !c.checked;
+      if (c.checked) { resetYou(); drawB(); B.scrollIntoView({behavior: "smooth", block: "nearest"}); }
+    });
+  });
+  B.querySelectorAll("input[data-o]").forEach(function (c) { c.addEventListener("change", drawB); });
+  A.querySelector('[data-o="reset"]').addEventListener("click", function () { pts = copy(START); drawA(); drawB(); });
+  B.querySelector('[data-o="reset"]').addEventListener("click", function () { resetYou(); drawB(); });
+  B.querySelector('[data-o="reveal"]').addEventListener("click", function () { revealed = !revealed; drawB(); });
+
+  pts = copy(START); resetYou(); drawA();
+})();
+</script>
+</section>
+<section id="why-least-squares-blue" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="why-least-squares-blue">Why least squares? BLUE</h3>
+<p>When the regression assumptions hold (more on this in Module 2), the least squares estimator is <strong>BLUE</strong>, the <em>Best Linear Unbiased Estimator</em>. The result is the <strong>Gauss–Markov theorem</strong>. BLUE needs errors with mean zero and a common variance that are uncorrelated with each other; it does not need normality.</p>
+<p>When the errors are also independent and <strong>normally distributed</strong> with a common variance, the least squares estimates of <span class="math inline">\(\beta_0\)</span> and <span class="math inline">\(\beta_1\)</span> are identical to the maximum likelihood estimates: maximising the normal likelihood means minimising the sum of squared residuals. The estimates of the error variance <span class="math inline">\(\sigma^2\)</span> are <strong>not</strong> the same. Regression software reports <span class="math inline">\(\hat\sigma^2 = \text{SSE}/(n-2)\)</span>, which is unbiased; maximum likelihood gives <span class="math inline">\(\text{SSE}/n\)</span>, which is slightly too small on average. The difference is negligible in large samples (<a href="../../modules/05-multiple-regression-theory/index.html#likelihood">Module 5, §7</a> shows why).</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>What “best”, “linear” and “unbiased” mean
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<ul>
+<li><strong>Unbiased</strong>: over many repetitions of sampling and fitting the model, the estimates average out to the true population value, <span class="math inline">\(\text{E}(\hat\beta_1) = \beta_1\)</span>. Unbiasedness says nothing about how much individual estimates vary from sample to sample; that is precision.</li>
+<li><strong>Linear</strong>: the estimator can be written as a linear combination of the observations, <span class="math inline">\(\sum_{i=1}^n a_i Y_i\)</span>, with weights <span class="math inline">\(a_i\)</span> chosen so that <span class="math inline">\(\text{E}(\sum a_i Y_i) = \beta_1\)</span>. Linear estimators were easy to compute when computing power was limited.</li>
+<li><strong>Best</strong>: among all linear unbiased estimators, least squares has the smallest variance. It is the most precise, or most <em>efficient</em>.</li>
+</ul>
+</div>
+</div>
+</div>
+<p><a href="#fig-sampling" class="quarto-xref">Figure&nbsp;2</a> makes “unbiased” concrete. We treat the full HERS study as the population, draw 200 random 10% samples, and fit the regression to each one.</p>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>hf <span class="ot">&lt;-</span> hers_full[<span class="fu">complete.cases</span>(hers_full[, <span class="fu">c</span>(<span class="st">"age"</span>, <span class="st">"SBP"</span>)]), ]</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>true_b <span class="ot">&lt;-</span> <span class="fu">coef</span>(<span class="fu">lm</span>(SBP <span class="sc">~</span> age, <span class="at">data =</span> hf))</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">2025</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>sims <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">replicate</span>(<span class="dv">200</span>, <span class="fu">coef</span>(<span class="fu">lm</span>(SBP <span class="sc">~</span> age, <span class="at">data =</span> hf[<span class="fu">sample</span>(<span class="fu">nrow</span>(hf), <span class="fu">round</span>(<span class="fl">0.1</span> <span class="sc">*</span> <span class="fu">nrow</span>(hf))), ]))))</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>sims <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">b0 =</span> sims[, <span class="dv">1</span>], <span class="at">b1 =</span> sims[, <span class="dv">2</span>])</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">data =</span> sims, <span class="fu">aes</span>(<span class="at">intercept =</span> b0, <span class="at">slope =</span> b1), <span class="at">colour =</span> rm1_grey, <span class="at">alpha =</span> <span class="fl">0.25</span>) <span class="sc">+</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept =</span> true_b[<span class="dv">1</span>], <span class="at">slope =</span> true_b[<span class="dv">2</span>], <span class="at">colour =</span> rm1_green, <span class="at">linewidth =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">45</span>, <span class="dv">80</span>)) <span class="sc">+</span> <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">110</span>, <span class="dv">160</span>)) <span class="sc">+</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Age (years)"</span>, <span class="at">y =</span> <span class="st">"Mean SBP (mmHg)"</span>, <span class="at">title =</span> <span class="st">"200 sample regression lines"</span>)</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sims, <span class="fu">aes</span>(b1)) <span class="sc">+</span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">25</span>, <span class="at">fill =</span> rm1_green, <span class="at">colour =</span> <span class="st">"white"</span>) <span class="sc">+</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> true_b[<span class="dv">2</span>], <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated slope (mmHg per year)"</span>, <span class="at">y =</span> <span class="st">"Number of samples"</span>,</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"Sampling distribution of the slope"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="fig-sampling" class="quarto-layout-panel page-columns page-full">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-sampling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-layout-row">
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-sampling" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-sampling-1" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line.">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-sampling-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="least-squares_files/figure-html/fig-sampling-1.png" class="lightbox" data-gallery="fig-sampling" title="Figure&nbsp;2&nbsp;(a): Regression lines from 200 samples"><img src="least-squares_files/figure-html/fig-sampling-1.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-sampling" alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-sampling-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Regression lines from 200 samples
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-sampling" style="flex-basis: 50.0%;justify-content: flex-start;">
+<div id="fig-sampling-2" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line.">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-sampling-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="least-squares_files/figure-html/fig-sampling-2.png" class="lightbox" data-gallery="fig-sampling" title="Figure&nbsp;2&nbsp;(b): Estimated slopes"><img src="least-squares_files/figure-html/fig-sampling-2.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-sampling" alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-sampling-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Estimated slopes
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-sampling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Left: least squares lines from 200 random 10% samples of the HERS study (thin lines), with the line from all 2,763 women (thick). Right: the 200 estimated slopes. They scatter around the full-study slope (dashed) rather than systematically above or below it: least squares is unbiased.
+</figcaption>
+</figure>
+</div>
+<p>The spread of the histogram is what the <strong>standard error</strong> of the slope estimates from a single sample. You will read about it next.</p>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Tip</span>Explore: why sampling distributions look normal
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The histogram above is roughly bell-shaped even though nothing forced it to be. The central limit theorem explains why: estimates that are averages of many observations, like the mean and the least squares slope, have approximately normal sampling distributions whatever the shape of the data. In the simulation below, choose (or draw) a skewed population and watch the distribution of the sample mean become normal as the sample size grows.</p>
+<div class="cell">
+<div class="cell-output-display">
+<div class="sim-embed"><iframe src="https://atpinto.github.io/CLT/" title="The central limit theorem (interactive simulation)" loading="lazy" style="height:820px"></iframe></div>
+<p class="sim-open"><a href="https://atpinto.github.io/CLT/" target="_blank" rel="noopener">Open the simulation full screen ↗</a></p>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<section id="quick-check" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check">Quick check</h3>
+<p><strong>Q.</strong> What does ordinary least squares minimise?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="1"> <span>The sum of the absolute vertical distances from the points to the line</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="1" data-k="2"> <span>The sum of the squared vertical distances from the points to the line</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="3"> <span>The sum of the squared perpendicular distances from the points to the line</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> That is least absolute deviations (median regression), a different method.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> SSE <span class="math inline">\(= \sum (Y_i - \hat Y_i)^2\)</span>. Vertical, because we are predicting <span class="math inline">\(Y\)</span> from <span class="math inline">\(x\)</span>.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> Perpendicular distances treat <span class="math inline">\(x\)</span> and <span class="math inline">\(Y\)</span> symmetrically (orthogonal regression). Least squares uses vertical distances.
+</div>
+</div>
+<p><strong>Q.</strong> The least squares slope is <strong>unbiased</strong>. What does that mean?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="1"> <span>Every sample gives exactly the true slope <span class="math inline">\(\beta_1\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="1" data-k="2"> <span>Over many repeated samples, the estimates average out to <span class="math inline">\(\beta_1\)</span></span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="3"> <span>It has the smallest possible variance</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> Estimates vary from sample to sample, as the histogram of 200 samples shows.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> <span class="math inline">\(\text{E}(\hat\beta_1) = \beta_1\)</span>. How much they vary around <span class="math inline">\(\beta_1\)</span> is a separate question: precision, measured by the standard error.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> That is the “best” in BLUE, a different property.
+</div>
+</div>
+<p><strong>Q.</strong> In the drag-the-points widget, which points pull the fitted line the most when you move them up or down?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="1"> <span>Points near the middle of the age range</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="1" data-k="2"> <span>Points at the extremes of the age range</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="3"> <span>Points with the largest SBP, wherever they are</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> Moving a central point mostly shifts the line up or down a little; it barely changes the slope.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> Points far from <span class="math inline">\(\bar x\)</span> act like the end of a lever. Module 3 calls this leverage.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> What matters is how far the point is from the mean of <span class="math inline">\(x\)</span>, not the size of its <span class="math inline">\(Y\)</span> value.
+</div>
+</div>
+</section>
+
+
+
+
+</main> <!-- /main -->
+<script>
+// Reader mode was switched off in _quarto.yml, but browsers that turned it on
+// remember it (localStorage), and quarto.js would keep the menu collapsed.
+try { localStorage.removeItem("quarto-reader-mode"); } catch (e) {}
+</script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  // Multiple choice: colour the pick and show the explanation for that option
+  document.querySelectorAll(".rm1-mcq input[type=radio]").forEach(function (r) {
+    r.addEventListener("change", function () {
+      var box = r.closest(".rm1-mcq");
+      box.querySelectorAll(".rm1-quiz-opt").forEach(function (l) { l.classList.remove("correct", "wrong"); });
+      r.closest(".rm1-quiz-opt").classList.add(r.value === "1" ? "correct" : "wrong");
+      box.querySelectorAll(".rm1-why").forEach(function (w) {
+        w.classList.toggle("show", w.dataset.k === r.dataset.k);
+      });
+    });
+  });
+  // Number box: colour as the student types; explain once they commit an answer
+  document.querySelectorAll(".rm1-num input").forEach(function (inp) {
+    var wrap = inp.closest(".rm1-num"), why = wrap.querySelector(".rm1-why");
+    function check() {
+      var v = parseFloat(inp.value), a = parseFloat(inp.dataset.answer), t = parseFloat(inp.dataset.tol);
+      inp.classList.remove("correct", "wrong");
+      if (inp.value.trim() === "" || isNaN(v)) return null;
+      var ok = Math.abs(v - a) <= t;
+      inp.classList.add(ok ? "correct" : "wrong");
+      return ok;
+    }
+    inp.addEventListener("input", function () {
+      var ok = check();
+      if (why && why.classList.contains("show")) {
+        if (ok === null) why.classList.remove("show");
+        else why.classList.toggle("ok", ok);
+      }
+    });
+    function commit() {
+      var ok = check();
+      if (!why || ok === null) return;
+      why.classList.add("show");
+      why.classList.toggle("ok", ok);
+    }
+    inp.addEventListener("change", commit);
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); commit(); } });
+  });
+});
+</script>
+<script>
+// Phones: Quarto's top bar (which slides down from the top) is hidden in rm1.scss.
+// A small menu button on the left opens the same side menu instead.
+document.addEventListener("DOMContentLoaded", function () {
+  var toggle = document.querySelector(".quarto-btn-toggle");
+  if (!toggle) return;
+  var b = document.createElement("button");
+  b.id = "rm1-menu-btn"; b.type = "button"; b.setAttribute("aria-label", "Open the menu");
+  b.innerHTML = '<i class="bi bi-list"></i>';
+  b.addEventListener("click", function () { toggle.click(); });
+  document.body.appendChild(b);
+});
+</script>
+<script>
+// Quick checks open in a pop-up. Each ::::: {.activity .quick-check} box is
+// replaced in the text by a one-line launcher; its questions move into a
+// Bootstrap modal. Questions are renumbered from 1 inside each pop-up, and the
+// launcher shows how many have been answered correctly.
+document.addEventListener("DOMContentLoaded", function () {
+  // Only on pages that opt in with `body-classes: qc-popups` in their YAML header
+  if (!document.body.classList.contains("qc-popups")) return;
+  if (!window.bootstrap || !bootstrap.Modal) return;   // no Bootstrap: leave the boxes inline
+  var boxes = document.querySelectorAll(".activity.quick-check");
+  boxes.forEach(function (box, k) {
+    var sec = box.closest("section.level2");
+    var h2 = sec ? sec.querySelector("h2") : null;
+    var secTitle = h2 ? h2.textContent.replace(/\s+/g, " ").trim() : "";
+    var heading = box.querySelector("h3");
+    if (heading) {
+      // drop the "Quick check" entry from the page's table of contents too
+      var hid = heading.id || (heading.closest("section") && heading.closest("section") !== sec ? heading.closest("section").id : "");
+      if (hid) document.querySelectorAll('#TOC a[href="#' + hid + '"]').forEach(function (a) {
+        var li = a.closest("li"); if (li) li.remove();
+      });
+      heading.remove();
+    }
+    var qs = box.querySelectorAll(".rm1-quiz");
+    if (!qs.length) return;
+    // renumber "**N.**" question labels from 1 inside this pop-up
+    var i = 0;
+    box.querySelectorAll("p > strong:first-child").forEach(function (s) {
+      if (/^\s*(\d+|Q)\.\s*$/.test(s.textContent)) s.textContent = (++i) + ".";
+    });
+    var id = "rm1-qc-" + (k + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade rm1-qc-modal"; modal.id = id; modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-t"); modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML =
+      '<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><div><span class="rm1-qc-tag">Check yourself</span>' +
+      '<h2 class="modal-title" id="' + id + '-t"></h2></div>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div>' +
+      '<div class="modal-footer"><span class="rm1-qc-score"></span>' +
+      '<button type="button" class="rm1-qc-close" data-bs-dismiss="modal">Back to the notes</button></div>' +
+      '</div></div>';
+    // pages split into sub-pages (module 1) have no h2 sections: use the page title
+    if (!secTitle) {
+      var h1 = document.querySelector("h1.title");
+      secTitle = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : "";
+    }
+    modal.querySelector(".modal-title").textContent = secTitle || "Quick check";
+    var body = modal.querySelector(".modal-body");
+    while (box.firstChild) body.appendChild(box.firstChild);
+    document.body.appendChild(modal);
+
+    var n = qs.length;
+    var launch = document.createElement("button");
+    launch.type = "button"; launch.className = "rm1-qc-launch";
+    launch.setAttribute("data-bs-toggle", "modal"); launch.setAttribute("data-bs-target", "#" + id);
+    launch.innerHTML = '<span class="rm1-qc-tag">Check yourself</span>' +
+      '<span class="rm1-qc-txt">' + n + (n === 1 ? " question" : " questions") + " on this section</span>" +
+      '<span class="rm1-qc-done"></span><span class="rm1-qc-go">Start ▸</span>';
+    box.replaceWith(launch);
+
+    function score() {
+      var ok = 0, tried = 0;
+      qs.forEach(function (q) {
+        if (q.querySelector(".rm1-quiz-opt.correct, input.correct")) { ok++; tried++; }
+        else if (q.querySelector(".rm1-quiz-opt.wrong, input.wrong")) tried++;
+      });
+      var t = ok + " of " + n + " correct";
+      modal.querySelector(".rm1-qc-score").textContent = tried ? t : "";
+      launch.querySelector(".rm1-qc-done").textContent = tried ? t : "";
+      launch.classList.toggle("all-done", ok === n);
+      launch.querySelector(".rm1-qc-go").textContent = tried ? "Review ▸" : "Start ▸";
+    }
+    body.addEventListener("change", score);
+    body.addEventListener("input", score);
+    body.addEventListener("focusout", score);
+    modal.addEventListener("shown.bs.modal", function () {
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([body]).catch(function () {});
+    });
+  });
+});
+</script>
+<script>
+// R / Stata code tabs inside one "Show the code" fold.
+// Quarto folds each code chunk separately, so a folded example shows the R and
+// Stata tabs with a "Show the code" toggle inside each tab. Here:
+//  - every R/Stata tabset with folded code is put inside one "Show the code"
+//    fold and the per-chunk folds are removed. The fold always starts closed
+//    (Armando, Dec 2026), also where the code was visible (code-fold: false);
+//  - results (printed output, figures) move below the fold so they stay
+//    visible, and follow the language tab that is selected. Output printed
+//    inside the code block (collapse: true) stays with the code.
+document.addEventListener("DOMContentLoaded", function () {
+  var OUT = ".cell-output, .cell-output-display, .cell-output-stdout, .cell-output-stderr";
+  function unwrap(d) {
+    var s = d.querySelector(":scope > summary"); if (s) s.remove();
+    while (d.firstChild) d.parentNode.insertBefore(d.firstChild, d);
+    d.remove();
+  }
+  var areas = [];
+  document.querySelectorAll(".panel-tabset").forEach(function (ts) {
+    if (ts.closest(".rm1-code-group") || ts.closest(".modal")) return;
+    var code = ts.querySelectorAll("div.sourceCode");
+    if (!code.length) return;
+    ts.querySelectorAll("details.code-fold").forEach(unwrap);
+
+    var group = document.createElement("details");
+    group.className = "code-fold rm1-code-group";
+    group.innerHTML = "<summary>Show the code</summary>";
+    var sum = group.firstChild;
+    var langs = Array.prototype.map.call(ts.querySelectorAll(".nav-link"), function (a) { return a.textContent.trim(); })
+      .filter(function (t) { return t; }).join("/");
+    function label() { sum.textContent = (group.open ? "Hide" : "Show") + " the Code" + (langs ? " in " + langs : ""); }
+    group.addEventListener("toggle", label); label();
+    ts.parentNode.insertBefore(group, ts);
+    group.appendChild(ts);
+
+    // results go below the fold, one block per language
+    var area = document.createElement("div"); area.className = "rm1-code-out";
+    var any = false;
+    ts.querySelectorAll(".tab-pane").forEach(function (pane) {
+      var link = ts.querySelector('[data-bs-target="#' + pane.id + '"]');
+      var lang = link ? link.textContent.trim() : "";
+      var outs = pane.querySelectorAll(OUT);
+      if (!outs.length) return;
+      var box = document.createElement("div"); box.dataset.lang = lang;
+      outs.forEach(function (o) { if (!o.parentElement.closest(OUT)) box.appendChild(o); });
+      area.appendChild(box); any = true;
+    });
+    if (any) { group.insertAdjacentElement("afterend", area); areas.push({ ts: ts, area: area }); }
+  });
+  function sync() {
+    areas.forEach(function (a) {
+      var act = a.ts.querySelector(".nav-link.active");
+      var lang = act ? act.textContent.trim() : "";
+      var boxes = a.area.querySelectorAll(":scope > div");
+      var has = Array.prototype.some.call(boxes, function (b) { return b.dataset.lang === lang; });
+      // show the selected language's results; if it has none (e.g. Stata output
+      // not rendered), show the first language's results instead
+      boxes.forEach(function (b, i) { b.hidden = has ? b.dataset.lang !== lang : i !== 0; });
+    });
+  }
+  // single folded chunks outside tabs: "Show the Code in R" (or Stata)
+  document.querySelectorAll("details.code-fold:not(.rm1-code-group)").forEach(function (d) {
+    var sm = d.querySelector(":scope > summary"), pre = d.querySelector("pre.sourceCode");
+    if (!sm || !pre) return;
+    var lang = pre.classList.contains("stata") ? "Stata" : pre.classList.contains("r") ? "R" : "";
+    if (!lang) return;
+    function lab() { sm.textContent = (d.open ? "Hide" : "Show") + " the Code in " + lang; }
+    d.addEventListener("toggle", lab); lab();
+  });
+  document.addEventListener("shown.bs.tab", sync);
+  sync();
+  setTimeout(sync, 300);   // after Quarto restores the remembered R/Stata choice
+});
+// "Download the notes (PDF)": pages with a PDF version list it under Other
+// Formats beside the table of contents (hidden on small screens); repeat it as
+// a button under the page title so it is always visible.
+document.addEventListener("DOMContentLoaded", function () {
+  // (module 1 sub-pages link to the module's PDF through other-links)
+  var a = document.querySelector('.quarto-alternate-formats a[href$=".pdf"]') ||
+          document.querySelector('.quarto-other-links a[href$=".pdf"]');
+  var title = document.querySelector("#title-block-header .quarto-title");
+  if (!a) return;
+  a.innerHTML = '<i class="bi bi-file-earmark-pdf"></i>Download the notes (PDF)';
+  if (!title) return;
+  var btn = document.createElement("a");
+  btn.className = "rm1-pdf-btn"; btn.href = a.getAttribute("href");
+  // saved as e.g. RM1-01-simple-linear-regression.pdf rather than index.pdf
+  var dir = new URL(a.href).pathname.split("/").filter(Boolean).slice(-2, -1)[0] || "notes";
+  btn.setAttribute("download", "RM1-" + dir + ".pdf");
+  btn.innerHTML = '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download the notes (PDF)';
+  title.insertAdjacentElement("afterend", btn);
+});
+</script>
+<!-- Module page helpers: key-idea boxes, margin readings, section progress -->
+<style>
+.key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
+            padding: .8rem 1.1rem; margin: .4rem 0 1.4rem; font-size: 1.02rem; }
+.key-idea::before { content: "Key idea"; display: block; font-weight: 700; color: #637238;
+                    font-size: .85rem; margin-bottom: .2rem; }
+.key-idea p:last-child { margin-bottom: 0; }
+.column-margin.reading, .reading { font-size: .88rem; border-top: 3px solid #0072B2;
+                                   padding-top: .4rem; color: #333; }
+.sec-count { display: block; color: #6c757d; font-size: .8rem; font-weight: 500;
+             letter-spacing: .02em; margin-top: -.6rem; margin-bottom: .8rem; }
+#rm1-progress { position: fixed; bottom: 0; left: 0; right: 0; z-index: 2000; height: 34px;
+                background: rgba(255,255,255,.96); border-top: 1px solid #e3e6df; box-shadow: 0 -2px 8px rgba(0,0,0,.05);
+                display: flex; align-items: center; gap: 12px; padding: 0 16px;
+                font-size: .88rem; transform: translateY(100%); transition: transform .2s; }
+#rm1-progress.show { transform: none; }
+#rm1-progress .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #333; }
+#rm1-progress .lbl b { color: #637238; }
+#rm1-progress .dots { display: flex; gap: 6px; flex: none; }
+#rm1-progress .dots a { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #637238;
+                        color: #637238; font-size: .72rem; font-weight: 700; display: flex;
+                        align-items: center; justify-content: center; text-decoration: none; }
+#rm1-progress .dots a.done { background: #dfe6cf; }
+#rm1-progress .dots a.cur { background: #637238; color: #fff; }
+#rm1-progress .bar { position: absolute; left: 0; top: -1px; height: 3px; background: #637238; width: 0; }
+@media (prefers-reduced-motion: reduce) { #rm1-progress { transition: none; } }
+</style>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var secs = Array.prototype.filter.call(document.querySelectorAll("main h2"), function (h) {
+    return /^\s*\d+\.\s/.test(h.textContent);
+  });
+  if (secs.length < 2) return;
+  var n = secs.length;
+  secs.forEach(function (h, i) {
+    var s = document.createElement("span");
+    s.className = "sec-count"; s.textContent = "Section " + (i + 1) + " of " + n;
+    h.insertAdjacentElement("afterend", s);
+  });
+  var bar = document.createElement("div"); bar.id = "rm1-progress";
+  var dots = secs.map(function (h, i) {
+    var id = h.id || (h.closest("section") || {}).id || "";
+    return '<a href="#' + id + '" title="' + h.textContent.replace(/"/g, "&quot;") + '">' + (i + 1) + "</a>";
+  }).join("");
+  bar.innerHTML = '<span class="dots">' + dots + '</span><span class="lbl"></span><span class="bar"></span>';
+  document.body.appendChild(bar);
+  var lbl = bar.querySelector(".lbl"), fill = bar.querySelector(".bar"), links = bar.querySelectorAll(".dots a");
+  function update() {
+    var y = window.scrollY + 80, cur = -1;
+    secs.forEach(function (h, i) { if (h.getBoundingClientRect().top + window.scrollY <= y) cur = i; });
+    bar.classList.toggle("show", cur >= 0);
+    links.forEach(function (a, i) { a.classList.toggle("cur", i === cur); a.classList.toggle("done", i < cur); });
+    if (cur >= 0) lbl.innerHTML = "<b>" + (cur + 1) + " of " + n + "</b> · " +
+      secs[cur].textContent.replace(/^\s*\d+\.\s*/, "").replace(/[<>&]/g, "");
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    fill.style.width = (max > 0 ? Math.min(100, window.scrollY / max * 100) : 0) + "%";
+  }
+  window.addEventListener("scroll", update, {passive: true});
+  window.addEventListener("resize", update);
+  update();
+});
+</script>
+<style>
+/* Activity boxes: "Try it" and "Quick check" set apart from the main text */
+.activity { border: 1px solid; border-radius: 12px; padding: .2rem 1.2rem 1rem; margin: 1.8rem 0;
+            font-size: .95rem; position: relative; }
+.activity > h3, .activity > section > h3 { margin-top: 1rem; font-size: 1.05rem; font-weight: 700;
+            display: flex; align-items: center; gap: .5rem; }
+.activity > h3::before, .activity > section > h3::before {
+            font-size: .7rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase;
+            padding: .15rem .55rem; border-radius: 99px; color: #fff; }
+.activity.try-it { background: #eef5fb; border-color: #b9d6ec; }
+.activity.try-it > h3::before, .activity.try-it > section > h3::before { content: "Interactive"; background: #0072B2; }
+.activity.quick-check { background: #fdf6ea; border-color: #ecd3a4; }
+.activity.quick-check > h3::before, .activity.quick-check > section > h3::before { content: "Check yourself"; background: #b9770e; }
+.activity .olsw { margin-bottom: .6rem; }
+.activity .rm1-quiz-opt { background: #fff; }
+</style>
+<style>
+.column-margin.notation { font-size: .8rem; border-top: 3px solid #637238; padding-top: .4rem; }
+.column-margin.notation ul { padding-left: 0; list-style: none; margin: .2rem 0 0; }
+.column-margin.notation li { margin-bottom: .35rem; overflow-wrap: anywhere; }
+</style>
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="../../modules/01-simple-linear-regression/regression-model.html" class="pagination-link" aria-label="1.2 The regression model">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">1.2 The regression model</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="../../modules/01-simple-linear-regression/reading-output.html" class="pagination-link" aria-label="1.4 Reading the output">
+        <span class="nav-page-text">1.4 Reading the output</span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Regression Modelling for Biostatistics 1 · Schlub T, Heritier S, Teixeira-Pinto A</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+<script>var lightboxQuarto = GLightbox({"closeEffect":"zoom","descPosition":"bottom","loop":false,"openEffect":"zoom","selector":".lightbox"});
+(function() {
+  let previousOnload = window.onload;
+  window.onload = () => {
+    if (previousOnload) {
+      previousOnload();
+    }
+    lightboxQuarto.on('slide_before_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      const href = trigger.getAttribute('href');
+      if (href !== null) {
+        const imgEl = window.document.querySelector(`a[href="${href}"] img`);
+        if (imgEl !== null) {
+          const srcAttr = imgEl.getAttribute("src");
+          if (srcAttr && srcAttr.startsWith("data:")) {
+            slideConfig.href = srcAttr;
+          }
+        }
+      } 
+    });
+  
+    lightboxQuarto.on('slide_after_load', (data) => {
+      const { slideIndex, slideNode, slideConfig, player, trigger } = data;
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(slideNode);
+      }
+    });
+  
+  };
+  
+})();
+          </script>
+
+
+
+
+</body></html>
