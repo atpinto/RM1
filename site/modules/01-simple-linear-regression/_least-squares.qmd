@@ -90,34 +90,63 @@ When the errors are also independent and **normally distributed** with a common 
 - **Best**: among all linear unbiased estimators, least squares has the smallest variance. It is the most precise, or most *efficient*.
 :::
 
-@fig-sampling makes "unbiased" concrete. We treat the full HERS study as the population, draw 200 random 10% samples, and fit the regression to each one.
+### Seeing "unbiased" with a simulation
+
+"Unbiased" is a statement about what would happen **if we could repeat the study many times**. In real life we run the study once, get one sample and one estimate, and never learn the true $\beta_1$. So we cannot check unbiasedness with real data. A simulation gets round this: we build a situation where we *do* know the true value, and then repeat the study as often as we like. @fig-sampling shows the result. Here is what we did, step by step; the R code below does all three steps, and its comments mark each one.
+
+```{r}
+#| label: sampling-sim
+# Step 1: the full HERS study plays the role of the population
+hf <- hers_full[complete.cases(hers_full[, c("age", "SBP")]), ]  # women with both SBP and age
+true_b <- coef(lm(SBP ~ age, data = hf))   # "true" intercept and slope
+n_s <- round(0.1 * nrow(hf))              # size of each sample: 10% of the women
+
+# Steps 2 and 3: draw a random sample, fit the line, keep the two
+# coefficients; replicate() does this 200 times
+set.seed(2025)                            # same random samples every time the page is built
+sims <- t(replicate(200, coef(lm(SBP ~ age, data = hf[sample(nrow(hf), n_s), ]))))
+sims <- data.frame(b0 = sims[, 1], b1 = sims[, 2])  # one row per sample
+
+mean(sims$b1)   # average of the 200 estimated slopes
+sd(sims$b1)     # how much they vary from sample to sample
+```
+
+**Step 1. Pretend the whole HERS study is the population.** HERS enrolled `r format(nrow(hf), big.mark = ",")` women with SBP and age recorded. For this exercise, we treat these women as *everyone* we could ever study. Fitting the regression to all of them gives a slope of `r num(true_b[2], 2)` mmHg per year. Because these women are the whole population, this is the **true slope** $\beta_1$ for the exercise: the number every study we simulate is trying to estimate. (HERS is of course itself a sample of a much larger population. Pretending it is the population is what lets us know the answer in advance.)
+
+**Step 2. Run one small study.** Pick `r n_s` women at random (10% of the population) and fit the regression to them only. This is what a real, smaller study would do. Our first sample gave $\hat\beta_1 =$ `r num(sims$b1[1], 2)` mmHg per year, not `r num(true_b[2], 2)`. The difference is not a mistake: a different set of women gives a slightly different line, purely by chance.
+
+**Step 3. Repeat the study 200 times.** Draw a new random 10% sample, fit the line, record the slope, and do it again, 200 times in all. We now have 200 estimates of the same true slope. Their histogram approximates the **sampling distribution** of $\hat\beta_1$: the values the estimate can take, and how often, if the study is repeated over and over.
 
 ```{r}
 #| label: fig-sampling
 #| fig-subcap: ["Regression lines from 200 samples", "Estimated slopes"]
-#| fig-cap: "Left: least squares lines from 200 random 10% samples of the HERS study (thin lines), with the line from all 2,763 women (thick). Right: the 200 estimated slopes. They scatter around the full-study slope (dashed) rather than systematically above or below it: least squares is unbiased."
-#| fig-alt: "Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line."
+#| fig-cap: "Left: least squares lines from 200 random 10% samples of the HERS study (thin lines), with the line from all 2,763 women (thick). Right: the 200 estimated slopes. The dashed line is the true (full-study) slope and the orange line is the average of the 200 estimates. The estimates scatter on both sides of the true slope, and their average almost coincides with it: least squares is unbiased."
+#| fig-alt: "Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line, with an orange line for the average almost on top of it."
 #| fig-height: 4
 #| layout-ncol: 2
 #| fig-width: 5
-hf <- hers_full[complete.cases(hers_full[, c("age", "SBP")]), ]
-true_b <- coef(lm(SBP ~ age, data = hf))
-set.seed(2025)
-sims <- t(replicate(200, coef(lm(SBP ~ age, data = hf[sample(nrow(hf), round(0.1 * nrow(hf))), ]))))
-sims <- data.frame(b0 = sims[, 1], b1 = sims[, 2])
+# Left: one thin grey line per sample, the population line on top
 ggplot() +
   geom_abline(data = sims, aes(intercept = b0, slope = b1), colour = rm1_grey, alpha = 0.25) +
   geom_abline(intercept = true_b[1], slope = true_b[2], colour = rm1_green, linewidth = 1.5) +
   scale_x_continuous(limits = c(45, 80)) + scale_y_continuous(limits = c(110, 160)) +
   labs(x = "Age (years)", y = "Mean SBP (mmHg)", title = "200 sample regression lines")
+# Right: histogram of the 200 slopes, their average (orange) and the true slope
+# (dashed, drawn on top so it stays visible when the two almost coincide)
 ggplot(sims, aes(b1)) +
   geom_histogram(bins = 25, fill = rm1_green, colour = "white") +
+  geom_vline(xintercept = mean(sims$b1), colour = rm1_orange, linewidth = 1) +
   geom_vline(xintercept = true_b[2], linetype = "dashed", linewidth = 1) +
   labs(x = "Estimated slope (mmHg per year)", y = "Number of samples",
        title = "Sampling distribution of the slope")
 ```
 
-The spread of the histogram is what the **standard error** of the slope estimates from a single sample. You will read about it next.
+**How to read @fig-sampling.** In the left panel, each thin grey line is the answer one small study would have reported. They fan out around the thick line for the whole population: some steeper, some flatter, none systematically on one side. The right panel shows the same thing for the slope alone, as a histogram of the 200 estimates.
+
+- **Where the histogram is centred tells us about bias.** The estimates fall on both sides of the true slope (dashed line), and their average, `r num(mean(sims$b1), 2)` mmHg per year (orange line), sits almost on top of the true `r num(true_b[2], 2)`. That is what $\text{E}(\hat\beta_1) = \beta_1$ means: least squares does not tend to over- or underestimate. The small gap that remains is noise from stopping at 200 repetitions; with more repetitions the average gets closer still. A *biased* method would give a histogram centred away from the dashed line, and repeating the study more often would never fix that.
+- **How wide the histogram is tells us about precision.** Unbiased does **not** mean that any one study gets the right answer. Individual estimates ranged from `r num(min(sims$b1), 2)` to `r num(max(sims$b1), 2)` mmHg per year, and their standard deviation was `r num(sd(sims$b1), 2)`. A researcher who happened to draw one of the extreme samples would be quite far off, even though the method is unbiased.
+
+That spread is exactly what the **standard error** of the slope measures. In practice we have only one sample and cannot repeat the study, but regression software estimates the width of this histogram from that one sample, and reports it as the standard error (Section 1.4). For samples of `r n_s` women it comes out close to the `r num(sd(sims$b1), 2)` we see here.
 
 ::: {.callout-tip collapse="true"}
 ## Explore: why sampling distributions look normal
