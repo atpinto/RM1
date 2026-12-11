@@ -1,4 +1,9 @@
 <script>
+// Reader mode was switched off in _quarto.yml, but browsers that turned it on
+// remember it (localStorage), and quarto.js would keep the menu collapsed.
+try { localStorage.removeItem("quarto-reader-mode"); } catch (e) {}
+</script>
+<script>
 document.addEventListener("DOMContentLoaded", function () {
   // Multiple choice: colour the pick and show the explanation for that option
   document.querySelectorAll(".rm1-mcq input[type=radio]").forEach(function (r) {
