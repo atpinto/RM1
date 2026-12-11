@@ -42,6 +42,7 @@ se_L  <- sqrt(drop(t(L) %*% vcov(fit_sbp) %*% L))
 tq    <- qt(0.975, fit_sbp$df.residual)
 p_L   <- 2 * pt(-abs(est_L / se_L), fit_sbp$df.residual)
 f2 <- function(v) sprintf("%.2f", v)
+f1 <- function(v) num(v, 1)
 ```
 
 ## Learning objectives
@@ -87,7 +88,7 @@ Until now each model had one covariate. Most real questions involve more. The ma
 
 ### Example: does exercise lower glucose?
 
-In the `r sum(!is.na(hers_nd$glucose))` women without diabetes in `r dataset("hersdata", label = "hersdata.csv")`, those who exercised at least three times a week had a mean fasting glucose `r f2(abs(coef(fit_crude)[2]))` mg/dL lower than those who didn't (95% CI `r f2(abs(ci_crude[2, 2]))` to `r f2(abs(ci_crude[2, 1]))` mg/dL lower). But women who exercise also differ in other ways. On average they had a lower BMI (`r sprintf("%.1f", bmi_ex[["yes"]])` vs `r sprintf("%.1f", bmi_ex[["no"]])` kg/m²), and BMI is strongly associated with glucose. Part of the crude difference may be a BMI difference in disguise.
+In the `r sum(!is.na(hers_nd$glucose))` women without diabetes in `r dataset("hersdata", label = "hersdata.csv")`, those who exercised at least three times a week had a mean fasting glucose `r f1(abs(coef(fit_crude)[2]))` mg/dL lower than those who didn't (95% CI `r f1(abs(ci_crude[2, 2]))` to `r f1(abs(ci_crude[2, 1]))` mg/dL lower). But women who exercise also differ in other ways. On average they had a lower BMI (`r sprintf("%.1f", bmi_ex[["yes"]])` vs `r sprintf("%.1f", bmi_ex[["no"]])` kg/m²), and BMI is strongly associated with glucose. Part of the crude difference may be a BMI difference in disguise.
 
 ```{r}
 #| label: fig-confounding
@@ -110,7 +111,7 @@ ggplot(d, aes(BMI, glucose, colour = exercise)) +
   theme(legend.position = "top")
 ```
 
-After adjusting for age, alcohol use and BMI, the difference shrinks to `r f2(abs(coef(fit_adj)[2]))` mg/dL (95% CI `r f2(abs(ci_adj[2, 2]))` to `r f2(abs(ci_adj[2, 1]))` mg/dL lower): about `r round(100 * (1 - coef(fit_adj)[2] / coef(fit_crude)[2]))`% smaller than the crude difference. Some of the crude association was due to confounding, mainly by BMI. Some remains after adjustment. These are the book's Tables 4.1 and 4.2.
+After adjusting for age, alcohol use and BMI, the difference shrinks to `r f1(abs(coef(fit_adj)[2]))` mg/dL (95% CI `r f1(abs(ci_adj[2, 2]))` to `r f1(abs(ci_adj[2, 1]))` mg/dL lower): about `r round(100 * (1 - coef(fit_adj)[2] / coef(fit_crude)[2]))`% smaller than the crude difference. Some of the crude association was due to confounding, mainly by BMI. Some remains after adjustment. These are the book's Tables 4.1 and 4.2.
 
 Adjustment can only deal with confounders that were measured, and measured well. And a variable that lies on the causal path (exercise → lower weight → lower glucose) is a **mediator**, not a confounder: adjusting for it removes part of the effect you are trying to estimate. Whether BMI here is a confounder, a mediator or both is a question about the science, not the data. Your epidemiology unit covers this in more depth.
 
@@ -226,9 +227,9 @@ regress SBP age BMI i.drinkany ib3.physact
 ```
 :::
 
-**Interpretation.** Holding BMI, alcohol use and physical activity constant, mean SBP was `r f2(b["age"])` mmHg higher for each additional year of age (95% CI `r f2(ci["age", 1])` to `r f2(ci["age", 2])` mmHg). On its own, age had a slope of `r f2(coef(fit_age)[2])` mmHg per year (Module 1), so adjusting for these factors changed the age estimate very little: they don't confound the association between age and SBP much in this sample. Women who drank alcohol had a mean SBP `r f2(abs(b["drinkanyyes"]))` mmHg lower than those who didn't, at the same age, BMI and activity level (95% CI `r f2(ci["drinkanyyes", 1])` to `r f2(ci["drinkanyyes", 2])`), with no clear evidence of a difference.
+**Interpretation.** Holding BMI, alcohol use and physical activity constant, mean SBP was `r f2(b["age"])` mmHg higher for each additional year of age (95% CI `r f2(ci["age", 1])` to `r f2(ci["age", 2])` mmHg). On its own, age had a slope of `r f2(coef(fit_age)[2])` mmHg per year (Module 1), so adjusting for these factors changed the age estimate very little: they don't confound the association between age and SBP much in this sample. Women who drank alcohol had a mean SBP `r f1(abs(b["drinkanyyes"]))` mmHg lower than those who didn't, at the same age, BMI and activity level (95% CI `r f1(ci["drinkanyyes", 1])` to `r f1(ci["drinkanyyes", 2])` mmHg), with no clear evidence of a difference.
 
-$R^2 = `r sprintf("%.3f", summary(fit_sbp)$r.squared)`$: the model explains about `r round(100 * summary(fit_sbp)$r.squared)`% of the variation in SBP. $R^2$ never decreases when a covariate is added, even a useless one. The **adjusted $R^2$** (`r sprintf("%.3f", summary(fit_sbp)$adj.r.squared)` here) includes a penalty for the number of covariates. Neither tells you whether the model is right.
+$R^2 = `r sprintf("%.2f", summary(fit_sbp)$r.squared)`$: the model explains about `r round(100 * summary(fit_sbp)$r.squared)`% of the variation in SBP. $R^2$ never decreases when a covariate is added, even a useless one. The **adjusted $R^2$** (`r sprintf("%.2f", summary(fit_sbp)$adj.r.squared)` here) includes a penalty for the number of covariates. Neither tells you whether the model is right.
 
 ### Try it: one continuous and one binary covariate
 
@@ -250,7 +251,7 @@ q1 <- c("Each woman's SBP rises by 0.68 mmHg per year",
         "Age explains 68% of the variation in SBP")
 why1 <- c("Each woman was measured once, so the model compares different women of different ages, not changes within a woman.",
           sprintf("That is the adjusted interpretation: the comparison holds the other covariates fixed. (The estimate is %.2f.)", b["age"]),
-          sprintf("The proportion of variation explained is $R^2$, %.3f for the whole model.", summary(fit_sbp)$r.squared))
+          sprintf("The proportion of variation explained is $R^2$, %.2f for the whole model.", summary(fit_sbp)$r.squared))
 cat("**1.** How do you interpret the age coefficient in the model above?", quiz_mcq(q1, why1))
 
 q2 <- c("Smoking: smokers exercise less and smoking affects glucose",
@@ -338,7 +339,7 @@ testparm i.physact                // all physact coefficients equal to 0
 ```
 :::
 
-$F = `r f2(aov_pa$F[2])`$ on (`r aov_pa$Df[2]`, `r aov_pa$Res.Df[2]`) degrees of freedom, $p = `r f2(aov_pa[["Pr(>F)"]][2])`$: no evidence that SBP differs between the activity groups once age, BMI and alcohol use are accounted for. This $p$-value is the same whatever category is the reference.
+$F = `r f2(aov_pa$F[2])`$ on (`r aov_pa$Df[2]`, `r aov_pa$Res.Df[2]`) degrees of freedom, `r p_is(aov_pa[["Pr(>F)"]][2])`: no evidence that SBP differs between the activity groups once age, BMI and alcohol use are accounted for. This $p$-value is the same whatever category is the reference.
 
 ::: {.callout-warning collapse="true"}
 ## A trap in R: `anova()` on a single model
@@ -357,7 +358,7 @@ $$
 \beta_7 - \beta_4 = \mu_{\text{MMA}} - \mu_{\text{MLA}}.
 $$
 
-The estimate is easy: $`r f2(b[8])` - (`r f2(b[5])`) = `r f2(est_L)`$ mmHg. Its standard error is not $\text{SE}(\hat\beta_7) + \text{SE}(\hat\beta_4)$; it needs the covariance between the two estimates (Week 5 shows why). Software does this for you.
+The estimate is easy: $`r f1(b[8])` - (`r f1(b[5])`) = `r f1(est_L)`$ mmHg. Its standard error is not $\text{SE}(\hat\beta_7) + \text{SE}(\hat\beta_4)$; it needs the covariance between the two estimates (Week 5 shows why). Software does this for you.
 
 ::: {.panel-tabset group="language"}
 ## R
@@ -388,7 +389,7 @@ lincom 5.physact - 1.physact
 ```
 :::
 
-Holding age, BMI and alcohol use constant, the much more active women had a mean SBP `r f2(abs(est_L))` mmHg lower than the much less active (95% CI from `r f2(abs(est_L - tq * se_L))` mmHg lower to `r f2(est_L + tq * se_L)` mmHg higher, $p = `r f2(p_L)`$). The interval is wide and includes 0: no evidence of a difference. (Only 21 women were much less active and 35 much more active.)
+Holding age, BMI and alcohol use constant, the much more active women had a mean SBP `r f1(abs(est_L))` mmHg lower than the much less active (95% CI from `r f1(abs(est_L - tq * se_L))` mmHg lower to `r f1(est_L + tq * se_L)` mmHg higher, `r p_is(p_L)`). The interval is wide and includes 0: no evidence of a difference. (Only 21 women were much less active and 35 much more active.)
 
 ::::: {.activity .quick-check}
 ### Quick check
@@ -402,9 +403,9 @@ why3 <- c("Adding them gives the sum of two differences from the reference, whic
           "The intercept is not involved: the reference mean cancels in the difference.")
 cat("**3.** Which combination gives the adjusted difference in mean SBP between the much more active and the **somewhat more** active?", quiz_mcq(q3, why3))
 
-cat("\n\n**4.** Using the estimates above, what is the estimated difference in mean SBP between the somewhat more active and the somewhat less active (somewhat more minus somewhat less)? Give two decimal places.",
-    quiz_num(round(b[7] - b[6], 2), tol = 0.011,
-             why = sprintf("$\\hat\\beta_6 - \\hat\\beta_5 = %.2f - (%.2f) = %.2f$ mmHg. To get its CI you would use `lincom 4.physact - 2.physact` or `glht`.", b[7], b[6], b[7] - b[6])))
+cat("\n\n**4.** Using the estimates above, what is the estimated difference in mean SBP between the somewhat more active and the somewhat less active (somewhat more minus somewhat less)? Give one decimal place.",
+    quiz_num(round(b[7] - b[6], 1), tol = 0.06,
+             why = sprintf("$\\hat\\beta_6 - \\hat\\beta_5 = %.1f - (%.1f) = %.1f$ mmHg. To get its CI you would use `lincom 4.physact - 2.physact` or `glht`.", b[7], b[6], b[7] - b[6])))
 ```
 :::::
 

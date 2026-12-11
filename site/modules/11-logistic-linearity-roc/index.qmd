@@ -246,7 +246,7 @@ Categorising has real drawbacks. The choice of cut points is arbitrary, some gro
 
 ### Polynomials
 
-Whether a newborn is admitted to neonatal intensive care matters for hospital resources. The `r dataset("birth")` data record admission (`admit.nc`, 0 = no, 1 = yes; `admitnc` in Stata, which doesn't allow a full stop in a name) and birth weight in kg (`weight`) for 141 babies. A simple logistic regression gives $\hat\beta_1 = `r f2(coef(bm1)[2])`$ ($p = `r signif(summary(bm1)$coefficients[2, 4], 2)`$): the probability of admission falls as birth weight rises. Per 500 g, the OR is $e^{0.5 \times (`r f2(coef(bm1)[2])`)} = `r f2(exp(0.5 * coef(bm1)[2]))`$, a `r round(100 * (1 - exp(0.5 * coef(bm1)[2])))`% decrease in the odds of admission, if the model is right.
+Whether a newborn is admitted to neonatal intensive care matters for hospital resources. The `r dataset("birth")` data record admission (`admit.nc`, 0 = no, 1 = yes; `admitnc` in Stata, which doesn't allow a full stop in a name) and birth weight in kg (`weight`) for 141 babies. A simple logistic regression gives $\hat\beta_1 = `r f2(coef(bm1)[2])`$ (`r p_is(summary(bm1)$coefficients[2, 4])`): the probability of admission falls as birth weight rises. Per 500 g, the OR is $e^{0.5 \times (`r f2(coef(bm1)[2])`)} = `r f2(exp(0.5 * coef(bm1)[2]))`$, a `r round(100 * (1 - exp(0.5 * coef(bm1)[2])))`% decrease in the odds of admission, if the model is right.
 
 ::: {.panel-tabset group="language"}
 ## R
@@ -513,12 +513,12 @@ ra <- ggplot(w4, aes(p, fill = factor(chd69), colour = factor(chd69))) + geom_de
 rb <- ggplot(rd, aes(fpr, tpr)) + geom_area(fill = rm1_green, alpha = 0.15) + geom_abline(linetype = "dotted", colour = "grey50") +
   geom_step(colour = rm1_green, linewidth = 1) + geom_point(data = cp, colour = rm1_orange, size = 3) +
   geom_text(data = cp, aes(label = lab), hjust = -0.2, vjust = 1.2, size = 3.2) +
-  annotate("text", x = 0.62, y = 0.3, label = sprintf("AUC = %.3f", auc(roc6)), size = 4) +
+  annotate("text", x = 0.62, y = 0.3, label = sprintf("AUC = %.2f", auc(roc6)), size = 4) +
   coord_equal() + labs(x = "1 − specificity", y = "Sensitivity")
 ra + rb
 ```
 
-At a cutoff of 0.10, the model flags `r round(100 * cut3$sensitivity[2])`% of the men who went on to have CHD, and `r round(100 * (1 - cut3$specificity[2]))`% of those who didn't. The AUC is `r f3(auc(roc6))` (95% CI `r f2(ci(roc6)[1])` to `r f2(ci(roc6)[3])`). A rough guide: 0.5 to 0.6 is no discrimination, 0.6 to 0.7 poor, 0.7 to 0.8 fair, 0.8 to 0.9 good and 0.9 to 1 excellent. So this model is fair, which is typical for a cardiovascular risk model with a handful of risk factors.
+At a cutoff of 0.10, the model flags `r round(100 * cut3$sensitivity[2])`% of the men who went on to have CHD, and `r round(100 * (1 - cut3$specificity[2]))`% of those who didn't. The AUC is `r f2(auc(roc6))` (95% CI `r f2(ci(roc6)[1])` to `r f2(ci(roc6)[3])`). A rough guide: 0.5 to 0.6 is no discrimination, 0.6 to 0.7 poor, 0.7 to 0.8 fair, 0.8 to 0.9 good and 0.9 to 1 excellent. So this model is fair, which is typical for a cardiovascular risk model with a handful of risk factors.
 
 ::: {.deriv-link}
 [<span class="deriv-prompt">&gt;_</span> Watch the derivation: why the area under the ROC curve is the probability that a random case is ranked above a random non-case]{.deriv-text} [Open the animation](auc-derivation.html){.deriv-btn target="_blank"}

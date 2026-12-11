@@ -122,6 +122,20 @@ theme_set(
           plot.title.position = "plot")
 )
 
+# ---- Presenting numbers ------------------------------------------------------
+# Round results to the precision the measurement supports, not to what the
+# software prints (see "Rounding" in site/README.md). Raw R/Stata output is
+# left as printed.
+#   num(x, d)  x rounded to d decimals, with a thousands separator
+#   pval(p)    "< 0.001", 3 decimals below 0.1, 2 decimals above
+#   p_is(p)    "p < 0.001" or "p = 0.029", for running text
+num <- function(x, d = 1) formatC(round(as.numeric(x), d), format = "f", digits = d, big.mark = ",")
+pval <- function(p) {
+  p <- as.numeric(p)
+  ifelse(p < 0.001, "< 0.001", ifelse(p < 0.1, sprintf("%.3f", p), sprintf("%.2f", p)))
+}
+p_is <- function(p) ifelse(as.numeric(p) < 0.001, "p < 0.001", paste("p =", pval(p)))
+
 # ---- Quick-check questions ---------------------------------------------------
 # Self-contained replacement for webexercises: no extra package needed.
 # quiz_mcq(c("wrong", answer = "right", "wrong")) gives radio buttons that turn

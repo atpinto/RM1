@@ -30,7 +30,7 @@ fit <- lm(glucose ~ exercise + age + drinkany + BMI, data = hers_nd)
 summary(fit)
 ```
 
-This reproduces Table 4.2 of the book: `r nrow(hers_nd)` women, $F = 39.22$ on (4, 2023) df. Holding age, alcohol use and BMI constant, women who exercised had a mean glucose `r f2(abs(coef(fit)[2]))` mg/dL lower than those who didn't.
+This reproduces Table 4.2 of the book: `r nrow(hers_nd)` women, $F = 39.2$ on (4, 2023) df. Holding age, alcohol use and BMI constant, women who exercised had a mean glucose `r num(abs(coef(fit)[2]), 1)` mg/dL lower than those who didn't.
 
 ### Question 2: least squares by matrix algebra
 
@@ -114,7 +114,7 @@ fit_s <- lm(glucose ~ exercise + age + drinkany + BMI, data = na.omit(subset(her
 ci <- predict(fit_s, data.frame(exercise = "no", age = 65, drinkany = "no", BMI = 29), interval = "confidence")
 ```
 
-The estimated mean glucose for women aged 65 who don't drink or exercise and have a BMI of 29 is `r f2(ci[1])` mg/dL (95% CI `r f2(ci[2])` to `r f2(ci[3])` mg/dL), the same both ways. In Stata, `margins, at(exercise = 0 age = 65 drinkany = 0 BMI = 29)` after `regress` gives the same interval; by hand, `matrix xs = (1, 0, 65, 0, 29)` and `matrix v = xs*V*xs'` give the variance of the estimate.
+The estimated mean glucose for women aged 65 who don't drink or exercise and have a BMI of 29 is `r num(ci[1], 1)` mg/dL (95% CI `r num(ci[2], 1)` to `r num(ci[3], 1)` mg/dL), the same both ways. In Stata, `margins, at(exercise = 0 age = 65 drinkany = 0 BMI = 29)` after `regress` gives the same interval; by hand, `matrix xs = (1, 0, 65, 0, 29)` and `matrix v = xs*V*xs'` give the variance of the estimate.
 
 ```{r}
 #| echo: false
