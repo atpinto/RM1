@@ -4,6 +4,7 @@ subtitle: "Week 1"
 engine: knitr
 fig-cap-location: margin
 include-after-body: ../../_progress.html
+body-classes: qc-popups   # quick checks open in pop-ups (quiz.js)
 ---
 
 ```{r}
@@ -80,6 +81,18 @@ This lecture introduces the purpose of regression models, which answer three typ
 ::: {.column-margin .reading}
 **Reading:** Book Chapter 1, to section 1.3.3 (pp. 1–4). Same motivation as the lecture (the book says "multipredictor regression models"). Nothing new, but a first look at the book's style.
 :::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("\n\n**Q.** ", "A regression model describes how which quantity changes as the covariates change?", quiz_mcq(c("Each individual's outcome", answer = "The average (mean) outcome", "The spread (variance) of the outcome"), c("Individuals scatter around the line. The model describes their average, and the error term covers how far each one falls from it.", "Regression models the mean of $Y$ at each value of the covariates, $\\text{E}(Y \\mid x)$.", "Linear regression assumes the spread is the same at every $x$ (Module 2); it is the mean that changes with $x$.")), sep = "")
+cat("\n\n**Q.** ", "A researcher wants the effect of hormone therapy on LDL cholesterol, adjusting for age and BMI. Which purpose of regression is this?", quiz_mcq(c("Prediction", answer = "Isolating the effect of one exposure", "Understanding several predictors together"), c("Prediction aims to forecast LDL for new women as accurately as possible, not to estimate the effect of one exposure.", "One exposure (hormone therapy) is of interest; age and BMI are there to adjust for confounding. Module 8 shows how the purpose shapes the model.", "That purpose treats all covariates as equally of interest. Here age and BMI are only adjustment variables.")), sep = "")
+cat("\n\n**Q.** ", "Which of these outcomes needs logistic rather than linear regression in RM1?", quiz_mcq(c("Systolic blood pressure in mmHg", answer = "Whether a woman had a heart attack during follow-up (yes/no)", "LDL cholesterol in mg/dL"), c("A continuous outcome: linear regression.", "A binary outcome. Logistic regression (Modules 9–12) models the probability of a yes.", "A continuous outcome: linear regression.")), sep = "")
+```
+:::::
 
 ## 2. The simple linear regression model {#the-simple-linear-regression-model}
 
@@ -238,6 +251,9 @@ why2 <- c("The residual $e_i = Y_i - \\hat Y_i$ uses the *fitted* line, which we
           "The error $\\varepsilon_i = Y_i - (\\beta_0 + \\beta_1 x_i)$ is the distance to the *true* line, and $\\beta_0$, $\\beta_1$ are unknown. The residual is our estimate of it.",
           "The fitted value $\\hat Y_i = \\hat\\beta_0 + \\hat\\beta_1 x_i$ uses the estimated coefficients, so it comes straight from the data.")
 cat("\n\n**2.** Which quantity can never be calculated from data, because it depends on the true population line?", quiz_mcq(q2, why2))
+
+cat("\n\n**Q.** ", "In the model $Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i$, what is the error $\\varepsilon_i$?", quiz_mcq(c(answer = "The distance between woman $i$'s SBP and the population mean SBP for women of her age", "The distance between woman $i$'s SBP and the fitted line", "The measurement error of the blood pressure device"), c("The error is measured from the true population line, which we never see. Its estimate from the fitted line is the residual $e_i$.", "That is the residual $e_i = Y_i - \\hat Y_i$, the sample estimate of the error.", "Measurement error is only part of it. $\\varepsilon_i$ includes all the reasons a woman differs from the mean for her age.")), sep = "")
+cat("\n\n**Q.** ", "The estimated slope is 0.64 mmHg per year of age. By how much does the estimated mean SBP of women aged 65 exceed that of women aged 55? Give mmHg to one decimal place.", " ", quiz_num(6.4, tol = 0.05, why = "Ten years at 0.64 mmHg per year: $10 \\times 0.64 = 6.4$ mmHg. The intercept cancels in the difference."), sep = "")
 ```
 
 :::::
@@ -370,6 +386,18 @@ sim_embed("https://atpinto.github.io/CLT/", "The central limit theorem (interact
 ```
 :::
 
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("\n\n**Q.** ", "What does ordinary least squares minimise?", quiz_mcq(c("The sum of the absolute vertical distances from the points to the line", answer = "The sum of the squared vertical distances from the points to the line", "The sum of the squared perpendicular distances from the points to the line"), c("That is least absolute deviations (median regression), a different method.", "SSE $= \\sum (Y_i - \\hat Y_i)^2$. Vertical, because we are predicting $Y$ from $x$.", "Perpendicular distances treat $x$ and $Y$ symmetrically (orthogonal regression). Least squares uses vertical distances.")), sep = "")
+cat("\n\n**Q.** ", "The least squares slope is **unbiased**. What does that mean?", quiz_mcq(c("Every sample gives exactly the true slope $\\beta_1$", answer = "Over many repeated samples, the estimates average out to $\\beta_1$", "It has the smallest possible variance"), c("Estimates vary from sample to sample, as the histogram of 200 samples shows.", "$\\text{E}(\\hat\\beta_1) = \\beta_1$. How much they vary around $\\beta_1$ is a separate question: precision, measured by the standard error.", "That is the \"best\" in BLUE, a different property.")), sep = "")
+cat("\n\n**Q.** ", "In the drag-the-points widget, which points pull the fitted line the most when you move them up or down?", quiz_mcq(c("Points near the middle of the age range", answer = "Points at the extremes of the age range", "Points with the largest SBP, wherever they are"), c("Moving a central point mostly shifts the line up or down a little; it barely changes the slope.", "Points far from $\\bar x$ act like the end of a lever. Module 3 calls this leverage.", "What matters is how far the point is from the mean of $x$, not the size of its $Y$ value.")), sep = "")
+```
+:::::
+
 ## 4. Reading regression output {#reading-output}
 
 ::: {.key-idea}
@@ -501,10 +529,13 @@ cat("\n\n**5.** Using the fitted line, what is the estimated mean SBP for women 
     quiz_num(round(b[1] + b[2] * 70), tol = 1,
              why = sprintf("$\\hat Y = %.2f + %.3f \\times 70 = %.1f$, so about %d mmHg. This is the estimated *mean* SBP for women aged 70, not a prediction for any one woman.",
                            b[1], b[2], b[1] + b[2] * 70, round(b[1] + b[2] * 70))))
+
+cat("\n\n**Q.** ", "The model of SBP on age has $R^2 = 0.04$. What does this mean?", quiz_mcq(c(answer = "Age explains about 4% of the variation in SBP between women", "The slope is 0.04 mmHg per year", "There is no evidence of an association between age and SBP"), c("$R^2$ is the proportion of the variance of the outcome explained by the model. A significant slope can still explain little of the variation.", "The slope is 0.64 mmHg per year. $R^2$ has no units.", "The p-value is 0.0007: strong evidence of an association. $R^2$ measures how much variation is explained, not the strength of evidence.")), sep = "")
+cat("\n\n**Q.** ", "The 95% confidence interval for the slope is 0.27 to 1.01 mmHg per year. What does it tell you about the p-value for $H_0: \\beta_1 = 0$?", quiz_mcq(c(answer = "It is below 0.05", "It is above 0.05", "Nothing: the interval and the p-value are unrelated"), c("The interval excludes 0, so the two-sided test at the 5% level rejects $\\beta_1 = 0$. The output gives p = 0.0007.", "A 95% CI that excludes 0 goes with p < 0.05.", "They come from the same estimate and standard error. A 95% CI contains exactly the null values not rejected at the 5% level.")), sep = "")
 ```
 
 ::: {.callout-note collapse="true" appearance="simple"}
-## Hint for question 5
+## Hint for the age-70 question
 Substitute age = 70 into $\hat Y = b_0 + b_1 \times \text{age}$, using $b_0$ and $b_1$ from the R or Stata output above.
 :::
 :::::

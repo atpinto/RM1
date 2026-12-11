@@ -1098,6 +1098,84 @@ document.addEventListener("DOMContentLoaded", function () {
   document.body.appendChild(b);
 });
 </script>
+<script>
+// Quick checks open in a pop-up. Each ::::: {.activity .quick-check} box is
+// replaced in the text by a one-line launcher; its questions move into a
+// Bootstrap modal. Questions are renumbered from 1 inside each pop-up, and the
+// launcher shows how many have been answered correctly.
+document.addEventListener("DOMContentLoaded", function () {
+  // Only on pages that opt in with `body-classes: qc-popups` in their YAML header
+  if (!document.body.classList.contains("qc-popups")) return;
+  if (!window.bootstrap || !bootstrap.Modal) return;   // no Bootstrap: leave the boxes inline
+  var boxes = document.querySelectorAll(".activity.quick-check");
+  boxes.forEach(function (box, k) {
+    var sec = box.closest("section.level2");
+    var h2 = sec ? sec.querySelector("h2") : null;
+    var secTitle = h2 ? h2.textContent.replace(/\s+/g, " ").trim() : "";
+    var heading = box.querySelector("h3");
+    if (heading) {
+      // drop the "Quick check" entry from the page's table of contents too
+      var hid = heading.id || (heading.closest("section") && heading.closest("section") !== sec ? heading.closest("section").id : "");
+      if (hid) document.querySelectorAll('#TOC a[href="#' + hid + '"]').forEach(function (a) {
+        var li = a.closest("li"); if (li) li.remove();
+      });
+      heading.remove();
+    }
+    var qs = box.querySelectorAll(".rm1-quiz");
+    if (!qs.length) return;
+    // renumber "**N.**" question labels from 1 inside this pop-up
+    var i = 0;
+    box.querySelectorAll("p > strong:first-child").forEach(function (s) {
+      if (/^\s*(\d+|Q)\.\s*$/.test(s.textContent)) s.textContent = (++i) + ".";
+    });
+    var id = "rm1-qc-" + (k + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade rm1-qc-modal"; modal.id = id; modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-t"); modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML =
+      '<div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><div><span class="rm1-qc-tag">Check yourself</span>' +
+      '<h2 class="modal-title" id="' + id + '-t"></h2></div>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div>' +
+      '<div class="modal-footer"><span class="rm1-qc-score"></span>' +
+      '<button type="button" class="rm1-qc-close" data-bs-dismiss="modal">Back to the notes</button></div>' +
+      '</div></div>';
+    modal.querySelector(".modal-title").textContent = secTitle || "Quick check";
+    var body = modal.querySelector(".modal-body");
+    while (box.firstChild) body.appendChild(box.firstChild);
+    document.body.appendChild(modal);
+
+    var n = qs.length;
+    var launch = document.createElement("button");
+    launch.type = "button"; launch.className = "rm1-qc-launch";
+    launch.setAttribute("data-bs-toggle", "modal"); launch.setAttribute("data-bs-target", "#" + id);
+    launch.innerHTML = '<span class="rm1-qc-tag">Check yourself</span>' +
+      '<span class="rm1-qc-txt">' + n + (n === 1 ? " question" : " questions") + " on this section</span>" +
+      '<span class="rm1-qc-done"></span><span class="rm1-qc-go">Start ▸</span>';
+    box.replaceWith(launch);
+
+    function score() {
+      var ok = 0, tried = 0;
+      qs.forEach(function (q) {
+        if (q.querySelector(".rm1-quiz-opt.correct, input.correct")) { ok++; tried++; }
+        else if (q.querySelector(".rm1-quiz-opt.wrong, input.wrong")) tried++;
+      });
+      var t = ok + " of " + n + " correct";
+      modal.querySelector(".rm1-qc-score").textContent = tried ? t : "";
+      launch.querySelector(".rm1-qc-done").textContent = tried ? t : "";
+      launch.classList.toggle("all-done", ok === n);
+      launch.querySelector(".rm1-qc-go").textContent = tried ? "Review ▸" : "Start ▸";
+    }
+    body.addEventListener("change", score);
+    body.addEventListener("input", score);
+    body.addEventListener("focusout", score);
+    modal.addEventListener("shown.bs.modal", function () {
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([body]).catch(function () {});
+    });
+  });
+});
+</script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->
 <style>
 .key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
