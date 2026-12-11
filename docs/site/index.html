@@ -159,12 +159,47 @@ window.Quarto = {
           </a> 
       </div>
       <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a href="./modules/01-simple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1. Simple linear regression</span></a>
+          <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="false" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth2 ">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="./modules/01-simple-linear-regression/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">1. Simple linear regression</span></a>
+  <a href="./modules/01-simple-linear-regression/what-is-regression.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1.1 What is regression?</span></a>
   </div>
 </li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./modules/01-simple-linear-regression/regression-model.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1.2 The regression model</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./modules/01-simple-linear-regression/least-squares.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1.3 Least squares</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./modules/01-simple-linear-regression/reading-output.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1.4 Reading the output</span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./modules/01-simple-linear-regression/exercises.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">1.5 Exercises</span></a>
+  </div>
+</li>
+      </ul>
+  </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./modules/02-checking-assumptions/index.html" class="sidebar-item-text sidebar-link">
@@ -235,13 +270,13 @@ window.Quarto = {
   </li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
  <span class="menu-text">Extra material</span></a>
-          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
       </div>
-      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./modules/extra-matrix-algebra/index.html" class="sidebar-item-text sidebar-link">
@@ -252,13 +287,13 @@ window.Quarto = {
   </li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true">
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true">
  <span class="menu-text">Exercise solutions</span></a>
-          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-3" role="navigation" aria-expanded="true" aria-label="Toggle section">
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="true" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
       </div>
-      <ul id="quarto-sidebar-section-3" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth1 show">  
       </ul>
   </li>
     </ul>
@@ -510,6 +545,11 @@ document.addEventListener("DOMContentLoaded", function () {
       '<div class="modal-footer"><span class="rm1-qc-score"></span>' +
       '<button type="button" class="rm1-qc-close" data-bs-dismiss="modal">Back to the notes</button></div>' +
       '</div></div>';
+    // pages split into sub-pages (module 1) have no h2 sections: use the page title
+    if (!secTitle) {
+      var h1 = document.querySelector("h1.title");
+      secTitle = h1 ? h1.textContent.replace(/\s+/g, " ").trim() : "";
+    }
     modal.querySelector(".modal-title").textContent = secTitle || "Quick check";
     var body = modal.querySelector(".modal-body");
     while (box.firstChild) body.appendChild(box.firstChild);
@@ -622,7 +662,9 @@ document.addEventListener("DOMContentLoaded", function () {
 // Formats beside the table of contents (hidden on small screens); repeat it as
 // a button under the page title so it is always visible.
 document.addEventListener("DOMContentLoaded", function () {
-  var a = document.querySelector('.quarto-alternate-formats a[href$=".pdf"]');
+  // (module 1 sub-pages link to the module's PDF through other-links)
+  var a = document.querySelector('.quarto-alternate-formats a[href$=".pdf"]') ||
+          document.querySelector('.quarto-other-links a[href$=".pdf"]');
   var title = document.querySelector("#title-block-header .quarto-title");
   if (!a) return;
   a.innerHTML = '<i class="bi bi-file-earmark-pdf"></i>Download the notes (PDF)';
