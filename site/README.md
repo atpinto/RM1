@@ -31,6 +31,10 @@ quarto add r-wasm/quarto-live   # needed for the in-browser exercises
 
 Add your Stata path to `stata_paths` in `_setup.R` if it isn't already listed.
 
+In `{stata}` chunks, write chunk options with Stata's comment character,
+`*| collapse: true`, not `#|`. knitr 1.51 and later stop with "The chunk options
+should start with '*| '" when a Stata chunk uses `#|`.
+
 ## Render
 
 ```sh
