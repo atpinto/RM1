@@ -68,3 +68,30 @@ R/Stata output is left as printed. Helpers in `_setup.R`: `num(x, d)`,
 - AUC: 2 decimals; 3 only when comparing values that differ in the third.
 - Worked arithmetic keeps enough digits for the steps to reproduce the answer.
 - Quick-check tolerances accept the answer rounded as the question asks.
+
+## PDF notes
+
+A module page with a `typst` format (module 1 so far) also renders a printable
+`index.pdf` beside `index.html`. The page shows a "Download the notes (PDF)"
+button under the title and in Other Formats (added by `quiz.js`). Typst ships
+with Quarto, so no LaTeX install is needed, and the build needs no internet
+beyond the datasets.
+
+To add it to a module, copy the `format:` block from the front matter of
+`modules/01-simple-linear-regression/index.qmd` (page-specific HTML options go
+under `html:`, not at the top level, or they leak into the PDF).
+
+What the PDF does with the interactive parts (`_pdf/rm1-pdf.lua`, plus the
+`is_pdf()` branches in `_setup.R`):
+
+- R/Stata tabs: both shown, one after the other. Stata output appears only when
+  the page is rendered on a computer with Stata.
+- Code that only draws a figure (chunks labelled `fig-...`) is left out; the
+  analysis code is kept.
+- Quick checks: questions numbered Q1, Q2, ... with options (a), (b), ...; the
+  answers and explanations are listed at the end.
+- Videos, learnr exercises, simulations, the drag-the-points widget and the
+  derivation animations: a box with the link to the online version.
+- Dataset chips: the file name; the description and data dictionary are printed
+  as an appendix.
+- Callouts are printed open.
