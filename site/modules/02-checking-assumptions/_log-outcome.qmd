@@ -28,7 +28,26 @@ ggplot(data.frame(r = resid(fit_sim)), aes(r)) +
   geom_histogram(bins = 15, fill = rm1_blue, alpha = 0.5, colour = "white") + labs(x = "Residual", y = "Count")
 ```
 
-Taking the natural log of $Y$ removes the skew. On the log scale the relationship is a straight line with an even band of residuals, so a linear regression of $\log Y$ on $x$ is appropriate.
+All three problems come from the outcome itself: a histogram of $Y$ shows that it is heavily right-skewed. Taking the natural log of $Y$ removes the skew. On the log scale the relationship is a straight line with an even band of residuals, so a linear regression of $\log Y$ on $x$ is appropriate. A transformation lets us keep using the familiar linear regression, just on a different scale.
+
+```{r}
+#| label: fig-after-log
+#| fig-cap: "The same simulated data before and after the log transformation. $Y$ is strongly right-skewed, $\\log Y$ is roughly symmetric, and $\\log Y$ has a straight-line relationship with $x$ with constant spread."
+#| fig-subcap:
+#|   - "Histogram of Y"
+#|   - "Histogram of log(Y)"
+#|   - "log(Y) against x"
+#| fig-alt: "Three plots: a histogram of Y with a long right tail, a roughly symmetric histogram of log Y, and a scatterplot of log Y against x showing a straight-line pattern with even spread."
+#| layout-ncol: 3
+#| fig-width: 3.6
+#| fig-height: 3.3
+ggplot(sim, aes(y)) +
+  geom_histogram(bins = 15, fill = rm1_blue, alpha = 0.5, colour = "white") + labs(x = "Y", y = "Count")
+ggplot(sim, aes(log(y))) +
+  geom_histogram(bins = 15, fill = rm1_blue, alpha = 0.5, colour = "white") + labs(x = "log(Y)", y = "Count")
+ggplot(sim, aes(x, log(y))) + geom_point(colour = rm1_blue, alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#c0392b") + labs(y = "log(Y)")
+```
 
 ::::: {.activity .try-it .column-page-right}
 ### Try it: take the log {#try-log}
@@ -41,6 +60,8 @@ Press the button and watch the same 80 points move from $Y$ to $\log Y$. The fit
 ### Why logs work so often
 
 The log turns **multiplication into addition**. On the log scale 0.1, 1 and 10 become $-2.30$, $0$ and $2.30$: equally spaced, because each is 10 times the one before. Many biological processes are multiplicative (cell division, serial dilution of an assay), and sums of many small effects tend to be normally distributed. So a variable built up by multiplication is often close to normal on the log scale. Such a variable is called **log-normal**: $\log Y \sim N(\mu, \sigma^2)$.
+
+The same idea applies to the regression model. Every model so far has been **additive**, $\text{E}(Y) = \beta_0 + \beta_1 x$ (note the $+$). An outcome can instead have a **multiplicative** relationship with $x$ on its original scale; after taking logs, that relationship becomes additive and linear regression applies. The price is that the results need care when we translate them back to the original scale, as we show next.
 
 In this unit "log" means the natural logarithm ($\log_e$, or $\ln$). Any base works for fitting the model, because changing the base only rescales the logged values, but the interpretations below use $e$.
 
@@ -59,9 +80,11 @@ $$
 Because the logged values are roughly symmetric, this is also close to the sample median of $Y$. For a log-normal variable, $\text{GM}(Y) = e^{\text{E}[\log Y]} = e^{\mu}$.
 :::
 
+For a log-normal variable the **geometric mean**, $\text{GM}(Y) = e^{\text{E}[\log Y]} = e^{\mu}$ (the mean on the log scale, exponentiated), is a better summary than the arithmetic mean, which is pulled upwards by the long right tail. It is also the natural quantity for interpreting a regression of $\log Y$ on the original scale.
+
 ### Interpreting the slope
 
-After the transformation the model is $\log Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$, so $\text{E}[\log Y \mid x] = \beta_0 + \beta_1 x$. Exponentiating gives the geometric mean of $Y$ at $x$, $\text{GM}(Y \mid x) = e^{\beta_0 + \beta_1 x}$. Compare $x + 1$ with $x$:
+After the transformation the model is $\log Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$, with $\varepsilon_i \sim N(0, \sigma^2)$. We fit it and check its assumptions exactly as before, using the residuals on the log scale. The mean of $\log Y$ at $x$ is $\text{E}[\log Y \mid x] = \beta_0 + \beta_1 x$, and exponentiating gives the geometric mean of $Y$ at $x$, $\text{GM}(Y \mid x) = e^{\beta_0 + \beta_1 x}$. Compare $x + 1$ with $x$:
 
 $$
 \frac{\text{GM}(Y \mid x+1)}{\text{GM}(Y \mid x)}

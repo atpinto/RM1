@@ -951,7 +951,63 @@ Figure&nbsp;1: A simulated right-skewed outcome (n = 80). The relationship is no
 </figcaption>
 </figure>
 </div>
-<p>Taking the natural log of <span class="math inline">\(Y\)</span> removes the skew. On the log scale the relationship is a straight line with an even band of residuals, so a linear regression of <span class="math inline">\(\log Y\)</span> on <span class="math inline">\(x\)</span> is appropriate.</p>
+<p>All three problems come from the outcome itself: a histogram of <span class="math inline">\(Y\)</span> shows that it is heavily right-skewed. Taking the natural log of <span class="math inline">\(Y\)</span> removes the skew. On the log scale the relationship is a straight line with an even band of residuals, so a linear regression of <span class="math inline">\(\log Y\)</span> on <span class="math inline">\(x\)</span> is appropriate. A transformation lets us keep using the familiar linear regression, just on a different scale.</p>
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sim, <span class="fu">aes</span>(y)) <span class="sc">+</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">15</span>, <span class="at">fill =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.5</span>, <span class="at">colour =</span> <span class="st">"white"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Y"</span>, <span class="at">y =</span> <span class="st">"Count"</span>)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sim, <span class="fu">aes</span>(<span class="fu">log</span>(y))) <span class="sc">+</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">15</span>, <span class="at">fill =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.5</span>, <span class="at">colour =</span> <span class="st">"white"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"log(Y)"</span>, <span class="at">y =</span> <span class="st">"Count"</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sim, <span class="fu">aes</span>(x, <span class="fu">log</span>(y))) <span class="sc">+</span> <span class="fu">geom_point</span>(<span class="at">colour =</span> rm1_blue, <span class="at">alpha =</span> <span class="fl">0.6</span>) <span class="sc">+</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_smooth</span>(<span class="at">method =</span> <span class="st">"lm"</span>, <span class="at">formula =</span> y <span class="sc">~</span> x, <span class="at">se =</span> <span class="cn">FALSE</span>, <span class="at">colour =</span> <span class="st">"#c0392b"</span>) <span class="sc">+</span> <span class="fu">labs</span>(<span class="at">y =</span> <span class="st">"log(Y)"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+<div id="fig-after-log" class="quarto-layout-panel page-columns page-full">
+<figure class="quarto-float quarto-float-fig figure page-columns page-full">
+<div aria-describedby="fig-after-log-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="quarto-layout-row">
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-after-log" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-after-log-1" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three plots: a histogram of Y with a long right tail, a roughly symmetric histogram of log Y, and a scatterplot of log Y against x showing a straight-line pattern with even spread.">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-after-log-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="log-outcome_files/figure-html/fig-after-log-1.png" class="lightbox" data-gallery="fig-after-log" title="Figure&nbsp;2&nbsp;(a): Histogram of Y"><img src="log-outcome_files/figure-html/fig-after-log-1.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-after-log" alt="Three plots: a histogram of Y with a long right tail, a roughly symmetric histogram of log Y, and a scatterplot of log Y against x showing a straight-line pattern with even spread."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-after-log-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(a) Histogram of Y
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-after-log" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-after-log-2" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three plots: a histogram of Y with a long right tail, a roughly symmetric histogram of log Y, and a scatterplot of log Y against x showing a straight-line pattern with even spread.">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-after-log-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="log-outcome_files/figure-html/fig-after-log-2.png" class="lightbox" data-gallery="fig-after-log" title="Figure&nbsp;2&nbsp;(b): Histogram of log(Y)"><img src="log-outcome_files/figure-html/fig-after-log-2.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-after-log" alt="Three plots: a histogram of Y with a long right tail, a roughly symmetric histogram of log Y, and a scatterplot of log Y against x showing a straight-line pattern with even spread."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-after-log-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(b) Histogram of log(Y)
+</figcaption>
+</figure>
+</div>
+</div>
+<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-after-log" style="flex-basis: 33.3%;justify-content: flex-start;">
+<div id="fig-after-log-3" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Three plots: a histogram of Y with a long right tail, a roughly symmetric histogram of log Y, and a scatterplot of log Y against x showing a straight-line pattern with even spread.">
+<figure class="quarto-float quarto-subfloat-fig figure">
+<div aria-describedby="fig-after-log-3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<a href="log-outcome_files/figure-html/fig-after-log-3.png" class="lightbox" data-gallery="fig-after-log" title="Figure&nbsp;2&nbsp;(c): log(Y) against x"><img src="log-outcome_files/figure-html/fig-after-log-3.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-after-log" alt="Three plots: a histogram of Y with a long right tail, a roughly symmetric histogram of log Y, and a scatterplot of log Y against x showing a straight-line pattern with even spread."></a>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-after-log-3-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+(c) log(Y) against x
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</div>
+<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-after-log-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: The same simulated data before and after the log transformation. <span class="math inline">\(Y\)</span> is strongly right-skewed, <span class="math inline">\(\log Y\)</span> is roughly symmetric, and <span class="math inline">\(\log Y\)</span> has a straight-line relationship with <span class="math inline">\(x\)</span> with constant spread.
+</figcaption>
+</figure>
+</div>
 <section id="try-log" class="level3 activity try-it column-page-right">
 <h3 class="anchored" data-anchor-id="try-log">Try it: take the log</h3>
 <p>Press the button and watch the same 80 points move from <span class="math inline">\(Y\)</span> to <span class="math inline">\(\log Y\)</span>. The fitted line, the residuals and their histogram are recalculated at every step.</p>
@@ -973,6 +1029,7 @@ Figure&nbsp;1: A simulated right-skewed outcome (n = 80). The relationship is no
 <section id="why-logs-work-so-often" class="level3">
 <h3 class="anchored" data-anchor-id="why-logs-work-so-often">Why logs work so often</h3>
 <p>The log turns <strong>multiplication into addition</strong>. On the log scale 0.1, 1 and 10 become <span class="math inline">\(-2.30\)</span>, <span class="math inline">\(0\)</span> and <span class="math inline">\(2.30\)</span>: equally spaced, because each is 10 times the one before. Many biological processes are multiplicative (cell division, serial dilution of an assay), and sums of many small effects tend to be normally distributed. So a variable built up by multiplication is often close to normal on the log scale. Such a variable is called <strong>log-normal</strong>: <span class="math inline">\(\log Y \sim N(\mu, \sigma^2)\)</span>.</p>
+<p>The same idea applies to the regression model. Every model so far has been <strong>additive</strong>, <span class="math inline">\(\text{E}(Y) = \beta_0 + \beta_1 x\)</span> (note the <span class="math inline">\(+\)</span>). An outcome can instead have a <strong>multiplicative</strong> relationship with <span class="math inline">\(x\)</span> on its original scale; after taking logs, that relationship becomes additive and linear regression applies. The price is that the results need care when we translate them back to the original scale, as we show next.</p>
 <p>In this unit “log” means the natural logarithm (<span class="math inline">\(\log_e\)</span>, or <span class="math inline">\(\ln\)</span>). Any base works for fitting the model, because changing the base only rescales the logged values, but the interpretations below use <span class="math inline">\(e\)</span>.</p>
 <div class="callout callout-style-default callout-note callout-titled">
 <div class="callout-header d-flex align-content-center">
@@ -1008,10 +1065,11 @@ e^{\frac{1}{n}\sum_{i=1}^n \log Y_i} = \Big(\prod_{i=1}^n Y_i\Big)^{1/n}.
 </div>
 </div>
 </div>
+<p>For a log-normal variable the <strong>geometric mean</strong>, <span class="math inline">\(\text{GM}(Y) = e^{\text{E}[\log Y]} = e^{\mu}\)</span> (the mean on the log scale, exponentiated), is a better summary than the arithmetic mean, which is pulled upwards by the long right tail. It is also the natural quantity for interpreting a regression of <span class="math inline">\(\log Y\)</span> on the original scale.</p>
 </section>
 <section id="interpreting-the-slope" class="level3">
 <h3 class="anchored" data-anchor-id="interpreting-the-slope">Interpreting the slope</h3>
-<p>After the transformation the model is <span class="math inline">\(\log Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i\)</span>, so <span class="math inline">\(\text{E}[\log Y \mid x] = \beta_0 + \beta_1 x\)</span>. Exponentiating gives the geometric mean of <span class="math inline">\(Y\)</span> at <span class="math inline">\(x\)</span>, <span class="math inline">\(\text{GM}(Y \mid x) = e^{\beta_0 + \beta_1 x}\)</span>. Compare <span class="math inline">\(x + 1\)</span> with <span class="math inline">\(x\)</span>:</p>
+<p>After the transformation the model is <span class="math inline">\(\log Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i\)</span>, with <span class="math inline">\(\varepsilon_i \sim N(0, \sigma^2)\)</span>. We fit it and check its assumptions exactly as before, using the residuals on the log scale. The mean of <span class="math inline">\(\log Y\)</span> at <span class="math inline">\(x\)</span> is <span class="math inline">\(\text{E}[\log Y \mid x] = \beta_0 + \beta_1 x\)</span>, and exponentiating gives the geometric mean of <span class="math inline">\(Y\)</span> at <span class="math inline">\(x\)</span>, <span class="math inline">\(\text{GM}(Y \mid x) = e^{\beta_0 + \beta_1 x}\)</span>. Compare <span class="math inline">\(x + 1\)</span> with <span class="math inline">\(x\)</span>:</p>
 <p><span class="math display">\[
 \frac{\text{GM}(Y \mid x+1)}{\text{GM}(Y \mid x)}
 = \frac{e^{\beta_0+\beta_1(x+1)}}{e^{\beta_0+\beta_1 x}}
