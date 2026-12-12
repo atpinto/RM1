@@ -1220,13 +1220,8 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
 <li><strong>Linear</strong>: the estimator can be written as a linear combination of the observations, <span class="math inline">\(\sum_{i=1}^n a_i Y_i\)</span>, with weights <span class="math inline">\(a_i\)</span> chosen so that <span class="math inline">\(\text{E}(\sum a_i Y_i) = \beta_1\)</span>. Linear estimators were easy to compute when computing power was limited.</li>
 <li><strong>Best</strong>: among all linear unbiased estimators, least squares has the smallest variance. It is the most precise, or most <em>efficient</em>.</li>
 </ul>
-</div>
-</div>
-</div>
-</section>
-<section id="seeing-unbiased-with-a-simulation" class="level3 page-columns page-full">
-<h3 class="anchored" data-anchor-id="seeing-unbiased-with-a-simulation">Seeing “unbiased” with a simulation</h3>
-<p>“Unbiased” is a statement about what would happen <strong>if we could repeat the study many times</strong>. In real life we run the study once, get one sample and one estimate, and never learn the true <span class="math inline">\(\beta_1\)</span>. So we cannot check unbiasedness with real data. A simulation gets round this: we build a situation where we <em>do</em> know the true value, and then repeat the study as often as we like. <a href="#fig-sampling" class="quarto-xref">Figure&nbsp;2</a> shows the result. Here is what we did, step by step; the R code below does all three steps, and its comments mark each one.</p>
+<p><strong>Seeing “unbiased” with a simulation</strong></p>
+<p>“Unbiased” is a statement about what would happen <strong>if we could repeat the study many times</strong>. In real life we run the study once, get one sample and one estimate, and never learn the true <span class="math inline">\(\beta_1\)</span>. So we cannot check unbiasedness with real data. A simulation gets round this: we build a situation where we <em>do</em> know the true value, and then repeat the study as often as we like. The figure below shows the result. Here is what we did, step by step. The R code below does all three steps, and its comments mark each one.</p>
 <div class="cell">
 <details class="code-fold">
 <summary>Show the code</summary>
@@ -1241,17 +1236,12 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
 <span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>sims <span class="ot">&lt;-</span> <span class="fu">t</span>(<span class="fu">replicate</span>(<span class="dv">200</span>, <span class="fu">coef</span>(<span class="fu">lm</span>(SBP <span class="sc">~</span> age, <span class="at">data =</span> hf[<span class="fu">sample</span>(<span class="fu">nrow</span>(hf), n_s), ]))))</span>
 <span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a>sims <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">b0 =</span> sims[, <span class="dv">1</span>], <span class="at">b1 =</span> sims[, <span class="dv">2</span>])  <span class="co"># one row per sample</span></span>
 <span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">mean</span>(sims<span class="sc">$</span>b1)   <span class="co"># average of the 200 estimated slopes</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="co"># average of the 200 estimated slopes, and how much they vary (SD)</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">average =</span> <span class="fu">mean</span>(sims<span class="sc">$</span>b1), <span class="at">SD =</span> <span class="fu">sd</span>(sims<span class="sc">$</span>b1))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.4842664</code></pre>
-</div>
-<details class="code-fold">
-<summary>Show the code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">sd</span>(sims<span class="sc">$</span>b1)     <span class="co"># how much they vary from sample to sample</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-<div class="cell-output cell-output-stdout">
-<pre><code>[1] 0.1581405</code></pre>
+<pre><code>  average        SD 
+0.4842664 0.1581405 </code></pre>
 </div>
 </div>
 <p><strong>Step 1. Pretend the whole HERS study is the population.</strong> HERS enrolled 2,763 women with SBP and age recorded. For this exercise, we treat these women as <em>everyone</em> we could ever study. Fitting the regression to all of them gives a slope of 0.47 mmHg per year. Because these women are the whole population, this is the <strong>true slope</strong> <span class="math inline">\(\beta_1\)</span> for the exercise: the number every study we simulate is trying to estimate. (HERS is of course itself a sample of a much larger population. Pretending it is the population is what lets us know the answer in advance.)</p>
@@ -1259,62 +1249,41 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
 <p><strong>Step 3. Repeat the study 200 times.</strong> Draw a new random 10% sample, fit the line, record the slope, and do it again, 200 times in all. We now have 200 estimates of the same true slope. Their histogram approximates the <strong>sampling distribution</strong> of <span class="math inline">\(\hat\beta_1\)</span>: the values the estimate can take, and how often, if the study is repeated over and over.</p>
 <details class="code-fold">
 <summary>Show the code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Left: one thin grey line per sample, the population line on top</span></span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>() <span class="sc">+</span></span>
-<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">data =</span> sims, <span class="fu">aes</span>(<span class="at">intercept =</span> b0, <span class="at">slope =</span> b1), <span class="at">colour =</span> rm1_grey, <span class="at">alpha =</span> <span class="fl">0.25</span>) <span class="sc">+</span></span>
-<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept =</span> true_b[<span class="dv">1</span>], <span class="at">slope =</span> true_b[<span class="dv">2</span>], <span class="at">colour =</span> rm1_green, <span class="at">linewidth =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
-<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">45</span>, <span class="dv">80</span>)) <span class="sc">+</span> <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">110</span>, <span class="dv">160</span>)) <span class="sc">+</span></span>
-<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Age (years)"</span>, <span class="at">y =</span> <span class="st">"Mean SBP (mmHg)"</span>, <span class="at">title =</span> <span class="st">"200 sample regression lines"</span>)</span>
-<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Right: histogram of the 200 slopes, their average (orange) and the true slope</span></span>
-<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a><span class="co"># (dashed, drawn on top so it stays visible when the two almost coincide)</span></span>
-<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sims, <span class="fu">aes</span>(b1)) <span class="sc">+</span></span>
-<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">25</span>, <span class="at">fill =</span> rm1_green, <span class="at">colour =</span> <span class="st">"white"</span>) <span class="sc">+</span></span>
-<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="fu">mean</span>(sims<span class="sc">$</span>b1), <span class="at">colour =</span> rm1_orange, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> true_b[<span class="dv">2</span>], <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
-<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated slope (mmHg per year)"</span>, <span class="at">y =</span> <span class="st">"Number of samples"</span>,</span>
-<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"Sampling distribution of the slope"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># Left: one thin grey line per sample, the population line on top</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>() <span class="sc">+</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">data =</span> sims, <span class="fu">aes</span>(<span class="at">intercept =</span> b0, <span class="at">slope =</span> b1), <span class="at">colour =</span> rm1_grey, <span class="at">alpha =</span> <span class="fl">0.25</span>) <span class="sc">+</span></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_abline</span>(<span class="at">intercept =</span> true_b[<span class="dv">1</span>], <span class="at">slope =</span> true_b[<span class="dv">2</span>], <span class="at">colour =</span> rm1_green, <span class="at">linewidth =</span> <span class="fl">1.5</span>) <span class="sc">+</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">45</span>, <span class="dv">80</span>)) <span class="sc">+</span> <span class="fu">scale_y_continuous</span>(<span class="at">limits =</span> <span class="fu">c</span>(<span class="dv">110</span>, <span class="dv">160</span>)) <span class="sc">+</span></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Age (years)"</span>, <span class="at">y =</span> <span class="st">"Mean SBP (mmHg)"</span>, <span class="at">title =</span> <span class="st">"200 sample regression lines"</span>)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="co"># Right: histogram of the 200 slopes, their average (orange) and the true slope</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="co"># (dashed, drawn on top so it stays visible when the two almost coincide)</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(sims, <span class="fu">aes</span>(b1)) <span class="sc">+</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_histogram</span>(<span class="at">bins =</span> <span class="dv">25</span>, <span class="at">fill =</span> rm1_green, <span class="at">colour =</span> <span class="st">"white"</span>) <span class="sc">+</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> <span class="fu">mean</span>(sims<span class="sc">$</span>b1), <span class="at">colour =</span> rm1_orange, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_vline</span>(<span class="at">xintercept =</span> true_b[<span class="dv">2</span>], <span class="at">linetype =</span> <span class="st">"dashed"</span>, <span class="at">linewidth =</span> <span class="dv">1</span>) <span class="sc">+</span></span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"Estimated slope (mmHg per year)"</span>, <span class="at">y =</span> <span class="st">"Number of samples"</span>,</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>       <span class="at">title =</span> <span class="st">"Sampling distribution of the slope"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
-<div id="fig-sampling" class="quarto-layout-panel page-columns page-full">
-<figure class="quarto-float quarto-float-fig figure page-columns page-full">
-<div aria-describedby="fig-sampling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="cell quarto-layout-panel" data-layout-ncol="2">
 <div class="quarto-layout-row">
-<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-sampling" style="flex-basis: 50.0%;justify-content: flex-start;">
-<div id="fig-sampling-1" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line, with an orange line for the average almost on top of it.">
-<figure class="quarto-float quarto-subfloat-fig figure">
-<div aria-describedby="fig-sampling-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="least-squares_files/figure-html/fig-sampling-1.png" class="lightbox" data-gallery="fig-sampling" title="Figure&nbsp;2&nbsp;(a): Regression lines from 200 samples"><img src="least-squares_files/figure-html/fig-sampling-1.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-sampling" alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line, with an orange line for the average almost on top of it."></a>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: center;">
+<p><a href="least-squares_files/figure-html/sampling-plots-1.png" class="lightbox" data-gallery="quarto-lightbox-gallery-2"><img src="least-squares_files/figure-html/sampling-plots-1.png" class="img-fluid" alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line, with an orange line for the average almost on top of it."></a></p>
 </div>
-<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-sampling-1-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(a) Regression lines from 200 samples
-</figcaption>
-</figure>
-</div>
-</div>
-<div class="cell-output-display quarto-layout-cell-subref quarto-layout-cell" data-ref-parent="fig-sampling" style="flex-basis: 50.0%;justify-content: flex-start;">
-<div id="fig-sampling-2" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line, with an orange line for the average almost on top of it.">
-<figure class="quarto-float quarto-subfloat-fig figure">
-<div aria-describedby="fig-sampling-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-<a href="least-squares_files/figure-html/fig-sampling-2.png" class="lightbox" data-gallery="fig-sampling" title="Figure&nbsp;2&nbsp;(b): Estimated slopes"><img src="least-squares_files/figure-html/fig-sampling-2.png" class="img-fluid figure-img" style="width:85.0%" data-ref-parent="fig-sampling" alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line, with an orange line for the average almost on top of it."></a>
-</div>
-<figcaption class="quarto-float-caption-margin quarto-subfloat-caption quarto-subfloat-fig" id="fig-sampling-2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-(b) Estimated slopes
-</figcaption>
-</figure>
+<div class="quarto-layout-cell" style="flex-basis: 50.0%;justify-content: center;">
+<p><a href="least-squares_files/figure-html/sampling-plots-2.png" class="lightbox" data-gallery="quarto-lightbox-gallery-3"><img src="least-squares_files/figure-html/sampling-plots-2.png" class="img-fluid" alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line, with an orange line for the average almost on top of it."></a></p>
 </div>
 </div>
 </div>
-</div>
-<figcaption class="quarto-float-caption-margin quarto-float-caption quarto-float-fig margin-caption" id="fig-sampling-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
-Figure&nbsp;2: Left: least squares lines from 200 random 10% samples of the HERS study (thin lines), with the line from all 2,763 women (thick). Right: the 200 estimated slopes. The dashed line is the true (full-study) slope and the orange line is the average of the 200 estimates. The estimates scatter on both sides of the true slope, and their average almost coincides with it: least squares is unbiased.
-</figcaption>
-</figure>
-</div>
-<p><strong>How to read <a href="#fig-sampling" class="quarto-xref">Figure&nbsp;2</a>.</strong> In the left panel, each thin grey line is the answer one small study would have reported. They fan out around the thick line for the whole population: some steeper, some flatter, none systematically on one side. The right panel shows the same thing for the slope alone, as a histogram of the 200 estimates.</p>
+<p><em>Left: least squares lines from 200 random 10% samples of the HERS study (thin lines), with the line from all 2,763 women (thick). Right: the 200 estimated slopes. The dashed line is the true (full-study) slope and the orange line is the average of the 200 estimates. The estimates scatter on both sides of the true slope, and their average almost coincides with it: least squares is unbiased.</em></p>
+<p><strong>How to read the figure.</strong> In the left panel, each thin grey line is the answer one small study would have reported. They fan out around the thick line for the whole population: some steeper, some flatter, none systematically on one side. The right panel shows the same thing for the slope alone, as a histogram of the 200 estimates.</p>
 <ul>
 <li><strong>Where the histogram is centred tells us about bias.</strong> The estimates fall on both sides of the true slope (dashed line), and their average, 0.48 mmHg per year (orange line), sits almost on top of the true 0.47. That is what <span class="math inline">\(\text{E}(\hat\beta_1) = \beta_1\)</span> means: least squares does not tend to over- or underestimate. The small gap that remains is noise from stopping at 200 repetitions; with more repetitions the average gets closer still. A <em>biased</em> method would give a histogram centred away from the dashed line, and repeating the study more often would never fix that.</li>
 <li><strong>How wide the histogram is tells us about precision.</strong> Unbiased does <strong>not</strong> mean that any one study gets the right answer. Individual estimates ranged from 0.07 to 0.88 mmHg per year, and their standard deviation was 0.16. A researcher who happened to draw one of the extreme samples would be quite far off, even though the method is unbiased.</li>
 </ul>
 <p>That spread is exactly what the <strong>standard error</strong> of the slope measures. In practice we have only one sample and cannot repeat the study, but regression software estimates the width of this histogram from that one sample, and reports it as the standard error (Section 1.4). For samples of 276 women it comes out close to the 0.16 we see here.</p>
+</div>
+</div>
+</div>
 <div class="callout callout-style-default callout-tip callout-titled">
 <div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
 <div class="callout-icon-container">
