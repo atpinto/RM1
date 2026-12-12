@@ -4,7 +4,7 @@
 --  * R/Stata tabs      -> both shown, one after the other, with a label
 --  * quick checks      -> questions numbered Q1, Q2, ... with options (a), (b), ...;
 --                         answers + explanations collected at the end of the PDF
---  * embedded videos, iframes -> a box with the link ({{< video >}} shortcodes
+--  * embedded videos, iframes, <video> -> a box with the link ({{< video >}} shortcodes
 --                         are resolved after this filter and print as a plain link)
 --  * widgets (.try-it), derivation animations (.deriv-link) -> a link to the web page
 --  * key ideas, margin notes, online-only notes -> shaded boxes
@@ -48,7 +48,7 @@ local function online_block(src, title)
       "rgb(\"#f3f5ee\")", "none")
   end
   local label = "Online only:"
-  if src:match("instructuremedia") or src:match("youtube") or src:match("vimeo") then
+  if src:match("instructuremedia") or src:match("youtube") or src:match("vimeo") or src:match("%.mp4$") then
     label = "Video (online):"
   elseif src:match("shinyapps") then
     label = "Interactive R exercises (online):"
@@ -68,6 +68,15 @@ local function raw_html(el)
   local src = el.text:match('<iframe[^>]-src="([^"]+)"')
   if src then
     return online_block(src, el.text:match('<iframe[^>]-title="([^"]+)"'))
+  end
+  -- self-hosted videos (<video src="videos/x.mp4">; keep src on the <video> tag,
+  -- because pandoc splits <source>/<track> children into separate raw blocks)
+  if el.text:match("<video") then
+    local vsrc = el.text:match('<video[^>]-src="([^"]+)"')
+    if vsrc then
+      return online_block(absolute(vsrc), el.text:match('<video[^>]-title="([^"]+)"'))
+    end
+    return {}
   end
   return {}
 end
