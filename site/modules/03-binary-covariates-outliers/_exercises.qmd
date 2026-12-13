@@ -2,106 +2,22 @@
      index.qmd (PDF notes), so edit the text here, not in those files. -->
 
 ::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
+Start with the short practice exercises, which run in your browser and check your answers. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
 :::
 
 ### Practice in your browser {#practice-in-your-browser}
 
-These exercises run R in your browser. Edit the code, press **Run Code**, and check your answer. If you get stuck, use the hints.
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution. The data are the same `r dataset("lowbwt")` file used in the notes: the birth weights (`bwt`, in grams) of 189 babies and information about their mothers, including `smoke` (1 = smoked during pregnancy, 0 = did not).
 
-```{webr}
-#| setup: true
-#| exercise: [ex1, ex2, ex3]
-lowbwt <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv")
+```{=html}
+<div class="learnr-embed">
+  <iframe src="https://bca-biostats.shinyapps.io/rm1-module03/"
+          title="Module 3 practice exercises (interactive R tutorial)"
+          loading="lazy" allow="clipboard-write"></iframe>
+</div>
+<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module03/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a>
+<span>The first visit can take up to a minute while the R session starts.</span></p>
 ```
-
-`r dataset("lowbwt")` has the birth weights (`bwt`, in grams) of 189 babies and information about their mothers, including `smoke` (1 = smoked during pregnancy, 0 = did not).
-
-#### Exercise 1: a binary covariate
-
-Fit the regression of birth weight on smoking. What is the difference in mean birth weight between babies of mothers who smoked and those who did not?
-
-```{webr}
-#| exercise: ex1
-fit <- lm(______ ~ ______, data = lowbwt)
-coef(fit)
-```
-
-::: {.hint exercise="ex1"}
-The outcome is `bwt` and the covariate is `smoke`.
-:::
-
-::: {.solution exercise="ex1"}
-```r
-fit <- lm(bwt ~ smoke, data = lowbwt)
-coef(fit)
-```
-The slope is about $-282$: babies of mothers who smoked weighed on average 282 g less. The intercept, about 3055 g, is the mean birth weight for non-smokers.
-:::
-
-```{webr}
-#| exercise: ex1
-#| check: true
-target <- coef(lm(bwt ~ smoke, data = lowbwt))
-if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(unname(.result), unname(target)))) {
-  list(correct = TRUE, message = "Correct! A difference of about -282 g.")
-} else {
-  list(correct = FALSE, message = "Use bwt as the outcome and smoke as the covariate.")
-}
-```
-
-#### Exercise 2: find the most influential observation
-
-Fit the regression of `bwt` on `age` (mother's age), then find the row number of the observation with the largest Cook's distance.
-
-```{webr}
-#| exercise: ex2
-fit <- lm(bwt ~ age, data = lowbwt)
-which.max(______(fit))
-```
-
-::: {.hint exercise="ex2"}
-The function that computes Cook's distance is `cooks.distance()`.
-:::
-
-::: {.solution exercise="ex2"}
-```r
-which.max(cooks.distance(fit))
-```
-Row 130: a 45-year-old mother whose baby weighed 4990 g, the oldest mother and the heaviest baby in the data.
-:::
-
-```{webr}
-#| exercise: ex2
-#| check: true
-if (is.numeric(.result) && length(.result) == 1 && unname(.result) == 130) {
-  list(correct = TRUE, message = "Correct! Row 130. Look at lowbwt[130, ] to see why.")
-} else {
-  list(correct = FALSE, message = "Use which.max(cooks.distance(fit)).")
-}
-```
-
-#### Exercise 3: sensitivity analysis
-
-Refit the model without that observation and compare the slopes.
-
-```{webr}
-#| exercise: ex3
-fit_all <- lm(bwt ~ age, data = lowbwt)
-fit_without <- lm(bwt ~ age, data = lowbwt[-______, ])
-c(all = coef(fit_all)[2], without = coef(fit_without)[2])
-```
-
-::: {.hint exercise="ex3"}
-`lowbwt[-130, ]` is the data without row 130.
-:::
-
-::: {.solution exercise="ex3"}
-```r
-fit_without <- lm(bwt ~ age, data = lowbwt[-130, ])
-```
-The slope drops from about 12.4 g per year to 4.3 g per year: one mother out of 189 accounts for about two-thirds of it.
-:::
 
 ### Independent exercise {#independent-exercise}
 

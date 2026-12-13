@@ -1,0 +1,121 @@
+---
+title: "RM1 Module 2: Practice"
+output:
+  learnr::tutorial:
+    progressive: false
+    allow_skip: true
+    theme: cosmo
+    css: rm1-learnr.css
+runtime: shiny_prerendered
+description: >
+  Interactive practice for Module 2 (checking assumptions) of
+  Regression Modelling for Biostatistics 1.
+---
+
+```{r setup, include=FALSE}
+library(learnr)
+
+# Data: read straight from the course data repository, as in the notes.
+assumptions <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/assumptions.csv")
+brain <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.csv")
+
+# A small checker, so the tutorial needs no package beyond learnr.
+# Each exercise's "-check" chunk is R code that sees the student's last
+# result as `.result` and returns list(correct = TRUE/FALSE, message = "...").
+rm1_checker <- function(label, user_code, solution_code, check_code,
+                        envir_result, evaluate_result, envir_prep,
+                        last_value, stage, ...) {
+  if (!identical(stage, "check") || is.null(check_code) || !nzchar(check_code)) return(NULL)
+  env <- new.env(parent = if (is.null(envir_result)) envir_prep else envir_result)
+  assign(".result", last_value, envir = env)
+  res <- tryCatch(eval(parse(text = check_code), envir = env),
+                  error = function(e) list(correct = FALSE, message = "Your code did not give a result I can check yet."))
+  list(message = res$message, correct = isTRUE(res$correct),
+       type = if (isTRUE(res$correct)) "success" else "error", location = "append")
+}
+
+tutorial_options(exercise.checker = rm1_checker,
+                 exercise.timelimit = 30,
+                 exercise.reveal_solution = TRUE)
+```
+
+## Practice: checking assumptions
+
+These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution.
+
+The data are the `assumptions` and `brain` files used in the notes, already loaded as `assumptions` and `brain`.
+
+### Exercise 1: residual plots
+
+Fit the regression of `y2` on `x1` from `assumptions`, then draw the residual vs fitted plot. Which assumption looks violated?
+
+```{r ex1, exercise=TRUE, exercise.lines=3}
+fit <- lm(______ ~ ______, data = assumptions)
+plot(fit, which = ______)
+```
+
+```{r ex1-hint-1}
+# which = 1 gives the residual vs fitted plot and which = 2 the normal quantile plot.
+```
+
+```{r ex1-solution}
+fit <- lm(y2 ~ x1, data = assumptions)
+plot(fit, which = 1)
+# The residuals fan out as the fitted values increase,
+# so the equal-variance assumption looks violated.
+```
+
+### Exercise 2: equal variance with a binary covariate
+
+For a binary covariate the residual plot is two vertical strips that are hard to read. Compare the standard deviation of `y1` in the two groups of `x2` instead.
+
+```{r ex2, exercise=TRUE, exercise.lines=2}
+tapply(assumptions$______, assumptions$______, sd)
+```
+
+```{r ex2-hint-1}
+# tapply(outcome, group, sd) gives the standard deviation of the outcome in each group.
+```
+
+```{r ex2-solution}
+tapply(assumptions$y1, assumptions$x2, sd)
+# About 0.37 and 0.70: the spread in one group is nearly twice the other,
+# so equal variance is doubtful.
+```
+
+```{r ex2-check}
+target <- tapply(assumptions$y1, assumptions$x2, sd)
+if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(unname(c(.result)), unname(c(target))))) {
+  list(correct = TRUE, message = "Correct! The two standard deviations are very different.")
+} else {
+  list(correct = FALSE, message = "Use y1 as the outcome and x2 as the group.")
+}
+```
+
+### Exercise 3: back-transform a log-log slope
+
+Fit the log-log brain-weight model and calculate the factor change in geometric mean brain weight when body weight is multiplied by **10**.
+
+```{r ex3, exercise=TRUE, exercise.lines=3}
+fit <- lm(log(brainwgt) ~ log(bodywgt), data = brain)
+______ ^ coef(fit)[2]
+```
+
+```{r ex3-hint-1}
+# A k-fold change in x multiplies the geometric mean of Y by k^beta1.
+```
+
+```{r ex3-solution}
+fit <- lm(log(brainwgt) ~ log(bodywgt), data = brain)
+10 ^ coef(fit)[2]
+# About 5.65.
+```
+
+```{r ex3-check}
+target <- 10 ^ coef(lm(log(brainwgt) ~ log(bodywgt), data = brain))[2]
+if (is.numeric(.result) && length(.result) == 1 && isTRUE(abs(unname(.result) - unname(target)) < 1e-6)) {
+  list(correct = TRUE, message = "Correct! About 5.65 times as heavy.")
+} else {
+  list(correct = FALSE, message = "Raise 10 to the power of the slope.")
+}
+```
