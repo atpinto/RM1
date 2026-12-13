@@ -13,6 +13,7 @@ export function course(root){
   })
 }
 export function select(root,id=first){
+  if(id==='home')return {id,folder:'',label:'Course home',pages:['index']}
   const spec=course(root).find(m=>m.id===id)
   if(!spec)throw Error('Unknown module')
   return spec

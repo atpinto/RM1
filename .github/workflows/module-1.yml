@@ -62,7 +62,7 @@ jobs:
           summary=$(node -p "process.env.RM1_DRAFT==='install'?'Refresh RM1 lecturer editing across modules':JSON.parse(process.env.RM1_DRAFT).summary")
           git config user.name "$GITHUB_ACTOR"
           git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
-          git add -- site/modules docs/site/modules docs/site/search.json docs/site/site_libs/bootstrap/bootstrap-*.min.css
+          git add -- site/index.qmd docs/site/index.html site/modules docs/site/modules docs/site/search.json docs/site/site_libs/bootstrap/bootstrap-*.min.css
           git commit -m "$summary"
           git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/main
           gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
@@ -74,10 +74,14 @@ jobs:
           slug=$(node -p "process.env.RM1_DRAFT==='install'?'what-is-regression':JSON.parse(process.env.RM1_DRAFT).slug")
           module=$(node -p "process.env.RM1_DRAFT==='install'?'01-simple-linear-regression':JSON.parse(process.env.RM1_DRAFT).moduleId || '01-simple-linear-regression'")
           folder="site/modules/$module"
+          if [ "$module" = home ]; then folder=site; fi
+          verify_file() {
+            curl -fsSL "https://atpinto.github.io/RM1/$folder/$1?rev=$GITHUB_RUN_ID" -o /tmp/live-file &&
+              cmp -s /tmp/live-file "docs/$folder/$1"
+          }
           for attempt in {1..36}; do
-            if curl -fsSL "https://atpinto.github.io/RM1/$folder/$slug.html?rev=$GITHUB_RUN_ID" -o /tmp/page && cmp -s /tmp/page "docs/$folder/$slug.html" &&
-               curl -fsSL "https://atpinto.github.io/RM1/$folder/index.pdf?rev=$GITHUB_RUN_ID" -o /tmp/notes && cmp -s /tmp/notes "docs/$folder/index.pdf"; then
-              echo "Verified the live page and PDF." >> "$GITHUB_STEP_SUMMARY"
+            if verify_file "$slug.html" && { [ "$module" = home ] || verify_file index.pdf; }; then
+              echo "Verified the live publication." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             sleep 5

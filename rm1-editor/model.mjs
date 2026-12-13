@@ -23,7 +23,7 @@ export function install(root,slug,id){
   const {src,html,file,blocks,version}=model(root,slug,id)
   if(!blocks.length)throw Error('No editable fields for '+slug)
   const data=JSON.stringify({src,version,slug,moduleId,label,blocks:blocks.map(({i,kind,value,mode})=>({i,kind,value,mode}))}).replaceAll('<','\\u003c')
-  const assets='<!-- RM1 editor --><script id="rm1-data" type="application/json">'+data+'</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->\n'
+  const assets='<!-- RM1 editor --><script id="rm1-data" type="application/json">'+data+'</script><script src="'+(moduleId==='home'?'':'../../')+'rm1-editor/editor.js" defer></script><!-- end RM1 editor -->\n'
   writeFileSync(join(root,file),mark(html,blocks).replace('</body>',()=>assets+'</body>'))
   return blocks.length
 }

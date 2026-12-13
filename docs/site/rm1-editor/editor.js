@@ -3,15 +3,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   const {version,slug,blocks,src,moduleId='01-simple-linear-regression',label='Module 1'}=JSON.parse(document.querySelector('#rm1-data').textContent)
   const base='https://github.com/atpinto/RM1'
   const workflow=base+'/actions/workflows/module-1.yml'
-  const launch=document.createElement('button')
-  launch.textContent='Lecturer editor'
-  launch.type='button'
-  launch.className='rm1-lecturer'
-  const footer=document.querySelector('.nav-footer-left')
-  const footerLink=footer?.querySelector('a.rm1-lecturer')
-  if(footerLink)footerLink.replaceWith(launch)
-  else (footer?.querySelector('p')||footer||document.querySelector('main')).append(launch)
-  if(location.hash==='#edit')setTimeout(()=>launch.click(),0)
+  const launch=document.querySelector('.nav-footer-left a.rm1-lecturer')
+  if(!launch)return
+  launch.href='#edit'
+  const assetBase=moduleId==='home'?'rm1-editor/':'../../rm1-editor/'
+  let loading=false
   const root=document.createElement('div')
   root.id='live-edit'
   const storage='rm1:'+(moduleId==='01-simple-linear-regression'?'module1':moduleId)+':'+slug
@@ -48,19 +44,23 @@ document.addEventListener('DOMContentLoaded',()=>{
     a.href=url;a.target='_blank';a.rel='noopener noreferrer'
     return a
   }
-  launch.onclick=()=>{
+  function openEditor(){
+    if(loading)return
     if(root.isConnected){toggle(true);return}
-    launch.disabled=true
+    loading=true
+    launch.textContent='Opening editor…'
     const css=document.createElement('link')
-    css.rel='stylesheet';css.href='../../rm1-editor/editor.css'
+    css.rel='stylesheet';css.href=assetBase+'editor.css'
     document.head.append(css)
     const script=document.createElement('script')
-    script.src='../../rm1-editor/markdown-it.min.js'
-    script.onerror=()=>{launch.textContent='Editor failed to load. Retry';launch.disabled=false}
+    script.src=assetBase+'markdown-it.min.js'
+    script.onerror=()=>{launch.textContent='Editor failed to load. Retry';loading=false}
     script.onload=()=>{
       let saved
       try{saved=JSON.parse(sessionStorage.getItem(storage))}catch{}
-      launch.style.display='none'
+      loading=false
+      launch.textContent='Lecturer editor'
+      if(location.hash!=='#edit')return
       document.body.append(root)
       if(saved?.changes?.length&&saved.version===version){
         summary=saved.summary
@@ -179,7 +179,11 @@ document.addEventListener('DOMContentLoaded',()=>{
     draft.focus()
   }
   function toggle(on){
+    if(editing===on)return
     editing=on
+    launch.style.display=on?'none':''
+    if(on&&location.hash!=='#edit')window.history.pushState(null,'','#edit')
+    if(!on&&location.hash==='#edit')window.history.replaceState(null,'',location.pathname+location.search)
     document.body.classList.toggle('rm-editing',on)
     edit.textContent=on?'Done editing':'Edit page'
     browse.hidden=!on
@@ -190,6 +194,17 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
   }
   edit.onclick=()=>toggle(!editing)
+  launch.addEventListener('click',event=>{
+    if(event.ctrlKey||event.metaKey||event.shiftKey||event.altKey||event.button!==0)return
+    event.preventDefault()
+    if(location.hash!=='#edit')window.history.pushState(null,'','#edit')
+    openEditor()
+  })
+  window.addEventListener('hashchange',()=>{
+    if(location.hash==='#edit')openEditor()
+    else if(editing){if(modal.open)modal.close();toggle(false)}
+  })
+  if(location.hash==='#edit')openEditor()
   function handle(e){
     if(!editing||modal.open||e.type==='keydown'&&e.key!=='Enter')return
     const el=e.target.closest?.('[data-rm-edit]')
@@ -270,7 +285,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
     add('p','')
     link(content,'2. Open GitHub to publish ↗',workflow)
-    add('p','Sign in if prompted. Select Run workflow on main, paste into the edits field, leave the test box unchecked and click Run workflow. A green tick confirms the live page and PDF. Refresh this page afterwards.')
+    add('p','Sign in if prompted. Select Run workflow on main, paste into the edits field, leave the test box unchecked and click Run workflow. A green tick confirms publication. Refresh this page afterwards.')
     add('small','Drafts are kept in this tab until you close it or discard them. Only paste edits you reviewed. Published text and commit history are public.')
   }
 })

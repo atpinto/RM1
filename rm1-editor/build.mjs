@@ -93,10 +93,11 @@ export async function build(dir,slugs,spec,report=()=>{}){
     copyFileSync(out+relative,docs+relative)
     files.push('docs/site/'+relative)
   }
+  writeFileSync(docs+'search.json',JSON.stringify(index,null,2))
+  if(spec.id==='home')return [...new Set([...files,'docs/site/search.json'])]
   await render('index','typst')
   const pdf=folder+'index.pdf',bytes=readFileSync(out+pdf)
   if(bytes.length<50000||bytes.subarray(0,5).toString()!=='%PDF-'||!bytes.subarray(-100).includes('%%EOF'))throw Error('The PDF did not finish rendering.')
   copyFileSync(out+pdf,docs+pdf)
-  writeFileSync(docs+'search.json',JSON.stringify(index,null,2))
   return [...new Set([...files,'docs/site/search.json','docs/site/'+pdf])]
 }

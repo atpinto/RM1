@@ -6,7 +6,7 @@ You can edit **all 12 modules and the matrix algebra supplement** in your browse
 
 ### 1. Open a page in editing mode
 
-Expand a module below and choose a page. Each link opens with editing enabled.
+[Edit the course homepage](https://atpinto.github.io/RM1/site/index.html#edit) or expand a module below and choose a page. Each link opens with editing enabled.
 
 <details>
 <summary>Module 1: Simple linear regression</summary>
@@ -198,7 +198,7 @@ Already on the [course website](https://atpinto.github.io/RM1/site/)? Scroll to 
 2. Select **2. Open GitHub to publish**. This opens [Publish RM1 edits](https://github.com/atpinto/RM1/actions/workflows/module-1.yml).
 3. Click **Run workflow** and keep the branch set to `main`. Paste the entire copied text into **Paste the edits copied by the RM1 editor**.
 4. Leave **Test the build without publishing** unchecked. Click **Run workflow** at the bottom of the form.
-5. Wait for a **green tick** beside your run, then refresh the course page. The workflow checks the live page and the updated PDF for that module.
+5. Wait for a **green tick** beside your run, then refresh the course page. The workflow checks the live page and, for module pages, the updated module PDF.
 
 ### If something goes wrong
 

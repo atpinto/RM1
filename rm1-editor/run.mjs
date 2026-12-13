@@ -6,6 +6,7 @@ import {course,select} from './course.mjs'
 import {model,apply,install,strip} from './model.mjs'
 const root=process.cwd()
 if(process.argv[2]==='install'){
+  console.log('home',install(root,'index','home'))
   for(const m of course(root))for(const slug of m.pages)console.log(m.id,slug,install(root,slug,m.id))
   process.exit()
 }
