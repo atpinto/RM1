@@ -36,15 +36,20 @@ jobs:
           package-manager-cache: false
       - name: Install Quarto, R and editor dependencies
         run: |
+          npm ci --prefix rm1-editor --ignore-scripts --no-audit --no-fund
           curl -fsSL --retry 3 https://github.com/quarto-dev/quarto-cli/releases/download/v1.10.19/quarto-1.10.19-linux-amd64.deb -o /tmp/quarto.deb
           echo '7f0c4769e7f0e55f50d922f44b18db5118fb388d2b8fd27291fe1f8beafb43eb  /tmp/quarto.deb' | sha256sum --check
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends /tmp/quarto.deb r-base-core r-cran-ggplot2 r-cran-knitr r-cran-rmarkdown r-cran-commonmark r-cran-htmltools
-          npm ci --prefix rm1-editor --ignore-scripts --no-audit --no-fund
       - name: Check edits and rebuild HTML, search and the PDF
         env:
           RM1_DRAFT: ${{ inputs.edits }}
-        run: node rm1-editor/run.mjs
+        run: |
+          if [ "$RM1_DRAFT" = install ]; then
+            node rm1-editor/run.mjs install
+          else
+            node rm1-editor/run.mjs
+          fi
       - name: Commit the reviewed changes
         if: ${{ !inputs.check_only }}
         env:
@@ -52,7 +57,7 @@ jobs:
           RM1_DRAFT: ${{ inputs.edits }}
         run: |
           set -eu
-          summary=$(node -p "JSON.parse(process.env.RM1_DRAFT).summary")
+          summary=$(node -p "process.env.RM1_DRAFT==='install'?'Enable lecturer editing across Module 1':JSON.parse(process.env.RM1_DRAFT).summary")
           git config user.name "$GITHUB_ACTOR"
           git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
           git add -- site/modules/01-simple-linear-regression/*.qmd docs/site/modules/01-simple-linear-regression docs/site/search.json docs/site/site_libs/bootstrap/bootstrap-*.min.css
@@ -64,7 +69,7 @@ jobs:
         env:
           RM1_DRAFT: ${{ inputs.edits }}
         run: |
-          slug=$(node -p "JSON.parse(process.env.RM1_DRAFT).slug")
+          slug=$(node -p "process.env.RM1_DRAFT==='install'?'what-is-regression':JSON.parse(process.env.RM1_DRAFT).slug")
           folder=site/modules/01-simple-linear-regression
           for attempt in {1..36}; do
             if curl -fsSL "https://atpinto.github.io/RM1/$folder/$slug.html?rev=$GITHUB_RUN_ID" -o /tmp/page && cmp -s /tmp/page "docs/$folder/$slug.html" &&
