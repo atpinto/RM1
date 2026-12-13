@@ -14,6 +14,10 @@
 # Change `modules` to deploy only some of them, e.g. modules <- "05".
 modules <- c("01", "04", "05", "06", "07", "08", "09", "10", "11", "12")
 for (m in modules) {
+  # Shared layout (no left column, full width): refresh the module's copy of
+  # tutorials/rm1-learnr.css, since each module folder is deployed on its own.
+  file.copy(file.path("tutorials", "rm1-learnr.css"),
+            file.path("tutorials", paste0("module", m)), overwrite = TRUE)
   rsconnect::deployApp(
     appDir = file.path("tutorials", paste0("module", m)),
     appPrimaryDoc = paste0("module", m, ".Rmd"),
