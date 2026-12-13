@@ -962,24 +962,32 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
 <p>Things to try:</p>
 <ul>
 <li>Drag a point at the far left or right up and down, then do the same with a point in the middle. Points at the extremes of age pull the line much more. This is why we need to be careful with outliers (Module 3).</li>
-<li>Tick <strong>Fit your own line</strong>. A second plot shows the same points without the fitted line. Move your line to make the SSE as small as you can, then reveal the least squares line and compare.</li>
+<li>Tick <strong>Fit your own line</strong>. A second plot shows 30 other women from the HERS sample, without a fitted line. Move your line to make the SSE as small as you can, then reveal the least squares line and compare.</li>
 </ul>
-<script>window.OLS_DATA = [[62,111],[65,131],[78,151],[69,149],[59,131],[68,182],[73,145],[69,128],[65,141],[69,128],[59,121],[73,154],[55,129],[66,108],[75,148],[63,176],[64,129],[72,124],[72,188],[65,134],[75,128],[71,138],[69,122],[57,135],[60,160],[71,160],[69,175],[65,157],[67,169],[77,103]];</script>
+<script>window.OLS_DATA = [[62,111],[65,131],[78,151],[69,149],[59,131],[68,182],[73,145],[69,128],[65,141],[69,128],[59,121],[73,154],[55,129],[66,108],[75,148],[63,176],[64,129],[72,124],[72,188],[65,134],[75,128],[71,138],[69,122],[57,135],[60,160],[71,160],[69,175],[65,157],[67,169],[77,103]];
+window.OLS_DATA_B = [[65,165],[57,124],[63,120],[64,171],[61,130],[56,98],[56,167],[70,150],[72,158],[57,127],[60,116],[56,130],[57,148],[66,110],[64,128],[67,126],[69,135],[70,137],[54,152],[71,122],[63,189],[77,182],[64,103],[56,105],[69,156],[54,152],[57,127],[79,177],[58,137],[60,90]];</script>
 <style>
+.olsw-pair { container-type:inline-size; margin:1.25rem 0 1.75rem; }
+.olsw-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.9rem; align-items:start; }
+/* Two plots side by side whenever the column has room; plot A keeps the left half
+   even when plot B is hidden, so the layout does not jump when B appears. */
+@container (min-width: 620px) { .olsw-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+@container (max-width: 619.98px) { .olsw { max-width:460px; } }
 .olsw { --g:#637238; --o:#D55E00; --b:#0072B2; --line:#c0392b; --mut:#6c757d;
-        border:1px solid #dee2e6; border-radius:12px; padding:14px 16px 10px; margin:1.25rem 0 1.75rem;
-        background:#fff; }
-.olsw h4 { margin:0 0 6px; font-size:1rem; font-weight:700; color:#333; }
-.olsw-top { display:flex; flex-wrap:wrap; gap:8px 22px; align-items:baseline; margin-bottom:6px; min-height:1.6rem; }
-.olsw-eq { font-size:1.15rem; font-weight:600; color:var(--line); font-variant-numeric:tabular-nums; }
+        border:1px solid #dee2e6; border-radius:12px; padding:10px 12px 8px;
+        background:#fff; font-size:.88rem; }
+.olsw[hidden] { display:none; }
+.olsw h4 { margin:0 0 4px; font-size:.95rem; font-weight:700; color:#333; }
+.olsw-top { display:flex; flex-wrap:wrap; gap:2px 14px; align-items:baseline; margin-bottom:4px; min-height:3.1rem; }
+.olsw-eq { font-size:.98rem; font-weight:600; color:var(--line); font-variant-numeric:tabular-nums; }
 .olsw-eq.you { color:var(--b); }
-.olsw-stat { color:var(--mut); font-variant-numeric:tabular-nums; font-size:.95rem; }
+.olsw-stat { color:var(--mut); font-variant-numeric:tabular-nums; font-size:.85rem; }
 .olsw-stat b { color:#212529; font-weight:600; }
 .olsw svg { width:100%; height:auto; display:block; touch-action:none; user-select:none; }
 .olsw svg.add { cursor:crosshair; }
-.olsw .pt { fill:var(--b); stroke:#fff; stroke-width:1.5; }
+.olsw .pt { r:5; fill:var(--b); stroke:#fff; stroke-width:1.5; }
 .olsw svg.add .pt { cursor:grab; }
-.olsw svg.add .pt:hover, .olsw .pt.drag { r:9; fill:var(--o); }
+.olsw svg.add .pt:hover, .olsw .pt.drag { r:7; fill:var(--o); }
 .olsw .pt.drag { cursor:grabbing; }
 .olsw .res { stroke:var(--o); stroke-width:1.5; stroke-dasharray:3 3; }
 .olsw .sq { fill:var(--o); fill-opacity:.13; stroke:var(--o); stroke-opacity:.5; }
@@ -989,21 +997,23 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
 .olsw .handle { fill:#fff; stroke:var(--b); stroke-width:2.5; cursor:grab; }
 .olsw .handle:hover { fill:#d6e9f5; }
 .olsw .grid line { stroke:#eef0f2; }
-.olsw .axis text { fill:var(--mut); font-size:12px; }
-.olsw .axis .lab { fill:#495057; font-size:13px; }
-.olsw-ctl { display:flex; flex-wrap:wrap; gap:8px 18px; align-items:center; margin-top:8px; font-size:.95rem; }
+.olsw .axis text { fill:var(--mut); font-size:13px; }
+.olsw .axis .lab { fill:#495057; font-size:14px; }
+.olsw-ctl { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; margin-top:6px; font-size:.85rem; }
 .olsw-ctl label { display:flex; gap:6px; align-items:center; cursor:pointer; }
 .olsw-ctl button { border:1px solid var(--g); color:var(--g); background:#fff; border-radius:6px;
-                   padding:3px 12px; font-size:.9rem; }
+                   padding:2px 10px; font-size:.82rem; }
 .olsw-ctl button:hover { background:var(--g); color:#fff; }
 .olsw-ctl button.primary { border-color:var(--b); color:var(--b); }
 .olsw-ctl button.primary:hover { background:var(--b); color:#fff; }
-.olsw-note { color:var(--mut); font-size:.85rem; margin-top:4px; }
+.olsw-note { color:var(--mut); font-size:.78rem; margin-top:4px; line-height:1.35; }
 </style>
 
+<div class="olsw-pair"><div class="olsw-grid">
 <div class="olsw" id="olsw-a">
+  <h4 class="anchored">Drag the points (30 women)</h4>
   <div class="olsw-top"><span class="olsw-eq" data-r="eq"></span><span class="olsw-stat" data-r="stat"></span></div>
-  <svg viewbox="0 0 720 420" class="add" role="img" aria-label="Scatterplot of SBP against age with a least squares line that updates as points are moved"></svg>
+  <svg viewbox="0 0 460 330" class="add" role="img" aria-label="Scatterplot of SBP against age with a least squares line that updates as points are moved"></svg>
   <div class="olsw-ctl">
     <label><input type="checkbox" data-o="res" checked=""> Show residuals</label>
     <label><input type="checkbox" data-o="sq"> Show squared residuals</label>
@@ -1014,24 +1024,26 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
 </div>
 
 <div class="olsw" id="olsw-b" hidden="">
-  <h4 class="anchored">Fit your own line</h4>
+  <h4 class="anchored">Fit your own line (30 other women)</h4>
   <div class="olsw-top"><span class="olsw-eq you" data-r="eq"></span><span class="olsw-stat" data-r="stat"></span></div>
-  <svg viewbox="0 0 720 420" role="img" aria-label="The same scatterplot without the fitted line, with a line you can move by dragging its two handles"></svg>
+  <svg viewbox="0 0 460 330" role="img" aria-label="A scatterplot of SBP against age for 30 other women, without the fitted line, with a line you can move by dragging its two handles"></svg>
   <div class="olsw-ctl">
     <label><input type="checkbox" data-o="res" checked=""> Show residuals</label>
     <label><input type="checkbox" data-o="sq"> Show squared residuals</label>
     <button type="button" class="primary" data-o="reveal">Reveal least squares line</button>
     <button type="button" data-o="reset">Reset</button>
   </div>
-  <div class="olsw-note">Drag the two white handles to move your line. Try to make the sum of squared residuals (SSE) as small as you can, then reveal the least squares line.</div>
+  <div class="olsw-note">30 other women from the HERS sample. Drag the two white handles to move your line, make the sum of squared residuals (SSE) as small as you can, then reveal the least squares line.</div>
 </div>
+</div></div>
 
 <script>
 (function () {
   var NS = "http://www.w3.org/2000/svg";
-  var W = 720, H = 420, M = {l: 58, r: 18, t: 14, b: 48};
+  var W = 460, H = 330, M = {l: 50, r: 12, t: 10, b: 42};
   var X0 = 40, X1 = 85, Y0 = 80, Y1 = 210;
-  var START = (window.OLS_DATA || []).map(function (p) { return {x: p[0], y: p[1]}; });
+  function toPts(d) { return (d || []).map(function (p) { return {x: p[0], y: p[1]}; }); }
+  var START = toPts(window.OLS_DATA), PTS_B = toPts(window.OLS_DATA_B);
 
   function sx(x) { return M.l + (x - X0) / (X1 - X0) * (W - M.l - M.r); }
   function sy(y) { return H - M.b - (y - Y0) / (Y1 - Y0) * (H - M.t - M.b); }
@@ -1066,7 +1078,7 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
     var cp = el("clipPath", {id: cid}, el("defs", {}));
     el("rect", {x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b}, cp);
     var g = el("g", {"class": "grid"}), ax = el("g", {"class": "axis"});
-    for (var x = 40; x <= 85; x += 5) {
+    for (var x = 40; x <= 80; x += 10) {
       el("line", {x1: sx(x), x2: sx(x), y1: M.t, y2: H - M.b}, g);
       el("text", {x: sx(x), y: H - M.b + 18, "text-anchor": "middle"}, ax).textContent = x;
     }
@@ -1074,9 +1086,9 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
       el("line", {x1: M.l, x2: W - M.r, y1: sy(y), y2: sy(y)}, g);
       el("text", {x: M.l - 8, y: sy(y) + 4, "text-anchor": "end"}, ax).textContent = y;
     }
-    el("text", {x: (M.l + W - M.r) / 2, y: H - 8, "text-anchor": "middle", "class": "lab"}, ax).textContent = "Age (years)";
-    el("text", {x: 16, y: (M.t + H - M.b) / 2, "text-anchor": "middle", "class": "lab",
-                transform: "rotate(-90 16 " + (M.t + H - M.b) / 2 + ")"}, ax).textContent = "SBP (mmHg)";
+    el("text", {x: (M.l + W - M.r) / 2, y: H - 6, "text-anchor": "middle", "class": "lab"}, ax).textContent = "Age (years)";
+    el("text", {x: 12, y: (M.t + H - M.b) / 2, "text-anchor": "middle", "class": "lab",
+                transform: "rotate(-90 12 " + (M.t + H - M.b) / 2 + ")"}, ax).textContent = "SBP (mmHg)";
     var gs = el("g", {"clip-path": "url(#" + cid + ")"});
     pts.forEach(function (q) {
       var py = sy(q.y), pf = sy(L.b0 + L.b1 * q.x), side = Math.abs(py - pf);
@@ -1108,7 +1120,7 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
     var f = ols(pts);
     var el = plot(svgA, pts, f, [{b0: f.b0, b1: f.b1, cls: "fit"}], opts(A));
     pts.forEach(function (q, i) {
-      var c = el("circle", {cx: sx(q.x), cy: sy(q.y), r: 6.5, "class": "pt" + (drag && drag.i === i ? " drag" : "")});
+      var c = el("circle", {cx: sx(q.x), cy: sy(q.y), r: 5, "class": "pt" + (drag && drag.i === i ? " drag" : "")});
       c.dataset.i = i;
     });
     A.querySelector('[data-r="eq"]').textContent = eq("Least squares:", f.b0, f.b1);
@@ -1143,23 +1155,23 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
   svgA.addEventListener("pointerup", endA);
   svgA.addEventListener("pointercancel", endA);
 
-  // ---------- Plot B: same points, no fitted line, your line ----------
+  // ---------- Plot B: 30 other women, no fitted line, your line ----------
   var you, hdrag = null, revealed = false, XA = 48, XB = 80;
   function resetYou() {
-    var m = pts.reduce(function (s, q) { return s + q.y; }, 0) / pts.length;
+    var m = PTS_B.reduce(function (s, q) { return s + q.y; }, 0) / PTS_B.length;
     you = {b0: m, b1: 0}; revealed = false;                 // start flat at the mean SBP
   }
   function drawB() {
     if (B.hidden) return;
-    var f = ols(pts);
+    var f = ols(PTS_B);
     var lines = revealed ? [{b0: f.b0, b1: f.b1, cls: "fit"}] : [];
     lines.push({b0: you.b0, b1: you.b1, cls: "yourline"});
-    var el = plot(svgB, pts, {b0: you.b0, b1: you.b1, you: true}, lines, opts(B));
-    pts.forEach(function (q) { el("circle", {cx: sx(q.x), cy: sy(q.y), r: 6.5, "class": "pt"}); });
+    var el = plot(svgB, PTS_B, {b0: you.b0, b1: you.b1, you: true}, lines, opts(B));
+    PTS_B.forEach(function (q) { el("circle", {cx: sx(q.x), cy: sy(q.y), r: 5, "class": "pt"}); });
     [XA, XB].forEach(function (hx, i) {
-      el("circle", {cx: sx(hx), cy: sy(you.b0 + you.b1 * hx), r: 9, "class": "handle"}).dataset.h = i;
+      el("circle", {cx: sx(hx), cy: sy(you.b0 + you.b1 * hx), r: 7.5, "class": "handle"}).dataset.h = i;
     });
-    var s = sseOf(pts, you.b0, you.b1);
+    var s = sseOf(PTS_B, you.b0, you.b1);
     B.querySelector('[data-r="eq"]').textContent = eq("Your line:", you.b0, you.b1);
     B.querySelector('[data-r="stat"]').innerHTML = "SSE = <b>" + big(s) + "</b>" + (revealed
       ? " &nbsp; least squares SSE = <b>" + big(f.sse) + "</b> &nbsp; (yours is " + Math.max(0, s / f.sse * 100 - 100).toFixed(0) + "% larger)"
@@ -1281,28 +1293,6 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
 <li><strong>How wide the histogram is tells us about precision.</strong> Unbiased does <strong>not</strong> mean that any one study gets the right answer. Individual estimates ranged from 0.07 to 0.88 mmHg per year, and their standard deviation was 0.16. A researcher who happened to draw one of the extreme samples would be quite far off, even though the method is unbiased.</li>
 </ul>
 <p>That spread is exactly what the <strong>standard error</strong> of the slope measures. In practice we have only one sample and cannot repeat the study, but regression software estimates the width of this histogram from that one sample, and reports it as the standard error (Section 1.4). For samples of 276 women it comes out close to the 0.16 we see here.</p>
-</div>
-</div>
-</div>
-<div class="callout callout-style-default callout-tip callout-titled">
-<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
-<div class="callout-icon-container">
-<i class="callout-icon"></i>
-</div>
-<div class="callout-title-container flex-fill">
-<span class="screen-reader-only">Tip</span>Explore: why sampling distributions look normal
-</div>
-<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
-</div>
-<div id="callout-2" class="callout-2-contents callout-collapse collapse">
-<div class="callout-body-container callout-body">
-<p>The histogram above is roughly bell-shaped even though nothing forced it to be. The central limit theorem explains why: estimates that are averages of many observations, like the mean and the least squares slope, have approximately normal sampling distributions whatever the shape of the data. In the simulation below, choose (or draw) a skewed population and watch the distribution of the sample mean become normal as the sample size grows.</p>
-<div class="cell">
-<div class="cell-output-display">
-<div class="sim-embed"><iframe src="https://atpinto.github.io/CLT/" title="The central limit theorem (interactive simulation)" loading="lazy" style="height:820px"></iframe></div>
-<p class="sim-open"><a href="https://atpinto.github.io/CLT/" target="_blank" rel="noopener">Open the simulation full screen ↗</a></p>
-</div>
-</div>
 </div>
 </div>
 </div>
