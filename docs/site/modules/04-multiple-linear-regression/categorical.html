@@ -83,7 +83,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-820765d88cb2725119e7dfa6593e5d06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-193cbba59ad42ee181c441d077d079fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -893,9 +893,14 @@ window.Quarto = {
 <p>A covariate with <span class="math inline">\(k\)</span> categories enters the model as <span class="math inline">\(k - 1\)</span> indicator (0/1) variables. Each coefficient is the difference in mean outcome between one category and the <strong>reference category</strong>. Test the covariate as a whole with an <span class="math inline">\(F\)</span>-test of all <span class="math inline">\(k - 1\)</span> coefficients.</p>
 </div>
 
+<!-- Pop-up with the original description of this reading (web page only;
+     quiz.js adds a "More about this reading" button to the reading box above) -->
 <div class="no-row-height column-margin column-container"><div class="reading">
 <p><strong>Reading:</strong> Book sections 4.3 to 4.3.2 (pp.&nbsp;76–81) on categorical covariates.</p>
-</div></div><p>Physical activity has five categories. R and Stata create four indicator variables, one for each category except the reference (here “about as active”). Writing MLA, SLA, SMA and MMA for much less, somewhat less, somewhat more and much more active, the model is</p>
+</div></div><div class="reading-popup" data-title="Book Chapter 4. Sections 4.3 to 4.3.2 (pages 76–81)">
+<p>This reading supplements the lecture video by describing how categorical variables are included in multiple linear regression, particularly when those categorical variables have more than two categories.</p>
+</div>
+<p>Physical activity has five categories. R and Stata create four indicator variables, one for each category except the reference (here “about as active”). Writing MLA, SLA, SMA and MMA for much less, somewhat less, somewhat more and much more active, the model is</p>
 <p><span class="math display">\[
 \text{E}(\text{SBP}) = \beta_0 + \beta_1\,\text{age} + \beta_2\,\text{BMI} + \beta_3\,\text{drinkany} + \beta_4\,\text{MLA} + \beta_5\,\text{SLA} + \beta_6\,\text{SMA} + \beta_7\,\text{MMA}.
 \]</span></p>
@@ -1237,6 +1242,45 @@ document.addEventListener("DOMContentLoaded", function () {
   btn.setAttribute("download", "RM1-" + dir + ".pdf");
   btn.innerHTML = '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download the notes (PDF)';
   title.insertAdjacentElement("afterend", btn);
+});
+</script>
+<script>
+// Readings: a ::: {.reading-popup data-title="..."} div holds the original
+// description of a reading (from the old book chapters). It is moved into a
+// Bootstrap pop-up, and a "More about this reading" button is added to the
+// last reading box (.reading) before it.
+document.addEventListener("DOMContentLoaded", function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".reading"));
+  document.querySelectorAll(".reading-popup").forEach(function (pop, n) {
+    var box = null;
+    boxes.forEach(function (b) {
+      if (b.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_FOLLOWING) box = b;
+    });
+    if (!box) return;
+    var id = "reading-popup-" + (n + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal";
+    modal.id = id;
+    modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div></div></div>';
+    modal.querySelector(".modal-title").textContent = pop.dataset.title || "About this reading";
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "popup-link";
+    btn.setAttribute("data-bs-toggle", "modal");
+    btn.setAttribute("data-bs-target", "#" + id);
+    btn.textContent = "More about this reading";
+    var p = document.createElement("p");
+    p.appendChild(btn);
+    box.appendChild(p);
+  });
 });
 </script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->

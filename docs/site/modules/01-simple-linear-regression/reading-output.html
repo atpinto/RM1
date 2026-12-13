@@ -83,7 +83,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-820765d88cb2725119e7dfa6593e5d06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-193cbba59ad42ee181c441d077d079fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -893,9 +893,14 @@ window.Quarto = {
 <p>Report the slope with its 95% confidence interval and p-value, and <span class="math inline">\(R^2\)</span>, the proportion of variation explained. A <strong>confidence interval</strong> describes uncertainty about the mean outcome at a given <span class="math inline">\(x\)</span>. A <strong>prediction interval</strong> covers where an individual observation will fall, so it is always wider.</p>
 </div>
 
+<!-- Pop-up with the original description of this reading (web page only;
+     quiz.js adds a "More about this reading" button to the reading box above) -->
 <div class="no-row-height column-margin column-container"><div class="reading">
 <p><strong>Reading:</strong> Book sections 3.3.5 to 3.3.9 (pp.&nbsp;39–42). Standard errors, hypothesis tests, confidence intervals and <span class="math inline">\(R^2\)</span>.</p>
-</div></div><section id="video-regression-in-stata-and-r" class="level3">
+</div></div><div class="reading-popup" data-title="Book Chapter 3. Sections 3.3.5 to 3.3.9 (pages 39–42)">
+<p>The reading describes the basic properties of regression coefficients, including their standard error, hypothesis testing, confidence intervals, and their involvement in the calculation of <span class="math inline">\(R^2\)</span>.</p>
+</div>
+<section id="video-regression-in-stata-and-r" class="level3">
 <h3 class="anchored" data-anchor-id="video-regression-in-stata-and-r">Video: Regression in Stata and R</h3>
 <p>Watch the lecture for your software (or both). It shows how to fit a simple linear regression, interpret the output, and calculate confidence and prediction intervals.</p>
 <div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
@@ -1349,6 +1354,45 @@ document.addEventListener("DOMContentLoaded", function () {
   btn.setAttribute("download", "RM1-" + dir + ".pdf");
   btn.innerHTML = '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download the notes (PDF)';
   title.insertAdjacentElement("afterend", btn);
+});
+</script>
+<script>
+// Readings: a ::: {.reading-popup data-title="..."} div holds the original
+// description of a reading (from the old book chapters). It is moved into a
+// Bootstrap pop-up, and a "More about this reading" button is added to the
+// last reading box (.reading) before it.
+document.addEventListener("DOMContentLoaded", function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".reading"));
+  document.querySelectorAll(".reading-popup").forEach(function (pop, n) {
+    var box = null;
+    boxes.forEach(function (b) {
+      if (b.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_FOLLOWING) box = b;
+    });
+    if (!box) return;
+    var id = "reading-popup-" + (n + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal";
+    modal.id = id;
+    modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div></div></div>';
+    modal.querySelector(".modal-title").textContent = pop.dataset.title || "About this reading";
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "popup-link";
+    btn.setAttribute("data-bs-toggle", "modal");
+    btn.setAttribute("data-bs-target", "#" + id);
+    btn.textContent = "More about this reading";
+    var p = document.createElement("p");
+    p.appendChild(btn);
+    box.appendChild(p);
+  });
 });
 </script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->
