@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded',()=>{
   if(location.hostname==='127.0.0.1'||document.querySelector('#live-edit'))return
-  const {version,slug,blocks,src}=JSON.parse(document.querySelector('#rm1-data').textContent)
+  const {version,slug,blocks,src,moduleId='01-simple-linear-regression',label='Module 1'}=JSON.parse(document.querySelector('#rm1-data').textContent)
   const base='https://github.com/atpinto/RM1'
   const workflow=base+'/actions/workflows/module-1.yml'
   const launch=document.createElement('button')
@@ -12,7 +12,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   if(location.hash==='#edit')setTimeout(()=>launch.click(),0)
   const root=document.createElement('div')
   root.id='live-edit'
-  const storage='rm1:module1:'+slug
+  const storage='rm1:'+(moduleId==='01-simple-linear-regression'?'module1':moduleId)+':'+slug
   const original=blocks.map(b=>b.value)
   const drafts=new Map()
   let summary=''
@@ -29,13 +29,13 @@ document.addEventListener('DOMContentLoaded',()=>{
   function paint(b){
     const el=document.querySelector('[data-rm-edit="'+b.i+'"]')
     if(!el)return
-    const prefix=el.matches('figcaption')?el.textContent.trim().match(/^Figure\s+\d+:\s*/)?.[0]||'':el.querySelector(':scope > strong:first-child')?.textContent.match(/^(?:Q\.|\d+\.|Correct\.|Not quite\.)$/)?.[0]||''
+    const prefix=el.matches('figcaption')?el.textContent.trim().match(/^(?:(?:Figure|Table)\s+\d+:|\([a-z]\))\s*/)?.[0]||'':el.querySelector(':scope > strong:first-child')?.textContent.match(/^(?:Q\.|\d+\.|Correct\.|Not quite\.)$/)?.[0]||''
     el.innerHTML=previewText(b.value,b)
     if(prefix)el.prepend(prefix+' ')
     el.classList.add('rm-draft')
     window.MathJax?.typesetPromise?.([el]).catch(()=>{})
   }
-  const state=()=>({slug,version,summary,changes:[...drafts].map(([i,value])=>({i,value}))})
+  const state=()=>({moduleId,slug,version,summary,changes:[...drafts].map(([i,value])=>({i,value}))})
   function persist(){
     sessionStorage.setItem(storage,JSON.stringify(state()))
     publish.textContent='Publish changes ('+drafts.size+')'
@@ -74,7 +74,7 @@ document.addEventListener('DOMContentLoaded',()=>{
     }
     document.head.append(script)
   }
-  root.innerHTML=`<aside>Module 1 · Draft <button>Edit page</button><button>Recent changes</button></aside>
+  root.innerHTML=`<aside>${label} · Draft <button>Edit page</button><button>Recent changes</button></aside>
   <dialog><button class="closeEdit">Close</button><h2></h2><section></section></dialog>`
   const [edit,history,close]=root.querySelectorAll('button')
   const modal=root.querySelector('dialog'), content=root.querySelector('section')
@@ -163,7 +163,9 @@ document.addEventListener('DOMContentLoaded',()=>{
         modal.close()
         return
       }
-      if(!value.trim()||/[<>][!a-zA-Z]|`/.test(value)){status.textContent='Use text and Markdown only.';return}
+      const code=s=>s.match(/\x60[^\x60\n]+\x60/g)||[]
+      if(JSON.stringify(code(value))!==JSON.stringify(code(block.value))||value.replace(/\x60[^\x60\n]+\x60/g,'').includes('\x60')){status.textContent='Keep existing inline code unchanged.';return}
+      if(!value.trim()||/<\/?[!a-zA-Z]/.test(value)){status.textContent='Use text and Markdown only.';return}
       previewBox.innerHTML=previewText(value,block)
       previewBox.querySelectorAll('a').forEach(a=>a.onclick=e=>e.preventDefault())
       await window.MathJax?.typesetPromise?.([previewBox])
