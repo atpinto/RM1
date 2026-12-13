@@ -6,9 +6,11 @@ document.addEventListener('DOMContentLoaded',()=>{
   const launch=document.createElement('button')
   launch.textContent='Lecturer editor'
   launch.type='button'
-  launch.style.cssText='display:block;margin:1.5rem auto;padding:6px 14px;border:1px solid #b6caca;border-radius:6px;color:#255057;background:white;font:14px system-ui'
-  const main=document.querySelector('main')
-  main.append(launch)
+  launch.className='rm1-lecturer'
+  const footer=document.querySelector('.nav-footer-left')
+  const footerLink=footer?.querySelector('a.rm1-lecturer')
+  if(footerLink)footerLink.replaceWith(launch)
+  else (footer?.querySelector('p')||footer||document.querySelector('main')).append(launch)
   if(location.hash==='#edit')setTimeout(()=>launch.click(),0)
   const root=document.createElement('div')
   root.id='live-edit'
