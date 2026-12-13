@@ -83,7 +83,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-820765d88cb2725119e7dfa6593e5d06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-193cbba59ad42ee181c441d077d079fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -958,19 +958,18 @@ Figure&nbsp;1: Residuals are vertical distances from each point to the line (sho
 </div>
 <section id="try-it" class="level3 activity try-it">
 <h3 class="anchored" data-anchor-id="try-it">Try it: drag the points</h3>
-<p>The red line below is the least squares line for 30 women from the HERS sample. <strong>Drag</strong> any point and the line, equation and sum of squared residuals (SSE) update instantly. <strong>Click</strong> an empty spot to add a point, and <strong>double-click</strong> a point to remove it.</p>
+<p>In the first plot, the red line is the least squares line for 30 women from the HERS sample. <strong>Drag</strong> any point and the line, equation and sum of squared residuals (SSE) update instantly. <strong>Click</strong> an empty spot to add a point, and <strong>double-click</strong> a point to remove it.</p>
 <p>Things to try:</p>
 <ul>
 <li>Drag a point at the far left or right up and down, then do the same with a point in the middle. Points at the extremes of age pull the line much more. This is why we need to be careful with outliers (Module 3).</li>
-<li>Tick <strong>Fit your own line</strong>. A second plot shows 30 other women from the HERS sample, without a fitted line. Move your line to make the SSE as small as you can, then reveal the least squares line and compare.</li>
+<li>In the second plot, <strong>Fit your own line</strong>, 30 other women from the HERS sample are shown without a fitted line. Drag the two handles to make the SSE as small as you can, then reveal the least squares line and compare.</li>
 </ul>
 <script>window.OLS_DATA = [[62,111],[65,131],[78,151],[69,149],[59,131],[68,182],[73,145],[69,128],[65,141],[69,128],[59,121],[73,154],[55,129],[66,108],[75,148],[63,176],[64,129],[72,124],[72,188],[65,134],[75,128],[71,138],[69,122],[57,135],[60,160],[71,160],[69,175],[65,157],[67,169],[77,103]];
 window.OLS_DATA_B = [[65,165],[57,124],[63,120],[64,171],[61,130],[56,98],[56,167],[70,150],[72,158],[57,127],[60,116],[56,130],[57,148],[66,110],[64,128],[67,126],[69,135],[70,137],[54,152],[71,122],[63,189],[77,182],[64,103],[56,105],[69,156],[54,152],[57,127],[79,177],[58,137],[60,90]];</script>
 <style>
 .olsw-pair { container-type:inline-size; margin:1.25rem 0 1.75rem; }
 .olsw-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.9rem; align-items:start; }
-/* Two plots side by side whenever the column has room; plot A keeps the left half
-   even when plot B is hidden, so the layout does not jump when B appears. */
+/* Two plots side by side whenever the column has room. */
 @container (min-width: 620px) { .olsw-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
 @container (max-width: 619.98px) { .olsw { max-width:460px; } }
 .olsw { --g:#637238; --o:#D55E00; --b:#0072B2; --line:#c0392b; --mut:#6c757d;
@@ -1017,13 +1016,12 @@ window.OLS_DATA_B = [[65,165],[57,124],[63,120],[64,171],[61,130],[56,98],[56,16
   <div class="olsw-ctl">
     <label><input type="checkbox" data-o="res" checked=""> Show residuals</label>
     <label><input type="checkbox" data-o="sq"> Show squared residuals</label>
-    <label><input type="checkbox" data-o="you"> Fit your own line</label>
     <button type="button" data-o="reset">Reset</button>
   </div>
   <div class="olsw-note">Drag a point · click empty space to add a point · double-click (or double-tap) a point to remove it</div>
 </div>
 
-<div class="olsw" id="olsw-b" hidden="">
+<div class="olsw" id="olsw-b">
   <h4 class="anchored">Fit your own line (30 other women)</h4>
   <div class="olsw-top"><span class="olsw-eq you" data-r="eq"></span><span class="olsw-stat" data-r="stat"></span></div>
   <svg viewbox="0 0 460 330" role="img" aria-label="A scatterplot of SBP against age for 30 other women, without the fitted line, with a line you can move by dragging its two handles"></svg>
@@ -1195,19 +1193,13 @@ window.OLS_DATA_B = [[65,165],[57,124],[63,120],[64,171],[61,130],[56,98],[56,16
   svgB.addEventListener("pointercancel", function () { hdrag = null; });
 
   // ---------- Controls ----------
-  A.querySelectorAll("input[data-o]").forEach(function (c) {
-    c.addEventListener("change", function () {
-      if (c.dataset.o !== "you") return drawA();
-      B.hidden = !c.checked;
-      if (c.checked) { resetYou(); drawB(); B.scrollIntoView({behavior: "smooth", block: "nearest"}); }
-    });
-  });
+  A.querySelectorAll("input[data-o]").forEach(function (c) { c.addEventListener("change", drawA); });
   B.querySelectorAll("input[data-o]").forEach(function (c) { c.addEventListener("change", drawB); });
   A.querySelector('[data-o="reset"]').addEventListener("click", function () { pts = copy(START); drawA(); drawB(); });
   B.querySelector('[data-o="reset"]').addEventListener("click", function () { resetYou(); drawB(); });
   B.querySelector('[data-o="reveal"]').addEventListener("click", function () { revealed = !revealed; drawB(); });
 
-  pts = copy(START); resetYou(); drawA();
+  pts = copy(START); resetYou(); drawA(); drawB();
 })();
 </script>
 </section>
@@ -1578,6 +1570,45 @@ document.addEventListener("DOMContentLoaded", function () {
   btn.setAttribute("download", "RM1-" + dir + ".pdf");
   btn.innerHTML = '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download the notes (PDF)';
   title.insertAdjacentElement("afterend", btn);
+});
+</script>
+<script>
+// Readings: a ::: {.reading-popup data-title="..."} div holds the original
+// description of a reading (from the old book chapters). It is moved into a
+// Bootstrap pop-up, and a "More about this reading" button is added to the
+// last reading box (.reading) before it.
+document.addEventListener("DOMContentLoaded", function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".reading"));
+  document.querySelectorAll(".reading-popup").forEach(function (pop, n) {
+    var box = null;
+    boxes.forEach(function (b) {
+      if (b.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_FOLLOWING) box = b;
+    });
+    if (!box) return;
+    var id = "reading-popup-" + (n + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal";
+    modal.id = id;
+    modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div></div></div>';
+    modal.querySelector(".modal-title").textContent = pop.dataset.title || "About this reading";
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "popup-link";
+    btn.setAttribute("data-bs-toggle", "modal");
+    btn.setAttribute("data-bs-target", "#" + id);
+    btn.textContent = "More about this reading";
+    var p = document.createElement("p");
+    p.appendChild(btn);
+    box.appendChild(p);
+  });
 });
 </script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->
