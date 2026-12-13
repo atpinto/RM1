@@ -22,7 +22,7 @@ try{
   const output=await build(temp,[slug],console.log)
   // Do not copy transient Quarto configuration or cached Stata wrappers back.
   for(const f of [...files,...output]){
-    if(!files.includes(f)&&!f.startsWith('docs/site/'+folder)&&f!=='docs/site/search.json')throw Error('Unexpected output path')
+    if(!files.includes(f)&&!f.startsWith('docs/site/'+folder)&&f!=='docs/site/search.json'&&!/^docs\/site\/site_libs\/bootstrap\/bootstrap-[0-9a-f]+\.min\.css$/.test(f))throw Error('Unexpected output path')
     mkdirSync(dirname(resolve(f)),{recursive:true})
     copyFileSync(join(temp,f),f)
   }

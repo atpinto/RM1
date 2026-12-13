@@ -66,7 +66,8 @@ export async function build(dir,slugs,report=()=>{}){
       const path=resolve(dirname(docs+relative),asset)
       if(!path.startsWith(docs))continue
       const name=path.slice(docs.length)
-      if(name.startsWith(folder+slug+'_files/')&&existsSync(out+name)){
+      const generatedTheme=/^site_libs\/bootstrap\/bootstrap-[0-9a-f]+\.min\.css$/.test(name)
+      if((name.startsWith(folder+slug+'_files/')||generatedTheme)&&existsSync(out+name)){
         mkdirSync(dirname(path),{recursive:true})
         copyFileSync(out+name,path);files.push('docs/site/'+name)
       }else if(!existsSync(path)&&/\.(css|js|png|svg|woff2?)$/i.test(name))throw Error('Missing site resource '+name)
