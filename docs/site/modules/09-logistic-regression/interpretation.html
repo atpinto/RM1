@@ -83,7 +83,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-820765d88cb2725119e7dfa6593e5d06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-193cbba59ad42ee181c441d077d079fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -890,9 +890,15 @@ window.Quarto = {
 <p><span class="math inline">\(\beta_1\)</span> is the change in <strong>log-odds</strong> for a one-unit increase in <span class="math inline">\(x\)</span>, so <span class="math inline">\(e^{\beta_1}\)</span> is the <strong>odds ratio</strong> (OR). For a binary covariate, <span class="math inline">\(e^{\beta_1}\)</span> is exactly the OR from the 2×2 table. <span class="math inline">\(e^{\beta_0}\)</span> is the odds (not the probability) when every covariate is 0.</p>
 </div>
 
+<!-- Pop-up with the original description of this reading (web page only;
+     quiz.js adds a "More about this reading" button to the reading box above) -->
 <div class="no-row-height column-margin column-container"><div class="reading">
 <p><strong>Reading:</strong> Book pp.&nbsp;139–146 for an introduction to logistic regression, including section 5.1.1 (pp.&nbsp;144–146) on interpreting a continuous covariate.</p>
-</div></div><section id="a-binary-covariate-arcus-senilis" class="level3">
+</div></div><div class="reading-popup" data-title="Book Chapter 5. Logistic regression: pages 139–146 and section 5.1.1">
+<p>Read pages 139–146 of Vittinghoff et al.&nbsp;(2012) for an introduction to logistic regression. Then also read Section 5.1.1 (pages 144–146).</p>
+<p>This reading (Section 5.1.1) explains how the same logic can be used to interpret the coefficient of a continuous predictor in a logistic regression model. In this example the predictor is age, which is thought to be associated with CHD as well.</p>
+</div>
+<section id="a-binary-covariate-arcus-senilis" class="level3">
 <h3 class="anchored" data-anchor-id="a-binary-covariate-arcus-senilis">A binary covariate: arcus senilis</h3>
 <p>Arcus senilis is a whitish ring around the iris that appears in some older adults and is thought to be related to serum cholesterol. In WCGS, 10.8% of men with arcus had a CHD event, against 6.9% of men without; a <span class="math inline">\(\chi^2\)</span> test gives <span class="math inline">\(p &lt; 0.001\)</span>. Logistic regression gives the same comparison as an odds ratio.</p>
 <div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
@@ -1270,6 +1276,45 @@ document.addEventListener("DOMContentLoaded", function () {
   btn.setAttribute("download", "RM1-" + dir + ".pdf");
   btn.innerHTML = '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download the notes (PDF)';
   title.insertAdjacentElement("afterend", btn);
+});
+</script>
+<script>
+// Readings: a ::: {.reading-popup data-title="..."} div holds the original
+// description of a reading (from the old book chapters). It is moved into a
+// Bootstrap pop-up, and a "More about this reading" button is added to the
+// last reading box (.reading) before it.
+document.addEventListener("DOMContentLoaded", function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".reading"));
+  document.querySelectorAll(".reading-popup").forEach(function (pop, n) {
+    var box = null;
+    boxes.forEach(function (b) {
+      if (b.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_FOLLOWING) box = b;
+    });
+    if (!box) return;
+    var id = "reading-popup-" + (n + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal";
+    modal.id = id;
+    modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div></div></div>';
+    modal.querySelector(".modal-title").textContent = pop.dataset.title || "About this reading";
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "popup-link";
+    btn.setAttribute("data-bs-toggle", "modal");
+    btn.setAttribute("data-bs-target", "#" + id);
+    btn.textContent = "More about this reading";
+    var p = document.createElement("p");
+    p.appendChild(btn);
+    box.appendChild(p);
+  });
 });
 </script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->

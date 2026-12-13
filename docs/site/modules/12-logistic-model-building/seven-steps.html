@@ -48,7 +48,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-820765d88cb2725119e7dfa6593e5d06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-193cbba59ad42ee181c441d077d079fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -824,9 +824,15 @@ ul.task-list li input[type="checkbox"] {
 <!-- Section 12.2 of Module 12: Building and validating logistic regression models. Included by seven-steps.qmd (web page) and by
      index.qmd (PDF notes), so edit the text here, not in those files. -->
 
+<!-- Pop-up with the original description of this reading (web page only;
+     quiz.js adds a "More about this reading" button to the reading box above) -->
 <div class="no-row-height column-margin column-container"><div class="reading">
 <p><strong>Reading:</strong> Steyerberg EW, Vergouwe Y (2014). Towards better clinical prediction models: seven steps for development and an ABCD for validation. <em>European Heart Journal</em> 35: 1925–1931. <a href="https://doi.org/10.1093/eurheartj/ehu207">DOI: 10.1093/eurheartj/ehu207</a></p>
-</div></div><p>The reading sets out seven steps for developing a clinical prediction model:</p>
+</div></div><div class="reading-popup" data-title="Steyerberg and Vergouwe (2014). Towards better clinical prediction models: seven steps for development and an ABCD for validation">
+<p>DOI: <a href="https://doi.org/10.1093/eurheartj/ehu207">10.1093/eurheartj/ehu207</a></p>
+<p>This reading lists seven steps that need to be undertaken to build a (risk) prediction model that can be the objective of investigation in medical statistics. We will not rediscuss all the steps but focus on steps 5 and 6, which are essential and have not been fully discussed so far.</p>
+</div>
+<p>The reading sets out seven steps for developing a clinical prediction model:</p>
 <ol type="1">
 <li>Define the problem and inspect the data</li>
 <li>Code the predictors</li>
@@ -1092,6 +1098,45 @@ document.addEventListener("DOMContentLoaded", function () {
   btn.setAttribute("download", "RM1-" + dir + ".pdf");
   btn.innerHTML = '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download the notes (PDF)';
   title.insertAdjacentElement("afterend", btn);
+});
+</script>
+<script>
+// Readings: a ::: {.reading-popup data-title="..."} div holds the original
+// description of a reading (from the old book chapters). It is moved into a
+// Bootstrap pop-up, and a "More about this reading" button is added to the
+// last reading box (.reading) before it.
+document.addEventListener("DOMContentLoaded", function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".reading"));
+  document.querySelectorAll(".reading-popup").forEach(function (pop, n) {
+    var box = null;
+    boxes.forEach(function (b) {
+      if (b.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_FOLLOWING) box = b;
+    });
+    if (!box) return;
+    var id = "reading-popup-" + (n + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal";
+    modal.id = id;
+    modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div></div></div>';
+    modal.querySelector(".modal-title").textContent = pop.dataset.title || "About this reading";
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "popup-link";
+    btn.setAttribute("data-bs-toggle", "modal");
+    btn.setAttribute("data-bs-target", "#" + id);
+    btn.textContent = "More about this reading";
+    var p = document.createElement("p");
+    p.appendChild(btn);
+    box.appendChild(p);
+  });
 });
 </script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->

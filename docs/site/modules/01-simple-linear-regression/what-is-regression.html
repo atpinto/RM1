@@ -83,7 +83,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-820765d88cb2725119e7dfa6593e5d06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-193cbba59ad42ee181c441d077d079fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -931,9 +931,20 @@ Figure&nbsp;2: The three purposes of regression covered in the lecture and in Bo
 </figure>
 </div>
 
+<!-- Pop-up with the original description of this reading (web page only;
+     quiz.js adds a "More about this reading" button to the reading box above) -->
 <div class="no-row-height column-margin column-container"><div class="reading">
 <p><strong>Reading:</strong> Book Chapter 1, to section 1.3.3 (pp.&nbsp;1–4). Same motivation as the lecture (the book says “multipredictor regression models”). Nothing new, but a first look at the book’s style.</p>
-</div></div></section>
+</div></div><div class="reading-popup" data-title="Book Chapter 1. Introduction to section 1.3.3 (pages 1–4)">
+<p>This reading (pages 1–4 of the textbook) supplements Lecture 1 with a similar motivation for the need for regression models (which they refer to as “multipredictor regression models”) to answer three types of research questions:</p>
+<ol type="1">
+<li>Prediction: when we want to use certain variables to predict a certain outcome</li>
+<li>Isolating the effect of a single predictor/exposure on the outcome (with or without the presence of confounders)</li>
+<li>Understanding the effect of multiple predictors/covariates on an outcome</li>
+</ol>
+<p>Nothing new is introduced in this reading, but it provides some further examples and its purpose is to allow you to become familiar with the writing style of the textbook that we follow in this course.</p>
+</div>
+</section>
 <section id="quick-check" class="level3 activity quick-check">
 <h3 class="anchored" data-anchor-id="quick-check">Quick check</h3>
 <p><strong>Q.</strong> A regression model describes how which quantity changes as the covariates change?</p>
@@ -1215,6 +1226,45 @@ document.addEventListener("DOMContentLoaded", function () {
   btn.setAttribute("download", "RM1-" + dir + ".pdf");
   btn.innerHTML = '<i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> Download the notes (PDF)';
   title.insertAdjacentElement("afterend", btn);
+});
+</script>
+<script>
+// Readings: a ::: {.reading-popup data-title="..."} div holds the original
+// description of a reading (from the old book chapters). It is moved into a
+// Bootstrap pop-up, and a "More about this reading" button is added to the
+// last reading box (.reading) before it.
+document.addEventListener("DOMContentLoaded", function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".reading"));
+  document.querySelectorAll(".reading-popup").forEach(function (pop, n) {
+    var box = null;
+    boxes.forEach(function (b) {
+      if (b.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_FOLLOWING) box = b;
+    });
+    if (!box) return;
+    var id = "reading-popup-" + (n + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal";
+    modal.id = id;
+    modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div></div></div>';
+    modal.querySelector(".modal-title").textContent = pop.dataset.title || "About this reading";
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "popup-link";
+    btn.setAttribute("data-bs-toggle", "modal");
+    btn.setAttribute("data-bs-target", "#" + id);
+    btn.textContent = "More about this reading";
+    var p = document.createElement("p");
+    p.appendChild(btn);
+    box.appendChild(p);
+  });
 });
 </script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->
