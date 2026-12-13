@@ -1,16 +1,20 @@
 import {mkdtempSync,cpSync,copyFileSync,mkdirSync,rmSync,readFileSync,writeFileSync} from 'node:fs'
 import {resolve,join,dirname} from 'node:path'
 import {tmpdir} from 'node:os'
-import {build,pages,folder} from './build.mjs'
+import {build} from './build.mjs'
+import {course,select} from './course.mjs'
 import {model,apply,install,strip} from './model.mjs'
 const root=process.cwd()
 if(process.argv[2]==='install'){
-  for(const slug of pages)console.log(slug,install(root,slug))
+  for(const m of course(root))for(const slug of m.pages)console.log(m.id,slug,install(root,slug,m.id))
   process.exit()
 }
 const draft=JSON.parse(process.env.RM1_DRAFT)
 delete process.env.RM1_DRAFT
 const slug=draft.slug
+const spec=select(root,draft.moduleId)
+const {pages,folder,id}=spec
+if(!pages.includes(slug))throw Error("Unsupported page")
 const temp=mkdtempSync(join(tmpdir(),'rm1-render-'))
 try{
   for(const name of ['site','docs/site'])cpSync(name,join(temp,name),{recursive:true})
@@ -19,16 +23,16 @@ try{
     const f=join(temp,'docs/site',folder,p+'.html')
     writeFileSync(f,strip(readFileSync(f,'utf8')))
   }
-  const output=await build(temp,[slug],console.log)
+  const output=await build(temp,[slug],spec,console.log)
   // Do not copy transient Quarto configuration or cached Stata wrappers back.
   for(const f of [...files,...output]){
     if(!files.includes(f)&&!f.startsWith('docs/site/'+folder)&&f!=='docs/site/search.json'&&!/^docs\/site\/site_libs\/bootstrap\/bootstrap-[0-9a-f]+\.min\.css$/.test(f))throw Error('Unexpected output path')
     mkdirSync(dirname(resolve(f)),{recursive:true})
     copyFileSync(join(temp,f),f)
   }
-  const after=model(root,slug)
+  const after=model(root,slug,id)
   for(const change of draft.changes){
     if(!after.blocks.some(b=>b.value===change.value))throw Error('An edited field is missing after rendering. Review the Markdown.')
   }
-  install(root,slug)
+  install(root,slug,id)
 }finally{rmSync(temp,{recursive:true,force:true})}

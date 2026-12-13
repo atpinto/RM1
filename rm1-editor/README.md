@@ -1,6 +1,6 @@
-# Module 1 lecturer editor
+# RM1 lecturer editor
 
-Choose **Lecturer editor** at the foot of a Module 1 page. Click an outlined passage or use **Find text**. Preview the edit, enter a summary and save the draft. Repeat for other fields on that page. Drafts are stored in this tab and are lost when it closes.
+Choose **Lecturer editor** at the foot of a module page. Click an outlined passage or use **Find text**. Preview the edit, enter a summary and save the draft. Repeat for other fields on that page. Drafts are stored in this tab and are lost when it closes.
 
 **Publish changes** lets you review the draft. Copy the edits and open the linked GitHub workflow. Sign in with a repository account that has write access, choose **Run workflow** on `main`, paste the complete copied text into the edits field and run it. Leave the test box unchecked for publication. Submit only your own reviewed edits. The repository, workflow logs and published changes are public.
 
@@ -8,8 +8,10 @@ A successful publishing run confirms the deployed HTML and PDF. If the page chan
 
 ## Maintenance
 
-The publisher accepts one page per run. It checks the source version and editable field indices and uses Pandoc and Quarto to render the source. It builds in a temporary directory, retaining the existing Stata transcripts when the displayed commands match. It commits the source, HTML, generated assets, search index and Module 1 PDF together. It never force-pushes. The workflow uses its temporary GitHub token only in the publication step.
+The publisher accepts one page per run. It checks the source version and editable field indices and uses Pandoc and Quarto to render the source. It builds in a temporary directory, retaining the existing Stata transcripts when the displayed commands match. It commits the source, HTML, generated assets, search index and edited module’s PDF together. It never force-pushes. The workflow uses its temporary GitHub token only in the publication step.
 
-After an external rebuild of Module 1, run `npm ci --prefix rm1-editor` followed by `node rm1-editor/run.mjs install` at the repository root with Pandoc on PATH to restore editor metadata. The GitHub workflow also accepts the maintenance input `install` for this operation. The editor is only enabled on the six published pages in Module 1. A rebuild does not release solutions.
+After an external rebuild of the course, run `npm ci --prefix rm1-editor` followed by `node rm1-editor/run.mjs install` at the repository root with Pandoc on PATH to restore editor metadata. The GitHub workflow also accepts the maintenance input `install` for this operation. The editor is only enabled on the published module overviews and lessons, including the matrix algebra supplement. A rebuild does not release solutions.
 
 The bundled Quarto Live extension is used when indexing other course modules. Markdown-it provides approximate browser previews. The final rendering uses Quarto.
+
+The workflow keeps its original filename so existing bookmarks continue to work. Module folders and lessons are discovered from the course sources and published HTML. Draft solutions and standalone interactive diagrams are excluded. Each draft includes the module folder, page and a source fingerprint. For backwards compatibility, drafts without a module folder are checked against Module 1 only.

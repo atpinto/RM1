@@ -31,6 +31,12 @@ function fields(file,source){
     if(code){
       const cap=s.match(/^#\| fig-cap: "(.+)"$/)
       if(cap)add('Figure caption',cap[1],s.indexOf('"')+1,'quoted',JSON.parse('"'+cap[1]+'"'))
+      const sub=s.match(/^#\|   - "(.+)"$/)
+      if(sub&&/^#\| fig-(?:sub)?cap:$/.test(lines.slice(0,n).reverse().find(l=>!l.startsWith('#|   - '))||''))add('Figure caption',sub[1],s.indexOf('"')+1,'quoted',JSON.parse('"'+sub[1]+'"'))
+      const table=s.match(/^#\| tbl-cap: "(.+)"$/)
+      if(table)add('Table caption',table[1],s.indexOf('"')+1,'quoted',JSON.parse('"'+table[1]+'"'))
+      const rawCaption=s.match(/^<figcaption>([^<>]+)<\/figcaption>$/)
+      if(rawCaption)add('Figure caption',rawCaption[1],12,'literal')
       const expr=s.match(/^#\| fig-cap: !expr 'sprintf\("([^"]+)"/)
       if(expr)add('Figure caption',expr[1],s.indexOf('"')+1,'computed')
       if(/^(q|why)\d+ <- c\(/.test(s))vector=true
@@ -59,6 +65,8 @@ function fields(file,source){
       }
       continue
     }
+    const tableCaption=s.match(/^: (.+) \{#tbl-[\w-]+\}$/)
+    if(tableCaption){add('Table caption',tableCaption[1],2);continue}
     const fig=s.match(/^!\[(.+?)\]\(/)
     if(fig){add('Figure caption',fig[1],2);continue}
     if(s.startsWith('|')){
@@ -93,7 +101,7 @@ function nodes(html){
       const numeric=body.indexOf('<span class="rm1-quiz rm1-num">')
       if(numeric>=0){end=start+numeric;body=body.slice(0,numeric)}
       if(!/<(?:img|input|div|ul|ol|p|script|iframe)\b/.test(body)){
-        const prefix=body.match(/^\s*(?:Figure(?:&nbsp;|\s)+\d+:\s*|<strong>(?:Q\.|\d+\.|Not quite\.|Correct\.)<\/strong>\s*)?/)?.[0]||''
+        const prefix=body.match(/^\s*(?:\([a-z]\)\s*|(?:Figure|Table)(?:&nbsp;|\s)+\d+:\s*|<strong>(?:Q\.|\d+\.|Not quite\.|Correct\.)<\/strong>\s*)?/)?.[0]||''
         start+=prefix.length
         end-=body.match(/\s*$/)[0].length
         const value=text(parseFragment(html.slice(start,end)))
@@ -123,9 +131,10 @@ export function identify(sources,html){
   const fragments=render(rows.map(b=>b.mode==='equation'?'equation':b.value))
   for(const [idx,b] of rows.entries()){
     let expected=norm(text(parseFragment(b.mode==='equation'?rendered(b.value,b):fragments[idx])))
+    if(b.mode==="literal")expected=norm(b.value)
     const possible=available.filter(v=>{
       if(v.used)return false
-      if(b.kind==='Figure caption'&&v.tag!=='figcaption')return false
+      if(b.kind.endsWith('caption')&&v.tag!=='figcaption')return false
       if(b.kind==='Table cell'&&!['th','td'].includes(v.tag))return false
       if(b.kind==='Quiz'&&!v.quiz)return false
       if(b.kind==='Heading'&&!/^h/.test(v.tag))return false
@@ -176,6 +185,7 @@ export function revise(b,value,source,html){
   if(b.mode!=='equation'&&(/\n|^(?:#{1,6}\s|:::|---|\d+\.\s|[-+*]\s)/.test(value)||(value.match(/\$/g)||[]).length%2))throw Error('Use one paragraph and pair the dollar signs around each equation.')
   if(b.mode==='equation'&&/\$|\n\s*\n/.test(value))throw Error('Enter only the LaTeX inside the display equation.')
   if(b.kind==='Table cell'&&value.includes('|'))throw Error('Keep table separators outside the cell.')
+  if(b.mode==='literal'&&/[<>]|\*|\]\(/.test(value))throw Error('Use plain text and inline equations in this diagram caption.')
   let raw=value,display=value
   if(b.tokens?.length){
     for(const [i,t] of b.tokens.entries()){

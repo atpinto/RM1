@@ -2,10 +2,8 @@ import {readFileSync,writeFileSync,existsSync,copyFileSync,mkdirSync,cpSync} fro
 import {resolve,dirname} from 'node:path'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
-import {parseFragment} from 'parse5'
+import {parse} from 'parse5'
 export const run=promisify(execFile)
-export const folder='modules/01-simple-linear-regression/'
-export const pages=['index','what-is-regression','regression-model','least-squares','reading-output','exercises']
 const read=p=>readFileSync(p,'utf8')
 const text=n=>n.nodeName==='#text'?n.value:(n.childNodes||[]).map(text).join('')
 const bundled='/Applications/RStudio.app/Contents/Resources/app/quarto/bin/quarto'
@@ -13,36 +11,51 @@ const quarto=existsSync(bundled)?bundled:'quarto'
 
 // For text-only revisions, carry the published Stata transcripts through the
 // isolated build. Stop if the commands differ from those in the transcript.
-function preserveStata(site,docs){
-  for(const slug of ['regression-model','reading-output']){
+export function preserveStata(site,docs,{folder,pages}){
+  for(const slug of pages){
+    if(slug==='index')continue
+    const setup=site+folder+slug+'.qmd'
+    writeFileSync(setup,read(setup).replace(/^```\{stata\}\n([\s\S]+?)\n```/gm,(_,opts)=>{
+      if(!opts.includes('*| echo: false'))throw Error('Unexpected Stata setup in '+slug)
+      return ''
+    }))
     const file=site+folder+'_'+slug+'.qmd'
-    const original=read(file),html=read(docs+folder+slug+'.html')
-    const snippet=html.match(/<pre class="sourceCode stata[^"]*"><code[^>]*>([\s\S]*?)<\/code><\/pre>/)?.[1]
-    if(!snippet)throw Error('No Stata transcript available for '+slug)
-    const transcript=text(parseFragment(snippet)).trim()
-    const chunk=original.match(/```\{stata\}\n([\s\S]+?)\n```/)
-    const commands=chunk?.[1].split('\n').filter(l=>!l.startsWith('*|')).join('\n').trim()
-    if(!commands||!transcript.startsWith(commands+'\n##')||transcript.includes('```'))throw Error('Stata commands changed. Rebuild the Stata results before publishing.')
-    const start=html.lastIndexOf('<div class="cell"',html.indexOf(snippet))
-    const end=html.indexOf('</details>\n</div>',html.indexOf(snippet))
-    if(start<0||end<0)throw Error('Cannot preserve the Stata output for '+slug)
-    const cell=html.slice(start,end+'</details>\n</div>'.length)
-    const replacement=['::: {.content-visible when-format="html"}','```{=html}',cell,'```',':::','','::: {.content-visible when-format="typst"}','```stata',transcript,'```',':::'].join('\n')
-    writeFileSync(file,original.replace(chunk[0],()=>replacement))
+    const original=read(file)
+    if(!original.includes('```{stata}'))continue
+    const html=read(docs+folder+slug+'.html')
+    const cells=[]
+    function visit(node){
+      if(node.tagName==='pre'&&node.attrs.some(a=>a.name==='class'&&a.value.split(' ').includes('stata'))){
+        let cell=node
+        while(cell&&!cell.attrs?.some(a=>a.name==='class'&&a.value.split(' ').includes('cell')))cell=cell.parentNode
+        if(!cell)throw Error('Cannot locate Stata output in '+slug)
+        const {startOffset,endOffset}=cell.sourceCodeLocation
+        cells.push({transcript:text(node).trim(),markup:html.slice(startOffset,endOffset)})
+      }
+      for(const c of node.childNodes||[])visit(c)
+    }
+    visit(parse(html,{sourceCodeLocationInfo:true}))
+    const updated=original.replace(/^```\{stata\}\n([\s\S]+?)\n```/gm,(_,chunk)=>{
+      const commands=chunk.split('\n').filter(l=>!l.startsWith('*|')).join('\n').trim()
+      const {transcript,markup}=cells.shift()||{}
+      if(!commands||!transcript||!(transcript===commands||transcript.startsWith(commands+'\n##'))||transcript.includes('```'))throw Error('Stata transcript does not match '+slug)
+      return ['::: {.content-visible when-format="html"}','```{=html}',markup,'```',':::','','::: {.content-visible when-format="typst"}','```stata',transcript,'```',':::'].join('\n')
+    })
+    if(cells.length)throw Error('Unexpected Stata output in '+slug)
+    writeFileSync(file,updated)
   }
-  const setup=site+folder+'reading-output.qmd'
-  writeFileSync(setup,read(setup).replace(/```\{stata\}\n[\s\S]+?\n```/,''))
 }
-export async function build(dir,slugs,report=()=>{}){
+export async function build(dir,slugs,spec,report=()=>{}){
+  const {folder,label}=spec
   const site=dir+'/site/',docs=dir+'/docs/site/',out=site+'_site/'
   // Quarto indexes later modules to resolve sidebar URLs.
   cpSync(new URL('./quarto-extensions/',import.meta.url),site+'_extensions/',{recursive:true})
-  preserveStata(site,docs)
+  preserveStata(site,docs,spec)
   const env={...process.env,HOME:dir+'/.render-home'}
   mkdirSync(env.HOME,{recursive:true})
   if(!env.R_LIBS_USER)env.R_LIBS_USER=(await run('Rscript',['-e','cat(.libPaths()[1])'])).stdout.trim()
   async function render(slug,format){
-    report(format==='typst'?'Building the Module 1 PDF…':'Rendering '+slug+'…')
+    report(format==='typst'?'Building the '+label+' PDF…':'Rendering '+slug+'…')
     try{
       const {stderr}=await run(quarto,['render',folder+slug+'.qmd','--to',format],{cwd:site,env,timeout:240000,maxBuffer:4000000})
       if(/had status [1-9]|execution halted|processing failed/i.test(stderr))throw Error(stderr)

@@ -1,10 +1,10 @@
-name: Publish Module 1
-run-name: Module 1 · ${{ github.actor }}
+name: Publish RM1 edits
+run-name: RM1 · ${{ github.actor }}
 on:
   workflow_dispatch:
     inputs:
       edits:
-        description: 'Paste the edits copied by the Module 1 editor'
+        description: 'Paste the edits copied by the RM1 editor'
         required: true
         type: string
       check_only:
@@ -16,7 +16,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: rm1-module-1
+  group: rm1-editor
   cancel-in-progress: false
 jobs:
   publish:
@@ -40,7 +40,9 @@ jobs:
           curl -fsSL --retry 3 https://github.com/quarto-dev/quarto-cli/releases/download/v1.10.19/quarto-1.10.19-linux-amd64.deb -o /tmp/quarto.deb
           echo '7f0c4769e7f0e55f50d922f44b18db5118fb388d2b8fd27291fe1f8beafb43eb  /tmp/quarto.deb' | sha256sum --check
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends /tmp/quarto.deb r-base-core r-cran-ggplot2 r-cran-knitr r-cran-rmarkdown r-cran-commonmark r-cran-htmltools
+          sudo apt-get install -y --no-install-recommends /tmp/quarto.deb r-base-core r-cran-ggplot2 r-cran-knitr r-cran-rmarkdown r-cran-commonmark r-cran-htmltools \
+            r-cran-gridextra r-cran-patchwork r-cran-car r-cran-multcomp r-cran-rms r-cran-boot \
+            r-cran-sandwich r-cran-lmtest r-cran-proc r-cran-jsonlite r-cran-scales r-cran-mvtnorm r-cran-mass
       - name: Check edits and rebuild HTML, search and the PDF
         env:
           RM1_DRAFT: ${{ inputs.edits }}
@@ -57,10 +59,10 @@ jobs:
           RM1_DRAFT: ${{ inputs.edits }}
         run: |
           set -eu
-          summary=$(node -p "process.env.RM1_DRAFT==='install'?'Enable lecturer editing across Module 1':JSON.parse(process.env.RM1_DRAFT).summary")
+          summary=$(node -p "process.env.RM1_DRAFT==='install'?'Refresh RM1 lecturer editing across modules':JSON.parse(process.env.RM1_DRAFT).summary")
           git config user.name "$GITHUB_ACTOR"
           git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
-          git add -- site/modules/01-simple-linear-regression/*.qmd docs/site/modules/01-simple-linear-regression docs/site/search.json docs/site/site_libs/bootstrap/bootstrap-*.min.css
+          git add -- site/modules docs/site/modules docs/site/search.json docs/site/site_libs/bootstrap/bootstrap-*.min.css
           git commit -m "$summary"
           git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/main
           gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
@@ -70,7 +72,8 @@ jobs:
           RM1_DRAFT: ${{ inputs.edits }}
         run: |
           slug=$(node -p "process.env.RM1_DRAFT==='install'?'what-is-regression':JSON.parse(process.env.RM1_DRAFT).slug")
-          folder=site/modules/01-simple-linear-regression
+          module=$(node -p "process.env.RM1_DRAFT==='install'?'01-simple-linear-regression':JSON.parse(process.env.RM1_DRAFT).moduleId || '01-simple-linear-regression'")
+          folder="site/modules/$module"
           for attempt in {1..36}; do
             if curl -fsSL "https://atpinto.github.io/RM1/$folder/$slug.html?rev=$GITHUB_RUN_ID" -o /tmp/page && cmp -s /tmp/page "docs/$folder/$slug.html" &&
                curl -fsSL "https://atpinto.github.io/RM1/$folder/index.pdf?rev=$GITHUB_RUN_ID" -o /tmp/notes && cmp -s /tmp/notes "docs/$folder/index.pdf"; then
