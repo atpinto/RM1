@@ -234,3 +234,42 @@ document.addEventListener("DOMContentLoaded", function () {
   title.insertAdjacentElement("afterend", btn);
 });
 </script>
+<script>
+// Readings: a ::: {.reading-popup data-title="..."} div holds the original
+// description of a reading (from the old book chapters). It is moved into a
+// Bootstrap pop-up, and a "More about this reading" button is added to the
+// last reading box (.reading) before it.
+document.addEventListener("DOMContentLoaded", function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".reading"));
+  document.querySelectorAll(".reading-popup").forEach(function (pop, n) {
+    var box = null;
+    boxes.forEach(function (b) {
+      if (b.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_FOLLOWING) box = b;
+    });
+    if (!box) return;
+    var id = "reading-popup-" + (n + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal";
+    modal.id = id;
+    modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div></div></div>';
+    modal.querySelector(".modal-title").textContent = pop.dataset.title || "About this reading";
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "popup-link";
+    btn.setAttribute("data-bs-toggle", "modal");
+    btn.setAttribute("data-bs-target", "#" + id);
+    btn.textContent = "More about this reading";
+    var p = document.createElement("p");
+    p.appendChild(btn);
+    box.appendChild(p);
+  });
+});
+</script>
