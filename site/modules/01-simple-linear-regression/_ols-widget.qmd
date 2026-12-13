@@ -18,8 +18,7 @@ cat(sprintf('<script>window.OLS_DATA = [%s];\nwindow.OLS_DATA_B = [%s];</script>
 <style>
 .olsw-pair { container-type:inline-size; margin:1.25rem 0 1.75rem; }
 .olsw-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.9rem; align-items:start; }
-/* Two plots side by side whenever the column has room; plot A keeps the left half
-   even when plot B is hidden, so the layout does not jump when B appears. */
+/* Two plots side by side whenever the column has room. */
 @container (min-width: 620px) { .olsw-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
 @container (max-width: 619.98px) { .olsw { max-width:460px; } }
 .olsw { --g:#637238; --o:#D55E00; --b:#0072B2; --line:#c0392b; --mut:#6c757d;
@@ -67,13 +66,12 @@ cat(sprintf('<script>window.OLS_DATA = [%s];\nwindow.OLS_DATA_B = [%s];</script>
   <div class="olsw-ctl">
     <label><input type="checkbox" data-o="res" checked> Show residuals</label>
     <label><input type="checkbox" data-o="sq"> Show squared residuals</label>
-    <label><input type="checkbox" data-o="you"> Fit your own line</label>
     <button type="button" data-o="reset">Reset</button>
   </div>
   <div class="olsw-note">Drag a point · click empty space to add a point · double-click (or double-tap) a point to remove it</div>
 </div>
 
-<div class="olsw" id="olsw-b" hidden>
+<div class="olsw" id="olsw-b">
   <h4>Fit your own line (30 other women)</h4>
   <div class="olsw-top"><span class="olsw-eq you" data-r="eq"></span><span class="olsw-stat" data-r="stat"></span></div>
   <svg viewBox="0 0 460 330" role="img"
@@ -246,19 +244,13 @@ cat(sprintf('<script>window.OLS_DATA = [%s];\nwindow.OLS_DATA_B = [%s];</script>
   svgB.addEventListener("pointercancel", function () { hdrag = null; });
 
   // ---------- Controls ----------
-  A.querySelectorAll("input[data-o]").forEach(function (c) {
-    c.addEventListener("change", function () {
-      if (c.dataset.o !== "you") return drawA();
-      B.hidden = !c.checked;
-      if (c.checked) { resetYou(); drawB(); B.scrollIntoView({behavior: "smooth", block: "nearest"}); }
-    });
-  });
+  A.querySelectorAll("input[data-o]").forEach(function (c) { c.addEventListener("change", drawA); });
   B.querySelectorAll("input[data-o]").forEach(function (c) { c.addEventListener("change", drawB); });
   A.querySelector('[data-o="reset"]').addEventListener("click", function () { pts = copy(START); drawA(); drawB(); });
   B.querySelector('[data-o="reset"]').addEventListener("click", function () { resetYou(); drawB(); });
   B.querySelector('[data-o="reveal"]').addEventListener("click", function () { revealed = !revealed; drawB(); });
 
-  pts = copy(START); resetYou(); drawA();
+  pts = copy(START); resetYou(); drawA(); drawB();
 })();
 </script>
 ```
