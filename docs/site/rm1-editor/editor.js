@@ -22,7 +22,7 @@ document.addEventListener('DOMContentLoaded',()=>{
       return 'RM1MATH'+(math.length-1)+'END'
     })
     const md=window.markdownit({html:false,linkify:false})
-    return md.renderInline(masked).replace(/RM1MATH(\d+)END/g,(_,n)=>md.utils.escapeHtml(math[n]||''))
+    return masked.split(/\n[ \t]*\n(?:[ \t]*\n)*/).map(p=>md.renderInline(p.trim())).join('<br><br>').replace(/RM1MATH(\d+)END/g,(_,n)=>md.utils.escapeHtml(math[n]||''))
   }
   function paint(b){
     const el=document.querySelector('[data-rm-edit="'+b.i+'"]')
@@ -153,7 +153,18 @@ document.addEventListener('DOMContentLoaded',()=>{
     status.setAttribute('role','status')
     refresh()
     async function submit(action){
-      const value=draft.value
+      const value=draft.value.trim()
+      if(value!==draft.value)draft.value=value
+      if(value.includes('\n')&&block.mode!=='equation'){
+        if(block.kind!=='Paragraph'||block.value.includes('⟦')||block.value.includes('\x60')){
+          status.textContent='Keep this field on one line. Only ordinary paragraphs can be split.'
+          return
+        }
+        if(value.split(/\n[ \t]*\n(?:[ \t]*\n)*/).some(p=>p.includes('\n'))){
+          status.textContent='Leave a blank line between paragraphs.'
+          return
+        }
+      }
       if(action==='save'){
         if(!note.value.trim()){status.textContent='Add a change summary.';return}
         summary=note.value.trim()

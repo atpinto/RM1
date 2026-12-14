@@ -27,10 +27,29 @@ export function install(root,slug,id){
   writeFileSync(join(root,file),mark(html,blocks).replace('</body>',()=>assets+'</body>'))
   return blocks.length
 }
+// A layout-only change (for example a new banner) can move every byte
+// offset without changing the ordered fields shown by the published editor.
+// Only trust a matching snapshot from this checkout, never a client-supplied map.
+function sameSnapshot(root,page,draft){
+  const data=read(join(root,page.file)).match(/<script id="rm1-data" type="application\/json">([\s\S]*?)<\/script>/)?.[1]
+  if(!data)return false
+  const saved=JSON.parse(data)
+  return saved.version===draft.version && saved.slug===draft.slug &&
+    saved.src===page.src && saved.blocks.length===page.blocks.length &&
+    page.blocks.every(({i,kind,value,mode},index)=>{
+      const old=saved.blocks[index]
+      return old.i===i && old.kind===kind && old.mode===mode && old.value===value
+    })
+}
+export function parts(value){
+  if(typeof value!=='string'||value.length>5000)throw Error('Invalid draft text')
+  return value.split(/\n[ \t]*\n(?:[ \t]*\n)*/).map(p=>p.trim())
+}
 export function apply(root,draft){
   const {slug,version,changes,summary}=draft
-  const {blocks,sources,html,version:current}=model(root,slug,draft.moduleId)
-  if(current!==version)throw Error('Page has changed. Refresh and reapply your edits to the latest version.')
+  const page=model(root,slug,draft.moduleId)
+  const {blocks,sources,html,version:current}=page
+  if(current!==version&&!sameSnapshot(root,page,draft))throw Error('Page has changed. Refresh and reapply your edits to the latest version.')
   if(typeof summary!=='string'||!summary.trim()||summary.length>100||/[\x00-\x1f]/.test(summary))throw Error('Invalid summary')
   if(!Array.isArray(changes)||!changes.length||changes.length>blocks.length)throw Error('Invalid edits')
   const seen=new Set()
@@ -39,8 +58,16 @@ export function apply(root,draft){
     const b=blocks[i]
     if(!Number.isInteger(i)||!b||seen.has(i)||b.value===value)throw Error('Invalid field')
     seen.add(i)
-    const result=revise(b,value,sources[b.file],html)
-    sources[b.file]=result.source
+    const paragraphs=parts(value)
+    if(paragraphs.length===1){
+      sources[b.file]=revise(b,value,sources[b.file],html).source
+    }else{
+      if(b.kind!=='Paragraph'||b.mode!=='text'||b.tokens?.length||b.value.includes('\x60'))
+        throw Error('Only ordinary paragraphs can be split. Keep code, references and other fields together.')
+      const source=sources[b.file]
+      for(const section of paragraphs)revise(b,section,source,html)
+      sources[b.file]=source.slice(0,b.start)+paragraphs.join('\n\n')+source.slice(b.end)
+    }
     touched.add(b.file)
   }
   for(const file of touched)writeFileSync(join(root,file),sources[file])

@@ -3,7 +3,7 @@ import {resolve,join,dirname} from 'node:path'
 import {tmpdir} from 'node:os'
 import {build} from './build.mjs'
 import {course,select} from './course.mjs'
-import {model,apply,install,strip} from './model.mjs'
+import {model,apply,install,strip,parts} from './model.mjs'
 const root=process.cwd()
 if(process.argv[2]==='install'){
   console.log('home',install(root,'index','home'))
@@ -19,6 +19,7 @@ if(!pages.includes(slug))throw Error("Unsupported page")
 const temp=mkdtempSync(join(tmpdir(),'rm1-render-'))
 try{
   for(const name of ['site','docs/site'])cpSync(name,join(temp,name),{recursive:true})
+  const before=model(root,slug,id)
   const files=apply(temp,draft)
   for(const p of pages){
     const f=join(temp,'docs/site',folder,p+'.html')
@@ -33,7 +34,12 @@ try{
   }
   const after=model(root,slug,id)
   for(const change of draft.changes){
-    if(!after.blocks.some(b=>b.value===change.value))throw Error('An edited field is missing after rendering. Review the Markdown.')
+    const original=before.blocks[change.i]
+    const values=parts(change.value)
+    if(!after.blocks.some((b,i)=>values.every((value,j)=>{
+      const field=after.blocks[i+j]
+      return field?.file===original.file && field.kind===original.kind && field.value===value
+    })))throw Error('An edited field is missing after rendering. Review the Markdown.')
   }
   install(root,slug,id)
 }finally{rmSync(temp,{recursive:true,force:true})}
