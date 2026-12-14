@@ -83,7 +83,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-820765d88cb2725119e7dfa6593e5d06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-30ebbbff4d9ef2293d43afe5de8faac7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -1359,6 +1359,100 @@ document.addEventListener("DOMContentLoaded", function () {
   title.insertAdjacentElement("afterend", btn);
 });
 </script>
+<script>
+// Readings: a ::: {.reading-popup data-title="..."} div holds the original
+// description of a reading (from the old book chapters). It is moved into a
+// Bootstrap pop-up, and a "More about this reading" button is added to the
+// last reading box (.reading) before it.
+document.addEventListener("DOMContentLoaded", function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".reading"));
+  document.querySelectorAll(".reading-popup").forEach(function (pop, n) {
+    var box = null;
+    boxes.forEach(function (b) {
+      if (b.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_FOLLOWING) box = b;
+    });
+    if (!box) return;
+    var id = "reading-popup-" + (n + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal";
+    modal.id = id;
+    modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div></div></div>';
+    modal.querySelector(".modal-title").textContent = pop.dataset.title || "About this reading";
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "popup-link";
+    btn.setAttribute("data-bs-toggle", "modal");
+    btn.setAttribute("data-bs-target", "#" + id);
+    btn.textContent = "More about this reading";
+    var p = document.createElement("p");
+    p.appendChild(btn);
+    box.appendChild(p);
+  });
+});
+</script>
+<script>
+// Clickable plot galleries (module 3.4 diagnostic plots): each
+// ::: {.diag-item data-popup="ID"} thumbnail opens the ::: {#ID .diag-popup}
+// div in a Bootstrap pop-up. The popup's [..]{.diag-pop-title} line becomes the
+// pop-up title. In the PDF the .diag-popup divs are printed in place.
+document.addEventListener("DOMContentLoaded", function () {
+  function unwrapLightbox(root) {
+    root.querySelectorAll("a.lightbox").forEach(function (a) {
+      while (a.firstChild) a.parentNode.insertBefore(a.firstChild, a);
+      a.remove();
+    });
+  }
+  document.querySelectorAll(".diag-popup[id]").forEach(function (pop) {
+    var id = pop.id + "-modal";
+    var t = pop.querySelector(".diag-pop-title");
+    var title = t ? t.textContent.trim() : "";
+    if (t) { var tp = t.closest("p"); (tp && pop.contains(tp) ? tp : t).remove(); }
+    unwrapLightbox(pop);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal diag-modal";
+    modal.id = id; modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div>' +
+      '<div class="modal-footer"><button type="button" class="rm1-qc-close" data-bs-dismiss="modal">Back to the notes</button></div>' +
+      '</div></div>';
+    modal.querySelector(".modal-title").textContent = title;
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+  });
+  document.querySelectorAll(".diag-item[data-popup]").forEach(function (it) {
+    var m = document.getElementById(it.dataset.popup + "-modal");
+    if (!m) return;
+    unwrapLightbox(it);
+    it.setAttribute("role", "button");
+    it.tabIndex = 0;
+    it.setAttribute("data-bs-toggle", "modal");
+    it.setAttribute("data-bs-target", "#" + m.id);
+    it.setAttribute("aria-label", "Open a larger, annotated version: " + it.textContent.trim());
+    var badge = document.createElement("span");
+    badge.className = "diag-badge";
+    badge.innerHTML = '<i class="bi bi-zoom-in" aria-hidden="true"></i> Click for detail';
+    var img = it.querySelector("img");
+    var holder = img ? (img.closest(".cell-output-display, figure, p") || img.parentNode) : it;
+    holder.classList.add("diag-thumb");
+    holder.appendChild(badge);
+    it.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bootstrap.Modal.getOrCreateInstance(m).show(); }
+    });
+  });
+});
+</script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->
 <style>
 .key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
@@ -1904,5 +1998,5 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
-<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/02-checking-assumptions/_log-both.qmd","version":"9bb448190fa4c9764f74d5acc6522f85f6f21092d09d265b11da57328f55722b","slug":"log-both","moduleId":"02-checking-assumptions","label":"Module 2","blocks":[{"i":0,"kind":"Page title","value":"2.4 Log-transforming the outcome and the covariate","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 2: Checking assumptions","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"When both are logged, $\\log Y = \\beta_0 + \\beta_1 \\log x$, the slope acts on **multiplicative** changes in $x$: doubling $x$ multiplies the geometric mean of $Y$ by $2^{\\beta_1}$, and a $k$-fold change multiplies it by $k^{\\beta_1}$.","mode":"text"},{"i":3,"kind":"Margin note","value":"**Optional reading:** Book sections 4.7.5 to 4.7.6 (pp. 128–130), for another way of explaining log-transformed results, as percentage changes.","mode":"text"},{"i":4,"kind":"Figure caption","value":"Brain weight against body weight for 62 mammals. On the original scale (left) almost every species is crushed into the bottom-left corner by the two elephants. After logging both variables (right) the species spread out along a straight line.","mode":"quoted"},{"i":5,"kind":"Figure caption","value":"Original scale","mode":"quoted"},{"i":6,"kind":"Figure caption","value":"Both variables logged","mode":"quoted"},{"i":7,"kind":"Paragraph","value":"Adding a constant to $\\log x$ multiplies $x$, so compare a species with twice the body weight:","mode":"text"},{"i":8,"kind":"Equation","value":"\\frac{\\text{GM}(Y \\mid 2x)}{\\text{GM}(Y \\mid x)}\n= \\frac{e^{\\beta_0+\\beta_1\\log(2x)}}{e^{\\beta_0+\\beta_1\\log x}}\n= \\frac{e^{\\beta_0}(2x)^{\\beta_1}}{e^{\\beta_0}x^{\\beta_1}}\n= 2^{\\beta_1}.","mode":"equation"},{"i":9,"kind":"Paragraph","value":"The estimated slope is $\\hat\\beta_1 = ⟦1: 0.752⟧$, so $2^{⟦2: 0.752⟧} = ⟦3: 1.68⟧$. The 95% confidence interval for $2^{\\beta_1}$ comes from raising 2 to the power of the limits of the CI for $\\beta_1$ (⟦4: 0.695⟧ to ⟦5: 0.809⟧).","mode":"text"},{"i":10,"kind":"Paragraph","value":"**Interpretation:** for each doubling of body weight, the geometric mean brain weight of mammals is ⟦1: 1.68⟧ times as high, or ⟦2: 68⟧% higher (95% CI: ⟦3: 1.62⟧ to ⟦4: 1.75⟧ times).","mode":"text"},{"i":11,"kind":"Paragraph","value":"Usually transforming $x$ matters less than transforming $Y$. The model takes the $x$ values as given and makes no assumption about their distribution, so there is no need for a symmetric $x$. This example is extreme. Very skewed $x$ values are undesirable for another reason, which you will meet in Module 3: one or two points far from the rest (here the elephants) can have a large influence on the fitted line.","mode":"text"},{"i":12,"kind":"Heading","value":"Quick check","mode":"text"},{"i":13,"kind":"Quiz","value":"Mean length of stay increases by 0.08 days per year of age","mode":"quoted"},{"i":14,"kind":"Quiz","value":"The geometric mean length of stay is about 8% higher for each extra year of age","mode":"quoted"},{"i":15,"kind":"Quiz","value":"Length of stay is 8% higher for every patient who is one year older","mode":"quoted"},{"i":16,"kind":"Quiz","value":"The model is for $\\log$(length of stay), so 0.08 is a change on the log scale. Back-transformed it acts multiplicatively, on the geometric mean.","mode":"quoted"},{"i":17,"kind":"Quiz","value":"The model describes the geometric mean of groups of patients, not what happens to each individual patient.","mode":"quoted"},{"i":18,"kind":"Quiz","value":"A regression of $\\log$(length of stay in days) on age (years) gives $\\hat\\beta_1 = 0.08$. Which interpretation is right?","mode":"quoted"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
+<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/02-checking-assumptions/_log-both.qmd","version":"064573e597cda9880725ae468fd7550361e204f9834af9d1be5489afbf042015","slug":"log-both","moduleId":"02-checking-assumptions","label":"Module 2","blocks":[{"i":0,"kind":"Page title","value":"2.4 Log-transforming the outcome and the covariate","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 2: Checking assumptions","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"When both are logged, $\\log Y = \\beta_0 + \\beta_1 \\log x$, the slope acts on **multiplicative** changes in $x$: doubling $x$ multiplies the geometric mean of $Y$ by $2^{\\beta_1}$, and a $k$-fold change multiplies it by $k^{\\beta_1}$.","mode":"text"},{"i":3,"kind":"Margin note","value":"**Optional reading:** Book sections 4.7.5 to 4.7.6 (pp. 128–130), for another way of explaining log-transformed results, as percentage changes.","mode":"text"},{"i":4,"kind":"Figure caption","value":"Brain weight against body weight for 62 mammals. On the original scale (left) almost every species is crushed into the bottom-left corner by the two elephants. After logging both variables (right) the species spread out along a straight line.","mode":"quoted"},{"i":5,"kind":"Figure caption","value":"Original scale","mode":"quoted"},{"i":6,"kind":"Figure caption","value":"Both variables logged","mode":"quoted"},{"i":7,"kind":"Paragraph","value":"Adding a constant to $\\log x$ multiplies $x$, so compare a species with twice the body weight:","mode":"text"},{"i":8,"kind":"Equation","value":"\\frac{\\text{GM}(Y \\mid 2x)}{\\text{GM}(Y \\mid x)}\n= \\frac{e^{\\beta_0+\\beta_1\\log(2x)}}{e^{\\beta_0+\\beta_1\\log x}}\n= \\frac{e^{\\beta_0}(2x)^{\\beta_1}}{e^{\\beta_0}x^{\\beta_1}}\n= 2^{\\beta_1}.","mode":"equation"},{"i":9,"kind":"Paragraph","value":"The estimated slope is $\\hat\\beta_1 = ⟦1: 0.752⟧$, so $2^{⟦2: 0.752⟧} = ⟦3: 1.68⟧$. The 95% confidence interval for $2^{\\beta_1}$ comes from raising 2 to the power of the limits of the CI for $\\beta_1$ (⟦4: 0.695⟧ to ⟦5: 0.809⟧).","mode":"text"},{"i":10,"kind":"Paragraph","value":"**Interpretation:** for each doubling of body weight, the geometric mean brain weight of mammals is ⟦1: 1.68⟧ times as high, or ⟦2: 68⟧% higher (95% CI: ⟦3: 1.62⟧ to ⟦4: 1.75⟧ times).","mode":"text"},{"i":11,"kind":"Paragraph","value":"Usually transforming $x$ matters less than transforming $Y$. The model takes the $x$ values as given and makes no assumption about their distribution, so there is no need for a symmetric $x$. This example is extreme. Very skewed $x$ values are undesirable for another reason, which you will meet in Module 3: one or two points far from the rest (here the elephants) can have a large influence on the fitted line.","mode":"text"},{"i":12,"kind":"Heading","value":"Quick check","mode":"text"},{"i":13,"kind":"Quiz","value":"Mean length of stay increases by 0.08 days per year of age","mode":"quoted"},{"i":14,"kind":"Quiz","value":"The geometric mean length of stay is about 8% higher for each extra year of age","mode":"quoted"},{"i":15,"kind":"Quiz","value":"Length of stay is 8% higher for every patient who is one year older","mode":"quoted"},{"i":16,"kind":"Quiz","value":"The model is for $\\log$(length of stay), so 0.08 is a change on the log scale. Back-transformed it acts multiplicatively, on the geometric mean.","mode":"quoted"},{"i":17,"kind":"Quiz","value":"The model describes the geometric mean of groups of patients, not what happens to each individual patient.","mode":"quoted"},{"i":18,"kind":"Quiz","value":"A regression of $\\log$(length of stay in days) on age (years) gives $\\hat\\beta_1 = 0.08$. Which interpretation is right?","mode":"quoted"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
 </body></html>

@@ -83,7 +83,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-193cbba59ad42ee181c441d077d079fd.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-30ebbbff4d9ef2293d43afe5de8faac7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -1489,6 +1489,61 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 });
 </script>
+<script>
+// Clickable plot galleries (module 3.4 diagnostic plots): each
+// ::: {.diag-item data-popup="ID"} thumbnail opens the ::: {#ID .diag-popup}
+// div in a Bootstrap pop-up. The popup's [..]{.diag-pop-title} line becomes the
+// pop-up title. In the PDF the .diag-popup divs are printed in place.
+document.addEventListener("DOMContentLoaded", function () {
+  function unwrapLightbox(root) {
+    root.querySelectorAll("a.lightbox").forEach(function (a) {
+      while (a.firstChild) a.parentNode.insertBefore(a.firstChild, a);
+      a.remove();
+    });
+  }
+  document.querySelectorAll(".diag-popup[id]").forEach(function (pop) {
+    var id = pop.id + "-modal";
+    var t = pop.querySelector(".diag-pop-title");
+    var title = t ? t.textContent.trim() : "";
+    if (t) { var tp = t.closest("p"); (tp && pop.contains(tp) ? tp : t).remove(); }
+    unwrapLightbox(pop);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal diag-modal";
+    modal.id = id; modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div>' +
+      '<div class="modal-footer"><button type="button" class="rm1-qc-close" data-bs-dismiss="modal">Back to the notes</button></div>' +
+      '</div></div>';
+    modal.querySelector(".modal-title").textContent = title;
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+  });
+  document.querySelectorAll(".diag-item[data-popup]").forEach(function (it) {
+    var m = document.getElementById(it.dataset.popup + "-modal");
+    if (!m) return;
+    unwrapLightbox(it);
+    it.setAttribute("role", "button");
+    it.tabIndex = 0;
+    it.setAttribute("data-bs-toggle", "modal");
+    it.setAttribute("data-bs-target", "#" + m.id);
+    it.setAttribute("aria-label", "Open a larger, annotated version: " + it.textContent.trim());
+    var badge = document.createElement("span");
+    badge.className = "diag-badge";
+    badge.innerHTML = '<i class="bi bi-zoom-in" aria-hidden="true"></i> Click for detail';
+    var img = it.querySelector("img");
+    var holder = img ? (img.closest(".cell-output-display, figure, p") || img.parentNode) : it;
+    holder.classList.add("diag-thumb");
+    holder.appendChild(badge);
+    it.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bootstrap.Modal.getOrCreateInstance(m).show(); }
+    });
+  });
+});
+</script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->
 <style>
 .key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
@@ -2034,5 +2089,5 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
-<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/03-binary-covariates-outliers/_measures.qmd","version":"7da1c294136bba0831350fd0a8fcaf0628b27dbbaec6986df7d077061fc566a9","slug":"measures","moduleId":"03-binary-covariates-outliers","label":"Module 3","blocks":[{"i":0,"kind":"Page title","value":"3.3 Measuring leverage and influence","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 3: Binary covariates, outliers and influential observations","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"**Leverage** $h_i$ measures how far $x_i$ is from the other $x$ values. **DFBETA** is the change in a coefficient when observation $i$ is deleted. **Cook's distance** $D_i$ combines leverage and the residual into one number for the overall influence of observation $i$.","mode":"text"},{"i":3,"kind":"Margin note","value":"**Reading:** Book section 4.7.4, \"Outlying, high leverage, and influential points\" (pp. 124–128), which adds DFBETA plots. It appears after multiple regression (Module 4) is introduced, but only a few parts refer to more than one covariate.","mode":"text"},{"i":4,"kind":"Paragraph","value":"This reading supplements the notes with emphasis on the DFBETA plots. Note that this subsection appears in the book after the extension of simple linear regression to the use of multiple independent variables (covariates) in the regression model, which we have not yet covered (Module 4). However, there are only a few references to the multiple linear regression case.","mode":"text"},{"i":5,"kind":"Paragraph","value":"We use a tiny simulated dataset with 10 observations, where the 10th value of $x$ was chosen to be far from the others.","mode":"text"},{"i":6,"kind":"Paragraph","value":"Stata's random number generator is different from R's, so the numbers in Stata will not match the R output on this page, but the pattern is the same: observation 10 stands out.","mode":"text"},{"i":7,"kind":"Heading","value":"Leverage","mode":"text"},{"i":8,"kind":"Paragraph","value":"The leverage of observation $i$ in simple linear regression is","mode":"text"},{"i":9,"kind":"Equation","value":"h_i = \\frac{1}{n} + \\frac{(x_i - \\bar x)^2}{\\sum_{j=1}^n (x_j - \\bar x)^2}.","mode":"equation"},{"i":10,"kind":"Paragraph","value":"It depends only on the $x$ values, not on $Y$. It is smallest, $1/n$, for a point at $x_i = \\bar x$, and it can be at most 1. The leverages always add up to the number of coefficients $p$ ($p = 2$ in simple linear regression), so their average is $p/n$. A common rule of thumb flags points with $h_i > 2p/n$, which is $4/n$ here.","mode":"text"},{"i":11,"kind":"Paragraph","value":"Observation 10 has leverage ⟦1: 0.86⟧, close to the maximum of 1, far above $4/n = 0.4$. All the others are between 0.10 and 0.17.","mode":"text"},{"i":12,"kind":"Heading","value":"DFBETA: how much does each coefficient change?","mode":"text"},{"i":13,"kind":"Paragraph","value":"Fit the regression $n$ times, leaving out one observation each time, and record how much each coefficient changes. The difference between the estimate from all the data and the estimate without observation $i$ is called **DFBETA**:","mode":"text"},{"i":14,"kind":"Equation","value":"\\text{DFBETA}_{1,i} = \\hat\\beta_1 - \\hat\\beta_{1(-i)},","mode":"equation"},{"i":15,"kind":"Paragraph","value":"where $\\hat\\beta_{1(-i)}$ is the slope estimated without observation $i$ (and the same for $\\beta_0$).","mode":"text"},{"i":16,"kind":"Paragraph","value":"Stata has no built-in command for the unstandardised DFBETA, so the code below refits the model without each observation in turn.","mode":"text"},{"i":17,"kind":"Paragraph","value":"Without observation 10 the slope changes by ⟦1: -0.13⟧, from ⟦2: 1.75⟧ to ⟦3: 1.88⟧.","mode":"text"},{"i":18,"kind":"Paragraph","value":"DFBETA is in the units of the coefficient, so whether a change is large depends on the scale of the data. The **standardised** version, DFBETAS, divides it by the standard error of the coefficient (estimated without observation $i$). It tells you by how many standard errors the coefficient moves when the observation is left out. Common cut-offs are $|\\text{DFBETAS}| > 1$ in small datasets and $|\\text{DFBETAS}| > 2/\\sqrt{n}$ in large ones (Belsley, Kuh and Welsch, 1980).","mode":"text"},{"i":19,"kind":"Paragraph","value":"Observation 10 moves the slope by ⟦1: 1.04⟧ standard errors, above the cut-off of 1 for a dataset this small, so it is influential for the slope.","mode":"text"},{"i":20,"kind":"Heading","value":"Cook's distance","mode":"text"},{"i":21,"kind":"Paragraph","value":"Cook's distance summarises how much **all the fitted values** change when observation $i$ is removed:","mode":"text"},{"i":22,"kind":"Equation","value":"D_i = \\frac{\\sum_{j=1}^n \\big(\\hat Y_j - \\hat Y_{j(-i)}\\big)^2}{p\\,\\hat\\sigma^2}\n\\;=\\; \\frac{r_i^2}{p}\\cdot\\frac{h_i}{1 - h_i},","mode":"equation"},{"i":23,"kind":"Paragraph","value":"where $\\hat Y_{j(-i)}$ is the fitted value for observation $j$ from the model without observation $i$, $p = 2$ is the number of coefficients, and $r_i$ is the standardised residual. The second form shows that Cook's distance is large when the residual is large **and** the leverage is high. A common rule of thumb flags $D_i > 4/n$; a stricter one flags $D_i > 1$.","mode":"text"},{"i":24,"kind":"Paragraph","value":"Observation 10 has $D_{10} = ⟦1: 0.68⟧$, above $4/n = 0.4$. It deserves a closer look.","mode":"text"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
+<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/03-binary-covariates-outliers/_measures.qmd","version":"ea99350a6e80c1f9e7ce814c18a480682030230d6ad7f34c75af7003443f5f08","slug":"measures","moduleId":"03-binary-covariates-outliers","label":"Module 3","blocks":[{"i":0,"kind":"Page title","value":"3.3 Measuring leverage and influence","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 3: Binary covariates, outliers and influential observations","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"**Leverage** $h_i$ measures how far $x_i$ is from the other $x$ values. **DFBETA** is the change in a coefficient when observation $i$ is deleted. **Cook's distance** $D_i$ combines leverage and the residual into one number for the overall influence of observation $i$.","mode":"text"},{"i":3,"kind":"Margin note","value":"**Reading:** Book section 4.7.4, \"Outlying, high leverage, and influential points\" (pp. 124–128), which adds DFBETA plots. It appears after multiple regression (Module 4) is introduced, but only a few parts refer to more than one covariate.","mode":"text"},{"i":4,"kind":"Paragraph","value":"This reading supplements the notes with emphasis on the DFBETA plots. Note that this subsection appears in the book after the extension of simple linear regression to the use of multiple independent variables (covariates) in the regression model, which we have not yet covered (Module 4). However, there are only a few references to the multiple linear regression case.","mode":"text"},{"i":5,"kind":"Paragraph","value":"We use a tiny simulated dataset with 10 observations, where the 10th value of $x$ was chosen to be far from the others.","mode":"text"},{"i":6,"kind":"Paragraph","value":"Stata's random number generator is different from R's, so the numbers in Stata will not match the R output on this page, but the pattern is the same: observation 10 stands out.","mode":"text"},{"i":7,"kind":"Heading","value":"Leverage","mode":"text"},{"i":8,"kind":"Paragraph","value":"The leverage of observation $i$ in simple linear regression is","mode":"text"},{"i":9,"kind":"Equation","value":"h_i = \\frac{1}{n} + \\frac{(x_i - \\bar x)^2}{\\sum_{j=1}^n (x_j - \\bar x)^2}.","mode":"equation"},{"i":10,"kind":"Paragraph","value":"It depends only on the $x$ values, not on $Y$. It is smallest, $1/n$, for a point at $x_i = \\bar x$, and it can be at most 1. The leverages always add up to the number of coefficients $p$ ($p = 2$ in simple linear regression), so their average is $p/n$. A common rule of thumb flags points with $h_i > 2p/n$, which is $4/n$ here.","mode":"text"},{"i":11,"kind":"Paragraph","value":"Observation 10 has leverage ⟦1: 0.86⟧, close to the maximum of 1, far above $4/n = 0.4$. All the others are between 0.10 and 0.17.","mode":"text"},{"i":12,"kind":"Heading","value":"DFBETA: how much does each coefficient change?","mode":"text"},{"i":13,"kind":"Paragraph","value":"Fit the regression $n$ times, leaving out one observation each time, and record how much each coefficient changes. The difference between the estimate from all the data and the estimate without observation $i$ is called **DFBETA**:","mode":"text"},{"i":14,"kind":"Equation","value":"\\text{DFBETA}_{1,i} = \\hat\\beta_1 - \\hat\\beta_{1(-i)},","mode":"equation"},{"i":15,"kind":"Paragraph","value":"where $\\hat\\beta_{1(-i)}$ is the slope estimated without observation $i$ (and the same for $\\beta_0$).","mode":"text"},{"i":16,"kind":"Paragraph","value":"Stata has no built-in command for the unstandardised DFBETA, so the code below refits the model without each observation in turn.","mode":"text"},{"i":17,"kind":"Paragraph","value":"Without observation 10 the slope changes by ⟦1: -0.13⟧, from ⟦2: 1.75⟧ to ⟦3: 1.88⟧.","mode":"text"},{"i":18,"kind":"Paragraph","value":"DFBETA is in the units of the coefficient, so whether a change is large depends on the scale of the data. The **standardised** version, DFBETAS, divides it by the standard error of the coefficient (estimated without observation $i$). It tells you by how many standard errors the coefficient moves when the observation is left out. Common cut-offs are $|\\text{DFBETAS}| > 1$ in small datasets and $|\\text{DFBETAS}| > 2/\\sqrt{n}$ in large ones (Belsley, Kuh and Welsch, 1980).","mode":"text"},{"i":19,"kind":"Paragraph","value":"Observation 10 moves the slope by ⟦1: 1.04⟧ standard errors, above the cut-off of 1 for a dataset this small, so it is influential for the slope.","mode":"text"},{"i":20,"kind":"Heading","value":"Cook's distance","mode":"text"},{"i":21,"kind":"Paragraph","value":"Cook's distance summarises how much **all the fitted values** change when observation $i$ is removed:","mode":"text"},{"i":22,"kind":"Equation","value":"D_i = \\frac{\\sum_{j=1}^n \\big(\\hat Y_j - \\hat Y_{j(-i)}\\big)^2}{p\\,\\hat\\sigma^2}\n\\;=\\; \\frac{r_i^2}{p}\\cdot\\frac{h_i}{1 - h_i},","mode":"equation"},{"i":23,"kind":"Paragraph","value":"where $\\hat Y_{j(-i)}$ is the fitted value for observation $j$ from the model without observation $i$, $p = 2$ is the number of coefficients, and $r_i$ is the standardised residual. The second form shows that Cook's distance is large when the residual is large **and** the leverage is high. A common rule of thumb flags $D_i > 4/n$; a stricter one flags $D_i > 1$.","mode":"text"},{"i":24,"kind":"Paragraph","value":"Observation 10 has $D_{10} = ⟦1: 0.68⟧$, above $4/n = 0.4$. It deserves a closer look.","mode":"text"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
 </body></html>

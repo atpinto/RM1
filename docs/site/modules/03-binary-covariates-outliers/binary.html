@@ -83,7 +83,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-820765d88cb2725119e7dfa6593e5d06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-30ebbbff4d9ef2293d43afe5de8faac7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script src="../../site_libs/quarto-contrib/glightbox/glightbox.min.js"></script>
 <link href="../../site_libs/quarto-contrib/glightbox/glightbox.min.css" rel="stylesheet">
 <link href="../../site_libs/quarto-contrib/glightbox/lightbox.css" rel="stylesheet">
@@ -1636,6 +1636,100 @@ document.addEventListener("DOMContentLoaded", function () {
   title.insertAdjacentElement("afterend", btn);
 });
 </script>
+<script>
+// Readings: a ::: {.reading-popup data-title="..."} div holds the original
+// description of a reading (from the old book chapters). It is moved into a
+// Bootstrap pop-up, and a "More about this reading" button is added to the
+// last reading box (.reading) before it.
+document.addEventListener("DOMContentLoaded", function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".reading"));
+  document.querySelectorAll(".reading-popup").forEach(function (pop, n) {
+    var box = null;
+    boxes.forEach(function (b) {
+      if (b.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_FOLLOWING) box = b;
+    });
+    if (!box) return;
+    var id = "reading-popup-" + (n + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal";
+    modal.id = id;
+    modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div></div></div>';
+    modal.querySelector(".modal-title").textContent = pop.dataset.title || "About this reading";
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "popup-link";
+    btn.setAttribute("data-bs-toggle", "modal");
+    btn.setAttribute("data-bs-target", "#" + id);
+    btn.textContent = "More about this reading";
+    var p = document.createElement("p");
+    p.appendChild(btn);
+    box.appendChild(p);
+  });
+});
+</script>
+<script>
+// Clickable plot galleries (module 3.4 diagnostic plots): each
+// ::: {.diag-item data-popup="ID"} thumbnail opens the ::: {#ID .diag-popup}
+// div in a Bootstrap pop-up. The popup's [..]{.diag-pop-title} line becomes the
+// pop-up title. In the PDF the .diag-popup divs are printed in place.
+document.addEventListener("DOMContentLoaded", function () {
+  function unwrapLightbox(root) {
+    root.querySelectorAll("a.lightbox").forEach(function (a) {
+      while (a.firstChild) a.parentNode.insertBefore(a.firstChild, a);
+      a.remove();
+    });
+  }
+  document.querySelectorAll(".diag-popup[id]").forEach(function (pop) {
+    var id = pop.id + "-modal";
+    var t = pop.querySelector(".diag-pop-title");
+    var title = t ? t.textContent.trim() : "";
+    if (t) { var tp = t.closest("p"); (tp && pop.contains(tp) ? tp : t).remove(); }
+    unwrapLightbox(pop);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal diag-modal";
+    modal.id = id; modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div>' +
+      '<div class="modal-footer"><button type="button" class="rm1-qc-close" data-bs-dismiss="modal">Back to the notes</button></div>' +
+      '</div></div>';
+    modal.querySelector(".modal-title").textContent = title;
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+  });
+  document.querySelectorAll(".diag-item[data-popup]").forEach(function (it) {
+    var m = document.getElementById(it.dataset.popup + "-modal");
+    if (!m) return;
+    unwrapLightbox(it);
+    it.setAttribute("role", "button");
+    it.tabIndex = 0;
+    it.setAttribute("data-bs-toggle", "modal");
+    it.setAttribute("data-bs-target", "#" + m.id);
+    it.setAttribute("aria-label", "Open a larger, annotated version: " + it.textContent.trim());
+    var badge = document.createElement("span");
+    badge.className = "diag-badge";
+    badge.innerHTML = '<i class="bi bi-zoom-in" aria-hidden="true"></i> Click for detail';
+    var img = it.querySelector("img");
+    var holder = img ? (img.closest(".cell-output-display, figure, p") || img.parentNode) : it;
+    holder.classList.add("diag-thumb");
+    holder.appendChild(badge);
+    it.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bootstrap.Modal.getOrCreateInstance(m).show(); }
+    });
+  });
+});
+</script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->
 <style>
 .key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
@@ -2181,5 +2275,5 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
-<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/03-binary-covariates-outliers/_binary.qmd","version":"5b788316921fb7691fc119c293cd623681ae04c0200825ca803547d224fe0237","slug":"binary","moduleId":"03-binary-covariates-outliers","label":"Module 3","blocks":[{"i":0,"kind":"Page title","value":"3.1 Binary covariates","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 3: Binary covariates, outliers and influential observations","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"Code the covariate as 0 and 1. Then the intercept $\\beta_0$ is the **mean outcome in the group coded 0**, and the slope $\\beta_1$ is the **difference in means** between the two groups. The regression gives the same answer as a two-sample $t$-test that assumes equal variances.","mode":"text"},{"i":3,"kind":"Paragraph","value":"So far the covariate has been continuous, like age or BMI. Many covariates have only two values: treatment or placebo, smoker or non-smoker, diabetes or no diabetes. Regression handles them with no new machinery. We code one group as $x = 0$ (the **reference group**) and the other as $x = 1$. A covariate coded this way is called a **binary**, **indicator** or **dummy** variable.","mode":"text"},{"i":4,"kind":"Heading","value":"Video: Binary covariates","mode":"text"},{"i":5,"kind":"Heading","value":"What the coefficients mean","mode":"text"},{"i":6,"kind":"Paragraph","value":"The model is the same as before, $\\text{E}(Y \\mid x) = \\beta_0 + \\beta_1 x$, but $x$ can only take two values:","mode":"text"},{"i":7,"kind":"Equation","value":"\\begin{aligned}\nx = 0: &\\quad \\text{E}(Y \\mid x = 0) = \\beta_0 \\\\\nx = 1: &\\quad \\text{E}(Y \\mid x = 1) = \\beta_0 + \\beta_1\n\\end{aligned}\n\\qquad\\Longrightarrow\\qquad\n\\beta_1 = \\text{E}(Y \\mid x = 1) - \\text{E}(Y \\mid x = 0).","mode":"equation"},{"i":8,"kind":"Paragraph","value":"The \"one-unit increase in $x$\" from Module 1 is now the move from one group to the other. The least squares estimates are exactly the sample means: $\\hat\\beta_0 = \\bar y_0$ and $\\hat\\beta_1 = \\bar y_1 - \\bar y_0$.","mode":"text"},{"i":9,"kind":"Heading","value":"Example: blood pressure and diabetes","mode":"text"},{"i":10,"kind":"Paragraph","value":"Is systolic blood pressure (SBP) higher in women with diabetes? We use ⟦1: hers_subset.csv⟧ again; the variable `diabetes` is \"yes\" or \"no\".","mode":"text"},{"i":11,"kind":"Figure caption","value":"Systolic blood pressure of the 276 women, by diabetes. Each dot is a woman (jittered sideways so they don't overlap). The diamonds are the group means. The red line joins the two means: it starts at $\\hat\\beta_0$, the mean of the reference group, and rises by $\\hat\\beta_1$, the difference in means, over one unit of $x$.","mode":"quoted"},{"i":12,"kind":"Heading","value":"Same answer as the t-test","mode":"text"},{"i":13,"kind":"Paragraph","value":"The `t.test` (or `ttest`) output gives the same difference, the same 95% CI and the same $p$-value as the regression, and $t = ⟦1: 2.99⟧$ (the sign depends only on which group is subtracted from which). This is no coincidence: the derivation above shows that least squares with a 0/1 covariate *is* the pooled two-sample $t$-test.","mode":"text"},{"i":14,"kind":"Paragraph","value":"The equivalence holds only for the $t$-test that assumes **equal variances** in the two groups, because linear regression assumes one $\\sigma^2$ for everyone. The Welch test (the default `t.test` in R; `ttest ..., unequal` in Stata) estimates a separate variance in each group and gives a different standard error. Here it gives $p = ⟦1: 0.006⟧$, compared with ⟦2: 0.003⟧. The group SDs are ⟦3: 18.7⟧ and ⟦4: 22.5⟧ mmHg: not very different, so the equal-variance assumption is reasonable.","mode":"text"},{"i":15,"kind":"Heading","value":"Checking the assumptions with a binary covariate","mode":"text"},{"i":16,"kind":"List item","value":"**Linearity** is automatic: any two group means can be joined by a straight line.","mode":"text"},{"i":17,"kind":"List item","value":"**Equal variance** means the same spread in both groups. Compare the group standard deviations or box plots (as in the Module 2 exercise). A residual vs fitted plot is just two vertical strips.","mode":"text"},{"i":18,"kind":"List item","value":"**Normality** means the outcome is roughly normal *within each group*. Look at a normal quantile plot of the residuals.","mode":"text"},{"i":19,"kind":"List item","value":"**Independence** comes from the design, as always.","mode":"text"},{"i":20,"kind":"Heading","value":"Coding matters (for the intercept)","mode":"text"},{"i":21,"kind":"Paragraph","value":"The slope is a difference between groups, so it only depends on **which** group is the reference. The intercept depends on the coding itself.","mode":"text"},{"i":22,"kind":"List item","value":"Swap the reference group (code diabetes = 0, no diabetes = 1) and the slope changes sign, $-⟦1: 7.8⟧$, while the intercept becomes the mean of the women with diabetes.","mode":"text"},{"i":23,"kind":"List item","value":"Code the groups 1 and 2 instead of 0 and 1 and the slope is unchanged, because the groups are still one unit apart. But the intercept is now the \"mean at $x = 0$\", a group that doesn't exist: $⟦1: 133.8⟧ - ⟦2: 7.8⟧ = ⟦3: 126.1⟧$. That number is meaningless.","mode":"text"},{"i":24,"kind":"Paragraph","value":"R makes the first level in alphabetical order the reference, so \"no\" before \"yes\". To change it, use `relevel()`: `hers_subset$diabetes \u003c- relevel(factor(hers_subset$diabetes), ref = \"yes\")`. In Stata, `i.diabetes` uses the lowest code as the reference; `ib1.diabetes` makes the group coded 1 the reference.","mode":"text"},{"i":25,"kind":"Heading","value":"Quick check","mode":"text"},{"i":26,"kind":"Quiz","value":"Using the regression above, what is the estimated mean SBP (mmHg) of women **with** diabetes, to the nearest whole mmHg?","mode":"quoted"},{"i":27,"kind":"Quiz","value":"The slope would change to $-7.8$","mode":"quoted"},{"i":28,"kind":"Quiz","value":"The slope would stay at 7.8, but the intercept would no longer be a group mean","mode":"quoted"},{"i":29,"kind":"Quiz","value":"Both the slope and the intercept would be unchanged","mode":"quoted"},{"i":30,"kind":"Quiz","value":"The sign flips only if you swap which group is the reference. Here the women with diabetes still have the higher code.","mode":"quoted"},{"i":31,"kind":"Quiz","value":"The line through the two group means is the same, but it now crosses $x = 0$ one unit to the left of the no-diabetes group, so the intercept changes.","mode":"quoted"},{"i":32,"kind":"Quiz","value":"Suppose diabetes was coded 1 = no and 2 = yes instead of 0 and 1. What happens?","mode":"quoted"},{"i":33,"kind":"Quiz","value":"Welch's $t$-test, which allows different variances","mode":"quoted"},{"i":34,"kind":"Quiz","value":"The two-sample $t$-test that assumes equal variances","mode":"quoted"},{"i":35,"kind":"Quiz","value":"A paired $t$-test","mode":"quoted"},{"i":36,"kind":"Quiz","value":"Regression assumes one $\\sigma^2$ for all observations, so its standard error is the pooled one. Welch's test estimates two variances.","mode":"quoted"},{"i":37,"kind":"Quiz","value":"Linear regression assumes one error variance for everyone, so its standard error is $\\hat\\sigma\\sqrt{1/n_1 + 1/n_0}$ with the pooled $\\hat\\sigma$: exactly the equal-variance $t$-test.","mode":"quoted"},{"i":38,"kind":"Quiz","value":"A paired test is for two measurements on the same person. Here each woman is in only one group.","mode":"quoted"},{"i":39,"kind":"Quiz","value":"A regression with a single binary covariate gives the same $p$-value as:","mode":"quoted"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
+<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/03-binary-covariates-outliers/_binary.qmd","version":"94b34ab644df894cdbe3838634d61aa2ea8cbc5e65b5dfc1d88016bf7df11093","slug":"binary","moduleId":"03-binary-covariates-outliers","label":"Module 3","blocks":[{"i":0,"kind":"Page title","value":"3.1 Binary covariates","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 3: Binary covariates, outliers and influential observations","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"Code the covariate as 0 and 1. Then the intercept $\\beta_0$ is the **mean outcome in the group coded 0**, and the slope $\\beta_1$ is the **difference in means** between the two groups. The regression gives the same answer as a two-sample $t$-test that assumes equal variances.","mode":"text"},{"i":3,"kind":"Paragraph","value":"So far the covariate has been continuous, like age or BMI. Many covariates have only two values: treatment or placebo, smoker or non-smoker, diabetes or no diabetes. Regression handles them with no new machinery. We code one group as $x = 0$ (the **reference group**) and the other as $x = 1$. A covariate coded this way is called a **binary**, **indicator** or **dummy** variable.","mode":"text"},{"i":4,"kind":"Heading","value":"Video: Binary covariates","mode":"text"},{"i":5,"kind":"Heading","value":"What the coefficients mean","mode":"text"},{"i":6,"kind":"Paragraph","value":"The model is the same as before, $\\text{E}(Y \\mid x) = \\beta_0 + \\beta_1 x$, but $x$ can only take two values:","mode":"text"},{"i":7,"kind":"Equation","value":"\\begin{aligned}\nx = 0: &\\quad \\text{E}(Y \\mid x = 0) = \\beta_0 \\\\\nx = 1: &\\quad \\text{E}(Y \\mid x = 1) = \\beta_0 + \\beta_1\n\\end{aligned}\n\\qquad\\Longrightarrow\\qquad\n\\beta_1 = \\text{E}(Y \\mid x = 1) - \\text{E}(Y \\mid x = 0).","mode":"equation"},{"i":8,"kind":"Paragraph","value":"The \"one-unit increase in $x$\" from Module 1 is now the move from one group to the other. The least squares estimates are exactly the sample means: $\\hat\\beta_0 = \\bar y_0$ and $\\hat\\beta_1 = \\bar y_1 - \\bar y_0$.","mode":"text"},{"i":9,"kind":"Heading","value":"Example: blood pressure and diabetes","mode":"text"},{"i":10,"kind":"Paragraph","value":"Is systolic blood pressure (SBP) higher in women with diabetes? We use ⟦1: hers_subset.csv⟧ again; the variable `diabetes` is \"yes\" or \"no\".","mode":"text"},{"i":11,"kind":"Figure caption","value":"Systolic blood pressure of the 276 women, by diabetes. Each dot is a woman (jittered sideways so they don't overlap). The diamonds are the group means. The red line joins the two means: it starts at $\\hat\\beta_0$, the mean of the reference group, and rises by $\\hat\\beta_1$, the difference in means, over one unit of $x$.","mode":"quoted"},{"i":12,"kind":"Heading","value":"Same answer as the t-test","mode":"text"},{"i":13,"kind":"Paragraph","value":"The `t.test` (or `ttest`) output gives the same difference, the same 95% CI and the same $p$-value as the regression, and $t = ⟦1: 2.99⟧$ (the sign depends only on which group is subtracted from which). This is no coincidence: the derivation above shows that least squares with a 0/1 covariate *is* the pooled two-sample $t$-test.","mode":"text"},{"i":14,"kind":"Paragraph","value":"The equivalence holds only for the $t$-test that assumes **equal variances** in the two groups, because linear regression assumes one $\\sigma^2$ for everyone. The Welch test (the default `t.test` in R; `ttest ..., unequal` in Stata) estimates a separate variance in each group and gives a different standard error. Here it gives $p = ⟦1: 0.006⟧$, compared with ⟦2: 0.003⟧. The group SDs are ⟦3: 18.7⟧ and ⟦4: 22.5⟧ mmHg: not very different, so the equal-variance assumption is reasonable.","mode":"text"},{"i":15,"kind":"Heading","value":"Checking the assumptions with a binary covariate","mode":"text"},{"i":16,"kind":"List item","value":"**Linearity** is automatic: any two group means can be joined by a straight line.","mode":"text"},{"i":17,"kind":"List item","value":"**Equal variance** means the same spread in both groups. Compare the group standard deviations or box plots (as in the Module 2 exercise). A residual vs fitted plot is just two vertical strips.","mode":"text"},{"i":18,"kind":"List item","value":"**Normality** means the outcome is roughly normal *within each group*. Look at a normal quantile plot of the residuals.","mode":"text"},{"i":19,"kind":"List item","value":"**Independence** comes from the design, as always.","mode":"text"},{"i":20,"kind":"Heading","value":"Coding matters (for the intercept)","mode":"text"},{"i":21,"kind":"Paragraph","value":"The slope is a difference between groups, so it only depends on **which** group is the reference. The intercept depends on the coding itself.","mode":"text"},{"i":22,"kind":"List item","value":"Swap the reference group (code diabetes = 0, no diabetes = 1) and the slope changes sign, $-⟦1: 7.8⟧$, while the intercept becomes the mean of the women with diabetes.","mode":"text"},{"i":23,"kind":"List item","value":"Code the groups 1 and 2 instead of 0 and 1 and the slope is unchanged, because the groups are still one unit apart. But the intercept is now the \"mean at $x = 0$\", a group that doesn't exist: $⟦1: 133.8⟧ - ⟦2: 7.8⟧ = ⟦3: 126.1⟧$. That number is meaningless.","mode":"text"},{"i":24,"kind":"Paragraph","value":"R makes the first level in alphabetical order the reference, so \"no\" before \"yes\". To change it, use `relevel()`: `hers_subset$diabetes \u003c- relevel(factor(hers_subset$diabetes), ref = \"yes\")`. In Stata, `i.diabetes` uses the lowest code as the reference; `ib1.diabetes` makes the group coded 1 the reference.","mode":"text"},{"i":25,"kind":"Heading","value":"Quick check","mode":"text"},{"i":26,"kind":"Quiz","value":"Using the regression above, what is the estimated mean SBP (mmHg) of women **with** diabetes, to the nearest whole mmHg?","mode":"quoted"},{"i":27,"kind":"Quiz","value":"The slope would change to $-7.8$","mode":"quoted"},{"i":28,"kind":"Quiz","value":"The slope would stay at 7.8, but the intercept would no longer be a group mean","mode":"quoted"},{"i":29,"kind":"Quiz","value":"Both the slope and the intercept would be unchanged","mode":"quoted"},{"i":30,"kind":"Quiz","value":"The sign flips only if you swap which group is the reference. Here the women with diabetes still have the higher code.","mode":"quoted"},{"i":31,"kind":"Quiz","value":"The line through the two group means is the same, but it now crosses $x = 0$ one unit to the left of the no-diabetes group, so the intercept changes.","mode":"quoted"},{"i":32,"kind":"Quiz","value":"Suppose diabetes was coded 1 = no and 2 = yes instead of 0 and 1. What happens?","mode":"quoted"},{"i":33,"kind":"Quiz","value":"Welch's $t$-test, which allows different variances","mode":"quoted"},{"i":34,"kind":"Quiz","value":"The two-sample $t$-test that assumes equal variances","mode":"quoted"},{"i":35,"kind":"Quiz","value":"A paired $t$-test","mode":"quoted"},{"i":36,"kind":"Quiz","value":"Regression assumes one $\\sigma^2$ for all observations, so its standard error is the pooled one. Welch's test estimates two variances.","mode":"quoted"},{"i":37,"kind":"Quiz","value":"Linear regression assumes one error variance for everyone, so its standard error is $\\hat\\sigma\\sqrt{1/n_1 + 1/n_0}$ with the pooled $\\hat\\sigma$: exactly the equal-variance $t$-test.","mode":"quoted"},{"i":38,"kind":"Quiz","value":"A paired test is for two measurements on the same person. Here each woman is in only one group.","mode":"quoted"},{"i":39,"kind":"Quiz","value":"A regression with a single binary covariate gives the same $p$-value as:","mode":"quoted"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
 </body></html>

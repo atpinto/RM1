@@ -48,7 +48,7 @@ ul.task-list li input[type="checkbox"] {
 <link href="../../site_libs/quarto-html/quarto-syntax-highlighting-bf27225e3a48a9273f3daa8f8e829971.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="../../site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="../../site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="../../site_libs/bootstrap/bootstrap-820765d88cb2725119e7dfa6593e5d06.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="../../site_libs/bootstrap/bootstrap-30ebbbff4d9ef2293d43afe5de8faac7.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -1117,6 +1117,100 @@ document.addEventListener("DOMContentLoaded", function () {
   title.insertAdjacentElement("afterend", btn);
 });
 </script>
+<script>
+// Readings: a ::: {.reading-popup data-title="..."} div holds the original
+// description of a reading (from the old book chapters). It is moved into a
+// Bootstrap pop-up, and a "More about this reading" button is added to the
+// last reading box (.reading) before it.
+document.addEventListener("DOMContentLoaded", function () {
+  var boxes = Array.prototype.slice.call(document.querySelectorAll(".reading"));
+  document.querySelectorAll(".reading-popup").forEach(function (pop, n) {
+    var box = null;
+    boxes.forEach(function (b) {
+      if (b.compareDocumentPosition(pop) & Node.DOCUMENT_POSITION_FOLLOWING) box = b;
+    });
+    if (!box) return;
+    var id = "reading-popup-" + (n + 1);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal";
+    modal.id = id;
+    modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div></div></div>';
+    modal.querySelector(".modal-title").textContent = pop.dataset.title || "About this reading";
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "popup-link";
+    btn.setAttribute("data-bs-toggle", "modal");
+    btn.setAttribute("data-bs-target", "#" + id);
+    btn.textContent = "More about this reading";
+    var p = document.createElement("p");
+    p.appendChild(btn);
+    box.appendChild(p);
+  });
+});
+</script>
+<script>
+// Clickable plot galleries (module 3.4 diagnostic plots): each
+// ::: {.diag-item data-popup="ID"} thumbnail opens the ::: {#ID .diag-popup}
+// div in a Bootstrap pop-up. The popup's [..]{.diag-pop-title} line becomes the
+// pop-up title. In the PDF the .diag-popup divs are printed in place.
+document.addEventListener("DOMContentLoaded", function () {
+  function unwrapLightbox(root) {
+    root.querySelectorAll("a.lightbox").forEach(function (a) {
+      while (a.firstChild) a.parentNode.insertBefore(a.firstChild, a);
+      a.remove();
+    });
+  }
+  document.querySelectorAll(".diag-popup[id]").forEach(function (pop) {
+    var id = pop.id + "-modal";
+    var t = pop.querySelector(".diag-pop-title");
+    var title = t ? t.textContent.trim() : "";
+    if (t) { var tp = t.closest("p"); (tp && pop.contains(tp) ? tp : t).remove(); }
+    unwrapLightbox(pop);
+    var modal = document.createElement("div");
+    modal.className = "modal fade ds-modal diag-modal";
+    modal.id = id; modal.tabIndex = -1;
+    modal.setAttribute("aria-labelledby", id + "-title");
+    modal.setAttribute("aria-hidden", "true");
+    modal.innerHTML = '<div class="modal-dialog modal-xl modal-dialog-scrollable"><div class="modal-content">' +
+      '<div class="modal-header"><h2 class="modal-title" id="' + id + '-title"></h2>' +
+      '<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>' +
+      '<div class="modal-body"></div>' +
+      '<div class="modal-footer"><button type="button" class="rm1-qc-close" data-bs-dismiss="modal">Back to the notes</button></div>' +
+      '</div></div>';
+    modal.querySelector(".modal-title").textContent = title;
+    modal.querySelector(".modal-body").appendChild(pop);
+    document.body.appendChild(modal);
+  });
+  document.querySelectorAll(".diag-item[data-popup]").forEach(function (it) {
+    var m = document.getElementById(it.dataset.popup + "-modal");
+    if (!m) return;
+    unwrapLightbox(it);
+    it.setAttribute("role", "button");
+    it.tabIndex = 0;
+    it.setAttribute("data-bs-toggle", "modal");
+    it.setAttribute("data-bs-target", "#" + m.id);
+    it.setAttribute("aria-label", "Open a larger, annotated version: " + it.textContent.trim());
+    var badge = document.createElement("span");
+    badge.className = "diag-badge";
+    badge.innerHTML = '<i class="bi bi-zoom-in" aria-hidden="true"></i> Click for detail';
+    var img = it.querySelector("img");
+    var holder = img ? (img.closest(".cell-output-display, figure, p") || img.parentNode) : it;
+    holder.classList.add("diag-thumb");
+    holder.appendChild(badge);
+    it.addEventListener("keydown", function (e) {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); bootstrap.Modal.getOrCreateInstance(m).show(); }
+    });
+  });
+});
+</script>
 <!-- Module page helpers: key-idea boxes, margin readings, section progress -->
 <style>
 .key-idea { border-left: 5px solid #637238; background: #f4f6ee; border-radius: 0 10px 10px 0;
@@ -1630,5 +1724,5 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
-<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/02-checking-assumptions/_other-remedies.qmd","version":"fd8226297ed5c10e2971106f3215ebfd52e1f364edfaee18cbb3180a28a69a0b","slug":"other-remedies","moduleId":"02-checking-assumptions","label":"Module 2","blocks":[{"i":0,"kind":"Page title","value":"2.5 Other remedies for non-constant variance","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 2: Checking assumptions","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"A transformation is not the only fix. Weighted least squares down-weights the noisier observations. Other transformations (square root, square, logit) and flexible curves (Module 7) are also options.","mode":"text"},{"i":3,"kind":"Heading","value":"Other transformations","mode":"text"},{"i":4,"kind":"Paragraph","value":"This module has concentrated on the log transformation because it is by far the most common, but it is not the only one. Other transformations of the outcome or a covariate include the **square root** (often used for counts), the **square** and other **powers**, and the **logit**, $\\log\\{p/(1-p)\\}$, for proportions. Some of these return later in the unit: the logit is the basis of logistic regression (Module 9), and polynomials and splines for curved relationships are in Module 7. Whatever the transformation, check the residuals again on the new scale and think about how the coefficients will be interpreted on the original scale.","mode":"text"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
+<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/02-checking-assumptions/_other-remedies.qmd","version":"ab450d21fd846566d3b43bf81f225e9a725418309a02ccb7b2c095f42b90efc0","slug":"other-remedies","moduleId":"02-checking-assumptions","label":"Module 2","blocks":[{"i":0,"kind":"Page title","value":"2.5 Other remedies for non-constant variance","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 2: Checking assumptions","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"A transformation is not the only fix. Weighted least squares down-weights the noisier observations. Other transformations (square root, square, logit) and flexible curves (Module 7) are also options.","mode":"text"},{"i":3,"kind":"Heading","value":"Other transformations","mode":"text"},{"i":4,"kind":"Paragraph","value":"This module has concentrated on the log transformation because it is by far the most common, but it is not the only one. Other transformations of the outcome or a covariate include the **square root** (often used for counts), the **square** and other **powers**, and the **logit**, $\\log\\{p/(1-p)\\}$, for proportions. Some of these return later in the unit: the logit is the basis of logistic regression (Module 9), and polynomials and splines for curved relationships are in Module 7. Whatever the transformation, check the residuals again on the new scale and think about how the coefficients will be interpreted on the original scale.","mode":"text"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
 </body></html>
