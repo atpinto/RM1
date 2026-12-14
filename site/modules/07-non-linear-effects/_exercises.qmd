@@ -82,8 +82,11 @@ anova(fit.rcs)
 ```{webr}
 #| exercise: ex2
 #| check: true
-if (is.matrix(.result) && any(grepl("Nonlinear", rownames(.result)))) {
-  df <- .result[grep("Nonlinear", rownames(.result))[1], "d.f."]
+# anova.rms does not survive the hand-off to .result, so rebuild it from the fit
+fit <- get0("fit.rcs", envir = .envir_result)
+tab <- if (inherits(fit, "ols")) unclass(anova(fit)) else NULL
+if (is.matrix(tab) && any(grepl("Nonlinear", rownames(tab)))) {
+  df <- tab[grep("Nonlinear", rownames(tab))[1], "d.f."]
   if (df == 3) {
     list(correct = TRUE, message = "Correct! With 5 knots the spline has 4 coefficients: age and 3 non-linear terms, tested together on 3 df (p < 0.001).")
   } else {
@@ -173,10 +176,10 @@ if (inherits(.result, "coeftest") && abs(.result["BMI", 2] - target) < 1e-8) {
 #| echo: false
 #| results: asis
 q1 <- c("To make the coefficients easy to interpret", answer = "Because data are sparse there, and unrestricted curves can swing wildly", "Because the bootstrap requires it")
-why1 <- c("Not quite. Think about how a cubic polynomial behaves at the ends of the data.", "Right. Polynomials and unrestricted splines misbehave at the edges, where there are few observations.", "Not quite. Think about how a cubic polynomial behaves at the ends of the data.")
+why1 <- c("Think about how a cubic polynomial behaves at the ends of the data.", "Polynomials and unrestricted splines misbehave at the edges, where there are few observations.", "Think about how a cubic polynomial behaves at the ends of the data.")
 cat("**1.** ", "Why are restricted cubic splines forced to be straight lines beyond the outer knots?", quiz_mcq(q1, why1), sep = "")
 q2 <- c("Non-normal residuals", answer = "Observations that are not independent", "A statistic with no standard-error formula")
-why2 <- c("Not quite. The bootstrap handles non-normality and complex statistics, but case resampling assumes independence.", "Right. Resampling individual rows assumes the rows are independent.", "Not quite. The bootstrap handles non-normality and complex statistics, but case resampling assumes independence.")
+why2 <- c("The bootstrap handles non-normality and complex statistics, but case resampling assumes independence.", "Resampling individual rows assumes the rows are independent.", "The bootstrap handles non-normality and complex statistics, but case resampling assumes independence.")
 cat("\n\n**2.** ", "You bootstrap a regression with 1000 resamples. What does the bootstrap NOT protect you against?", quiz_mcq(q2, why2), sep = "")
 ```
 :::::
