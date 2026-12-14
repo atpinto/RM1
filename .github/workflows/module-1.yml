@@ -1,0 +1,90 @@
+name: Publish RM1 edits
+run-name: RM1 · ${{ github.actor }}
+on:
+  workflow_dispatch:
+    inputs:
+      edits:
+        description: 'Paste the edits copied by the RM1 editor'
+        required: true
+        type: string
+      check_only:
+        description: 'Test the build without publishing'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: rm1-editor
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'atpinto/RM1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: Install Quarto, R and editor dependencies
+        run: |
+          npm ci --prefix rm1-editor --ignore-scripts --no-audit --no-fund
+          curl -fsSL --retry 3 https://github.com/quarto-dev/quarto-cli/releases/download/v1.10.19/quarto-1.10.19-linux-amd64.deb -o /tmp/quarto.deb
+          echo '7f0c4769e7f0e55f50d922f44b18db5118fb388d2b8fd27291fe1f8beafb43eb  /tmp/quarto.deb' | sha256sum --check
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends /tmp/quarto.deb r-base-core r-cran-ggplot2 r-cran-knitr r-cran-rmarkdown r-cran-commonmark r-cran-htmltools \
+            r-cran-gridextra r-cran-patchwork r-cran-car r-cran-multcomp r-cran-rms r-cran-boot \
+            r-cran-sandwich r-cran-lmtest r-cran-proc r-cran-jsonlite r-cran-scales r-cran-mvtnorm r-cran-mass
+      - name: Check edits and rebuild HTML, search and the PDF
+        env:
+          RM1_DRAFT: ${{ inputs.edits }}
+        run: |
+          if [ "$RM1_DRAFT" = install ]; then
+            node rm1-editor/run.mjs install
+          else
+            node rm1-editor/run.mjs
+          fi
+      - name: Commit the reviewed changes
+        if: ${{ !inputs.check_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RM1_DRAFT: ${{ inputs.edits }}
+        run: |
+          set -eu
+          summary=$(node -p "process.env.RM1_DRAFT==='install'?'Refresh RM1 lecturer editing across modules':JSON.parse(process.env.RM1_DRAFT).summary")
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+          git add -- site/index.qmd docs/site/index.html site/modules docs/site/modules docs/site/search.json docs/site/site_libs/bootstrap/bootstrap-*.min.css
+          git commit -m "$summary"
+          git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/main
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Verify the live course
+        if: ${{ !inputs.check_only }}
+        env:
+          RM1_DRAFT: ${{ inputs.edits }}
+        run: |
+          slug=$(node -p "process.env.RM1_DRAFT==='install'?'what-is-regression':JSON.parse(process.env.RM1_DRAFT).slug")
+          module=$(node -p "process.env.RM1_DRAFT==='install'?'01-simple-linear-regression':JSON.parse(process.env.RM1_DRAFT).moduleId || '01-simple-linear-regression'")
+          folder="site/modules/$module"
+          if [ "$module" = home ]; then folder=site; fi
+          verify_file() {
+            curl -fsSL "https://atpinto.github.io/RM1/$folder/$1?rev=$GITHUB_RUN_ID" -o /tmp/live-file &&
+              cmp -s /tmp/live-file "docs/$folder/$1"
+          }
+          for attempt in {1..36}; do
+            if verify_file "$slug.html" && { [ "$module" = home ] || verify_file index.pdf; }; then
+              echo "Verified the live publication." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Changes reached main but the live files could not be verified."
+          exit 1
