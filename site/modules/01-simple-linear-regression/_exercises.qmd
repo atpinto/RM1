@@ -7,17 +7,164 @@ Start with the short practice exercises, which run in your browser and check you
 
 ### Practice in your browser {#practice-in-your-browser}
 
-These short exercises run R for you, so you don't need anything installed. Edit the code in each box and press **Run Code** to see the output, then **Submit Answer** to check it. Use **Hint** if you get stuck; the last hint shows the solution. The data are the same `r dataset("hers_subset")` file used in the notes.
+These exercises run R in your browser, so you don't need anything installed. Edit the code and press **Run Code** to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.
 
-```{=html}
-<div class="learnr-embed">
-  <iframe src="https://bca-biostats.shinyapps.io/rm1-module01/"
-          title="Module 1 practice exercises (interactive R tutorial)"
-          loading="lazy" allow="clipboard-write"></iframe>
-</div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module01/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a>
-<span>The first visit can take up to a minute while the R session starts.</span></p>
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3, ex4]
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
 ```
+
+The data are the `hers_subset` file used in the notes: SBP, DBP, age, BMI and other variables for 276 women, a 10% random sample of the HERS trial. It is already loaded as `hers_subset`.
+
+#### Exercise 1: fit a model
+
+Fit a simple linear regression with **SBP** as the outcome and **age** as the covariate, and show the summary.
+
+```{webr}
+#| exercise: ex1
+lm.hers <- lm(______ ~ ______, data = hers_subset)
+summary(lm.hers)
+```
+
+::: {.hint exercise="ex1"}
+```r
+# The outcome goes on the left of ~ and the covariate on the right.
+lm.hers <- lm(outcome ~ covariate, data = hers_subset)
+```
+:::
+
+::: {.solution exercise="ex1"}
+```r
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+summary(lm.hers)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- lm(SBP ~ age, data = hers_subset)
+if (inherits(.result, "summary.lm") &&
+    isTRUE(all.equal(unname(coef(.result)[, 1]), unname(coef(target))))) {
+  list(correct = TRUE, message = "Correct! Mean SBP is 0.64 mmHg higher for each extra year of age.")
+} else {
+  list(correct = FALSE, message = "Not quite. SBP is the outcome (left of ~) and age the covariate.")
+}
+```
+
+#### Exercise 2: the slope for a 10-year difference
+
+Using the fitted model, calculate the difference in mean SBP between women who differ in age by **10 years**.
+
+```{webr}
+#| exercise: ex2
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+coef(lm.hers)["age"] * ______
+```
+
+::: {.hint exercise="ex2"}
+The slope is the difference for 1 year. For 10 years, multiply it by 10.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+coef(lm.hers)["age"] * 10
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- coef(lm(SBP ~ age, data = hers_subset))["age"] * 10
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - unname(target)) < 1e-6) {
+  list(correct = TRUE, message = "Correct! Women 10 years older have a mean SBP about 6.4 mmHg higher.")
+} else {
+  list(correct = FALSE, message = "Multiply the slope by the age difference.")
+}
+```
+
+#### Exercise 3: a confidence interval for the mean
+
+Calculate the predicted mean SBP for women aged **70**, with its 95% confidence interval.
+
+```{webr}
+#| exercise: ex3
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+predict(lm.hers, newdata = data.frame(age = ______), interval = "______")
+```
+
+::: {.hint exercise="ex3"}
+interval can be "confidence" or "prediction". Which one describes the uncertainty in a MEAN?
+:::
+
+::: {.solution exercise="ex3"}
+```r
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+predict(lm.hers, newdata = data.frame(age = 70), interval = "confidence")
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- predict(lm(SBP ~ age, data = hers_subset), data.frame(age = 70), interval = "confidence")
+if (is.matrix(.result) && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! This interval describes where the MEAN SBP of 70-year-old women is likely to be.")
+} else if (is.matrix(.result) && isTRUE(all.equal(unname(.result[, 1]), unname(target[, 1])))) {
+  list(correct = FALSE, message = "The age is right, but this is the wrong interval: you want the uncertainty in the mean.")
+} else {
+  list(correct = FALSE, message = "Check the age value and the type of interval.")
+}
+```
+
+#### Exercise 4: a prediction interval for one woman
+
+Now give the 95% **prediction** interval for the SBP of a single woman aged 70. Compare its width with the confidence interval from Exercise 3.
+
+```{webr}
+#| exercise: ex4
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+predict(lm.hers, newdata = data.frame(age = 70), interval = "______")
+```
+
+::: {.hint exercise="ex4"}
+A single new observation: use interval = "prediction".
+:::
+
+::: {.solution exercise="ex4"}
+```r
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+predict(lm.hers, newdata = data.frame(age = 70), interval = "prediction")
+```
+:::
+
+```{webr}
+#| exercise: ex4
+#| check: true
+target <- predict(lm(SBP ~ age, data = hers_subset), data.frame(age = 70), interval = "prediction")
+if (is.matrix(.result) && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! Much wider than the confidence interval: individual women vary around the mean as well.")
+} else {
+  list(correct = FALSE, message = "Use interval = \"prediction\" with age 70.")
+}
+```
+
+::::: {.activity .quick-check}
+### Check your understanding
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("Because the prediction interval uses a 99% level", answer = "Because it adds the variation of individual women around the mean to the uncertainty in the estimated mean", "Because 70 is outside the range of the data")
+why1 <- c("Both are 95% intervals and 70 is within the data (ages 45 to 79). Think about what each interval describes.", "Both intervals include the uncertainty in the fitted line; the prediction interval also includes σ², the spread of individuals around it.", "Both are 95% intervals and 70 is within the data (ages 45 to 79). Think about what each interval describes.")
+cat("**1.** ", "Why is the prediction interval in Exercise 4 much wider than the confidence interval in Exercise 3?", quiz_mcq(q1, why1), sep = "")
+q2 <- c("Each woman's SBP rises by 0.64 mmHg every year", answer = "Mean SBP is 0.64 mmHg higher in women who are one year older", "Age explains 64% of the variation in SBP")
+why2 <- c("The slope compares means of groups of women; R² is the proportion of variation explained.", "Each woman was measured once, so the model compares the mean SBP of different women of different ages.", "The slope compares means of groups of women; R² is the proportion of variation explained.")
+cat("\n\n**2.** ", "The slope is 0.64 mmHg per year. Which statement is correct?", quiz_mcq(q2, why2), sep = "")
+```
+:::::
 
 ### Independent exercise {#independent-exercise}
 

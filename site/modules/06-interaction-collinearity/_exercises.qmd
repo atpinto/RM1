@@ -2,17 +2,137 @@
      index.qmd (PDF notes), so edit the text here, not in those files. -->
 
 ::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the exercises in R or Stata. Solutions are released at the end of the week.
+Start with the short practice exercises, which run in your browser and check your answers. Then do the exercises in R or Stata. Solutions are released at the end of the week.
 :::
 
 ### Practice in your browser {#practice-in-your-browser}
 
-These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
+These exercises run R in your browser, so you don't need anything installed. Edit the code and press **Run Code** to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.
 
-```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module06/" title="Module 6 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module06/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+hers$BMIc <- hers$BMI - mean(hers$BMI, na.rm = TRUE)   # BMI centred at its mean
+lungfun <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lungfun.csv")
 ```
+
+The full HERS data are loaded as `hers`, with BMI centred at its mean in `BMIc`. The children's lung function data are loaded as `lungfun`.
+
+#### Exercise 1: fit an interaction
+
+Fit the model from the notes: LDL on statins, BMIc and their interaction, adjusted for age, nonwhite, smoking and drinkany. Show the coefficients.
+
+```{webr}
+#| exercise: ex1
+fit <- lm(LDL ~ statins ______ BMIc + age + nonwhite + smoking + drinkany, data = hers)
+coef(fit)
+```
+
+::: {.hint exercise="ex1"}
+statins * BMIc gives statins + BMIc + statins:BMIc
+:::
+
+::: {.solution exercise="ex1"}
+```r
+fit <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+coef(fit)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- coef(lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers))
+if (is.numeric(.result) && length(.result) == length(target) && isTRUE(all.equal(sort(unname(.result)), sort(unname(target))))) {
+  list(correct = TRUE, message = sprintf("Correct! The interaction coefficient is %.2f.", target["statinsyes:BMIc"]))
+} else {
+  list(correct = FALSE, message = "Use statins * BMIc to include both covariates and their product.")
+}
+```
+
+#### Exercise 2: the BMI slope in statin users
+
+Calculate the estimated BMI slope **for statin users**.
+
+```{webr}
+#| exercise: ex2
+fit <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+b <- coef(fit)
+b["BMIc"] + b["______"]
+```
+
+::: {.hint exercise="ex2"}
+For statin users the slope is beta_BMIc + beta_statins:BMIc. The interaction coefficient is called "statinsyes:BMIc".
+:::
+
+::: {.solution exercise="ex2"}
+```r
+fit <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+b <- coef(fit)
+b["BMIc"] + b["statinsyes:BMIc"]
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+b <- coef(lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers))
+target <- unname(b["BMIc"] + b["statinsyes:BMIc"])
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! %.2f mg/dL per kg/m2: almost no association between BMI and LDL in statin users.", target))
+} else {
+  list(correct = FALSE, message = "Add the interaction coefficient to the BMIc coefficient.")
+}
+```
+
+#### Exercise 3: a variance inflation factor by hand
+
+In `lungfun`, compute the VIF of height (`ht`): regress `ht` on the other covariates (`age`, `wt`, `armsp`, `ulna`, `farm`) and use $\text{VIF} = 1/(1 - R^2)$.
+
+```{webr}
+#| exercise: ex3
+r2 <- summary(lm(ht ~ age + wt + armsp + ulna + farm, data = lungfun))$r.squared
+______
+```
+
+::: {.hint exercise="ex3"}
+The VIF is 1 / (1 - r2)
+:::
+
+::: {.solution exercise="ex3"}
+```r
+r2 <- summary(lm(ht ~ age + wt + armsp + ulna + farm, data = lungfun))$r.squared
+1 / (1 - r2)
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- 1 / (1 - summary(lm(ht ~ age + wt + armsp + ulna + farm, data = lungfun))$r.squared)
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! VIF = %.1f: the standard error of the height coefficient is inflated about %.1f times. Try the same for armsp.", target, sqrt(target)))
+} else {
+  list(correct = FALSE, message = "Compute 1 / (1 - r2).")
+}
+```
+
+::::: {.activity .quick-check}
+### Check your understanding
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("The effect of x1, averaged over x2", answer = "The effect of a one-unit increase in x1 when x2 = 0", "The interaction between x1 and x2")
+why1 <- c("With the product term, the effect of x1 is b1 + b3 x2.", "The effect of x1 is b1 + b3 x2, which equals b1 only when x2 = 0. That is why centring helps.", "With the product term, the effect of x1 is b1 + b3 x2.")
+cat("**1.** ", "In E(Y) = b0 + b1 x1 + b2 x2 + b3 x1 x2, what is b1?", quiz_mcq(q1, why1), sep = "")
+q2 <- c("Biased coefficients", answer = "Large standard errors for both coefficients", "A smaller R-squared than with either covariate alone")
+why2 <- c("Collinearity makes estimates imprecise, not biased, and adding a covariate never lowers R-squared.", "Collinearity inflates the variances of the estimates but doesn't bias them, and R-squared can't go down when a covariate is added.", "Collinearity makes estimates imprecise, not biased, and adding a covariate never lowers R-squared.")
+cat("\n\n**2.** ", "Two covariates have a correlation of 0.97. What would you expect?", quiz_mcq(q2, why2), sep = "")
+```
+:::::
 
 ### Independent exercises {#independent-exercises}
 

@@ -24,10 +24,8 @@ see also runs on their own computers. The existing book is untouched.
 
 ## One-time setup
 
-```sh
-cd site
-quarto add r-wasm/quarto-live   # needed for the in-browser exercises
-```
+The quarto-live extension (in-browser webR exercises) is committed in
+`_extensions/r-wasm/live`, so no `quarto add` is needed.
 
 Add your Stata path to `stata_paths` in `_setup.R` if it isn't already listed.
 
@@ -82,8 +80,9 @@ with Quarto, so no LaTeX install is needed, and the build needs no internet
 beyond the datasets.
 
 For a new module, copy the `format:` block from the front matter of
-`modules/01-simple-linear-regression/index.qmd` (modules 2 and 3 use
-`live-html:` in place of `html:`) (page-specific HTML options go
+`modules/01-simple-linear-regression/index.qmd` (it and `exercises.qmd` use
+`live-html:` in place of `html:`, plus a `webr:` block and the quarto-live
+include, because the practice exercises are webR chunks) (page-specific HTML options go
 under `html:`, not at the top level, or they leak into the PDF).
 
 What the PDF does with the interactive parts (`_pdf/rm1-pdf.lua`, plus the
@@ -95,7 +94,7 @@ What the PDF does with the interactive parts (`_pdf/rm1-pdf.lua`, plus the
   analysis code is kept.
 - Quick checks: questions numbered Q1, Q2, ... with options (a), (b), ...; the
   answers and explanations are listed at the end.
-- Videos, learnr exercises, simulations, the drag-the-points widget and the
+- Videos, in-browser (webR) exercises, simulations, the drag-the-points widget and the
   derivation animations: a box with the link to the online version.
 - Dataset chips: the file name; the description and data dictionary are printed
   as an appendix.
