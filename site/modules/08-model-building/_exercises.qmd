@@ -2,17 +2,152 @@
      index.qmd (PDF notes), so edit the text here, not in those files. -->
 
 ::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
+Start with the short practice exercises, which run in your browser and check your answers. Then do the independent exercise in R or Stata. Solutions are released at the end of the week.
 :::
 
 ### Practice in your browser {#practice-in-your-browser}
 
-These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
+These exercises run R in your browser, so you don't need anything installed. Edit the code and press **Run Code** to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.
 
-```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module08/" title="Module 8 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module08/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+library(rms)        # rcs() for restricted cubic splines (works inside lm())
+
+triceps <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv")
 ```
+
+The triceps data are loaded as `triceps` (`age`, `thick`, `logthick`), and the `rms` package is loaded so that `rcs()` works inside `lm()`.
+
+#### Exercise 1: adjusted R-squared by hand
+
+For the straight-line model `logthick ~ age`, compute the adjusted $R^2$ from its formula, $1 - \dfrac{\text{RSS}/(n - p)}{\text{TSS}/(n - 1)}$, where $p = 2$ (intercept and slope).
+
+```{webr}
+#| exercise: ex1
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+tss <- sum((triceps$logthick - mean(triceps$logthick))^2)
+1 - (rss / (n - ______)) / (tss / (n - 1))
+```
+
+::: {.hint exercise="ex1"}
+p = 2 coefficients, so the residual degrees of freedom are n - 2
+:::
+
+::: {.solution exercise="ex1"}
+```r
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+tss <- sum((triceps$logthick - mean(triceps$logthick))^2)
+1 - (rss / (n - 2)) / (tss / (n - 1))
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- summary(lm(logthick ~ age, data = triceps))$adj.r.squared
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! %.4f, the same as summary(fit)$adj.r.squared.", target))
+} else {
+  list(correct = FALSE, message = "Divide the RSS by n - 2.")
+}
+```
+
+#### Exercise 2: AIC by hand
+
+R's `AIC()` for a linear regression is $n\log(\text{RSS}/n) + n(\log 2\pi + 1) + 2k$, where $k$ counts the coefficients **and** $\sigma$. Compute it for the straight-line model.
+
+```{webr}
+#| exercise: ex2
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+k <- ______
+n * log(rss / n) + n * (log(2 * pi) + 1) + 2 * k
+```
+
+::: {.hint exercise="ex2"}
+2 coefficients (intercept and slope) + sigma = 3 parameters
+:::
+
+::: {.solution exercise="ex2"}
+```r
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+k <- 3
+n * log(rss / n) + n * (log(2 * pi) + 1) + 2 * k
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- AIC(lm(logthick ~ age, data = triceps))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! %.1f, the same as AIC(fit).", target))
+} else {
+  list(correct = FALSE, message = "k is the number of coefficients plus 1 for sigma: k = 3.")
+}
+```
+
+#### Exercise 3: how many knots?
+
+Compute BIC for splines with 3, 4, 5 and 6 knots and return the four values as a vector. Which number of knots does BIC prefer?
+
+```{webr}
+#| exercise: ex3
+sapply(3:6, function(k) {
+  fit <- lm(logthick ~ rcs(age, k), data = triceps)
+  ______(fit)
+})
+```
+
+::: {.hint exercise="ex3"}
+BIC(fit) gives the Bayesian information criterion
+:::
+
+::: {.solution exercise="ex3"}
+```r
+sapply(3:6, function(k) {
+  fit <- lm(logthick ~ rcs(age, k), data = triceps)
+  BIC(fit)
+})
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- sapply(3:6, function(k) BIC(lm(logthick ~ rcs(age, k), data = triceps)))
+if (is.numeric(.result) && length(.result) == 4 && max(abs(.result - target)) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! BIC is smallest with %d knots (%.1f). Four knots (%.1f) is close, and far better than 3.", (3:6)[which.min(target)], min(target), target[2]))
+} else {
+  list(correct = FALSE, message = "Replace the blank with BIC.")
+}
+```
+
+::::: {.activity .quick-check}
+### Check your understanding
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("It goes down", "It stays exactly the same", answer = "It goes up a little (or, very rarely, stays the same)")
+why1 <- c("Not quite. Least squares can always set the new coefficient to 0, so the fit can't get worse.", "Not quite. Least squares can always set the new coefficient to 0, so the fit can't get worse.", "Right. The residual sum of squares can't increase when a covariate is added, so R-squared can't fall.")
+cat("**1.** ", "You add a covariate that is pure noise to a linear regression. What happens to R-squared?", quiz_mcq(q1, why1), sep = "")
+q2 <- c("BMI as a 3-knot spline vs BMI as a 4-knot spline", answer = "BMI linear vs BMI as a 4-knot spline", "BMI in 4 categories vs BMI quadratic")
+why2 <- c("Not quite. The F-test needs one model to be a special case of the other.", "Right. Setting the two non-linear spline coefficients to 0 gives the linear model, so they are nested.", "Not quite. The F-test needs one model to be a special case of the other.")
+cat("\n\n**2.** ", "Which of these pairs of models can be compared with an F-test?", quiz_mcq(q2, why2), sep = "")
+q3 <- c("Backward stepwise selection", "Keep the covariates with p < 0.05", answer = "Confounders identified in advance from subject-matter knowledge")
+why3 <- c("Not quite. Selection by p-value can drop confounders and include mediators.", "Not quite. Selection by p-value can drop confounders and include mediators.", "Right. Confounding is a causal question, not a statistical one.")
+cat("\n\n**3.** ", "You want to estimate the effect of an exposure. How should you choose the covariates?", quiz_mcq(q3, why3), sep = "")
+```
+:::::
 
 ### Independent exercise: how many knots? {#independent-exercise}
 

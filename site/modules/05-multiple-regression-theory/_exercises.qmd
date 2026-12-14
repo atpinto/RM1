@@ -2,17 +2,168 @@
      index.qmd (PDF notes), so edit the text here, not in those files. -->
 
 ::: {.key-idea}
-Start with the short practice exercises, which run in your browser. Then do the independent exercises in R or Stata. Solutions are released at the end of the week.
+Start with the short practice exercises, which run in your browser and check your answers. Then do the independent exercises in R or Stata. Solutions are released at the end of the week.
 :::
 
 ### Practice in your browser {#practice-in-your-browser}
 
-These exercises run R for you, with nothing to install. Edit the code, press **Run Code**, then **Submit Answer** to check it. Use the hints if you get stuck.
+These exercises run R in your browser, so you don't need anything installed. Edit the code and press **Run Code** to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.
 
-```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/rm1-module05/" title="Module 5 practice exercises (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/rm1-module05/" target="_blank" rel="noopener">Open the exercises in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3, ex4]
+test_data <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv")
+Y <- as.matrix(test_data$yy)
+X <- cbind(1, test_data$xx)
 ```
+
+The 7 pairs of values from the notes are loaded as `test_data` (columns `xx` and `yy`). In R, `%*%` multiplies matrices, `t()` transposes and `solve()` inverts. The outcome vector `Y` and design matrix `X` are already created for Exercises 2 to 4.
+
+#### Exercise 1: the design matrix
+
+Create the design matrix: a column of 1s and the column `xx`.
+
+```{webr}
+#| exercise: ex1
+X <- cbind(______, test_data$xx)
+X
+```
+
+::: {.hint exercise="ex1"}
+cbind(1, ...) recycles the 1 down the whole column.
+:::
+
+::: {.solution exercise="ex1"}
+```r
+X <- cbind(1, test_data$xx)
+X
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- cbind(1, test_data$xx)
+if (is.matrix(.result) && all(dim(.result) == c(7, 2)) && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! 7 rows (one per observation) and 2 columns (one per coefficient).")
+} else {
+  list(correct = FALSE, message = "The first column should be all 1s and the second the values of xx.")
+}
+```
+
+#### Exercise 2: the least squares estimates
+
+Compute $\hat\beta = (X'X)^{-1}X'Y$.
+
+```{webr}
+#| exercise: ex2
+b <- solve(t(X) %*% ______) %*% t(X) %*% ______
+b
+```
+
+::: {.hint exercise="ex2"}
+X'X is t(X) %*% X, and X'Y is t(X) %*% Y.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+b <- solve(t(X) %*% X) %*% t(X) %*% Y
+b
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- coef(lm(yy ~ xx, data = test_data))
+if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(as.vector(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! The same as coef(lm(yy ~ xx)): 82.78 and 1.456.")
+} else {
+  list(correct = FALSE, message = "Check the formula: solve(t(X) %*% X) %*% t(X) %*% Y.")
+}
+```
+
+#### Exercise 3: standard errors
+
+The variance-covariance matrix of $\hat\beta$ is estimated by MSE $\times (X'X)^{-1}$. Compute the standard errors.
+
+```{webr}
+#| exercise: ex3
+b <- solve(t(X) %*% X) %*% t(X) %*% Y
+e <- Y - X %*% b
+MSE <- sum(e^2) / (7 - 2)
+sqrt(diag(______ * solve(t(X) %*% X)))
+```
+
+::: {.hint exercise="ex3"}
+Multiply the MSE by the inverse of X'X, then take the square root of the diagonal.
+:::
+
+::: {.solution exercise="ex3"}
+```r
+b <- solve(t(X) %*% X) %*% t(X) %*% Y
+e <- Y - X %*% b
+MSE <- sum(e^2) / (7 - 2)
+sqrt(diag(MSE * solve(t(X) %*% X)))
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- summary(lm(yy ~ xx, data = test_data))$coefficients[, 2]
+if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(as.vector(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! 9.31 and 0.319, the Std. Error column of summary(lm(yy ~ xx)).")
+} else {
+  list(correct = FALSE, message = "Use MSE * solve(t(X) %*% X), then sqrt(diag(...)).")
+}
+```
+
+#### Exercise 4: the hat matrix
+
+Compute $H = X(X'X)^{-1}X'$ and the sum of its diagonal elements (the leverages).
+
+```{webr}
+#| exercise: ex4
+H <- X %*% solve(t(X) %*% X) %*% ______
+sum(diag(H))
+```
+
+::: {.hint exercise="ex4"}
+The last factor is the transpose of X.
+:::
+
+::: {.solution exercise="ex4"}
+```r
+H <- X %*% solve(t(X) %*% X) %*% t(X)
+sum(diag(H))
+```
+:::
+
+```{webr}
+#| exercise: ex4
+#| check: true
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - 2) < 1e-8) {
+  list(correct = TRUE, message = "Correct! The leverages add up to 2, the number of columns of X.")
+} else {
+  list(correct = FALSE, message = "H is X %*% solve(t(X) %*% X) %*% t(X).")
+}
+```
+
+::::: {.activity .quick-check}
+### Check your understanding
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("n x n", answer = "4 x 4", "3 x 3")
+why1 <- c("Not quite. X has n rows and 4 columns (intercept plus 3 covariates), so X'X is 4 x 4.", "Right: one row and column per coefficient, including the intercept.", "Not quite. X has n rows and 4 columns (intercept plus 3 covariates), so X'X is 4 x 4.")
+cat("**1.** ", "A model has 3 covariates and an intercept. What is the dimension of X'X?", quiz_mcq(q1, why1), sep = "")
+q2 <- c("The errors have mean 0", answer = "The errors are normally distributed", "The model for the mean is correct")
+why2 <- c("Not quite. E(beta-hat) = beta + (X'X)^-1 X' E(error), which only needs the errors to have mean 0.", "Right. Unbiasedness needs only E(error) = 0 with the correct mean model. Normality is needed for exact t-tests and intervals.", "Not quite. E(beta-hat) = beta + (X'X)^-1 X' E(error), which only needs the errors to have mean 0.")
+cat("\n\n**2.** ", "Which assumption is NOT needed for the least squares estimate to be unbiased?", quiz_mcq(q2, why2), sep = "")
+```
+:::::
 
 ### Independent exercises {#independent-exercises}
 
