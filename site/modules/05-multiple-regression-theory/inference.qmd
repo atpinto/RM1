@@ -88,14 +88,15 @@ use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", 
 * The usual fit
 regress glucose exercise age drinkany BMI if diabetes == 0
 * The same estimates from the matrix formula. Keep the women in the model:
-* no diabetes and no missing values (mkmat would keep incomplete rows)
+* no diabetes and no missing values (st_data would keep incomplete rows)
 keep if diabetes == 0
 drop if missing(glucose, exercise, age, drinkany, BMI)
 generate cons = 1
-mkmat cons exercise age drinkany BMI, matrix(X)
-mkmat glucose, matrix(Y)
-matrix b = inv(X'*X)*X'*Y
-matrix list b
+* Lines that start with mata: use Mata, Stata's matrix language
+mata: X = st_data(., "cons exercise age drinkany BMI")
+mata: Y = st_data(., "glucose")
+mata: b = invsym(X'*X)*X'*Y
+mata: b                            // in the order of the columns of X
 ```
 
 {{< include _inference.qmd >}}

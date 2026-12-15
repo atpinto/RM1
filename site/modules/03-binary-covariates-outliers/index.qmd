@@ -148,6 +148,44 @@ Start with 3.1 and use the **Next** link at the bottom of each page, or jump to 
 
 ## 3.4 Diagnostic plots {#plots}
 
+```{stata}
+*| collectcode: true
+*| echo: false
+*| output: false
+* Data and models from 3.3, whose Stata code is static text: 3.4 continues from them
+clear
+set seed 1011                     // makes the random numbers reproducible
+set obs 10                        // 10 observations
+generate id = _n                  // an id for each observation
+generate x = rnormal()            // values from a standard normal
+replace x = 5 in 10               // a 10th value far from the others
+generate y = rnormal(0.5 + 2*x, 1) // y = 0.5 + 2x + normal error (SD 1)
+regress y x                       // fit the least squares line
+twoway (scatter y x) (lfit y x)   // plot the data and the fitted line
+predict lev, leverage             // leverage of each observation
+* the same, from the formula above
+quietly summarize x               // stores the mean and SD of x in r()
+generate lev_manual = 1/r(N) + (x - r(mean))^2 / (r(Var) * (r(N) - 1))
+list id x lev lev_manual, sep(0)
+quietly regress y x
+scalar b0_full = _b[_cons]        // intercept from all the data
+scalar b1_full = _b[x]            // slope from all the data
+generate dfb0 = .
+generate dfb1 = .
+forvalues i = 1/`=_N' {
+    quietly regress y x if id != `i'            // leave out observation i
+    quietly replace dfb0 = b0_full - _b[_cons] in `i'
+    quietly replace dfb1 = b1_full - _b[x]     in `i'
+}
+list id dfb0 dfb1, sep(0)
+quietly regress y x
+dfbeta                            // creates _dfbeta_1, the standardised DFBETA for x
+list id _dfbeta_1, sep(0)
+quietly regress y x
+predict cooksd, cooksd            // Cook's distance
+list id cooksd, sep(0)
+```
+
 {{< include _plots.qmd >}}
 
 ## 3.5 What to do about influential points {#what-to-do}

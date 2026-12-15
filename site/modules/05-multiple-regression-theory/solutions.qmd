@@ -71,23 +71,20 @@ regress glucose exercise age drinkany BMI if diabetes == 0
 keep if diabetes == 0
 drop if missing(glucose, exercise, age, drinkany, BMI)
 generate cons = 1
-mkmat cons exercise age drinkany BMI, matrix(X)
-mkmat glucose, matrix(Y)
-matrix XtX = X'*X
-matrix XtY = X'*Y
-matrix b = inv(XtX)*XtY
-matrix list b
+* Mata is Stata's matrix language (mkmat stops at 800 rows in Stata/BE)
+mata: X = st_data(., "cons exercise age drinkany BMI")
+mata: Y = st_data(., "glucose")
+mata: XtX = X'*X
+mata: XtY = X'*Y
+mata: b = invsym(XtX)*XtY
+mata: b
 
-matrix e = Y - X*b
-matrix SSE = e'*e
-scalar MSE = SSE[1,1] / (rowsof(X) - colsof(X))
-matrix V = MSE * inv(XtX)
-matrix list V
+mata: e = Y - X*b
+mata: MSE = e'*e / (rows(X) - cols(X))
+mata: V = MSE * invsym(XtX)
+mata: V
 * standard errors: square roots of the diagonal
-matrix SE = vecdiag(V)
-forvalues j = 1/5 {
-    display sqrt(SE[1, `j'])
-}
+mata: sqrt(diagonal(V))
 ```
 
 ## Exercise 2

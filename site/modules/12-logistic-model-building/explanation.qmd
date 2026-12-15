@@ -105,8 +105,16 @@ forvalues i = 1/10 {
     drop p_i
 }
 roctab chd69 cvfitted                              // cross-validated AUC
-* continuing from the split-sample example: fitted = predictions from the development fit
-* pmcalplot: ssc install pmcalplot (it needs the package sed9_2: findit sed9_2)
+* the split-sample example again (the cross-validation code reloaded the data):
+* fitted = predictions from the development fit
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+drop if missing(chd69, age, chol, sbp, bmi, smoke) | chol >= 645
+set seed 1001
+gen val = runiform() < 0.5                         // 0 = development, 1 = validation
+quietly logistic chd69 age chol sbp bmi smoke if val == 0
+predict fitted, pr
+* install pmcalplot once with: ssc install pmcalplot
+* (the first time you run it, it installs the package it needs, running)
 pmcalplot fitted chd69 if val == 0, ci           // apparent: development set
 pmcalplot fitted chd69 if val == 1, ci           // validation set: the one we want
 * groups defined by clinical risk thresholds, useful for decision making
