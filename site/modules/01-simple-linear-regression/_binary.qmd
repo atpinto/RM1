@@ -1,0 +1,161 @@
+<!-- Section 1.5 of Module 1. Included by binary.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files.
+     Module 3 (3.1) picks this up again for the t-test comparison, which needs
+     the assumptions from Module 2. Keep this page about estimation only. -->
+
+::: {.key-idea}
+Code a two-group covariate as 0 and 1. Then the intercept $\beta_0$ is the **mean outcome in the group coded 0**, and the slope $\beta_1$ is the **difference in means** between the two groups. The least squares estimates are simply the two sample means and their difference. This is a property of least squares itself: it needs none of the assumptions we meet in Module 2.
+:::
+
+So far the covariate has been continuous, like age. Many covariates have only two values: treatment or placebo, smoker or non-smoker, diabetes or no diabetes. Regression handles them with no new machinery. We code one group as $x = 0$ (the **reference group**) and the other as $x = 1$. A covariate coded this way is called a **binary**, **indicator** or **dummy** variable.
+
+### What the coefficients mean
+
+The model is the same as in 1.2, $\text{E}(Y \mid x) = \beta_0 + \beta_1 x$, but $x$ can only take two values:
+
+$$
+\begin{aligned}
+x = 0: &\quad \text{E}(Y \mid x = 0) = \beta_0 \\
+x = 1: &\quad \text{E}(Y \mid x = 1) = \beta_0 + \beta_1
+\end{aligned}
+\qquad\Longrightarrow\qquad
+\beta_1 = \text{E}(Y \mid x = 1) - \text{E}(Y \mid x = 0).
+$$
+
+The "one-unit increase in $x$" from 1.2 is now the move from one group to the other, so the slope is a difference between two group means.
+
+### Why least squares gives the group means
+
+With a 0/1 covariate the fitted line only takes two values: $\hat\beta_0$ for everyone in group 0 and $\hat\beta_0 + \hat\beta_1$ for everyone in group 1. So the sum of squared residuals from 1.3 splits into one sum per group:
+
+$$
+\text{SSE} = \sum_{x_i = 0} \left(Y_i - \hat\beta_0\right)^2 \;+\; \sum_{x_i = 1} \left(Y_i - (\hat\beta_0 + \hat\beta_1)\right)^2 .
+$$
+
+Each sum measures how far one group's values are from a single number, and a sum of squared distances from a single number is smallest when that number is the group's mean. So least squares sets $\hat\beta_0 = \bar y_0$ and $\hat\beta_0 + \hat\beta_1 = \bar y_1$, which gives
+
+$$
+\hat\beta_0 = \bar y_0, \qquad \hat\beta_1 = \bar y_1 - \bar y_0 .
+$$
+
+Nothing here used normality, equal variances or any other assumption: it is arithmetic. The assumptions come in when we ask how precise these estimates are (standard errors, confidence intervals, $p$-values). Module 3 returns to this example after the assumptions have been covered in Module 2, and shows that the regression then gives exactly the same answer as a two-sample $t$-test.
+
+### Example: blood pressure and diabetes
+
+Is systolic blood pressure (SBP) higher in women with diabetes? We use `r dataset("hers_subset")` again; the variable `diabetes` is "yes" or "no".
+
+```{r}
+#| label: fig-binary
+#| fig-cap: "Systolic blood pressure of the 276 women, by diabetes. Each dot is a woman (jittered sideways so they don't overlap). The diamonds are the group means. The red line joins the two means: it starts at $\\hat\\beta_0$, the mean of the reference group, and rises by $\\hat\\beta_1$, the difference in means, over one unit of $x$."
+#| fig-alt: "Two vertical clouds of points at x equals 0 (no diabetes) and x equals 1 (diabetes). A red line joins the group means. Labels mark beta-0-hat at the left mean and beta-1-hat as the vertical rise between the means."
+#| fig-height: 4.8
+d <- hers_subset
+d$xd <- as.numeric(d$diabetes == "yes")
+set.seed(3)
+d$xj <- d$xd + runif(nrow(d), -0.13, 0.13)
+mm <- data.frame(xd = c(0, 1), m = c(m_dm[["no"]], m_dm[["yes"]]))
+ggplot(d, aes(xj, SBP)) +
+  geom_point(colour = rm1_blue, alpha = 0.35, size = 1.7) +
+  geom_line(data = mm, aes(xd, m), colour = "#c0392b", linewidth = 1.2) +
+  geom_point(data = mm, aes(xd, m), shape = 23, size = 4.5, fill = rm1_orange, colour = "white") +
+  annotate("segment", x = 1.2, xend = 1.2, y = m_dm[["no"]], yend = m_dm[["yes"]],
+           arrow = arrow(ends = "both", length = unit(0.08, "in")), colour = "grey20") +
+  annotate("segment", x = 0, xend = 1.2, y = m_dm[["no"]], yend = m_dm[["no"]],
+           linetype = "dotted", colour = "grey40") +
+  annotate("text", x = 1.25, y = mean(m_dm), hjust = 0, size = 4,
+           label = sprintf("hat(beta)[1] == %.1f", b_dm[2]), parse = TRUE) +
+  annotate("text", x = -0.2, y = m_dm[["no"]], hjust = 1, size = 4,
+           label = sprintf("hat(beta)[0] == %.0f", b_dm[1]), parse = TRUE) +
+  scale_x_continuous(breaks = c(0, 1), labels = c("x = 0\nNo diabetes", "x = 1\nDiabetes"),
+                     limits = c(-0.6, 1.6)) +
+  coord_cartesian(ylim = c(90, 200)) +
+  labs(x = NULL, y = "Systolic blood pressure (mmHg)")
+```
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the data straight from the course data repository
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# Mean SBP and number of women in each group
+tapply(hers_subset$SBP, hers_subset$diabetes, mean)
+table(hers_subset$diabetes)
+
+# Regression of SBP on diabetes. diabetes is text ("no"/"yes"), so R
+# creates the 0/1 indicator diabetesyes itself, with "no" as the reference
+lm.dm <- lm(SBP ~ diabetes, data = hers_subset)
+summary(lm.dm)
+confint(lm.dm)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* Mean SBP and number of women in each group
+* (diabetes is coded 0 = no, 1 = yes)
+tabstat SBP, by(diabetes) statistics(mean n)
+
+* Regression of SBP on diabetes. i. tells Stata that diabetes is
+* categorical; the lowest value (0 = no) is the reference group
+regress SBP i.diabetes
+```
+:::
+
+Compare the two outputs: the intercept is the mean SBP of the women without diabetes, and intercept + slope is the mean of the women with diabetes.
+
+::: {.callout-tip collapse="true"}
+## Interpretation of results
+The intercept, $\hat\beta_0 = `r num(b_dm[1], 0)`$ mmHg, is the mean SBP of the `r n_dm[["no"]]` women without diabetes. The slope, $\hat\beta_1 = `r num(b_dm[2], 1)`$ mmHg, is the difference in means: women with diabetes had a mean SBP `r num(b_dm[2], 1)` mmHg higher than women without diabetes (95% CI `r num(ci_dm[2, 1], 1)` to `r num(ci_dm[2, 2], 1)` mmHg, `r p_is(p_dm)`). Their mean is $\hat\beta_0 + \hat\beta_1 = `r num(sum(b_dm), 0)`$ mmHg.
+
+This is an association in a cross-sectional comparison, not the effect of diabetes on blood pressure: women with and without diabetes differ in other ways too (age, BMI, treatment). Module 4 adjusts for such differences.
+:::
+
+### Coding matters (for the intercept)
+
+The slope is a difference between groups, so it only depends on **which** group is the reference. The intercept depends on the coding itself.
+
+- Swap the reference group (code diabetes = 0, no diabetes = 1) and the slope changes sign, $-`r num(b_dm[2], 1)`$, while the intercept becomes the mean of the women with diabetes.
+- Code the groups 1 and 2 instead of 0 and 1 and the slope is unchanged, because the groups are still one unit apart. But the intercept is now the "mean at $x = 0$", a group that doesn't exist: $`r num(b_dm[1], 1)` - `r num(b_dm[2], 1)` = `r num(b_dm[1] - b_dm[2], 1)`$. That number is meaningless.
+
+::: {.callout-tip collapse="true"}
+## Choosing the reference group in R and Stata
+R makes the first level in alphabetical order the reference, so "no" before "yes". To change it, use `relevel()`: `hers_subset$diabetes <- relevel(factor(hers_subset$diabetes), ref = "yes")`. In Stata, `i.diabetes` uses the lowest code as the reference; `ib1.diabetes` makes the group coded 1 the reference.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**Q.** ", "Using the regression above, what is the estimated mean SBP (mmHg) of women **with** diabetes, to the nearest whole mmHg? ",
+    quiz_num(round(sum(b_dm)), tol = 0.5,
+             why = sprintf("Women with diabetes have $x = 1$, so their mean is $\\hat\\beta_0 + \\hat\\beta_1 = %.1f + %.1f = %.0f$ mmHg, the same as the sample mean of that group.",
+                           b_dm[1], b_dm[2], sum(b_dm))), sep = "")
+
+q2 <- c(sprintf("The slope would change to $-%.1f$", b_dm[2]),
+        answer = sprintf("The slope would stay at %.1f, but the intercept would no longer be a group mean", b_dm[2]),
+        "Both the slope and the intercept would be unchanged")
+why2 <- c("The sign flips only if you swap which group is the reference. Here the women with diabetes still have the higher code.",
+          sprintf("The groups are still one unit apart, so the slope is unchanged. The intercept is now the mean at $x = 0$, which no one has: $%.1f - %.1f = %.1f$.", b_dm[1], b_dm[2], b_dm[1] - b_dm[2]),
+          "The line through the two group means is the same, but it now crosses $x = 0$ one unit to the left of the no-diabetes group, so the intercept changes.")
+cat("\n\n**Q.** ", "Suppose diabetes was coded 1 = no and 2 = yes instead of 0 and 1. What happens?", quiz_mcq(q2, why2), sep = "")
+
+q3 <- c("Only if SBP is normally distributed in each group",
+        "Only if the two groups have the same variance",
+        answer = "Always: it follows from least squares alone")
+why3 <- c("Normality matters for standard errors and $p$-values, not for the estimates. Least squares fits each group's mean whatever the distribution.",
+          "Equal variance matters for the standard errors (Module 3 compares this with the $t$-test), not for the estimates.",
+          "The sum of squared residuals splits into one sum per group, and each is smallest at the group mean. No assumption about the errors is used.")
+cat("\n\n**Q.** ", "With a 0/1 covariate, when is $\\hat\\beta_1$ exactly the difference between the two sample means?", quiz_mcq(q3, why3), sep = "")
+```
+:::::
