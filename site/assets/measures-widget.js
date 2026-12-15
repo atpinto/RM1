@@ -6,8 +6,7 @@
    chosen in the tabs (distance to x-bar for leverage, the change in fitted
    values for Cook's distance).
    Right panel: index plot of the chosen measure for every observation, with
-   the usual cut-offs. Readouts give the selected observation's values and
-   Cook's distance split into its residual and leverage parts. */
+   the usual cut-offs. Readouts give the selected observation's values. */
 (function () {
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
@@ -103,7 +102,7 @@
     const drawA = Panel(svgs[0], 460, 360, { l: 44, r: 12, t: 28, b: 44 });
     const drawB = Panel(svgs[1], 420, 360, { l: 56, r: 12, t: 28, b: 44 });
     const out = k => root.querySelector(`[data-o="${k}"]`);
-    let pts = BASE.map(p => p.slice()), sel = 9, tab = "h", drag = false, cA = null, timer = null;
+    let pts = BASE.map(p => p.slice()), sel = 9, tab = "h", drag = false, cA = null;
 
     function flag(node, bad) { node.classList.toggle("bad", bad); }
     function render() {
@@ -182,10 +181,6 @@
       out("dfb").textContent = fmt(v.dfb, 3);
       out("dfbs").textContent = fmt(v.dfbs, 2);    flag(out("dfbs").parentNode, Math.abs(v.dfbs) > 1);
       out("D").textContent = v.D.toFixed(3);       flag(out("D").parentNode, v.D > 4 / n);
-      out("r2").textContent = (v.r * v.r / P).toFixed(3);
-      out("hh").textContent = (v.h / (1 - v.h)).toFixed(3);
-      out("D2").textContent = v.D.toFixed(3);
-      out("sumh").textContent = d.reduce((a, q) => a + q.h, 0).toFixed(2);
       root.querySelectorAll("[data-m]").forEach(b => b.setAttribute("aria-pressed", b.dataset.m === tab));
     }
     function toData(ev) {
@@ -195,35 +190,17 @@
       const y = YR[0] + (q.y - cA.sy(YR[0])) / (cA.sy(YR[1]) - cA.sy(YR[0])) * (YR[1] - YR[0]);
       return [Math.min(XR[1] - 0.1, Math.max(XR[0] + 0.1, x)), Math.min(YR[1] - 0.2, Math.max(YR[0] + 0.2, y))];
     }
-    function stop() { if (timer) { clearInterval(timer); timer = null; root.querySelector("[data-p=cycle]").textContent = "Leave each one out in turn"; } }
     svgs[0].addEventListener("pointerdown", ev => {
       const t = ev.target.closest(".mw-pt"); if (!t) return;
-      stop(); sel = +t.dataset.i; drag = true; svgs[0].setPointerCapture(ev.pointerId); ev.preventDefault(); render();
+      sel = +t.dataset.i; drag = true; svgs[0].setPointerCapture(ev.pointerId); ev.preventDefault(); render();
     });
     svgs[0].addEventListener("pointermove", ev => { if (drag) { pts[sel] = toData(ev); render(); } });
     ["pointerup", "pointercancel"].forEach(k => svgs[0].addEventListener(k, () => { drag = false; }));
     svgs[1].addEventListener("click", ev => {
       const t = ev.target.closest(".mw-idx"); if (!t) return;
-      stop(); sel = +t.dataset.i; render();
+      sel = +t.dataset.i; render();
     });
     root.querySelectorAll("[data-m]").forEach(b => b.addEventListener("click", () => { tab = b.dataset.m; render(); }));
-    root.querySelectorAll("[data-p]").forEach(b => b.addEventListener("click", () => {
-      const p = b.dataset.p;
-      if (p === "cycle") {
-        if (timer) { stop(); return; }
-        b.textContent = "Stop";
-        sel = -1;
-        const step = () => { sel = (sel + 1) % pts.length; render(); };
-        step(); timer = setInterval(step, 1300);
-        return;
-      }
-      stop();
-      pts = BASE.map(q => q.slice()); sel = 9;
-      if (p === "online") { const f = fit(pts, 9); pts[9] = [5, f.b0 + f.b1 * 5]; }          // obs 10 exactly on the line of the other 9
-      if (p === "offline") { pts[9] = [5, 3]; }                                                // obs 10 far below the line
-      if (p === "middle") { const f = fit(pts, 9); pts[9] = [f.mx, f.b0 + f.b1 * f.mx + 4]; } // obs 10 at x-bar, 4 units above the line
-      render();
-    }));
     render();
   }
   function init() { document.querySelectorAll(".mw").forEach(widget); }
