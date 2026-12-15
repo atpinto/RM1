@@ -210,8 +210,43 @@ This is the 10-point dataset above. The orange point is the one left out: the da
 Things to try:
 
 - With **Leverage** shown, drag observation 10 straight up and down. Its leverage does not change, because $h_i$ depends only on $x$. Now drag it left towards $\bar x$ and watch $h_{10}$ fall towards $1/n = 0.1$, while the other leverages rise: they always add up to 2.
-- Press **Onto the line**. Observation 10 keeps its leverage of 0.86, but DFBETA, DFBETAS and Cook's distance all drop to zero: a high-leverage point that agrees with the rest of the data is not influential.
-- Press **Off the line**. The residual part $r^2/p$ is now large and is multiplied by a large leverage part $h/(1-h)$, so Cook's distance is far above 1 (about 18) and the slope moves by almost 10 standard errors.
-- Press **To the middle, above the line**. The point is an outlier ($|r| > 2$), but its leverage is the smallest possible, so it barely changes the slope (DFBETAS near 0). Show **Cook's distance**: it is still moderate, because removing the point lowers all the fitted values a little.
-- Press **Leave each one out in turn** with **Cook's distance** shown. The orange segments are the changes in the fitted values that Cook's distance adds up.
+- Drag observation 10 onto the dashed line (the fit without it). It keeps its leverage of 0.86, but DFBETA, DFBETAS and Cook's distance all drop to about zero: a high-leverage point that agrees with the rest of the data is not influential.
+- Drag observation 10 down to about $y = 3$, well below the line, and show **Cook's distance**. Its residual and its leverage are now both large, so Cook's distance is far above 1 and the slope moves by almost 10 standard errors.
+- Drag observation 10 to the middle of the $x$ values, a few units above the line. It becomes an outlier ($|r| > 2$), but its leverage is small, so DFBETAS for the slope is close to 0.
+- Show **Cook's distance** and click each bar in the right panel in turn. The orange segments on the left are the changes in the fitted values that Cook's distance adds up.
+:::::
+
+::::: {.activity .quick-check}
+### Test yourself
+
+```{r}
+#| echo: false
+#| results: asis
+q4 <- c("Its standardised residual", answer = "Its leverage", "Its Cook's distance")
+why4 <- c("The residual is the vertical distance from the line, so it changes as the point moves up.",
+          "Leverage depends only on the $x$ values, and moving the point straight up does not change its $x$.",
+          "Cook's distance combines the residual and the leverage. The residual changes, so Cook's distance changes too.")
+cat("**4.** You move a point straight up, away from the fitted line, without changing its $x$ value. Which of these stays the same?", quiz_mcq(q4, why4))
+
+cat("\n\n**5.** In a simple linear regression ($p = 2$), an observation has leverage $h = 0.5$ and standardised residual $r = 2$. What is its Cook's distance?",
+    quiz_num(2, tol = 0.01,
+             why = "$D = \\dfrac{r^2}{p}\\cdot\\dfrac{h}{1-h} = \\dfrac{4}{2}\\cdot\\dfrac{0.5}{0.5} = 2$, well above both cut-offs (4/n and 1)."))
+
+q6 <- c("Without observation 10, the slope is about one standard error smaller",
+        answer = "Without observation 10, the slope is about one standard error larger",
+        "Without observation 10, the slope changes by 1.04 units of $y$ per unit of $x$")
+why6 <- c("Check the sign. DFBETA is $\\hat\\beta_1 - \\hat\\beta_{1(-i)}$, so a negative value means the slope without the observation is the larger one.",
+          sprintf("DFBETA $= \\hat\\beta_1 - \\hat\\beta_{1(-i)}$ is negative, so the slope goes up without observation 10 (from %s to %s), and DFBETAS says by about one standard error.",
+                  num(coef(lmodel)[2], 2), num(coef(lmodel)[2] - dfb10[2], 2)),
+          "That would be DFBETA. DFBETAS is divided by the standard error, so it counts standard errors, not units.")
+cat(sprintf("\n\n**6.** In the example above, DFBETAS for the slope of observation 10 is $%s$. What does this mean?", num(dfs10[2], 2)), quiz_mcq(q6, why6))
+
+q7 <- c("Observation A: $h = 0.10$, $r = 3.0$",
+        "Observation B: $h = 0.80$, $r = 0.3$",
+        answer = "Observation C: $h = 0.40$, $r = 2.0$")
+why7 <- c("A has the largest residual, but its leverage is low: $D = \\tfrac{9}{2}\\cdot\\tfrac{0.10}{0.90} = 0.50$.",
+          "B has the highest leverage, but it is close to the line: $D = \\tfrac{0.09}{2}\\cdot\\tfrac{0.80}{0.20} = 0.18$.",
+          "C is moderately unusual in both $x$ and $Y$: $D = \\tfrac{4}{2}\\cdot\\tfrac{0.40}{0.60} = 1.33$. Influence needs both leverage and a large residual.")
+cat("\n\n**7.** Three observations from the same simple linear regression. Which has the largest Cook's distance?", quiz_mcq(q7, why7))
+```
 :::::
