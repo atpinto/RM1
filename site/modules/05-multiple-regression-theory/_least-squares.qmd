@@ -89,73 +89,9 @@ t(b)
 
 ## Stata
 
-::: {.content-visible when-format="html"}
-```{=html}
-<div class="cell" data-collectcode="true">
-<details class="code-fold">
-<summary>Show the code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>* Read the full HERS <span class="kw">data</span> from the course <span class="kw">data</span> repository</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> <span class="st">"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta"</span>, <span class="kw">clear</span></span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>* The usual <span class="kw">fit</span></span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> glucose exercise age drinkany BMI <span class="kw">if</span> diabetes == 0</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>* The same <span class="kw">estimates</span> from the <span class="fu">matrix</span> formula. Keep the women <span class="kw">in</span> the <span class="kw">model</span>:</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>* no diabetes and no <span class="fu">missing</span> <span class="kw">values</span> (<span class="kw">mkmat</span> would <span class="kw">keep</span> incomplete <span class="bn">rows</span>)</span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">keep</span> <span class="kw">if</span> diabetes == 0</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">drop</span> <span class="kw">if</span> <span class="fu">missing</span>(glucose, exercise, age, drinkany, BMI)</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> cons = 1</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="kw">mkmat</span> cons exercise age drinkany BMI, <span class="fu">matrix</span>(X)</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">mkmat</span> glucose, <span class="fu">matrix</span>(Y)</span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="fu">matrix</span> b = <span class="fu">inv</span>(X'*X)*X'*Y</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="fu">matrix</span> <span class="ot">list</span> b</span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>##       Source |       SS           df       MS      Number <span class="kw">of</span> <span class="kw">obs</span>   =     2,028</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------   <span class="fu">F</span>(4, 2023)      =     39.22</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>##        Model |  13828.8486         4  3457.21214   Prob &gt; <span class="fu">F</span>        =    0.0000</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>##     Residual |  178319.973     2,023  88.1463042   R-squared       =    0.0720</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------   Adj R-squared   =    0.0701</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>##        Total |  192148.822     2,027  94.7946828   Root MSE        =    9.3886</span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>## ------------------------------------------------------------------------------</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>##      glucose | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------------------------------------</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>##     exercise |   -.950441     .42873    -2.22   0.027    -1.791239   -.1096426</span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>##          age |   .0635495   .0313911     2.02   0.043     .0019872    .1251118</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>##     drinkany |   .6802641   .4219569     1.61   0.107    -.1472514     1.50778</span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>##          BMI |    .489242   .0415528    11.77   0.000     .4077512    .5707328</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>##        <span class="dt">_cons</span> |   78.96239   2.592844    30.45   0.000     73.87747    84.04732</span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>## ------------------------------------------------------------------------------</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>## (731 observations deleted)</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>## (4 observations deleted)</span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>## unable to allocate <span class="fu">matrix</span>;</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>##     You have attempted to create a <span class="fu">matrix</span> with too many <span class="bn">rows</span> <span class="kw">or</span> <span class="kw">columns</span> <span class="kw">or</span></span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>##     attempted to <span class="kw">fit</span> a <span class="kw">model</span> with too many variables.</span>
-<span id="cb2-41"><a href="#cb2-41" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-42"><a href="#cb2-42" aria-hidden="true" tabindex="-1"></a>##     You are <span class="kw">using</span> Stata/BE which supports matrices with up to 800 <span class="bn">rows</span> <span class="kw">or</span> <span class="kw">columns</span>.</span>
-<span id="cb2-43"><a href="#cb2-43" aria-hidden="true" tabindex="-1"></a>##     See limits <span class="kw">for</span> how many <span class="kw">more</span> <span class="bn">rows</span> and <span class="kw">columns</span> Stata/<span class="kw">SE</span> and Stata/MP can</span>
-<span id="cb2-44"><a href="#cb2-44" aria-hidden="true" tabindex="-1"></a>##     support.</span>
-<span id="cb2-45"><a href="#cb2-45" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-46"><a href="#cb2-46" aria-hidden="true" tabindex="-1"></a>##     If you are <span class="kw">using</span> <span class="kw">factor</span> variables and included an interaction that has lots <span class="kw">of</span></span>
-<span id="cb2-47"><a href="#cb2-47" aria-hidden="true" tabindex="-1"></a>##     <span class="fu">missing</span> cells, <span class="kw">try</span> <span class="kw">set</span> emptycells <span class="kw">drop</span> to reduce the required <span class="fu">matrix</span> <span class="kw">size</span>; see</span>
-<span id="cb2-48"><a href="#cb2-48" aria-hidden="true" tabindex="-1"></a>##     <span class="kw">help</span> <span class="kw">set</span> emptycells.</span>
-<span id="cb2-49"><a href="#cb2-49" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-50"><a href="#cb2-50" aria-hidden="true" tabindex="-1"></a>##     If you are <span class="kw">using</span> <span class="kw">factor</span> variables, you might have accidentally treated a</span>
-<span id="cb2-51"><a href="#cb2-51" aria-hidden="true" tabindex="-1"></a>##     continuous <span class="kw">variable</span> <span class="kw">as</span> a categorical, resulting <span class="kw">in</span> lots <span class="kw">of</span> categories.  Use</span>
-<span id="cb2-52"><a href="#cb2-52" aria-hidden="true" tabindex="-1"></a>##     the c. <span class="kw">operator</span> <span class="kw">on</span> such variables.</span>
-<span id="cb2-53"><a href="#cb2-53" aria-hidden="true" tabindex="-1"></a>## <span class="fu">r</span>(915);</span>
-<span id="cb2-54"><a href="#cb2-54" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-55"><a href="#cb2-55" aria-hidden="true" tabindex="-1"></a>## <span class="fu">r</span>(915);</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
-```
-:::
-
-::: {.content-visible when-format="typst"}
-```stata
+```{stata}
+*| collectcode: true
+*| collapse: true
 * Read the full HERS data from the course data repository
 use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
 
@@ -163,58 +99,18 @@ use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", 
 regress glucose exercise age drinkany BMI if diabetes == 0
 
 * The same estimates from the matrix formula. Keep the women in the model:
-* no diabetes and no missing values (mkmat would keep incomplete rows)
+* no diabetes and no missing values (st_data would keep incomplete rows)
 keep if diabetes == 0
 drop if missing(glucose, exercise, age, drinkany, BMI)
 generate cons = 1
-mkmat cons exercise age drinkany BMI, matrix(X)
-mkmat glucose, matrix(Y)
-matrix b = inv(X'*X)*X'*Y
-matrix list b
-##       Source |       SS           df       MS      Number of obs   =     2,028
-## -------------+----------------------------------   F(4, 2023)      =     39.22
-##        Model |  13828.8486         4  3457.21214   Prob > F        =    0.0000
-##     Residual |  178319.973     2,023  88.1463042   R-squared       =    0.0720
-## -------------+----------------------------------   Adj R-squared   =    0.0701
-##        Total |  192148.822     2,027  94.7946828   Root MSE        =    9.3886
-## 
-## ------------------------------------------------------------------------------
-##      glucose | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
-## -------------+----------------------------------------------------------------
-##     exercise |   -.950441     .42873    -2.22   0.027    -1.791239   -.1096426
-##          age |   .0635495   .0313911     2.02   0.043     .0019872    .1251118
-##     drinkany |   .6802641   .4219569     1.61   0.107    -.1472514     1.50778
-##          BMI |    .489242   .0415528    11.77   0.000     .4077512    .5707328
-##        _cons |   78.96239   2.592844    30.45   0.000     73.87747    84.04732
-## ------------------------------------------------------------------------------
-## 
-## (731 observations deleted)
-## 
-## (4 observations deleted)
-## 
-## 
-## unable to allocate matrix;
-##     You have attempted to create a matrix with too many rows or columns or
-##     attempted to fit a model with too many variables.
-## 
-##     You are using Stata/BE which supports matrices with up to 800 rows or columns.
-##     See limits for how many more rows and columns Stata/SE and Stata/MP can
-##     support.
-## 
-##     If you are using factor variables and included an interaction that has lots of
-##     missing cells, try set emptycells drop to reduce the required matrix size; see
-##     help set emptycells.
-## 
-##     If you are using factor variables, you might have accidentally treated a
-##     continuous variable as a categorical, resulting in lots of categories.  Use
-##     the c. operator on such variables.
-## r(915);
-## 
-## r(915);
+* Lines that start with mata: use Mata, Stata's matrix language
+mata: X = st_data(., "cons exercise age drinkany BMI")
+mata: Y = st_data(., "glucose")
+mata: b = invsym(X'*X)*X'*Y
+mata: b                            // in the order of the columns of X
 ```
-:::
 
-In Stata 15 and earlier you may first need `set matsize 2500` to allow matrices this large.
+The 7-point example used `mkmat` and `matrix`. Here $X$ has `r num(n, 0)` rows, and Stata/BE limits those matrices to 800 rows, so the code uses Mata, which has no such limit.
 :::
 
 Software doesn't actually compute $(X'X)^{-1}$ to fit a regression. It solves the normal equations with numerical methods (such as the QR decomposition) that are faster and less affected by rounding error. The formula is for understanding, not for computing.
