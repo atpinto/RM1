@@ -3,6 +3,9 @@
      the three diagnostic panels update live.
    - Log transform (#lw): the same points move smoothly from Y to log(Y);
      the fitted line, residual plot and residual histogram follow them.
+   - Transformations (.tfw): simulated data from one of five scenarios (or a
+     hidden "mystery" one), regenerated on demand; the outcome can be shown as
+     Y^2, Y, sqrt(Y), log(Y) or -1/Y, with a Box-Cox suggestion.
    Both draw into inline SVG with the helpers below. */
 (function () {
   "use strict";
@@ -234,9 +237,124 @@
     draw();
   }
 
+
+  /* ---------- widget 3: transformations of Y ---------- */
+  // Each scenario makes Y from x in [0, 10] and z ~ N(0, 1); `best` is the
+  // power (Box-Cox lambda) that makes the model linear with constant spread.
+  const TF_SCEN = {
+    mult:   { name: "Spread grows with the mean (multiplicative errors)", best: 0,
+              gen: (x, z) => Math.exp(1 + 0.25 * x + 0.45 * z) },
+    count:  { name: "Counts (variance equal to the mean)", best: 0.5, pois: true,
+              mean: x => (1 + 0.45 * x) ** 2 },
+    rate:   { name: "Times to an event (the rate is linear in x)", best: -1,
+              gen: (x, z) => 1 / Math.max(0.02, 0.1 + 0.05 * x + 0.025 * z) },
+    left:   { name: "Spread shrinks as the mean grows (left skew)", best: 2,
+              gen: (x, z) => Math.sqrt(Math.max(1, 30 + 50 * x + 20 * z)) },
+    fine:   { name: "Already fine (linear, constant spread)", best: 1,
+              gen: (x, z) => Math.max(0.5, 8 + 3 * x + 2 * z) }
+  };
+  const TF_POW = [
+    { p: 2,   lab: "Y²",    f: v => v * v },
+    { p: 1,   lab: "Y",     f: v => v },
+    { p: 0.5, lab: "√Y",    f: v => Math.sqrt(v) },
+    { p: 0,   lab: "log(Y)", f: v => Math.log(v) },
+    { p: -1,  lab: "−1/Y",  f: v => -1 / v }
+  ];
+  function poisson(r, mu) {                 // Knuth (mu is at most about 40 here)
+    const L = Math.exp(-mu); let k = 0, p = 1;
+    do { k++; p *= r(); } while (p > L);
+    return k - 1;
+  }
+  function boxcox(x, y) {                   // profile likelihood over lambda in [-2, 2]
+    const n = y.length, lgm = y.reduce((s, v) => s + Math.log(v), 0) / n, gm = Math.exp(lgm);
+    let best = null;
+    for (let l = -2; l <= 2.0001; l += 0.01) {
+      const lam = Math.abs(l) < 1e-9 ? 0 : l;
+      const z = y.map(v => lam === 0 ? gm * Math.log(v) : (Math.pow(v, lam) - 1) / (lam * Math.pow(gm, lam - 1)));
+      const f = ols(x, z), rss = f.res.reduce((s, e) => s + e * e, 0);
+      const ll = -n / 2 * Math.log(rss / n);
+      if (!best || ll > best.ll) best = { lam, ll };
+    }
+    return best.lam;
+  }
+  function transformw(root) {
+    if (root.dataset.ready) return; root.dataset.ready = "1";
+    const svgs = root.querySelectorAll("svg");
+    const pA = Panel(svgs[0], "Data and fitted line", "x", "Y");
+    const pB = Panel(svgs[1], "Residuals vs fitted", "Fitted value", "Residual");
+    const pC = Panel(svgs[2], "Normal quantile plot", "Theoretical quantile", "Standardised residual");
+    const q = k => root.querySelector(`[data-t="${k}"]`);
+    const scenSel = q("scen"), nIn = q("n"), info = q("info"), eq = q("eq"), reveal = q("reveal");
+    const powBtns = Array.from(root.querySelectorAll("[data-pow]"));
+    let seed = 7, pow = 1, data = null, mystery = null, shown = false;
+    function generate() {
+      const r = rng(seed), n = +nIn.value;
+      let key = scenSel.value;
+      if (key === "mystery") {
+        const keys = Object.keys(TF_SCEN);
+        mystery = keys[Math.floor(r() * keys.length)]; key = mystery;
+      } else mystery = null;
+      shown = false;
+      const sc = TF_SCEN[key], z = normals(r, n), x = [], y = [];
+      for (let i = 0; i < n; i++) {
+        const xi = r() * 10; x.push(xi);
+        y.push(sc.pois ? poisson(r, sc.mean(xi)) : sc.gen(xi, z[i]));
+      }
+      data = { key, x, y, zeros: y.filter(v => v <= 0).length };
+      data.lam = data.zeros ? null : boxcox(x, y);
+    }
+    function nearest(lam) {
+      return TF_POW.reduce((a, b) => Math.abs(b.p - lam) < Math.abs(a.p - lam) ? b : a);
+    }
+    function draw() {
+      const zeroBad = data.zeros > 0;
+      powBtns.forEach(b => {
+        const p = +b.dataset.pow, off = zeroBad && p <= 0;
+        b.disabled = off;
+        b.setAttribute("aria-pressed", String(p === pow));
+        b.title = off ? "Undefined: some values of Y are 0" : "";
+      });
+      if (zeroBad && pow <= 0) pow = 0.5;
+      const T = TF_POW.find(t => t.p === pow);
+      const ty = data.y.map(T.f), f = ols(data.x, ty);
+      pA.ylab = T.lab;
+      pA.draw(pad(0, 10, 0.03), pad(Math.min(...ty), Math.max(...ty), 0.06), c => {
+        dots(c, data.x, ty, 3);
+        c.line(-1, f.b0 - f.b1, 11, f.b0 + 11 * f.b1, { stroke: C.line, "stroke-width": 2.5 });
+      });
+      rvf(pB, f.fit, f.res);
+      qq(pC, f.res);
+      const fmt = v => Math.abs(v) >= 100 ? v.toFixed(0) : Math.abs(v) >= 1 ? v.toFixed(2) : v.toPrecision(3);
+      eq.textContent = `${T.lab} = ${fmt(f.b0)} ${f.b1 < 0 ? "−" : "+"} ${fmt(Math.abs(f.b1))} x`;
+      let msg;
+      if (!shown) {
+        msg = mystery ? "Mystery data: try each transformation, decide which one works best, then press <b>Reveal</b>."
+                      : "Which scale gives a straight line with an even band of residuals? Decide, then press <b>Show the answer</b>.";
+      } else {
+        const sc = TF_SCEN[data.key], good = TF_POW.find(t => t.p === sc.best);
+        msg = (mystery ? `This was: <b>${sc.name}</b>. ` : "") +
+              `The data were simulated so that <b>${good.lab}</b> is linear in x with constant spread. `;
+        msg += data.lam === null
+          ? `Box–Cox can't be used: ${data.zeros} value${data.zeros > 1 ? "s" : ""} of Y ${data.zeros > 1 ? "are" : "is"} 0, so log(Y) and −1/Y are undefined.`
+          : `Box–Cox estimate for this sample: λ = ${data.lam.toFixed(2)}, closest to <b>${nearest(data.lam).lab}</b>.`;
+      }
+      info.innerHTML = msg;
+      reveal.hidden = shown;
+      reveal.textContent = mystery ? "Reveal" : "Show the answer";
+      q("nv").textContent = nIn.value;
+    }
+    powBtns.forEach(b => b.addEventListener("click", () => { pow = +b.dataset.pow; draw(); }));
+    scenSel.addEventListener("change", () => { pow = 1; generate(); draw(); });
+    nIn.addEventListener("input", () => { generate(); draw(); });
+    q("new").addEventListener("click", () => { seed++; generate(); draw(); });
+    reveal.addEventListener("click", () => { shown = true; draw(); });
+    generate(); draw();
+  }
+
   function init() {
     document.querySelectorAll(".aw").forEach(explorer);
     document.querySelectorAll(".lw").forEach(logw);
+    document.querySelectorAll(".tfw").forEach(transformw);
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
 })();

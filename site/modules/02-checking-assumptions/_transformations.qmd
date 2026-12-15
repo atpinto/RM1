@@ -1,0 +1,216 @@
+<!-- Section 2.3 of Module 2: Checking assumptions. Included by transformations.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+When the residuals show curvature, fanning or skew, re-expressing the outcome on another scale ($Y^2$, $\sqrt{Y}$, $\log Y$, $-1/Y$) can fix all three at once. Choose the transformation from the shape of the problem, check the residuals again on the new scale, and remember that the coefficients are now on that scale.
+:::
+
+Transformations are one remedy for violated assumptions. They help most when the outcome, a covariate, or both are strongly **skewed**, as many clinical measurements are (length of hospital stay, survival times, many serum markers). Skew is not itself a violation, since the assumption is about the residuals, but a skewed outcome often produces non-normal residuals, non-constant variance and a curved relationship all at once.
+
+```{r}
+#| label: fig-skewed
+#| fig-cap: "A simulated right-skewed outcome (n = 80). The relationship is not a straight line, the residuals fan out, and their distribution has a long right tail."
+#| fig-subcap:
+#|   - "Data and fitted line"
+#|   - "Residuals vs fitted"
+#|   - "Histogram of residuals"
+#| fig-alt: "Three plots: a scatterplot where Y increases steeply and spreads out as x increases, a residual plot that fans out, and a right-skewed histogram of residuals."
+#| layout-ncol: 3
+#| fig-width: 3.6
+#| fig-height: 3.3
+fit_sim <- lm(y ~ x, data = sim)
+ggplot(sim, aes(x, y)) + geom_point(colour = rm1_blue, alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#c0392b") + labs(y = "Y")
+ggplot(data.frame(f = fitted(fit_sim), r = resid(fit_sim)), aes(f, r)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(colour = rm1_blue, alpha = 0.6) + labs(x = "Fitted value", y = "Residual")
+ggplot(data.frame(r = resid(fit_sim)), aes(r)) +
+  geom_histogram(bins = 15, fill = rm1_blue, alpha = 0.5, colour = "white") + labs(x = "Residual", y = "Count")
+```
+
+All three problems come from the outcome itself: $Y$ is heavily right-skewed. A **transformation** re-expresses $Y$ on a scale where the relationship is a straight line with an even band of residuals. We then fit the familiar linear regression on that scale. The question is which scale.
+
+### The ladder of powers
+
+Most useful transformations of a positive outcome belong to one family, the powers $Y^p$. John Tukey arranged them as a **ladder**:
+
+| Power $p$ | Transformation | What it does to the values |
+|:---------:|:--------------:|----------------------------|
+| 2 | $Y^2$ | stretches the large values |
+| 1 | $Y$ | nothing (no transformation) |
+| ½ | $\sqrt{Y}$ | pulls in the large values a little |
+| 0 | $\log Y$ | pulls them in more |
+| −1 | $-1/Y$ | pulls them in a lot |
+
+: The ladder of powers. The log takes the place of $Y^0$, which would make every value 1. {#tbl-ladder}
+
+Moving **down** the ladder ($p < 1$) pulls in a long right tail, and it also evens out a spread that grows with the mean. Moving **up** ($p > 1$) does the opposite and is used for left skew. The further a rung is from $p = 1$, the stronger the effect. The minus sign in $-1/Y$ is there only to keep the values in the same order ($1/Y$ reverses it), so a positive slope still means that $Y$ increases with $x$; it does not change the fit.
+
+The simulated data above show how the rungs compare. Each step down the ladder evens out the spread a little more, until one step goes too far.
+
+```{r}
+#| label: fig-ladder
+#| fig-cap: "Residuals against fitted values for the simulated data of @fig-skewed, with the outcome on four rungs of the ladder. On the original scale the residuals fan out; $\\sqrt{Y}$ helps but does not go far enough; $\\log Y$ gives an even band; $-1/Y$ goes too far, and the residuals now fan the other way."
+#| fig-alt: "Four residual plots side by side. For Y the residuals fan out strongly to the right. For the square root of Y they still fan out, less. For log Y they form an even horizontal band. For minus one over Y they are spread widely on the left and squeezed on the right."
+#| fig-width: 10
+#| fig-height: 2.9
+rungs <- list("Y" = identity, "sqrt(Y)" = sqrt, "log(Y)" = log, "-1/Y" = function(v) -1 / v)
+ladder <- do.call(rbind, lapply(names(rungs), function(nm) {
+  f <- lm(rungs[[nm]](y) ~ x, data = sim)
+  data.frame(rung = nm, fitted = fitted(f), resid = resid(f))
+}))
+ladder$rung <- factor(ladder$rung, levels = names(rungs))
+ggplot(ladder, aes(fitted, resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(colour = rm1_blue, alpha = 0.6) +
+  facet_wrap(~ rung, nrow = 1, scales = "free") +
+  labs(x = "Fitted value", y = "Residual")
+```
+
+### Matching the transformation to the problem
+
+The pattern in the data, and what the outcome measures, usually point to a rung of the ladder.
+
+| What you see | Typical outcomes | First transformation to try |
+|--------------|------------------|-----------------------------|
+| Right skew; the spread grows in proportion to the mean; effects are multiplicative | concentrations, costs, lengths of stay, many biomarkers | $\log Y$ (Section [2.4](log-transformations.qmd)) |
+| The variance grows in proportion to the mean | counts (cells, events, colonies) | $\sqrt{Y}$ |
+| Very strong right skew; $1/Y$ has a natural meaning | times to complete a task (whose reciprocal is a rate) | $-1/Y$ |
+| Left skew; the spread shrinks as the mean grows | scores bunched below their maximum | $Y^2$ |
+| A proportion between 0 and 1 | proportion of patients, of time | logit, $\log\{p/(1-p)\}$ (Module 9) |
+
+: Matching a transformation to the pattern in the data. {#tbl-match}
+
+The log is by far the most common, both because many biological quantities behave multiplicatively and because its results can be interpreted on the original scale. It has its own section, [2.4](log-transformations.qmd).
+
+::::: {.activity .try-it .column-page-right}
+### Try it: choose a transformation {#try-transform}
+
+Pick how the data are simulated, then look at the outcome on each rung of the ladder. The fitted line, the residual plot and the normal quantile plot are recalculated every time. **New data** draws a fresh sample from the same scenario, and **Show the answer** tells you which scale the data were simulated on, with the Box–Cox estimate described below.
+
+{{< include _transform-widget.qmd >}}
+
+Things to try:
+
+1. With *Spread grows with the mean*, start at $Y$ and go down the ladder one step at a time. Which step first gives an even band of residuals? What happens one step further?
+2. Choose *Counts*. Why are $\log Y$ and $-1/Y$ usually greyed out? Which rung works?
+3. Choose *Already fine* and press $\log Y$. What does a transformation do to data that did not need one?
+4. Set $n = 30$ and press **New data** a few times. How sure can you be about the right transformation from a small sample?
+5. Choose *Mystery data*, decide which transformation works best, then press **Reveal**.
+:::::
+
+### Choosing the power from the data: Box–Cox (optional)
+
+Box and Cox (1964) suggested estimating the power from the data. Their family of transformations is
+$$
+Y^{(\lambda)} = \begin{cases} \dfrac{Y^\lambda - 1}{\lambda}, & \lambda \neq 0,\\[1ex] \log Y, & \lambda = 0, \end{cases}
+$$
+which is the ladder in a form that changes smoothly with $\lambda$: as $\lambda \to 0$, $(Y^\lambda - 1)/\lambda \to \log Y$. The **Box–Cox** method picks the $\lambda$ that makes the normal linear model fit best (the maximum likelihood estimate) and gives a confidence interval for it. It needs $Y > 0$.
+
+Use it as a guide, not as the answer. Round $\hat\lambda$ to a nearby rung that you can interpret, and check the residuals on that scale. A model for $Y^{0.37}$ is hard to explain to anyone.
+
+```{r}
+#| label: boxcox-tg
+#| include: false
+fit_tg <- lm(TG ~ BMI, data = hers_subset)
+bc_tg  <- MASS::boxcox(fit_tg, lambda = seq(-1, 1.5, 0.01), plotit = FALSE)
+lam_tg <- bc_tg$x[which.max(bc_tg$y)]
+ci_tg  <- range(bc_tg$x[bc_tg$y > max(bc_tg$y) - qchisq(0.95, 1) / 2])
+```
+
+For example, in `r dataset("hers_subset")` triglycerides (TG, mg/dL) are right-skewed. For the regression of TG on BMI, Box–Cox gives $\hat\lambda = `r sprintf("%.2f", lam_tg)`$ (95% CI `r sprintf("%.2f", ci_tg[1])` to `r sprintf("%.2f", ci_tg[2])`). The interval excludes 1, so some transformation down the ladder is supported. It contains ½ (the square root), and 0 (the log) is just below it.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| label: fig-boxcox
+#| fig-cap: "Box–Cox profile log-likelihood for the regression of triglycerides on BMI. The peak is the estimate of $\\lambda$; the dotted lines mark the 95% confidence interval."
+#| fig-alt: "A curve with a single peak at lambda about 0.3. Dotted vertical lines mark the confidence interval from about 0 to about 0.6."
+#| fig-width: 5
+#| fig-height: 3.6
+# Read the data straight from the course data repository
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# Box-Cox for the regression of triglycerides on BMI
+# (boxcox() is in the MASS package, which comes with R)
+fit_tg <- lm(TG ~ BMI, data = hers_subset)
+MASS::boxcox(fit_tg, lambda = seq(-1, 1.5, 0.01))
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* Box-Cox for the regression of triglycerides on BMI (outcome transformed only).
+* The output gives the estimate of lambda (/theta) and likelihood ratio
+* tests of lambda = -1, 0 and 1.
+boxcox TG BMI
+```
+:::
+
+```{r}
+#| label: fig-tg
+#| fig-cap: "Normal quantile plots of the residuals from the regression of triglycerides on BMI, with the outcome on three scales. The right tail is too long for TG; the square root and the log both give residuals close to normal."
+#| fig-alt: "Three normal quantile plots. For TG the points bend away from the line at both ends. For the square root of TG and for log TG the points lie close to the line."
+#| fig-width: 8
+#| fig-height: 2.9
+tg_rungs <- list("TG" = identity, "sqrt(TG)" = sqrt, "log(TG)" = log)
+tg_res <- do.call(rbind, lapply(names(tg_rungs), function(nm) {
+  r <- rstandard(lm(tg_rungs[[nm]](TG) ~ BMI, data = hers_subset))
+  data.frame(rung = nm, r = r)
+}))
+tg_res$rung <- factor(tg_res$rung, levels = names(tg_rungs))
+ggplot(tg_res, aes(sample = r)) +
+  stat_qq(colour = rm1_blue, alpha = 0.6) + stat_qq_line(colour = rm1_green, linewidth = 0.8) +
+  facet_wrap(~ rung, nrow = 1) +
+  labs(x = "Theoretical quantile", y = "Standardised residual")
+```
+
+Here the square root and the log give very similar residuals. The log is usually the better choice in such a case, because its slope can be translated back to the original scale (Section [2.4](log-transformations.qmd)); the slope for $\sqrt{\text{TG}}$ cannot.
+
+### Transforming $x$ instead
+
+Transforming the covariate changes the **shape** of the relationship, but not the spread or the distribution of the residuals around it. So:
+
+- a curve with an even band of residuals calls for a transformation of $x$, or a more flexible curve (polynomials and splines, Module 7);
+- fanning or skewed residuals call for a transformation of $Y$.
+
+Sometimes both are needed. Logging both the outcome and the covariate is common, and is covered in Section [2.4](log-transformations.qmd).
+
+### The price of a transformation
+
+- **Interpretation.** The coefficients are now on the new scale. "The mean of $\sqrt{Y}$ increases by 0.4 per year" means little to most readers. The log is the exception, which is one reason it is tried first.
+- **Back-transforming.** The mean of a transformed variable is not the transformed mean: $\left(\text{mean of } \sqrt{Y}\right)^2 \ne \text{mean of } Y$. A back-transformed prediction estimates something closer to the median of $Y$ than to its mean (for the log, the geometric mean; see 2.4).
+- **Zeros and negatives.** The log and $-1/Y$ need $Y > 0$. Adding a constant, $\log(Y + c)$, works, but the results depend on the choice of $c$.
+- **Check again.** A transformation fixes one problem and can create another. Always look at the residual plots on the new scale.
+- **Don't go fishing.** Choose the transformation from the residual plots and from what $Y$ measures, not by trying many and keeping the one with the smallest p-value.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q6 <- c(answer = "The square root, $\\sqrt{Y}$",
+        "The log, $\\log Y$",
+        "The reciprocal, $-1/Y$",
+        "The square, $Y^2$")
+why6 <- c("For counts the variance is often proportional to the mean, and the square root evens out exactly that kind of spread. It also works when some counts are 0.",
+          "The log evens out a spread that is proportional to the mean, which is stronger than this. And with some patients having no attacks, $\\log 0$ is undefined.",
+          "$-1/Y$ is undefined for the patients with 0 attacks, and it is far stronger than needed.",
+          "$Y^2$ moves up the ladder: it stretches the large values and would make the fanning worse.")
+cat("**6.** In a regression of the number of asthma attacks in a year on age, the residuals fan out and the variance of the counts is about equal to their mean. Some patients had no attacks. Which transformation of the outcome is the natural first try?", quiz_mcq(q6, why6))
+
+q7 <- c("Go further down the ladder, to $-1/Y$",
+        answer = "Step back up the ladder and try $\\sqrt{Y}$",
+        "Go back to $Y$: transformations cannot help these data")
+why7 <- c("The fan now opens the other way, so $\\log Y$ has already pulled in the large values too much. Going further down would make this worse.",
+          "On $Y$ the spread grew with the fitted values; on $\\log Y$ it shrinks. The right amount is in between, so $\\sqrt{Y}$ (between $Y$ and $\\log Y$ on the ladder) is the next thing to try.",
+          "The two plots fan in opposite directions, which suggests that a rung between them will give an even band.")
+cat("\n\n**7.** On the original scale the residuals fan out as the fitted values increase. After taking $\\log Y$ they fan the other way: the spread **decreases** as the fitted values increase. What next?", quiz_mcq(q7, why7))
+```
+:::::
