@@ -6,7 +6,7 @@ Report the slope with its 95% confidence interval and p-value, and $R^2$, the pr
 :::
 
 ::: {.column-margin .reading}
-**Reading:** Book sections 3.3.5 to 3.3.9 (pp. 39–42). Standard errors, hypothesis tests, confidence intervals and $R^2$.
+**Reading:** [Book sections 3.3.5 to 3.3.9 (pp. 39–42)](https://ebookcentral.proquest.com/lib/usyd/reader.action?docID=973179&ppg=60&c=UERG). Standard errors, hypothesis tests, confidence intervals and $R^2$.
 :::
 
 <!-- Pop-up with the original description of this reading (web page only;
@@ -59,9 +59,58 @@ predict(lm.hers, newdata = new, interval = "prediction")
 
 ## Stata
 
-```{stata}
-*| collectcode: true
-*| collapse: true
+::: {.content-visible when-format="html"}
+```{=html}
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>* <span class="kw">mean</span> SBP <span class="fu">at</span> age 60 and its 95% CI</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">lincom</span> <span class="dt">_cons</span> + 60*age</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>* 95% prediction interval <span class="kw">for</span> one woman aged 60</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">preserve</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">set</span> <span class="kw">obs</span> <span class="ot">`=_N+1'</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">replace</span> age = 60 <span class="kw">in</span> L</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> <span class="kw">fit</span> <span class="kw">in</span> L, <span class="kw">xb</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> se_f <span class="kw">in</span> L, stdf</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> <span class="fu">lower</span> = <span class="kw">fit</span> - <span class="fu">invttail</span>(<span class="fu">e</span>(df_r), 0.025)*se_f <span class="kw">in</span> L</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> <span class="fu">upper</span> = <span class="kw">fit</span> + <span class="fu">invttail</span>(<span class="fu">e</span>(df_r), 0.025)*se_f <span class="kw">in</span> L</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="ot">list</span> age <span class="kw">fit</span> <span class="fu">lower</span> <span class="fu">upper</span> <span class="kw">in</span> L</span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">restore</span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>##  ( 1)  60*age + <span class="dt">_cons</span> = 0</span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>## ------------------------------------------------------------------------------</span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>##          SBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------------------------------------</span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>##          (1) |    132.346   1.642587    80.57   0.000     129.1123    135.5796</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>## ------------------------------------------------------------------------------</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>## Number <span class="kw">of</span> observations (_N) was 276, now 277.</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>## (1 <span class="fu">real</span> change made)</span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>## (276 <span class="fu">missing</span> <span class="kw">values</span> generated)</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>## (276 <span class="fu">missing</span> <span class="kw">values</span> generated)</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>## (276 <span class="fu">missing</span> <span class="kw">values</span> generated)</span>
+<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>## (276 <span class="fu">missing</span> <span class="kw">values</span> generated)</span>
+<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>##      +--------------------------------------+</span>
+<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>##      | age        <span class="kw">fit</span>      <span class="fu">lower</span>      <span class="fu">upper</span> |</span>
+<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>##      |--------------------------------------|</span>
+<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>## 277. |  60   132.3459   93.18698   171.5049 |</span>
+<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>##      +--------------------------------------+</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+```
+:::
+
+::: {.content-visible when-format="typst"}
+```stata
 * mean SBP at age 60 and its 95% CI
 lincom _cons + 60*age
 
@@ -75,7 +124,35 @@ gen lower = fit - invttail(e(df_r), 0.025)*se_f in L
 gen upper = fit + invttail(e(df_r), 0.025)*se_f in L
 list age fit lower upper in L
 restore
+##  ( 1)  60*age + _cons = 0
+## 
+## ------------------------------------------------------------------------------
+##          SBP | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+## -------------+----------------------------------------------------------------
+##          (1) |    132.346   1.642587    80.57   0.000     129.1123    135.5796
+## ------------------------------------------------------------------------------
+## 
+## 
+## Number of observations (_N) was 276, now 277.
+## 
+## (1 real change made)
+## 
+## (276 missing values generated)
+## 
+## (276 missing values generated)
+## 
+## (276 missing values generated)
+## 
+## (276 missing values generated)
+## 
+## 
+##      +--------------------------------------+
+##      | age        fit      lower      upper |
+##      |--------------------------------------|
+## 277. |  60   132.3459   93.18698   171.5049 |
+##      +--------------------------------------+
 ```
+:::
 :::
 
 ```{r}
