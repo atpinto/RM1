@@ -1,4 +1,4 @@
-<!-- Section 2.5 of Module 2: Checking assumptions (was 3.1 until Dec 2026). Included by binary.qmd (web page) and by
+<!-- Section 2.3 of Module 2: Checking assumptions (was 3.1 until Dec 2026). Included by binary.qmd (web page) and by
      index.qmd (PDF notes), so edit the text here, not in those files. -->
 
 ::: {.key-idea}
@@ -93,7 +93,7 @@ The `t.test` (or `ttest`) output gives the same difference, the same 95% CI and 
 
 The equivalence holds only for the $t$-test that assumes **equal variances**. The Welch test (the default `t.test` in R; `ttest ..., unequal` in Stata) estimates a separate variance in each group, so it does not need the equal-variance assumption, and its standard error is $\sqrt{s_0^2/n_0 + s_1^2/n_1}$. In the output above it gives $p = `r pval(p_welch)`$, compared with `r pval(p_dm)` from the regression. The group SDs are `r num(sd_dm[["no"]], 1)` mmHg (`r n_dm[["no"]]` women without diabetes) and `r num(sd_dm[["yes"]], 1)` mmHg (`r n_dm[["yes"]]` women with diabetes).
 
-The pooled SD is dominated by the larger group. When the smaller group has the larger SD, as here, the pooled standard error is too small and the equal-variance $p$-value too small with it. That is why Welch's $p$-value is larger here. The SDs are not very different, so the conclusion is the same: strong evidence of a difference. When the spreads differ a lot, the regression's CI and $p$-value can be misleading. Welch's test is the simple fix for two groups. For regression in general, Sections [2.3](transformations.qmd) and [2.4](other-remedies.qmd) gave the options: a transformation, weighted least squares, or robust standard errors.
+The pooled SD is dominated by the larger group. When the smaller group has the larger SD, as here, the pooled standard error is too small and the equal-variance $p$-value too small with it. That is why Welch's $p$-value is larger here. The SDs are not very different, so the conclusion is the same: strong evidence of a difference. When the spreads differ a lot, the regression's CI and $p$-value can be misleading. Welch's test is the simple fix for two groups. For regression in general, Sections [2.4](transformations.qmd) and [2.5](other-remedies.qmd) cover the options: a transformation, weighted least squares, or robust standard errors.
 
 ### Checking the assumptions with a binary covariate
 
@@ -120,7 +120,7 @@ q1 <- c("The difference in means would change",
 why1 <- c("Both analyses estimate the difference as $\\bar y_1 - \\bar y_0$. That needs no assumption about the variances.",
           "The estimate is the same difference in sample means. Welch's standard error $\\sqrt{s_0^2/n_0 + s_1^2/n_1}$ uses each group's own variance instead of the pooled one, so the uncertainty changes.",
           sprintf("The SE does change, though only a little here because the SDs (%.1f and %.1f mmHg) are similar.", sd_dm[["no"]], sd_dm[["yes"]]))
-cat("**10.** You replace the equal-variance $t$-test with Welch's $t$-test. What changes?", quiz_mcq(q1, why1))
+cat("**6.** You replace the equal-variance $t$-test with Welch's $t$-test. What changes?", quiz_mcq(q1, why1))
 
 q2 <- c("A curved pattern in the residuals",
         answer = "Two vertical strips of residuals with clearly different heights",
@@ -128,7 +128,7 @@ q2 <- c("A curved pattern in the residuals",
 why2 <- c("With only two values of $x$ there is nothing to curve: linearity holds automatically.",
           "Each strip is one group's residuals. Different spreads mean different variances, so the pooled SE (and the equal-variance $t$-test) is not appropriate.",
           "Residuals are centred at zero in both groups by construction, because each group's fitted value is its own mean.")
-cat("\n\n**11.** In a residual vs fitted plot for a regression on a 0/1 covariate, what would suggest the equal-variance assumption fails?", quiz_mcq(q2, why2))
+cat("\n\n**7.** In a residual vs fitted plot for a regression on a 0/1 covariate, what would suggest the equal-variance assumption fails?", quiz_mcq(q2, why2))
 
 q3 <- c("Welch's $t$-test, which allows different variances",
         answer = "The two-sample $t$-test that assumes equal variances",
@@ -136,6 +136,6 @@ q3 <- c("Welch's $t$-test, which allows different variances",
 why3 <- c("Regression assumes one $\\sigma^2$ for all observations, so its standard error is the pooled one. Welch's test estimates two variances.",
           "Linear regression assumes one error variance for everyone, so its standard error is $\\hat\\sigma\\sqrt{1/n_1 + 1/n_0}$ with the pooled $\\hat\\sigma$: exactly the equal-variance $t$-test.",
           "A paired test is for two measurements on the same person. Here each woman is in only one group.")
-cat("\n\n**12.** A regression with a single binary covariate gives the same $p$-value as:", quiz_mcq(q3, why3))
+cat("\n\n**8.** A regression with a single binary covariate gives the same $p$-value as:", quiz_mcq(q3, why3))
 ```
 :::::
