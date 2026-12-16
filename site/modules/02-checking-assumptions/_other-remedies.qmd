@@ -13,6 +13,11 @@ Transformations change the scale of the outcome so that one linear regression fi
 
 Non-constant variance doesn't bias the least squares estimates. What it breaks is the usual formula for their standard errors, and with it the confidence intervals and $p$-values. **Robust** (also called sandwich, White or heteroscedasticity-consistent, HC) standard errors are estimated from the squared residuals, so they stay valid whether or not the variance is constant. They are the remedy you will meet most often in published papers, and they take one option in Stata and two packages in R.
 
+::: {.callout-note appearance="simple"}
+## Derivation in Section 5.4
+We will see the derivation of robust standard errors, and why they are called "sandwich" standard errors, in [Section 5.4](../05-multiple-regression-theory/inference.qmd#sandwich), once Module 5 has introduced the matrix form of the regression model.
+:::
+
 ::: {.panel-tabset group="language"}
 ## R
 
@@ -57,8 +62,6 @@ For the DBP model the slope stays at `r num(coef(lm.hers)["BMI"], 2)` mmHg per k
 - **They don't fix a wrong mean model.** If the spread grows because the relationship is curved, or because the outcome is skewed and belongs on a log scale, the straight line is still wrong. Transform the outcome (2.4) or model the curve (Module 7) first.
 - **They cost a little precision when they aren't needed.** When the variance really is constant, the ordinary standard errors are slightly more precise. Many analysts report the ordinary standard errors and check them against robust ones (or, from Module 7, the bootstrap).
 - **They can be unreliable in small samples.** White's estimator (`vce(robust)` in Stata, `type = "HC1"` in R) tends to underestimate the standard errors when $n$ is small, so confidence intervals are too narrow. HC3 (`vce(hc3)`, `type = "HC3"`) inflates the squared residuals of high-leverage points to compensate and is the better default; Long and Ervin (2000) recommend it when $n$ is below about 250.
-
-Why the name "sandwich"? Section [5.4](../05-multiple-regression-theory/inference.qmd#sandwich) derives the estimator in matrix form, once Module 5 has introduced matrix algebra.
 
 ::: {.callout-note collapse="true" appearance="simple"}
 ## Weighted least squares (beyond RM1)
