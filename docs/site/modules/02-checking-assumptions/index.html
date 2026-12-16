@@ -81,6 +81,35 @@ ul.task-list li input[type="checkbox"] {
 <script type="module" src="../../site_libs/quarto-ojs/quarto-ojs-runtime.js"></script>
 <link href="../../site_libs/quarto-ojs/quarto-ojs.css" rel="stylesheet">
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="../../quiz.css">
 </head>
@@ -211,14 +240,14 @@ ul.task-list li input[type="checkbox"] {
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../../modules/02-checking-assumptions/log-transformations.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">2.4 Log-transformations</span></a>
+  <a href="../../modules/02-checking-assumptions/other-remedies.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.4 Other remedies for non-constant variance</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../../modules/02-checking-assumptions/other-remedies.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">2.5 Other remedies for non-constant variance</span></a>
+  <a href="../../modules/02-checking-assumptions/binary.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">2.5 Binary covariates and the t-test</span></a>
   </div>
 </li>
           <li class="sidebar-item">
@@ -232,7 +261,7 @@ ul.task-list li input[type="checkbox"] {
           <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
             <a href="../../modules/03-binary-covariates-outliers/index.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3. Binary covariates and outliers</span></a>
+ <span class="menu-text">3. Outliers and influential observations</span></a>
           <a class="sidebar-item-toggle text-start collapsed" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-4" role="navigation" aria-expanded="false" aria-label="Toggle section">
             <i class="bi bi-chevron-right ms-2"></i>
           </a> 
@@ -240,38 +269,32 @@ ul.task-list li input[type="checkbox"] {
       <ul id="quarto-sidebar-section-4" class="collapse list-unstyled sidebar-section depth2 ">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
-  <a href="../../modules/03-binary-covariates-outliers/binary.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.1 Binary covariates and the t-test</span></a>
-  </div>
-</li>
-          <li class="sidebar-item">
-  <div class="sidebar-item-container"> 
   <a href="../../modules/03-binary-covariates-outliers/unusual.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.2 Outliers, leverage and influence</span></a>
+ <span class="menu-text">3.1 Outliers, leverage and influence</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../../modules/03-binary-covariates-outliers/measures.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.3 Measuring leverage and influence</span></a>
+ <span class="menu-text">3.2 Measuring leverage and influence</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../../modules/03-binary-covariates-outliers/plots.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.4 Diagnostic plots</span></a>
+ <span class="menu-text">3.3 Diagnostic plots</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../../modules/03-binary-covariates-outliers/what-to-do.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.5 What to do about influential points</span></a>
+ <span class="menu-text">3.4 What to do about influential points</span></a>
   </div>
 </li>
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="../../modules/03-binary-covariates-outliers/exercises.html" class="sidebar-item-text sidebar-link">
- <span class="menu-text">3.6 Exercises</span></a>
+ <span class="menu-text">3.5 Exercises</span></a>
   </div>
 </li>
       </ul>
@@ -838,74 +861,87 @@ ul.task-list li input[type="checkbox"] {
 <li data-rm-edit="4">Use residuals to check the assumptions of simple linear regression</li>
 <li data-rm-edit="5">Recognise when a transformation of the outcome and/or the covariate may be needed, and know the common transformations</li>
 <li data-rm-edit="6">Derive the interpretation of regression coefficients after a log transformation</li>
+<li data-rm-edit="7">Explain why a simple linear regression with a binary covariate gives the same result as the two-sample <span class="math inline">\(t\)</span>-test with equal variances, and when to use Welch’s test instead</li>
 </ol>
 </section>
 <section id="this-weeks-activities" class="level2 plan-activities">
-<h2 class="anchored" data-anchor-id="this-weeks-activities" data-rm-edit="7">This week’s activities</h2>
-<p data-rm-edit="8">Work through these in order. Tick them off as you go.</p>
+<h2 class="anchored" data-anchor-id="this-weeks-activities" data-rm-edit="8">This week’s activities</h2>
+<p data-rm-edit="9">Work through these in order. Tick them off as you go.</p>
 <table class="caption-top table">
 <thead>
 <tr class="header">
 <th></th>
-<th data-rm-edit="9">Activity</th>
-<th data-rm-edit="10">Where</th>
-<th style="text-align: center;" data-rm-edit="11">Objectives</th>
+<th data-rm-edit="10">Activity</th>
+<th data-rm-edit="11">Where</th>
+<th style="text-align: center;" data-rm-edit="12">Objectives</th>
 </tr>
 </thead>
 <tbody>
 <tr class="odd">
 <td>☐</td>
-<td data-rm-edit="12">Video 1: The assumptions of linear regression</td>
-<td data-rm-edit="13"><a href="../../modules/02-checking-assumptions/assumptions.html">2.1</a></td>
-<td style="text-align: center;" data-rm-edit="14">1</td>
+<td data-rm-edit="13">Video 1: The assumptions of linear regression</td>
+<td data-rm-edit="14"><a href="../../modules/02-checking-assumptions/assumptions.html">2.1</a></td>
+<td style="text-align: center;" data-rm-edit="15">1</td>
 </tr>
 <tr class="even">
 <td>☐</td>
-<td data-rm-edit="15">Try it: the assumption explorer</td>
-<td data-rm-edit="16"><a href="../../modules/02-checking-assumptions/assumptions.html#try-assumptions">2.1</a></td>
-<td style="text-align: center;" data-rm-edit="17">1</td>
+<td data-rm-edit="16">Try it: the assumption explorer</td>
+<td data-rm-edit="17"><a href="../../modules/02-checking-assumptions/assumptions.html#try-assumptions">2.1</a></td>
+<td style="text-align: center;" data-rm-edit="18">1</td>
 </tr>
 <tr class="odd">
 <td>☐</td>
-<td data-rm-edit="18">Video 2: Checking assumptions in Stata or R</td>
-<td data-rm-edit="19"><a href="../../modules/02-checking-assumptions/worked-example.html">2.2</a></td>
-<td style="text-align: center;" data-rm-edit="20">1</td>
+<td data-rm-edit="19">Video 2: Checking assumptions in Stata or R</td>
+<td data-rm-edit="20"><a href="../../modules/02-checking-assumptions/worked-example.html">2.2</a></td>
+<td style="text-align: center;" data-rm-edit="21">1</td>
 </tr>
 <tr class="even">
 <td>☐</td>
-<td data-rm-edit="21">Try it: choose a transformation</td>
-<td data-rm-edit="22"><a href="../../modules/02-checking-assumptions/transformations.html#try-transform">2.3</a></td>
-<td style="text-align: center;" data-rm-edit="23">2</td>
+<td data-rm-edit="22">Try it: choose a transformation</td>
+<td data-rm-edit="23"><a href="../../modules/02-checking-assumptions/transformations.html#try-transform">2.3</a></td>
+<td style="text-align: center;" data-rm-edit="24">2</td>
 </tr>
 <tr class="odd">
 <td>☐</td>
-<td data-rm-edit="24">Try it: take the log</td>
-<td data-rm-edit="25"><a href="../../modules/02-checking-assumptions/log-transformations.html#try-log">2.4</a></td>
-<td style="text-align: center;" data-rm-edit="26">2, 3</td>
+<td data-rm-edit="25">Try it: take the log</td>
+<td data-rm-edit="26"><a href="../../modules/02-checking-assumptions/transformations.html#try-log">2.3</a></td>
+<td style="text-align: center;" data-rm-edit="27">2, 3</td>
 </tr>
 <tr class="even">
 <td>☐</td>
-<td data-rm-edit="27">Optional reading: Book sections 4.7.5–4.7.6 (pp.&nbsp;128–130)</td>
-<td data-rm-edit="28"><a href="../../modules/02-checking-assumptions/log-transformations.html">2.4</a></td>
-<td style="text-align: center;" data-rm-edit="29">3</td>
+<td data-rm-edit="28">Optional reading: Book sections 4.7.5–4.7.6 (pp.&nbsp;128–130)</td>
+<td data-rm-edit="29"><a href="../../modules/02-checking-assumptions/transformations.html#log-outcome">2.3</a></td>
+<td style="text-align: center;" data-rm-edit="30">3</td>
 </tr>
 <tr class="odd">
 <td>☐</td>
-<td data-rm-edit="30">Practice in your browser</td>
-<td data-rm-edit="31"><a href="../../modules/02-checking-assumptions/exercises.html#practice-in-your-browser">2.6</a></td>
-<td style="text-align: center;" data-rm-edit="32">1, 3</td>
+<td data-rm-edit="31">Video 3: Binary covariates</td>
+<td data-rm-edit="32"><a href="../../modules/02-checking-assumptions/binary.html">2.5</a></td>
+<td style="text-align: center;" data-rm-edit="33">4</td>
 </tr>
 <tr class="even">
 <td>☐</td>
-<td data-rm-edit="33">Homework</td>
-<td data-rm-edit="34"><a href="../../modules/02-checking-assumptions/exercises.html#homework">2.6</a></td>
-<td style="text-align: center;" data-rm-edit="35">1, 2</td>
+<td data-rm-edit="34">Watch the derivation: least squares with a 0/1 covariate</td>
+<td data-rm-edit="35"><a href="../../modules/02-checking-assumptions/binary.html">2.5</a></td>
+<td style="text-align: center;" data-rm-edit="36">4</td>
 </tr>
 <tr class="odd">
 <td>☐</td>
-<td data-rm-edit="36">Live tutorial and discussion</td>
-<td data-rm-edit="37">Canvas</td>
-<td style="text-align: center;" data-rm-edit="38">1, 2, 3</td>
+<td data-rm-edit="37">Practice in your browser</td>
+<td data-rm-edit="38"><a href="../../modules/02-checking-assumptions/exercises.html#practice-in-your-browser">2.6</a></td>
+<td style="text-align: center;" data-rm-edit="39">1, 3, 4</td>
+</tr>
+<tr class="even">
+<td>☐</td>
+<td data-rm-edit="40">Homework</td>
+<td data-rm-edit="41"><a href="../../modules/02-checking-assumptions/exercises.html#homework">2.6</a></td>
+<td style="text-align: center;" data-rm-edit="42">1, 2</td>
+</tr>
+<tr class="odd">
+<td>☐</td>
+<td data-rm-edit="43">Live tutorial and discussion</td>
+<td data-rm-edit="44">Canvas</td>
+<td style="text-align: center;" data-rm-edit="45">1, 2, 3, 4</td>
 </tr>
 </tbody>
 </table>
@@ -913,25 +949,25 @@ ul.task-list li input[type="checkbox"] {
 </div>
 
 <div class="no-row-height column-margin column-container"><div class="">
-<p data-rm-edit="39">“Book” in these notes means <em>Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models</em>, Vittinghoff et al., 2nd edition.</p>
+<p data-rm-edit="46">“Book” in these notes means <em>Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models</em>, Vittinghoff et al., 2nd edition.</p>
 </div></div><section id="the-notes-for-this-week" class="level2 unnumbered">
-<h2 class="unnumbered anchored" data-anchor-id="the-notes-for-this-week" data-rm-edit="40">The notes for this week</h2>
+<h2 class="unnumbered anchored" data-anchor-id="the-notes-for-this-week" data-rm-edit="47">The notes for this week</h2>
 <div class="subpage-list">
 <ol type="1">
-<li data-rm-edit="41"><a href="../../modules/02-checking-assumptions/assumptions.html"><strong>2.1</strong> The four assumptions</a></li>
-<li data-rm-edit="42"><a href="../../modules/02-checking-assumptions/worked-example.html"><strong>2.2</strong> Worked example: blood pressure and BMI</a></li>
-<li data-rm-edit="43"><a href="../../modules/02-checking-assumptions/transformations.html"><strong>2.3</strong> Transformations</a></li>
-<li data-rm-edit="44"><a href="../../modules/02-checking-assumptions/log-transformations.html"><strong>2.4</strong> Log-transformations</a></li>
-<li data-rm-edit="45"><a href="../../modules/02-checking-assumptions/other-remedies.html"><strong>2.5</strong> Other remedies for non-constant variance</a></li>
-<li data-rm-edit="46"><a href="../../modules/02-checking-assumptions/exercises.html"><strong>2.6</strong> Exercises</a></li>
+<li data-rm-edit="48"><a href="../../modules/02-checking-assumptions/assumptions.html"><strong>2.1</strong> The four assumptions</a></li>
+<li data-rm-edit="49"><a href="../../modules/02-checking-assumptions/worked-example.html"><strong>2.2</strong> Worked example: blood pressure and BMI</a></li>
+<li data-rm-edit="50"><a href="../../modules/02-checking-assumptions/transformations.html"><strong>2.3</strong> Transformations</a></li>
+<li data-rm-edit="51"><a href="../../modules/02-checking-assumptions/other-remedies.html"><strong>2.4</strong> Other remedies for non-constant variance</a></li>
+<li data-rm-edit="52"><a href="../../modules/02-checking-assumptions/binary.html"><strong>2.5</strong> Binary covariates and the <span class="math inline">\(t\)</span>-test</a></li>
+<li data-rm-edit="53"><a href="../../modules/02-checking-assumptions/exercises.html"><strong>2.6</strong> Exercises</a></li>
 </ol>
 </div>
-<p data-rm-edit="47">Start with 2.1 and use the <strong>Next</strong> link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section’s page. The PDF above has all 6 sections in one document.</p>
+<p data-rm-edit="54">Start with 2.1 and use the <strong>Next</strong> link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section’s page. The PDF above has all 6 sections in one document.</p>
 <script>
 // Old links to sections of the former single-page module (e.g. from Canvas)
 // go to the section's own page.
 (function () {
-  var moved = {"assumptions": "assumptions.html", "try-assumptions": "assumptions.html#try-assumptions", "fig-gallery": "assumptions.html#fig-gallery", "fig-normality": "assumptions.html#fig-normality", "fig-spot": "assumptions.html#fig-spot", "worked-example": "worked-example.html", "log-outcome": "log-transformations.html", "try-log": "log-transformations.html#try-log", "fig-skewed": "transformations.html#fig-skewed", "transformations": "transformations.html", "try-transform": "transformations.html#try-transform", "log-both": "log-transformations.html", "log-transformations": "log-transformations.html", "fig-brain": "log-transformations.html#fig-brain", "other-remedies": "other-remedies.html", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercise": "exercises.html#homework", "homework": "exercises.html#homework"};
+  var moved = {"assumptions": "assumptions.html", "try-assumptions": "assumptions.html#try-assumptions", "fig-gallery": "assumptions.html#fig-gallery", "fig-normality": "assumptions.html#fig-normality", "fig-spot": "assumptions.html#fig-spot", "worked-example": "worked-example.html", "log-outcome": "transformations.html#log-outcome", "try-log": "transformations.html#try-log", "fig-skewed": "transformations.html#fig-skewed", "transformations": "transformations.html", "try-transform": "transformations.html#try-transform", "log-both": "transformations.html#log-both", "log-transformations": "transformations.html#log-outcome", "fig-brain": "transformations.html#fig-brain", "binary": "binary.html", "other-remedies": "other-remedies.html", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercise": "exercises.html#homework", "homework": "exercises.html#homework"};
   var h = location.hash.slice(1);
   if (moved[h]) location.replace(moved[h]);
 })();
@@ -1782,7 +1818,7 @@ window._ojs.runtime.interpretFromScriptTags();
   </script>
 <nav class="page-navigation">
   <div class="nav-page nav-page-previous">
-      <a href="../../modules/01-simple-linear-regression/exercises.html" class="pagination-link" aria-label="1.5 Exercises">
+      <a href="../../modules/01-simple-linear-regression/exercises.html" class="pagination-link" aria-label="1.6 Exercises">
         <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">1.6 Exercises</span>
       </a>          
   </div>
@@ -1810,5 +1846,5 @@ window._ojs.runtime.interpretFromScriptTags();
 
 
 
-<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/02-checking-assumptions/index.qmd","version":"95a2b8253ff554f5f9b00be9f253dd2f707fdc743e6db976a39d06a4ff5cc26d","slug":"index","moduleId":"02-checking-assumptions","label":"Module 2","blocks":[{"i":0,"kind":"Page title","value":"Module 2: Checking assumptions","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Week 2","mode":"quoted"},{"i":2,"kind":"Heading","value":"Learning objectives","mode":"text"},{"i":3,"kind":"Paragraph","value":"By the end of this week you should be able to:","mode":"text"},{"i":4,"kind":"List item","value":"Use residuals to check the assumptions of simple linear regression","mode":"text"},{"i":5,"kind":"List item","value":"Recognise when a transformation of the outcome and/or the covariate may be needed, and know the common transformations","mode":"text"},{"i":6,"kind":"List item","value":"Derive the interpretation of regression coefficients after a log transformation","mode":"text"},{"i":7,"kind":"Heading","value":"This week's activities","mode":"text"},{"i":8,"kind":"Paragraph","value":"Work through these in order. Tick them off as you go.","mode":"text"},{"i":9,"kind":"Table cell","value":"Activity","mode":"text"},{"i":10,"kind":"Table cell","value":"Where","mode":"text"},{"i":11,"kind":"Table cell","value":"Objectives","mode":"text"},{"i":12,"kind":"Table cell","value":"Video 1: The assumptions of linear regression","mode":"text"},{"i":13,"kind":"Table cell","value":"[2.1](assumptions.qmd)","mode":"text"},{"i":14,"kind":"Table cell","value":"1","mode":"text"},{"i":15,"kind":"Table cell","value":"Try it: the assumption explorer","mode":"text"},{"i":16,"kind":"Table cell","value":"[2.1](assumptions.qmd#try-assumptions)","mode":"text"},{"i":17,"kind":"Table cell","value":"1","mode":"text"},{"i":18,"kind":"Table cell","value":"Video 2: Checking assumptions in Stata or R","mode":"text"},{"i":19,"kind":"Table cell","value":"[2.2](worked-example.qmd)","mode":"text"},{"i":20,"kind":"Table cell","value":"1","mode":"text"},{"i":21,"kind":"Table cell","value":"Try it: choose a transformation","mode":"text"},{"i":22,"kind":"Table cell","value":"[2.3](transformations.qmd#try-transform)","mode":"text"},{"i":23,"kind":"Table cell","value":"2","mode":"text"},{"i":24,"kind":"Table cell","value":"Try it: take the log","mode":"text"},{"i":25,"kind":"Table cell","value":"[2.4](log-transformations.qmd#try-log)","mode":"text"},{"i":26,"kind":"Table cell","value":"2, 3","mode":"text"},{"i":27,"kind":"Table cell","value":"Optional reading: Book sections 4.7.5–4.7.6 (pp. 128–130)","mode":"text"},{"i":28,"kind":"Table cell","value":"[2.4](log-transformations.qmd)","mode":"text"},{"i":29,"kind":"Table cell","value":"3","mode":"text"},{"i":30,"kind":"Table cell","value":"Practice in your browser","mode":"text"},{"i":31,"kind":"Table cell","value":"[2.6](exercises.qmd#practice-in-your-browser)","mode":"text"},{"i":32,"kind":"Table cell","value":"1, 3","mode":"text"},{"i":33,"kind":"Table cell","value":"Homework","mode":"text"},{"i":34,"kind":"Table cell","value":"[2.6](exercises.qmd#homework)","mode":"text"},{"i":35,"kind":"Table cell","value":"1, 2","mode":"text"},{"i":36,"kind":"Table cell","value":"Live tutorial and discussion","mode":"text"},{"i":37,"kind":"Table cell","value":"Canvas","mode":"text"},{"i":38,"kind":"Table cell","value":"1, 2, 3","mode":"text"},{"i":39,"kind":"Margin note","value":"\"Book\" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.","mode":"text"},{"i":40,"kind":"Heading","value":"The notes for this week","mode":"text"},{"i":41,"kind":"List item","value":"[**2.1** The four assumptions](assumptions.qmd)","mode":"text"},{"i":42,"kind":"List item","value":"[**2.2** Worked example: blood pressure and BMI](worked-example.qmd)","mode":"text"},{"i":43,"kind":"List item","value":"[**2.3** Transformations](transformations.qmd)","mode":"text"},{"i":44,"kind":"List item","value":"[**2.4** Log-transformations](log-transformations.qmd)","mode":"text"},{"i":45,"kind":"List item","value":"[**2.5** Other remedies for non-constant variance](other-remedies.qmd)","mode":"text"},{"i":46,"kind":"List item","value":"[**2.6** Exercises](exercises.qmd)","mode":"text"},{"i":47,"kind":"Paragraph","value":"Start with 2.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 6 sections in one document.","mode":"text"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
+<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/02-checking-assumptions/index.qmd","version":"362f740a1cf35ec4cea1e842d519035ad5e5692cb937c138c563a3b5c3d6b2b2","slug":"index","moduleId":"02-checking-assumptions","label":"Module 2","blocks":[{"i":0,"kind":"Page title","value":"Module 2: Checking assumptions","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Week 2","mode":"quoted"},{"i":2,"kind":"Heading","value":"Learning objectives","mode":"text"},{"i":3,"kind":"Paragraph","value":"By the end of this week you should be able to:","mode":"text"},{"i":4,"kind":"List item","value":"Use residuals to check the assumptions of simple linear regression","mode":"text"},{"i":5,"kind":"List item","value":"Recognise when a transformation of the outcome and/or the covariate may be needed, and know the common transformations","mode":"text"},{"i":6,"kind":"List item","value":"Derive the interpretation of regression coefficients after a log transformation","mode":"text"},{"i":7,"kind":"List item","value":"Explain why a simple linear regression with a binary covariate gives the same result as the two-sample $t$-test with equal variances, and when to use Welch's test instead","mode":"text"},{"i":8,"kind":"Heading","value":"This week's activities","mode":"text"},{"i":9,"kind":"Paragraph","value":"Work through these in order. Tick them off as you go.","mode":"text"},{"i":10,"kind":"Table cell","value":"Activity","mode":"text"},{"i":11,"kind":"Table cell","value":"Where","mode":"text"},{"i":12,"kind":"Table cell","value":"Objectives","mode":"text"},{"i":13,"kind":"Table cell","value":"Video 1: The assumptions of linear regression","mode":"text"},{"i":14,"kind":"Table cell","value":"[2.1](assumptions.qmd)","mode":"text"},{"i":15,"kind":"Table cell","value":"1","mode":"text"},{"i":16,"kind":"Table cell","value":"Try it: the assumption explorer","mode":"text"},{"i":17,"kind":"Table cell","value":"[2.1](assumptions.qmd#try-assumptions)","mode":"text"},{"i":18,"kind":"Table cell","value":"1","mode":"text"},{"i":19,"kind":"Table cell","value":"Video 2: Checking assumptions in Stata or R","mode":"text"},{"i":20,"kind":"Table cell","value":"[2.2](worked-example.qmd)","mode":"text"},{"i":21,"kind":"Table cell","value":"1","mode":"text"},{"i":22,"kind":"Table cell","value":"Try it: choose a transformation","mode":"text"},{"i":23,"kind":"Table cell","value":"[2.3](transformations.qmd#try-transform)","mode":"text"},{"i":24,"kind":"Table cell","value":"2","mode":"text"},{"i":25,"kind":"Table cell","value":"Try it: take the log","mode":"text"},{"i":26,"kind":"Table cell","value":"[2.3](transformations.qmd#try-log)","mode":"text"},{"i":27,"kind":"Table cell","value":"2, 3","mode":"text"},{"i":28,"kind":"Table cell","value":"Optional reading: Book sections 4.7.5–4.7.6 (pp. 128–130)","mode":"text"},{"i":29,"kind":"Table cell","value":"[2.3](transformations.qmd#log-outcome)","mode":"text"},{"i":30,"kind":"Table cell","value":"3","mode":"text"},{"i":31,"kind":"Table cell","value":"Video 3: Binary covariates","mode":"text"},{"i":32,"kind":"Table cell","value":"[2.5](binary.qmd)","mode":"text"},{"i":33,"kind":"Table cell","value":"4","mode":"text"},{"i":34,"kind":"Table cell","value":"Watch the derivation: least squares with a 0/1 covariate","mode":"text"},{"i":35,"kind":"Table cell","value":"[2.5](binary.qmd)","mode":"text"},{"i":36,"kind":"Table cell","value":"4","mode":"text"},{"i":37,"kind":"Table cell","value":"Practice in your browser","mode":"text"},{"i":38,"kind":"Table cell","value":"[2.6](exercises.qmd#practice-in-your-browser)","mode":"text"},{"i":39,"kind":"Table cell","value":"1, 3, 4","mode":"text"},{"i":40,"kind":"Table cell","value":"Homework","mode":"text"},{"i":41,"kind":"Table cell","value":"[2.6](exercises.qmd#homework)","mode":"text"},{"i":42,"kind":"Table cell","value":"1, 2","mode":"text"},{"i":43,"kind":"Table cell","value":"Live tutorial and discussion","mode":"text"},{"i":44,"kind":"Table cell","value":"Canvas","mode":"text"},{"i":45,"kind":"Table cell","value":"1, 2, 3, 4","mode":"text"},{"i":46,"kind":"Margin note","value":"\"Book\" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.","mode":"text"},{"i":47,"kind":"Heading","value":"The notes for this week","mode":"text"},{"i":48,"kind":"List item","value":"[**2.1** The four assumptions](assumptions.qmd)","mode":"text"},{"i":49,"kind":"List item","value":"[**2.2** Worked example: blood pressure and BMI](worked-example.qmd)","mode":"text"},{"i":50,"kind":"List item","value":"[**2.3** Transformations](transformations.qmd)","mode":"text"},{"i":51,"kind":"List item","value":"[**2.4** Other remedies for non-constant variance](other-remedies.qmd)","mode":"text"},{"i":52,"kind":"List item","value":"[**2.5** Binary covariates and the $t$-test](binary.qmd)","mode":"text"},{"i":53,"kind":"List item","value":"[**2.6** Exercises](exercises.qmd)","mode":"text"},{"i":54,"kind":"Paragraph","value":"Start with 2.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 6 sections in one document.","mode":"text"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
 </body></html>
