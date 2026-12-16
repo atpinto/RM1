@@ -53,7 +53,7 @@ fit_brain <- lm(log(brainwgt) ~ log(bodywgt), data = brain)
 b_brain   <- coef(fit_brain)[2]
 ci_brain  <- confint(fit_brain)[2, ]
 
-# Simulated right-skewed outcome used in 2.3 (same as the original notes)
+# Simulated right-skewed outcome used in 2.4 (same as the original notes)
 n <- 80
 set.seed(3546)
 sim <- data.frame(x = runif(n))
@@ -61,7 +61,7 @@ sim$y <- exp(3 + 2.2 * sim$x + rnorm(n, 0, 1.1))
 fit_sim_log <- lm(log(y) ~ x, data = sim)
 b_sim <- coef(fit_sim_log)[2]
 
-# 2.5: SBP by diabetes
+# 2.3: SBP by diabetes
 fit_dm <- lm(SBP ~ diabetes, data = hers_subset)
 b_dm   <- coef(fit_dm)
 ci_dm  <- confint(fit_dm)
@@ -80,9 +80,10 @@ p_welch <- t.test(SBP ~ diabetes, data = hers_subset)$p.value
 By the end of this week you should be able to:
 
 1. Use residuals to check the assumptions of simple linear regression
-2. Recognise when a transformation of the outcome and/or the covariate may be needed, and know the common transformations
-3. Derive the interpretation of regression coefficients after a log transformation
-4. Explain why a simple linear regression with a binary covariate gives the same result as the two-sample $t$-test with equal variances, and when to use Welch's test instead
+2. Explain why a simple linear regression with a binary covariate gives the same result as the two-sample $t$-test with equal variances, and when to use Welch's test instead
+3. Recognise when a transformation of the outcome and/or the covariate may be needed, and know the common transformations
+4. Derive the interpretation of regression coefficients after a log transformation
+5. Use robust (sandwich) standard errors when the variance is not constant
 
 ::::
 
@@ -96,14 +97,15 @@ Work through these in order. Tick them off as you go.
 | ☐ | Video 1: The assumptions of linear regression | [2.1](assumptions.qmd) | 1 |
 | ☐ | Try it: the assumption explorer | [2.1](assumptions.qmd#try-assumptions) | 1 |
 | ☐ | Video 2: Checking assumptions in Stata or R | [2.2](worked-example.qmd) | 1 |
-| ☐ | Try it: choose a transformation | [2.3](transformations.qmd#try-transform) | 2 |
-| ☐ | Try it: take the log | [2.3](transformations.qmd#try-log) | 2, 3 |
-| ☐ | Optional reading: Book sections 4.7.5–4.7.6 (pp. 128–130) | [2.3](transformations.qmd#log-outcome) | 3 |
-| ☐ | Video 3: Binary covariates | [2.5](binary.qmd) | 4 |
-| ☐ | Watch the derivation: least squares with a 0/1 covariate | [2.5](binary.qmd) | 4 |
-| ☐ | Practice in your browser | [2.6](exercises.qmd#practice-in-your-browser) | 1, 3, 4 |
-| ☐ | Homework | [2.6](exercises.qmd#homework) | 1, 2 |
-| ☐ | Live tutorial and discussion | Canvas | 1, 2, 3, 4 |
+| ☐ | Video 3: Binary covariates | [2.3](binary.qmd) | 2 |
+| ☐ | Watch the derivation: least squares with a 0/1 covariate | [2.3](binary.qmd) | 2 |
+| ☐ | Try it: choose a transformation | [2.4](transformations.qmd#try-transform) | 3 |
+| ☐ | Try it: take the log | [2.4](transformations.qmd#try-log) | 3, 4 |
+| ☐ | Optional reading: Book sections 4.7.5–4.7.6 (pp. 128–130) | [2.4](transformations.qmd#log-outcome) | 4 |
+| ☐ | Robust standard errors | [2.5](other-remedies.qmd) | 5 |
+| ☐ | Practice in your browser | [2.6](exercises.qmd#practice-in-your-browser) | 1, 2, 4 |
+| ☐ | Homework | [2.6](exercises.qmd#homework) | 1, 3 |
+| ☐ | Live tutorial and discussion | Canvas | 1, 2, 3, 4, 5 |
 
 ::::
 
@@ -119,9 +121,9 @@ Work through these in order. Tick them off as you go.
 ::: {.subpage-list}
 1. [**2.1** The four assumptions](assumptions.qmd)
 2. [**2.2** Worked example: blood pressure and BMI](worked-example.qmd)
-3. [**2.3** Transformations](transformations.qmd)
-4. [**2.4** Other remedies for non-constant variance](other-remedies.qmd)
-5. [**2.5** Binary covariates and the $t$-test](binary.qmd)
+3. [**2.3** Binary covariates and the $t$-test](binary.qmd)
+4. [**2.4** Transformations](transformations.qmd)
+5. [**2.5** Other remedies for non-constant variance](other-remedies.qmd)
 6. [**2.6** Exercises](exercises.qmd)
 :::
 
@@ -150,17 +152,17 @@ Start with 2.1 and use the **Next** link at the bottom of each page, or jump to 
 
 {{< include _worked-example.qmd >}}
 
-## 2.3 Transformations {#transformations}
+## 2.3 Binary covariates and the t-test {#binary}
+
+{{< include _binary.qmd >}}
+
+## 2.4 Transformations {#transformations}
 
 {{< include _transformations.qmd >}}
 
-## 2.4 Other remedies for non-constant variance {#other-remedies}
+## 2.5 Other remedies for non-constant variance {#other-remedies}
 
 {{< include _other-remedies.qmd >}}
-
-## 2.5 Binary covariates and the t-test {#binary}
-
-{{< include _binary.qmd >}}
 
 ## 2.6 Exercises {#exercises}
 
