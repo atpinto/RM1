@@ -2,158 +2,81 @@
      index.qmd (PDF notes), so edit the text here, not in those files. -->
 
 ::: {.key-idea}
-Report the slope with its 95% confidence interval and p-value, and $R^2$, the proportion of variation explained. A **confidence interval** describes uncertainty about the mean outcome at a given $x$. A **prediction interval** covers where an individual observation will fall, so it is always wider.
+A fitted line answers two different questions at a given age $x_0$. **Estimation**: what is the *mean* SBP of all women aged $x_0$? **Prediction**: what SBP will *one* woman aged $x_0$ have? Both use the same point value, $\hat Y_0 = \hat\beta_0 + \hat\beta_1 x_0$. The **confidence interval** for the mean reflects only the uncertainty in the fitted line. The **prediction interval** adds the spread of individuals around the line, so it is always wider. Both are narrowest at the mean of $x$, and neither can be trusted outside the range of the data.
 :::
-
-::: {.column-margin .reading}
-**Reading:** [Book sections 3.3.5 to 3.3.9 (pp. 39–42)](https://ebookcentral.proquest.com/lib/usyd/reader.action?docID=973179&ppg=60&c=UERG). Standard errors, hypothesis tests, confidence intervals and $R^2$.
-:::
-
-<!-- Pop-up with the original description of this reading (web page only;
-     quiz.js adds a "More about this reading" button to the reading box above) -->
-::: {.content-visible when-format="html"}
-::: {.reading-popup data-title="Book Chapter 3. Sections 3.3.5 to 3.3.9 (pages 39–42)"}
-The reading describes the basic properties of regression coefficients, including their standard error, hypothesis testing, confidence intervals, and their involvement in the calculation of $R^2$.
-:::
-:::
-
-### Video: Regression in Stata and R
-
-Watch the lecture for your software (or both). It shows how to fit a simple linear regression, interpret the output, and calculate confidence and prediction intervals.
-
-::: {.panel-tabset group="language"}
-## R
-
-```{=html}
-<div class="ratio ratio-16x9">
-<iframe src="https://sydney.instructuremedia.com/embed/8d25c66e-8446-42aa-8794-444b9438d115" title="Regression in R" allowfullscreen></iframe>
-</div>
-```
-
-## Stata
-
-```{=html}
-<div class="ratio ratio-16x9">
-<iframe src="https://sydney.instructuremedia.com/embed/ffe05595-d38b-441b-914b-f80c0c563e61" title="Regression in Stata" allowfullscreen></iframe>
-</div>
-```
-:::
-
-### Confidence interval vs prediction interval
-
-After fitting the model, we can ask two different questions about women aged 60:
-
-- What is the **mean** SBP of all 60-year-old women? The uncertainty is described by a **confidence interval**.
-- What SBP will **one** 60-year-old woman have? The uncertainty is described by a **prediction interval**, which adds the spread of individuals around the mean.
-
-::: {.panel-tabset group="language"}
-## R
 
 ```{r}
-#| code-fold: false
-#| collapse: true
-new <- data.frame(age = 60)
-predict(lm.hers, newdata = new, interval = "confidence")
-predict(lm.hers, newdata = new, interval = "prediction")
+#| include: false
+# Quantities for the worked example at age 60 (model of SBP on age, page 1.3)
+n_h   <- nrow(hers_subset)
+xbar  <- mean(hers_subset$age)
+sxx   <- sum((hers_subset$age - xbar)^2)
+s_hat <- sigma(fit)
+tq    <- qt(0.975, df = n_h - 2)
+x0    <- 60
+y0    <- unname(b[1] + b[2] * x0)
+se_m  <- s_hat * sqrt(1 / n_h + (x0 - xbar)^2 / sxx)        # SE of the estimated mean
+se_p  <- s_hat * sqrt(1 + 1 / n_h + (x0 - xbar)^2 / sxx)    # SE for a new individual
+at60_ci <- predict(fit, data.frame(age = 60), interval = "confidence")
+at60_pi <- predict(fit, data.frame(age = 60), interval = "prediction")
 ```
 
-## Stata
+In 1.3 we fitted the line $\widehat{\text{SBP}} = `r num(b[1], 2)` + `r num(b[2], 3)` \times \text{age}$ to the `r n_h` women in `r dataset("hers_subset")`. This section uses it for women aged 60.
 
-::: {.content-visible when-format="html"}
-```{=html}
-<div class="cell" data-collectcode="true">
-<details class="code-fold">
-<summary>Show the code</summary>
-<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>* <span class="kw">mean</span> SBP <span class="fu">at</span> age 60 and its 95% CI</span>
-<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">lincom</span> <span class="dt">_cons</span> + 60*age</span>
-<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a>* 95% prediction interval <span class="kw">for</span> one woman aged 60</span>
-<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">preserve</span></span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">set</span> <span class="kw">obs</span> <span class="ot">`=_N+1'</span></span>
-<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">replace</span> age = 60 <span class="kw">in</span> L</span>
-<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> <span class="kw">fit</span> <span class="kw">in</span> L, <span class="kw">xb</span></span>
-<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> se_f <span class="kw">in</span> L, stdf</span>
-<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> <span class="fu">lower</span> = <span class="kw">fit</span> - <span class="fu">invttail</span>(<span class="fu">e</span>(df_r), 0.025)*se_f <span class="kw">in</span> L</span>
-<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="kw">gen</span> <span class="fu">upper</span> = <span class="kw">fit</span> + <span class="fu">invttail</span>(<span class="fu">e</span>(df_r), 0.025)*se_f <span class="kw">in</span> L</span>
-<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="ot">list</span> age <span class="kw">fit</span> <span class="fu">lower</span> <span class="fu">upper</span> <span class="kw">in</span> L</span>
-<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="kw">restore</span></span>
-<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>##  ( 1)  60*age + <span class="dt">_cons</span> = 0</span>
-<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>## ------------------------------------------------------------------------------</span>
-<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>##          SBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</span>
-<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------------------------------------</span>
-<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>##          (1) |    132.346   1.642587    80.57   0.000     129.1123    135.5796</span>
-<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>## ------------------------------------------------------------------------------</span>
-<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>## Number <span class="kw">of</span> observations (_N) was 276, now 277.</span>
-<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>## (1 <span class="fu">real</span> change made)</span>
-<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>## (276 <span class="fu">missing</span> <span class="kw">values</span> generated)</span>
-<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>## (276 <span class="fu">missing</span> <span class="kw">values</span> generated)</span>
-<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>## (276 <span class="fu">missing</span> <span class="kw">values</span> generated)</span>
-<span id="cb2-32"><a href="#cb2-32" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-33"><a href="#cb2-33" aria-hidden="true" tabindex="-1"></a>## (276 <span class="fu">missing</span> <span class="kw">values</span> generated)</span>
-<span id="cb2-34"><a href="#cb2-34" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-35"><a href="#cb2-35" aria-hidden="true" tabindex="-1"></a>## </span>
-<span id="cb2-36"><a href="#cb2-36" aria-hidden="true" tabindex="-1"></a>##      +--------------------------------------+</span>
-<span id="cb2-37"><a href="#cb2-37" aria-hidden="true" tabindex="-1"></a>##      | age        <span class="kw">fit</span>      <span class="fu">lower</span>      <span class="fu">upper</span> |</span>
-<span id="cb2-38"><a href="#cb2-38" aria-hidden="true" tabindex="-1"></a>##      |--------------------------------------|</span>
-<span id="cb2-39"><a href="#cb2-39" aria-hidden="true" tabindex="-1"></a>## 277. |  60   132.3459   93.18698   171.5049 |</span>
-<span id="cb2-40"><a href="#cb2-40" aria-hidden="true" tabindex="-1"></a>##      +--------------------------------------+</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
-</details>
-</div>
+### Estimating the mean at a given age {#estimation}
+
+The estimated mean SBP of women aged 60 is the height of the line at 60:
+
+$$
+\hat Y_0 = \hat\beta_0 + \hat\beta_1 x_0 = `r num(b[1], 2)` + `r num(b[2], 3)` \times 60 = `r num(y0, 0)` \text{ mmHg}.
+$$
+
+Like $\hat\beta_1$, this is an estimate, and another sample of women would give a slightly different line and a different $\hat Y_0$. Its standard error is
+
+$$
+\text{SE}(\hat Y_0) = \hat\sigma \sqrt{\frac{1}{n} + \frac{(x_0 - \bar x)^2}{\sum_i (x_i - \bar x)^2}} ,
+$$
+
+where $\hat\sigma$ = `r num(s_hat, 1)` mmHg is the residual standard deviation from the output. The two terms under the square root are the two ways the line can be wrong: its overall height ($1/n$) and its tilt, which matters more the further $x_0$ is from the mean age $\bar x$ = `r num(xbar, 1)` years. Here $\text{SE}(\hat Y_0)$ = `r num(se_m, 2)` mmHg, and the 95% confidence interval is
+
+$$
+\hat Y_0 \pm t_{n-2,\,0.975} \times \text{SE}(\hat Y_0) = `r num(y0, 0)` \pm `r num(tq, 2)` \times `r num(se_m, 2)` = `r num(at60_ci[2], 0)` \text{ to } `r num(at60_ci[3], 0)` \text{ mmHg}.
+$$
+
+### Predicting a new individual {#prediction}
+
+Now take one new woman aged 60. Her SBP is $Y_0 = \beta_0 + \beta_1 x_0 + \varepsilon_0$: the mean for her age plus her own error, which has variance $\sigma^2$ and is independent of the data used to fit the line. A prediction has to allow for both sources of uncertainty, so the standard error has an extra 1 under the square root:
+
+$$
+\text{SE}_{\text{pred}}(\hat Y_0) = \hat\sigma \sqrt{1 + \frac{1}{n} + \frac{(x_0 - \bar x)^2}{\sum_i (x_i - \bar x)^2}} = `r num(se_p, 1)` \text{ mmHg},
+$$
+
+and the 95% prediction interval is $`r num(y0, 0)` \pm `r num(tq, 2)` \times `r num(se_p, 1)`$ = `r num(at60_pi[2], 0)` to `r num(at60_pi[3], 0)` mmHg.
+
+The extra 1 dominates. With `r n_h` women, $1/n$ and the distance term are tiny, so the prediction interval is close to $\hat Y_0 \pm 2\hat\sigma$. Collecting more data shrinks the confidence interval towards zero width, because the line gets pinned down, but the prediction interval can never be narrower than the scatter of women around the true line.
+
+### How the intervals change with age {#bands}
+
+Because of the $(x_0 - \bar x)^2$ term, both intervals are narrowest at the mean age and widen towards the edges of the data. Joining the intervals at every age gives the curved bands in @fig-cipi.
+
+```{r}
+#| echo: false
+ages <- c(50, 60, round(xbar), 70, 79)
+ci_t <- predict(fit, data.frame(age = ages), interval = "confidence")
+pi_t <- predict(fit, data.frame(age = ages), interval = "prediction")
+tab <- data.frame(
+  Age = ages,
+  `Estimated mean SBP` = num(ci_t[, 1], 0),
+  `95% CI for the mean` = paste(num(ci_t[, 2], 0), "to", num(ci_t[, 3], 0)),
+  `CI width` = num(ci_t[, 3] - ci_t[, 2], 1),
+  `95% prediction interval` = paste(num(pi_t[, 2], 0), "to", num(pi_t[, 3], 0)),
+  `PI width` = num(pi_t[, 3] - pi_t[, 2], 0),
+  check.names = FALSE)
+knitr::kable(tab, align = "rrrrrr",
+             caption = sprintf("Intervals at five ages (mean age %s years). SBP in mmHg.", num(xbar, 1)))
 ```
-:::
 
-::: {.content-visible when-format="typst"}
-```stata
-* mean SBP at age 60 and its 95% CI
-lincom _cons + 60*age
-
-* 95% prediction interval for one woman aged 60
-preserve
-set obs `=_N+1'
-replace age = 60 in L
-predict fit in L, xb
-predict se_f in L, stdf
-gen lower = fit - invttail(e(df_r), 0.025)*se_f in L
-gen upper = fit + invttail(e(df_r), 0.025)*se_f in L
-list age fit lower upper in L
-restore
-##  ( 1)  60*age + _cons = 0
-## 
-## ------------------------------------------------------------------------------
-##          SBP | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
-## -------------+----------------------------------------------------------------
-##          (1) |    132.346   1.642587    80.57   0.000     129.1123    135.5796
-## ------------------------------------------------------------------------------
-## 
-## 
-## Number of observations (_N) was 276, now 277.
-## 
-## (1 real change made)
-## 
-## (276 missing values generated)
-## 
-## (276 missing values generated)
-## 
-## (276 missing values generated)
-## 
-## (276 missing values generated)
-## 
-## 
-##      +--------------------------------------+
-##      | age        fit      lower      upper |
-##      |--------------------------------------|
-## 277. |  60   132.3459   93.18698   171.5049 |
-##      +--------------------------------------+
-```
-:::
-:::
+The confidence interval at 79 is about `r num((ci_t[5, 3] - ci_t[5, 2]) / (ci_t[3, 3] - ci_t[3, 2]), 1)` times as wide as at the mean age, while the prediction interval barely changes, because the scatter of individual women is the same at every age.
 
 ```{r}
 #| label: fig-cipi
@@ -179,15 +102,69 @@ ggplot(hers_subset, aes(age, SBP)) +
   labs(x = "Age (years)", y = "SBP (mmHg)")
 ```
 
+### Computing the intervals in R and Stata {#code}
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Ages at which we want the estimated mean and a prediction
+new <- data.frame(age = c(50, 60, 70))
+
+# Estimated mean SBP with its 95% confidence interval
+predict(lm.hers, newdata = new, interval = "confidence")
+
+# 95% prediction interval for one new woman at each age
+predict(lm.hers, newdata = new, interval = "prediction")
+```
+
+## Stata
+
+```{stata}
+*| collapse: true
+* Uses the model fitted in 1.3 (regress SBP age).
+* Work on a small dataset of new ages; the estimates stay in memory.
+preserve
+clear
+input age
+50
+60
+70
+end
+
+* Estimated mean, its SE (stdp) and the SE for a new individual (stdf)
+predict fit, xb
+predict se_mean, stdp
+predict se_ind, stdf
+
+* 95% confidence interval for the mean and 95% prediction interval
+scalar tq = invttail(e(df_r), 0.025)
+generate ci_lo = fit - tq*se_mean
+generate ci_hi = fit + tq*se_mean
+generate pi_lo = fit - tq*se_ind
+generate pi_hi = fit + tq*se_ind
+list age fit ci_lo ci_hi pi_lo pi_hi, noobs
+restore
+```
+:::
+
+In R, `predict()` with `interval = "confidence"` or `"prediction"` does the calculation. In Stata, `predict` gives the two standard errors (`stdp` for the mean, `stdf` for a new individual) and we build the intervals with the $t$ quantile. For the mean alone, `lincom _cons + 60*age` gives the same estimate and confidence interval.
+
 ::: {.callout-tip collapse="true"}
 ## Interpretation of results
-
-In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p < 0.001). Mean SBP was 0.64 mmHg higher for each additional year of age (95% CI: 0.27 to 1.01 mmHg). This compares women of different ages; it does not show how SBP changes as one woman gets older. Age explains only a small proportion of the variability in SBP ($R^2 = 0.04$).
 
 For women aged 60, we estimate the **mean** SBP to be `r num(at60_ci[1], 0)` mmHg (95% CI: `r num(at60_ci[2], 0)` to `r num(at60_ci[3], 0)` mmHg).
 
 For an **individual** woman aged 60, the 95% prediction interval is `r num(at60_pi[2], 0)` to `r num(at60_pi[3], 0)` mmHg: we expect about 95% of women aged 60 to have an SBP in this range.
 :::
+
+### Two warnings {#warnings}
+
+**Do not extrapolate.** The women in the data are aged 45 to 79. The model happily gives an estimated mean SBP of `r num(b[1] + b[2] * 90, 0)` mmHg at age 90, with a confidence interval, but nothing in the data says the line is still straight at 90, and the interval assumes it is. The width of the interval covers sampling error only, not a wrong model.
+
+**The prediction interval leans on the assumptions.** In large samples the confidence interval for the mean is fairly robust to non-normal errors, because $\hat Y_0$ is an average. The prediction interval is about where individual women fall, so it is only right if the errors are close to normal with the same spread at every age. Module 2 shows how to check this.
 
 ::::: {.activity .quick-check}
 ### Quick check
@@ -220,12 +197,12 @@ cat("\n\n**5.** Using the fitted line, what is the estimated mean SBP for women 
              why = sprintf("$\\hat Y = %.2f + %.3f \\times 70 = %.0f$ mmHg. This is the estimated *mean* SBP for women aged 70, not a prediction for any one woman.",
                            b[1], b[2], b[1] + b[2] * 70)))
 
-cat("\n\n**Q.** ", "The model of SBP on age has $R^2 = 0.04$. What does this mean?", quiz_mcq(c(answer = "Age explains about 4% of the variation in SBP between women", "The slope is 0.04 mmHg per year", "There is no evidence of an association between age and SBP"), c("$R^2$ is the proportion of the variance of the outcome explained by the model. A significant slope can still explain little of the variation.", "The slope is 0.64 mmHg per year. $R^2$ has no units.", "The p-value is below 0.001: strong evidence of an association. $R^2$ measures how much variation is explained, not the strength of evidence.")), sep = "")
-cat("\n\n**Q.** ", "The 95% confidence interval for the slope is 0.27 to 1.01 mmHg per year. What does it tell you about the p-value for $H_0: \\beta_1 = 0$?", quiz_mcq(c(answer = "It is below 0.05", "It is above 0.05", "Nothing: the interval and the p-value are unrelated"), c("The interval excludes 0, so the two-sided test at the 5% level rejects $\\beta_1 = 0$. The output gives p < 0.001.", "A 95% CI that excludes 0 goes with p < 0.05.", "They come from the same estimate and standard error. A 95% CI contains exactly the null values not rejected at the 5% level.")), sep = "")
+cat("\n\n**Q.** ", sprintf("The mean age in the data is %s years. At which age is the 95%% confidence interval for mean SBP narrowest?", num(xbar, 1)), quiz_mcq(c("At age 45, the youngest woman", answer = sprintf("At the mean age, %s years", num(xbar, 1)), "It is the same width at every age"), c("The interval is widest at the extremes: the term $(x_0 - \\bar x)^2$ is largest there.", "At $x_0 = \\bar x$ the term $(x_0 - \\bar x)^2$ is zero, so only the uncertainty in the height of the line is left.", "The standard error depends on $(x_0 - \\bar x)^2$, so the band is curved, narrowest at the mean age.")), sep = "")
+cat("\n\n**Q.** ", "A colleague uses the model to give a 95% confidence interval for the mean SBP of women aged 90. What is the main problem?", quiz_mcq(c("The interval will be too narrow because n is small", answer = "No women in the data are older than 79, so we cannot tell if the straight line still holds at 90", "Confidence intervals cannot be calculated for a single age"), c("The sample size is the same at every age; the issue is that 90 lies outside the data.", "This is extrapolation. The interval only reflects sampling error under the assumption that the line is right, which the data cannot check beyond 79.", "They can: the formula works for any $x_0$. The problem is whether the model holds there.")), sep = "")
 ```
 
 ::: {.callout-note collapse="true" appearance="simple"}
 ## Hint for the age-70 question
-Substitute age = 70 into $\hat Y = b_0 + b_1 \times \text{age}$, using $b_0$ and $b_1$ from the R or Stata output above.
+Substitute age = 70 into $\hat Y = b_0 + b_1 \times \text{age}$, using $b_0$ and $b_1$ from the R or Stata output in 1.3.
 :::
 :::::

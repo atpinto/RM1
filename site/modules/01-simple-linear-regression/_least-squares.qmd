@@ -146,7 +146,103 @@ ggplot(sims, aes(b1)) +
 - **Where the histogram is centred tells us about bias.** The estimates fall on both sides of the true slope (dashed line), and their average, `r num(mean(sims$b1), 2)` mmHg per year (orange line), sits almost on top of the true `r num(true_b[2], 2)`. That is what $\text{E}(\hat\beta_1) = \beta_1$ means: least squares does not tend to over- or underestimate. The small gap that remains is noise from stopping at 200 repetitions; with more repetitions the average gets closer still. A *biased* method would give a histogram centred away from the dashed line, and repeating the study more often would never fix that.
 - **How wide the histogram is tells us about precision.** Unbiased does **not** mean that any one study gets the right answer. Individual estimates ranged from `r num(min(sims$b1), 2)` to `r num(max(sims$b1), 2)` mmHg per year, and their standard deviation was `r num(sd(sims$b1), 2)`. A researcher who happened to draw one of the extreme samples would be quite far off, even though the method is unbiased.
 
-That spread is exactly what the **standard error** of the slope measures. In practice we have only one sample and cannot repeat the study, but regression software estimates the width of this histogram from that one sample, and reports it as the standard error (Section 1.4). For samples of `r n_s` women it comes out close to the `r num(sd(sims$b1), 2)` we see here.
+That spread is exactly what the **standard error** of the slope measures. In practice we have only one sample and cannot repeat the study, but regression software estimates the width of this histogram from that one sample, and reports it as the standard error (see *Reading the output* below). For samples of `r n_s` women it comes out close to the `r num(sd(sims$b1), 2)` we see here.
+:::
+
+### Fitting the line in R and Stata {#fit-in-software}
+
+In practice the software does the least squares calculation. Here is the model for `r dataset("hers_subset")` (click the name to see what is in it): systolic blood pressure (SBP) on age in 276 women. R and Stata read the same file, and these are the results in the reading.
+
+::: {.column-margin .reading}
+**Reading:** [Book sections 3.3.5 to 3.3.9 (pp. 39–42)](https://ebookcentral.proquest.com/lib/usyd/reader.action?docID=973179&ppg=60&c=UERG). Standard errors, hypothesis tests, confidence intervals and $R^2$.
+:::
+
+<!-- Pop-up with the original description of this reading (web page only;
+     quiz.js adds a "More about this reading" button to the reading box above) -->
+::: {.content-visible when-format="html"}
+::: {.reading-popup data-title="Book Chapter 3. Sections 3.3.5 to 3.3.9 (pages 39–42)"}
+The reading describes the basic properties of regression coefficients, including their standard error, hypothesis testing, confidence intervals, and their involvement in the calculation of $R^2$.
+:::
+:::
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the data straight from the course data repository
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# Fit the simple linear regression: SBP (outcome) on age (covariate)
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+
+# Estimates, standard errors, t-tests, residual SD and R-squared
+summary(lm.hers)
+
+# 95% confidence intervals for the intercept and the slope
+confint(lm.hers)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* Fit the simple linear regression: SBP (outcome) on age (covariate)
+regress SBP age
+```
+:::
+
+### Reading the output {#read-output}
+
+R and Stata lay the results out differently, but they report the same numbers. For each coefficient:
+
+| What | R (`summary`, `confint`) | Stata (`regress`) | SBP on age |
+|------|-----------------|-------------------|------------|
+| Estimate $\hat\beta_0$, $\hat\beta_1$ | `Estimate` | `Coefficient` | intercept 93.9, slope 0.64 mmHg per year |
+| Standard error | `Std. Error` | `Std. err.` | slope: 0.19 |
+| $t$-statistic for $H_0: \beta = 0$ (estimate / SE) | `t value` | `t` | slope: 3.42 |
+| Two-sided p-value | Pr(>&#124;t&#124;) | P>&#124;t&#124; | slope: 0.001 |
+| 95% confidence interval | `confint()` | `[95% conf. interval]` | slope: 0.27 to 1.01 |
+
+And for the model as a whole:
+
+- **Residual standard deviation** $\hat\sigma = \sqrt{\text{SSE}/(n-2)}$, the typical distance of a woman's SBP from the line: R's `Residual standard error` and Stata's `Root MSE`, 19.8 mmHg on $n - 2 = 274$ degrees of freedom.
+- **$R^2$**, the proportion of the variation in SBP explained by age: 0.04 (`Multiple R-squared`, `R-squared`).
+- The **F-test** of the whole model. With one covariate it is the same test as the $t$-test of the slope ($F = t^2 = 3.42^2 = 11.7$, same p-value).
+
+The 95% confidence interval for the slope is $\hat\beta_1 \pm t_{n-2,\,0.975} \times \text{SE}(\hat\beta_1) = 0.641 \pm 1.969 \times 0.187$. The intercept is the estimated mean SBP at age 0, far outside the data (ages 45 to 79), so its test and interval have no practical meaning here.
+
+### Video: Regression in Stata and R
+
+Watch the lecture for your software (or both). It shows how to fit a simple linear regression, interpret the output, and calculate confidence and prediction intervals (Section 1.4).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{=html}
+<div class="ratio ratio-16x9">
+<iframe src="https://sydney.instructuremedia.com/embed/8d25c66e-8446-42aa-8794-444b9438d115" title="Regression in R" allowfullscreen></iframe>
+</div>
+```
+
+## Stata
+
+```{=html}
+<div class="ratio ratio-16x9">
+<iframe src="https://sydney.instructuremedia.com/embed/ffe05595-d38b-441b-914b-f80c0c563e61" title="Regression in Stata" allowfullscreen></iframe>
+</div>
+```
+:::
+
+::: {.callout-tip collapse="true"}
+## Interpretation of results
+
+In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p < 0.001). Mean SBP was 0.64 mmHg higher for each additional year of age (95% CI: 0.27 to 1.01 mmHg). This compares women of different ages; it does not show how SBP changes as one woman gets older. Age explains only a small proportion of the variability in SBP ($R^2 = 0.04$).
 :::
 
 ::::: {.activity .quick-check}
@@ -158,5 +254,13 @@ That spread is exactly what the **standard error** of the slope measures. In pra
 cat("\n\n**Q.** ", "What does ordinary least squares minimise?", quiz_mcq(c("The sum of the absolute vertical distances from the points to the line", answer = "The sum of the squared vertical distances from the points to the line", "The sum of the squared perpendicular distances from the points to the line"), c("That is least absolute deviations (median regression), a different method.", "SSE $= \\sum (Y_i - \\hat Y_i)^2$. Vertical, because we are predicting $Y$ from $x$.", "Perpendicular distances treat $x$ and $Y$ symmetrically (orthogonal regression). Least squares uses vertical distances.")), sep = "")
 cat("\n\n**Q.** ", "The least squares slope is **unbiased**. What does that mean?", quiz_mcq(c("Every sample gives exactly the true slope $\\beta_1$", answer = "Over many repeated samples, the estimates average out to $\\beta_1$", "It has the smallest possible variance"), c("Estimates vary from sample to sample, as the histogram of 200 samples shows.", "$\\text{E}(\\hat\\beta_1) = \\beta_1$. How much they vary around $\\beta_1$ is a separate question: precision, measured by the standard error.", "That is the \"best\" in BLUE, a different property.")), sep = "")
 cat("\n\n**Q.** ", "In the drag-the-points widget, which points pull the fitted line the most when you move them up or down?", quiz_mcq(c("Points near the middle of the age range", answer = "Points at the extremes of the age range", "Points with the largest SBP, wherever they are"), c("Moving a central point mostly shifts the line up or down a little; it barely changes the slope.", "Points far from $\\bar x$ act like the end of a lever. Module 3 calls this leverage.", "What matters is how far the point is from the mean of $x$, not the size of its $Y$ value.")), sep = "")
+
+q2b <- c("Each woman's SBP rises by 0.64 mmHg every year", answer = "Mean SBP is 0.64 mmHg higher in women who are one year older", "Age explains 64% of the variation in SBP")
+why2b <- c("The slope compares means of groups of women; R² is the proportion of variation explained.", "Each woman was measured once, so the model compares the mean SBP of different women of different ages.", "The slope compares means of groups of women; R² is the proportion of variation explained.")
+cat("\n\n**Q.** ", "The estimated slope is 0.64 mmHg per year. Which statement is correct?", quiz_mcq(q2b, why2b), sep = "")
+
+cat("\n\n**Q.** ", "The estimated slope is 0.64 mmHg per year of age. By how much does the estimated mean SBP of women aged 65 exceed that of women aged 55? Give mmHg to one decimal place.", " ", quiz_num(6.4, tol = 0.05, why = "Ten years at 0.64 mmHg per year: $10 \\times 0.64 = 6.4$ mmHg. The intercept cancels in the difference."), sep = "")
+cat("\n\n**Q.** ", "The model of SBP on age has $R^2 = 0.04$. What does this mean?", quiz_mcq(c(answer = "Age explains about 4% of the variation in SBP between women", "The slope is 0.04 mmHg per year", "There is no evidence of an association between age and SBP"), c("$R^2$ is the proportion of the variance of the outcome explained by the model. A significant slope can still explain little of the variation.", "The slope is 0.64 mmHg per year. $R^2$ has no units.", "The p-value is below 0.001: strong evidence of an association. $R^2$ measures how much variation is explained, not the strength of evidence.")), sep = "")
+cat("\n\n**Q.** ", "The 95% confidence interval for the slope is 0.27 to 1.01 mmHg per year. What does it tell you about the p-value for $H_0: \\beta_1 = 0$?", quiz_mcq(c(answer = "It is below 0.05", "It is above 0.05", "Nothing: the interval and the p-value are unrelated"), c("The interval excludes 0, so the two-sided test at the 5% level rejects $\\beta_1 = 0$. The output gives p < 0.001.", "A 95% CI that excludes 0 goes with p < 0.05.", "They come from the same estimate and standard error. A 95% CI contains exactly the null values not rejected at the 5% level.")), sep = "")
 ```
 :::::
