@@ -1,6 +1,6 @@
-/* RM1 Module 3.3: leverage / DFBETA / DFBETAS / Cook's distance explorer (.mw),
-   no dependencies. Same look and feel as the 3.2 influence explorer (.iw).
-   Left panel: the 10-point simulated dataset of section 3.3 (R: set.seed(1011)),
+/* RM1 Module 3.2: leverage / DFBETA / DFBETAS / Cook's distance explorer (.mw),
+   no dependencies. Same look and feel as the 3.1 influence explorer (.iw).
+   Left panel: the 10-point simulated dataset of section 3.2 (R: set.seed(1011)),
    draggable. The selected point (orange) is the one "left out": the dashed line
    is the fit without it, and the panel draws the geometry behind the measure
    chosen in the tabs (distance to x-bar for leverage, the change in fitted
@@ -12,7 +12,7 @@
   const NS = "http://www.w3.org/2000/svg";
   const C = { pt: "#0072B2", sel: "#D55E00", line: "#c0392b", alt: "#495057", grid: "#eef0f2", mut: "#6c757d", warn: "#b02a37", ok: "#637238" };
 
-  // x and y from the R code in section 3.3:
+  // x and y from the R code in section 3.2:
   // set.seed(1011); x <- rnorm(9); x[10] <- 5; y <- rnorm(10, 0.5 + 2 * x, 1)
   const BASE = [[0.8654889, 1.7276598], [-0.6004172, -1.0431581], [-0.7169292, -0.7889946], [0.6965558, 2.0679019],
                 [1.2311610, 2.7504130], [0.2664415, -0.0216744], [0.0156518, 1.0897875], [-0.3941104, -1.0984895],
