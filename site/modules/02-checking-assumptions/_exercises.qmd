@@ -11,9 +11,10 @@ These exercises run R in your browser, so you don't need anything installed. Edi
 
 ```{webr}
 #| setup: true
-#| exercise: [ex1, ex2, ex3]
+#| exercise: [ex1, ex2, ex3, ex4]
 assumptions <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/assumptions.csv")
 brain <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.csv")
+lowbwt <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv")
 ```
 
 #### Exercise 1: residual plots
@@ -101,6 +102,39 @@ if (is.numeric(.result) && isTRUE(abs(unname(.result) - unname(target)) < 1e-6))
 }
 ```
 
+#### Exercise 4: a binary covariate
+
+`r dataset("lowbwt")` has the birth weights (`bwt`, in grams) of 189 babies and information about their mothers, including `smoke` (1 = smoked during pregnancy, 0 = did not). Fit the regression of birth weight on smoking. What is the difference in mean birth weight between babies of mothers who smoked and those who did not?
+
+```{webr}
+#| exercise: ex4
+fit <- lm(______ ~ ______, data = lowbwt)
+coef(fit)
+```
+
+::: {.hint exercise="ex4"}
+The outcome is `bwt` and the covariate is `smoke`.
+:::
+
+::: {.solution exercise="ex4"}
+```r
+fit <- lm(bwt ~ smoke, data = lowbwt)
+coef(fit)
+```
+The slope is about $-282$: babies of mothers who smoked weighed on average 282 g less. The intercept, about 3055 g, is the mean birth weight for non-smokers.
+:::
+
+```{webr}
+#| exercise: ex4
+#| check: true
+target <- coef(lm(bwt ~ smoke, data = lowbwt))
+if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! A difference of about -282 g.")
+} else {
+  list(correct = FALSE, message = "Use bwt as the outcome and smoke as the covariate.")
+}
+```
+
 ### Homework {#homework}
 
 []{#independent-exercise}<!-- old anchor, kept for existing links -->
@@ -123,6 +157,7 @@ Discuss your answers on the discussion board.
     - **Equal variance** (homoscedasticity): check with the same residual vs fitted plot. An even band with no fanning means no evidence against it.
 2. Violating an assumption can give biased estimates, misleading interpretations, or wrong standard errors, confidence intervals and $p$-values (such as an inflated type I error rate). The bigger the violation, the bigger the consequences.
 3. A log transformation of a right-skewed outcome (and sometimes of the covariate) can often fix violations, but it changes the interpretation: with $\log Y$, a one-unit increase in $x$ multiplies the geometric mean of $Y$ by $e^{\beta_1}$; with $\log Y$ and $\log x$, a doubling of $x$ multiplies it by $2^{\beta_1}$.
+4. With a binary covariate coded 0/1, the intercept is the mean outcome in the reference group and the slope is the difference in means. Linear regression with one binary covariate is equivalent to the two-sample $t$-test that assumes equal variances.
 :::
 
 ### Live tutorial and discussion

@@ -1,6 +1,6 @@
 ---
-title: "3.6 Exercises"
-subtitle: "Module 3: Binary covariates, outliers and influential observations"
+title: "3.5 Exercises"
+subtitle: "Module 3: Outliers and influential observations"
 engine: knitr
 webr:
   packages: []
@@ -39,17 +39,7 @@ source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
 
 hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
 
-# §1: SBP by diabetes
-fit_dm <- lm(SBP ~ diabetes, data = hers_subset)
-b_dm   <- coef(fit_dm)
-ci_dm  <- confint(fit_dm)
-m_dm   <- tapply(hers_subset$SBP, hers_subset$diabetes, mean)
-sd_dm  <- tapply(hers_subset$SBP, hers_subset$diabetes, sd)
-n_dm   <- table(hers_subset$diabetes)
-p_dm   <- summary(fit_dm)$coefficients[2, 4]
-p_welch <- t.test(SBP ~ diabetes, data = hers_subset)$p.value
-
-# §3: the small simulated example (same as the original notes)
+# 3.2: the small simulated example (same as the original notes)
 set.seed(1011)
 x <- rnorm(9)
 x[10] <- 5
@@ -65,7 +55,7 @@ cd10  <- cooks.distance(lmodel)[10]
 #| label: earlier-sections
 #| include: false
 # Objects made on the earlier pages of this module
-run_earlier(c("_binary.qmd", "_unusual.qmd", "_measures.qmd", "_plots.qmd", "_what-to-do.qmd"))
+run_earlier(c("_unusual.qmd", "_measures.qmd", "_plots.qmd", "_what-to-do.qmd"))
 ```
 
 ```{stata}
@@ -73,16 +63,6 @@ run_earlier(c("_binary.qmd", "_unusual.qmd", "_measures.qmd", "_plots.qmd", "_wh
 *| echo: false
 *| output: false
 * Data and models set up on the earlier pages of this module
-* Read the data straight from the course data repository
-use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
-* Mean, SD and number of women in each group
-* (diabetes is coded 0 = no, 1 = yes)
-tabstat SBP, by(diabetes) statistics(mean sd n)
-* Regression of SBP on diabetes. i. tells Stata that diabetes is
-* categorical; the lowest value (0 = no) is the reference group
-regress SBP i.diabetes
-* The same comparison as a two-sample t-test assuming equal variances
-ttest SBP, by(diabetes)
 clear
 set seed 1011                     // makes the random numbers reproducible
 set obs 10                        // 10 observations

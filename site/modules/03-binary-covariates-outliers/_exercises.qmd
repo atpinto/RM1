@@ -1,4 +1,4 @@
-<!-- Section 3.6 of Module 3: Binary covariates, outliers and influential observations. Included by exercises.qmd (web page) and by
+<!-- Section 3.5 of Module 3: Outliers and influential observations. Included by exercises.qmd (web page) and by
      index.qmd (PDF notes), so edit the text here, not in those files. -->
 
 ::: {.key-idea}
@@ -11,46 +11,13 @@ These exercises run R in your browser, so you don't need anything installed. Edi
 
 ```{webr}
 #| setup: true
-#| exercise: [ex1, ex2, ex3]
+#| exercise: [ex2, ex3]
 lowbwt <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv")
 ```
 
-`r dataset("lowbwt")` has the birth weights (`bwt`, in grams) of 189 babies and information about their mothers, including `smoke` (1 = smoked during pregnancy, 0 = did not).
+`r dataset("lowbwt")` has the birth weights (`bwt`, in grams) of 189 babies and information about their mothers, including the mother's age (`age`, in years).
 
-#### Exercise 1: a binary covariate
-
-Fit the regression of birth weight on smoking. What is the difference in mean birth weight between babies of mothers who smoked and those who did not?
-
-```{webr}
-#| exercise: ex1
-fit <- lm(______ ~ ______, data = lowbwt)
-coef(fit)
-```
-
-::: {.hint exercise="ex1"}
-The outcome is `bwt` and the covariate is `smoke`.
-:::
-
-::: {.solution exercise="ex1"}
-```r
-fit <- lm(bwt ~ smoke, data = lowbwt)
-coef(fit)
-```
-The slope is about $-282$: babies of mothers who smoked weighed on average 282 g less. The intercept, about 3055 g, is the mean birth weight for non-smokers.
-:::
-
-```{webr}
-#| exercise: ex1
-#| check: true
-target <- coef(lm(bwt ~ smoke, data = lowbwt))
-if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(unname(.result), unname(target)))) {
-  list(correct = TRUE, message = "Correct! A difference of about -282 g.")
-} else {
-  list(correct = FALSE, message = "Use bwt as the outcome and smoke as the covariate.")
-}
-```
-
-#### Exercise 2: find the most influential observation
+#### Exercise 1: find the most influential observation
 
 Fit the regression of `bwt` on `age` (mother's age), then find the row number of the observation with the largest Cook's distance.
 
@@ -81,7 +48,7 @@ if (is.numeric(.result) && length(.result) == 1 && unname(.result) == 130) {
 }
 ```
 
-#### Exercise 3: sensitivity analysis
+#### Exercise 2: sensitivity analysis
 
 Refit the model without that observation and compare the slopes.
 
@@ -130,14 +97,13 @@ Discuss your answers on the discussion board.
 ::: {.callout-tip}
 ### This week's key concepts
 
-1. With a binary covariate coded 0/1, the intercept is the mean outcome in the reference group and the slope is the difference in means. Linear regression with one binary covariate is equivalent to the two-sample $t$-test that assumes equal variances.
-2. **Outliers** have large residuals: they are unusual in $Y$.
-3. **High-leverage points** have unusual covariate values: they are unusual in $x$. The exact formula for leverage matters less than understanding how such points can affect the regression.
-4. The residual vs leverage plot shows which observations may be influential:
+1. **Outliers** have large residuals: they are unusual in $Y$.
+2. **High-leverage points** have unusual covariate values: they are unusual in $x$. The exact formula for leverage matters less than understanding how such points can affect the regression.
+3. The residual vs leverage plot shows which observations may be influential:
     - outliers with low leverage mainly shift the line up or down (the intercept);
     - high-leverage points that are not outliers change little, but can make the slope look more precise than the rest of the data justify;
     - points that are outliers **and** have high leverage can change both the intercept and the slope.
-5. When influential observations are found, check them, and use a sensitivity analysis (results with and without them) to show how much they matter.
+4. When influential observations are found, check them, and use a sensitivity analysis (results with and without them) to show how much they matter.
 :::
 
 ### Live tutorial and discussion
