@@ -10,6 +10,7 @@
   "use strict";
   const NS = "http://www.w3.org/2000/svg";
   const COL = { a: "#0072B2", b: "#D55E00", mut: "#6c757d", grid: "#eef0f2", txt: "#343a40" };
+  const CW = { crude: "#b02a37", adj: "#2b7a3d" };       // confounding explorer: crude (red), adjusted (green)
 
   function el(tag, attrs, parent) {
     const e = document.createElementNS(NS, tag);
@@ -73,7 +74,9 @@
     const ctl = {};
     root.querySelectorAll("input[type=range]").forEach(i => { ctl[i.dataset.c] = i; });
     const N = 160, r = rng(20241), z = normals(r, N), e = normals(r, N), u = Array.from({ length: N }, r);
-    const W = 640, H = 330, m = { l: 48, r: 14, t: 14, b: 40 };
+    // plot of Y against Z on top (height H), estimate strip below it
+    const W = 640, H = 330, m = { l: 48, r: 96, t: 14, b: 40 };
+    const YR = [-5, 25], ER = [-8, 10];               // y-axis and estimate-strip ranges
 
     function draw() {
       const a = +ctl.zx.value, gz = +ctl.zy.value, bx = +ctl.bx.value;
@@ -82,7 +85,8 @@
       const y = z.map((zi, i) => 10 + bx * x[i] + gz * zi + e[i]);
       let n1 = 0, s1 = 0, s0 = 0;
       x.forEach((xi, i) => { if (xi) { n1++; s1 += y[i]; } else s0 += y[i]; });
-      const crude = s1 / Math.max(n1, 1) - s0 / Math.max(N - n1, 1);
+      const m1 = s1 / Math.max(n1, 1), m0 = s0 / Math.max(N - n1, 1);
+      const crude = m1 - m0;
       // least squares on (1, X, Z): solve the normal equations X'X b = X'Y
       const A = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], v = [0, 0, 0];
       for (let i = 0; i < N; i++) {
@@ -92,18 +96,51 @@
       const b = solve3(A, v);
 
       svg.innerHTML = "";
-      const { sx, sy } = axes(svg, W, H, m, [-3, 3], [0, 20], "Confounder Z (for example, BMI, standardised)", "Outcome Y",
-                              [-3, -2, -1, 0, 1, 2, 3], [0, 5, 10, 15, 20]);
-      const clip = v => Math.max(0, Math.min(20, v));
-      for (let i = 0; i < N; i++) el("circle", { cx: sx(z[i]), cy: sy(clip(y[i])), r: 3.6, fill: x[i] ? COL.b : COL.a, "fill-opacity": 0.55 }, svg);
+      const { sx, sy } = axes(svg, W, H, m, [-3, 3], YR, "Confounder Z (for example, BMI, standardised)", "Outcome Y",
+                              [-3, -2, -1, 0, 1, 2, 3], [-5, 0, 5, 10, 15, 20, 25]);
+      const clip = v => Math.max(YR[0], Math.min(YR[1], v));
+      // crude group means as faint dashed lines across the plot
+      [[m0, COL.a], [m1, COL.b]].forEach(([mm, c]) => el("line", { x1: sx(-3), x2: sx(3), y1: sy(clip(mm)), y2: sy(clip(mm)), stroke: c, "stroke-width": 1.2, "stroke-dasharray": "5 4", "stroke-opacity": 0.8 }, svg));
+      for (let i = 0; i < N; i++) el("circle", { cx: sx(z[i]), cy: sy(clip(y[i])), r: 3.6, fill: x[i] ? COL.b : COL.a, "fill-opacity": 0.5 }, svg);
       [0, 1].forEach(g => {
         const y0 = b[0] + b[1] * g + b[2] * -3, y1 = b[0] + b[1] * g + b[2] * 3;
         el("line", { x1: sx(-3), y1: sy(clip(y0)), x2: sx(3), y2: sy(clip(y1)), stroke: g ? COL.b : COL.a, "stroke-width": 2.5 }, svg);
       });
-      // group means as short dashes at the right edge
-      const m1 = s1 / Math.max(n1, 1), m0 = s0 / Math.max(N - n1, 1);
-      [[m0, COL.a], [m1, COL.b]].forEach(([mm, c]) => el("line", { x1: W - m.r - 34, x2: W - m.r - 4, y1: sy(clip(mm)), y2: sy(clip(mm)), stroke: c, "stroke-width": 5 }, svg));
-      txt(svg, W - m.r - 19, m.t + 10, "means", { "text-anchor": "middle", "font-size": 10 });
+      // brackets: adjusted gap between the two lines at Z = 0, crude gap between the means at the right
+      function bracket(xp, ya, yb, col, label, value, anchor) {
+        const p0 = sy(clip(ya)), p1 = sy(clip(yb)), d = anchor === "start" ? 1 : -1;
+        el("path", { d: `M${xp + 6 * d},${p0} H${xp} V${p1} H${xp + 6 * d}`, fill: "none", stroke: col, "stroke-width": 2 }, svg);
+        const ym = (p0 + p1) / 2;
+        txt(svg, xp + 10 * d, ym - 2, label, { "text-anchor": anchor, "font-size": 11, fill: col, "font-weight": 600, stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" });
+        txt(svg, xp + 10 * d, ym + 12, fmt(value, 1), { "text-anchor": anchor, "font-size": 12, fill: col, "font-weight": 700, stroke: "#fff", "stroke-width": 3, "paint-order": "stroke" });
+      }
+      const xr = W - m.r;
+      [[m0, COL.a], [m1, COL.b]].forEach(([mm, c]) => el("line", { x1: xr + 4, x2: xr + 26, y1: sy(clip(mm)), y2: sy(clip(mm)), stroke: c, "stroke-width": 5 }, svg));
+      txt(svg, xr + 15, m.t + 10, "means", { "text-anchor": "middle", "font-size": 10 });
+      bracket(xr + 32, m0, m1, CW.crude, "crude", crude, "start");
+      bracket(sx(0) - 6, b[0], b[0] + b[1], CW.adj, "adjusted", b[1], "end");
+
+      // estimate strip: where the true effect, the crude and the adjusted estimates fall
+      const top = H + 14, ex = vv => m.l + (Math.max(ER[0], Math.min(ER[1], vv)) - ER[0]) / (ER[1] - ER[0]) * (W - m.l - m.r);
+      txt(svg, m.l, top + 2, "Estimated effect of X on Y", { "font-size": 12, fill: COL.txt, "font-weight": 600 });
+      const ly = top + 34;
+      el("line", { x1: m.l, x2: W - m.r, y1: ly, y2: ly, stroke: "#ced4da", "stroke-width": 1.5 }, svg);
+      for (let t = ER[0]; t <= ER[1]; t += 2) {
+        el("line", { x1: ex(t), x2: ex(t), y1: ly - 4, y2: ly + 4, stroke: "#ced4da" }, svg);
+        txt(svg, ex(t), ly + 17, t, { "text-anchor": "middle", "font-size": 10 });
+      }
+      // bias arrow from the true effect to the crude estimate
+      if (Math.abs(ex(crude) - ex(bx)) > 12) {
+        const dir = crude > bx ? 1 : -1;
+        el("line", { x1: ex(bx), x2: ex(crude) - 7 * dir, y1: ly - 14, y2: ly - 14, stroke: CW.crude, "stroke-width": 2 }, svg);
+        el("path", { d: `M${ex(crude)},${ly - 14} l${-8 * dir},-4 v8 z`, fill: CW.crude }, svg);
+        txt(svg, (ex(bx) + ex(crude)) / 2, ly - 19, "bias from confounding", { "text-anchor": "middle", "font-size": 10, fill: CW.crude });
+      }
+      [[bx, COL.txt, "true"], [b[1], CW.adj, "adjusted"], [crude, CW.crude, "crude"]].forEach(([vv, c, lab], k) => {
+        if (k === 0) el("circle", { cx: ex(vv), cy: ly, r: 9, fill: "none", stroke: c, "stroke-width": 2 }, svg);   // true effect: ring
+        else el("circle", { cx: ex(vv), cy: ly, r: 6, fill: c, stroke: "#fff", "stroke-width": 1.5 }, svg);
+        txt(svg, ex(vv), ly + 30 + 11 * (k === 1 ? 1 : 0), lab, { "text-anchor": "middle", "font-size": 10, fill: c, "font-weight": 600 });
+      });
 
       out.innerHTML =
         `<div><small>True effect of X</small><b>${fmt(bx, 2)}</b></div>` +
