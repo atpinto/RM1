@@ -76,12 +76,58 @@ ggplot(long, aes(col, -row)) +
 
 ### Regression by hand {#by-hand}
 
-To see the matrix operations at work, here is a regression on just 7 pairs of values, in `r dataset("test_data")`: $x' = (10, 20, 25, 18, 43, 13, 50)$ and $y' = (100, 130, 125, 98, 149, 89, 149)$. The interactive tutorial below takes you through it step by step in R. The same steps are in the code tabs.
+To see the matrix operations at work, here is a regression on just 7 pairs of values, in `r dataset("test_data")`: $x' = (10, 20, 25, 18, 43, 13, 50)$ and $y' = (100, 130, 125, 98, 149, 89, 149)$. The full R and Stata code is in the code tabs below.
 
-```{=html}
-<div class="learnr-embed"><iframe src="https://bca-biostats.shinyapps.io/regression/" title="Regression by hand (interactive R tutorial)" loading="lazy" allow="clipboard-write"></iframe></div>
-<p class="learnr-open"><a href="https://bca-biostats.shinyapps.io/regression/" target="_blank" rel="noopener">Open the tutorial in a new tab ↗</a><span>The first visit can take up to a minute while the R session starts.</span></p>
+::: {.content-visible when-format="html"}
+Run each step yourself in your browser: edit the code and press **Run Code**. The first run can take a few seconds while R loads. Step 1 runs when the page opens, so the later steps can use `X` and `Y`.
+
+**Step 1: the outcome vector and the design matrix.** $Y$ holds the 7 outcomes; $X$ has a column of 1s for the intercept and a column for $x$.
+
+```{webr}
+#| autorun: true
+# Read the 7 (x, y) pairs from the course data repository
+test_data <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv")
+
+Y <- as.matrix(test_data$yy)      # 7 x 1 column vector
+X <- cbind(1, test_data$xx)       # 7 x 2: column of 1s, then x
+X
 ```
+
+**Step 2: $X'X$ and its inverse.** In R, `t()` transposes, `%*%` multiplies matrices and `solve()` inverts.
+
+```{webr}
+XTX <- t(X) %*% X                 # X'X, a 2 x 2 matrix
+XTX
+invXTX <- solve(XTX)              # (X'X)^-1
+invXTX
+XTX %*% invXTX                    # check: the 2 x 2 identity matrix
+```
+
+**Step 3: the least squares estimates** $\hat\beta = (X'X)^{-1}X'Y$.
+
+```{webr}
+b <- invXTX %*% t(X) %*% Y
+b
+```
+
+**Step 4: residuals, MSE and standard errors.** The standard errors are the square roots of the diagonal of MSE $\times (X'X)^{-1}$.
+
+```{webr}
+e   <- Y - X %*% b                # residuals
+MSE <- sum(e^2) / (nrow(X) - ncol(X))
+MSE
+sqrt(MSE * diag(invXTX))          # SE(b0), SE(b1)
+```
+
+**Step 5: compare with `lm()`.** The estimates and standard errors should match Steps 3 and 4.
+
+```{webr}
+summary(lm(yy ~ xx, data = test_data))$coefficients
+```
+
+You can practise these steps with checked answers in [5.8 Exercises and homework](exercises.qmd#practice-in-your-browser).
+:::
+
 
 ::: {.panel-tabset group="language"}
 ## R
