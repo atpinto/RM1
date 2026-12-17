@@ -68,3 +68,19 @@ ggplot(cx, aes(x, d)) + geom_area(data = subset(cx, x >= qchisq(0.95, 3)), fill 
 ## Missing values and the LRT
 Software drops rows with missing values separately for each model. If the full model has a covariate with missing values that the reduced model doesn't, the two models are fitted to **different** people, and the LRT is meaningless (R's `anova()` stops with an error; Stata's `lrtest` warns). Fit both models to the same complete cases, as we did by creating `wcgs1` first.
 :::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("\n\n**Q.** ", "The log-likelihoods of two nested logistic models are $-870.0$ (full) and $-877.5$ (reduced). What is the LRT statistic? Give one decimal place.", " ",
+    quiz_num(15.0, tol = 0.05, why = "$\\text{LRT} = 2 \\times (-870.0 - (-877.5)) = 2 \\times 7.5 = 15.0$."), sep = "")
+.qo <- c("All three behaviour-pattern coefficients differ from 0", answer = "There is strong evidence that behaviour pattern is associated with CHD, after adjustment for the other covariates", "Behaviour pattern causes CHD")
+.qw <- c("The test rejects $\\beta_6 = \\beta_7 = \\beta_8 = 0$ jointly: at least one differs from 0, not necessarily all.",
+         "Rejecting the joint null means at least one category differs from the reference, given the other covariates.",
+         "An association in observational data, even adjusted, is not proof of causation.")
+cat("\n\n**Q.** ", "The LRT for behaviour pattern (3 degrees of freedom) is 15.0, well above the 5% critical value of 7.81. What can you conclude?", quiz_mcq(.qo, .qw), sep = "")
+```
+:::::
