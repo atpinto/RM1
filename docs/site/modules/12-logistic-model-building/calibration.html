@@ -115,11 +115,40 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="../../quiz.css">
 </head>
 
-<body class="nav-sidebar docked slimcontent quarto-light">
+<body class="nav-sidebar docked qc-popups slimcontent quarto-light">
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
@@ -992,7 +1021,7 @@ Figure&nbsp;1: Calibration of the CHD model in the validation half: observed pro
 <h3 class="anchored" data-anchor-id="quick-check" data-rm-edit="10">Quick check</h3>
 <p data-rm-edit="17"><strong>2.</strong> In external validation the calibration slope is 0.7. What does that mean?</p>
 <div class="rm1-quiz rm1-mcq">
-<label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="1"> <span data-rm-edit="11">The predictions are too high on average</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="1" data-k="2"> <span data-rm-edit="12">The predictions are too extreme: too low for low-risk and too high for high-risk patients</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q3" value="0" data-k="3"> <span data-rm-edit="13">The model discriminates poorly</span></label>
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q7" value="0" data-k="1"> <span data-rm-edit="11">The predictions are too high on average</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q7" value="1" data-k="2"> <span data-rm-edit="12">The predictions are too extreme: too low for low-risk and too high for high-risk patients</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q7" value="0" data-k="3"> <span data-rm-edit="13">The model discriminates poorly</span></label>
 <div class="rm1-why is-wrong" data-k="1" data-rm-edit="14">
 <strong>Not quite.</strong> Too high on average shows up as a negative calibration-in-the-large, not a slope below 1.
 </div>
@@ -1001,6 +1030,19 @@ Figure&nbsp;1: Calibration of the CHD model in the validation half: observed pro
 </div>
 <div class="rm1-why is-wrong" data-k="3" data-rm-edit="16">
 <strong>Not quite.</strong> Discrimination is measured by the AUC; the slope is about calibration.
+</div>
+</div>
+<p data-rm-edit="18"><strong>Q.</strong> In a new population the calibration-in-the-large is <span class="math inline">\(-0.4\)</span>. What does that mean, and what is the simplest fix?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q8" value="1" data-k="1"> <span>The predictions are too high on average; re-estimate the intercept</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q8" value="0" data-k="2"> <span>The predictions are too low on average; re-estimate all the coefficients</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q8" value="0" data-k="3"> <span>The model discriminates poorly; build a new model</span></label>
+<div class="rm1-why is-right" data-k="1">
+<strong>Correct.</strong> A negative value means fewer events than predicted. Recalibration-in-the-large re-estimates the intercept only.
+</div>
+<div class="rm1-why is-wrong" data-k="2">
+<strong>Not quite.</strong> A negative value means the predictions are too high, and the intercept alone is the smallest change.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> Calibration-in-the-large is about the average level of the risks, not discrimination.
 </div>
 </div>
 </section>
@@ -1884,5 +1926,5 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
-<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/12-logistic-model-building/_calibration.qmd","version":"d34bd46d3d487ae6eb058ce6bf136cde266e4bd342b6c6f6e2818cadea153b24","slug":"calibration","moduleId":"12-logistic-model-building","label":"Module 12","blocks":[{"i":0,"kind":"Page title","value":"12.4 Calibration","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 12: Building and validating logistic regression models","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"*\"Successful modeling of a complex data set is part science, part statistical methods, and part experience and common sense.\"* That is Hosmer, Lemeshow and Sturdivant (2013), in *Applied Logistic Regression*, and it applies to any model. Model building has attracted a lot of controversy and still does. This last week revisits Week 8 for logistic regression and adds the tools you need to build and validate a prediction model.","mode":"text"},{"i":3,"kind":"Paragraph","value":"A calibration plot compares predicted probabilities with observed proportions across the range of risk, ideally in validation data. Summarise it with the **calibration-in-the-large** (are predictions too high or too low on average? ideal 0) and the **calibration slope** (are they too extreme or too modest? ideal 1).","mode":"text"},{"i":4,"kind":"Heading","value":"Video 2: calibration","mode":"text"},{"i":5,"kind":"Paragraph","value":"A model can discriminate well and still predict the wrong risks (Week 11). Poorly calibrated risks mislead patients and clinicians, so a prediction model must be checked over the whole range of predicted values: perhaps the WCGS model is right for men at low risk but not for those at high risk. Calibration plots are also affected by optimism, so draw them on validation data. Cross-validation is awkward here (there is no simple way to combine 10 calibration plots), so we use the split sample.","mode":"text"},{"i":6,"kind":"Figure caption","value":"Calibration of the CHD model in the validation half: observed proportion against mean predicted probability in tenths of predicted risk (points with 95% CIs), a smoother through the individual outcomes (green), and the line of perfect calibration (dashed). Ticks at the bottom show the predicted risks of men with (up) and without (down) CHD.","mode":"quoted"},{"i":7,"kind":"Paragraph","value":"The plot is close to the diagonal, except in the highest tenth of risk, where the model overestimates CHD (the 95% CI just reaches the line). The calibration-in-the-large is ⟦1: 0.06⟧, close to 0: on average the predictions are about right and the calibration slope is ⟦2: 0.83⟧: the predictions are a little too extreme, the usual sign of mild overfitting. In external validation we'd fit the model to all the WCGS data and draw the plot in the new data.","mode":"text"},{"i":8,"kind":"Paragraph","value":"What if calibration is poor? This happens most often in external validation, for example when the baseline risk in the new population is higher. There is no single fix. The options are, in increasing order of change: re-estimate the intercept (recalibration-in-the-large); re-estimate the intercept and a common slope applied to the linear predictor (logistic recalibration); re-estimate some or all coefficients; or build a different model. The Steyerberg and Vergouwe reading discusses these.","mode":"text"},{"i":9,"kind":"Margin note","value":"**Optional reading:** Van Calster B et al. (2019). Calibration: the Achilles heel of predictive analytics. *BMC Medicine* 17: 230. [DOI: 10.1186/s12916-019-1466-7](https://doi.org/10.1186/s12916-019-1466-7). Clear examples and plots of the levels of calibration.","mode":"text"},{"i":10,"kind":"Heading","value":"Quick check","mode":"text"},{"i":11,"kind":"Quiz","value":"The predictions are too high on average","mode":"quoted"},{"i":12,"kind":"Quiz","value":"The predictions are too extreme: too low for low-risk and too high for high-risk patients","mode":"quoted"},{"i":13,"kind":"Quiz","value":"The model discriminates poorly","mode":"quoted"},{"i":14,"kind":"Quiz","value":"Too high on average shows up as a negative calibration-in-the-large, not a slope below 1.","mode":"quoted"},{"i":15,"kind":"Quiz","value":"A slope below 1 means the observed log-odds change less than the predicted ones: the model spreads the predictions too far, the signature of overfitting.","mode":"quoted"},{"i":16,"kind":"Quiz","value":"Discrimination is measured by the AUC; the slope is about calibration.","mode":"quoted"},{"i":17,"kind":"Quiz","value":"In external validation the calibration slope is 0.7. What does that mean?","mode":"quoted"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
+<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/12-logistic-model-building/_calibration.qmd","version":"d6032bb15dd2723d1c8ba59c20908b1b1ee8ac03bca5a1129ed11bc4186d8d90","slug":"calibration","moduleId":"12-logistic-model-building","label":"Module 12","blocks":[{"i":0,"kind":"Page title","value":"12.4 Calibration","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 12: Building and validating logistic regression models","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"*\"Successful modeling of a complex data set is part science, part statistical methods, and part experience and common sense.\"* That is Hosmer, Lemeshow and Sturdivant (2013), in *Applied Logistic Regression*, and it applies to any model. Model building has attracted a lot of controversy and still does. This last week revisits Week 8 for logistic regression and adds the tools you need to build and validate a prediction model.","mode":"text"},{"i":3,"kind":"Paragraph","value":"A calibration plot compares predicted probabilities with observed proportions across the range of risk, ideally in validation data. Summarise it with the **calibration-in-the-large** (are predictions too high or too low on average? ideal 0) and the **calibration slope** (are they too extreme or too modest? ideal 1).","mode":"text"},{"i":4,"kind":"Heading","value":"Video 2: calibration","mode":"text"},{"i":5,"kind":"Paragraph","value":"A model can discriminate well and still predict the wrong risks (Week 11). Poorly calibrated risks mislead patients and clinicians, so a prediction model must be checked over the whole range of predicted values: perhaps the WCGS model is right for men at low risk but not for those at high risk. Calibration plots are also affected by optimism, so draw them on validation data. Cross-validation is awkward here (there is no simple way to combine 10 calibration plots), so we use the split sample.","mode":"text"},{"i":6,"kind":"Figure caption","value":"Calibration of the CHD model in the validation half: observed proportion against mean predicted probability in tenths of predicted risk (points with 95% CIs), a smoother through the individual outcomes (green), and the line of perfect calibration (dashed). Ticks at the bottom show the predicted risks of men with (up) and without (down) CHD.","mode":"quoted"},{"i":7,"kind":"Paragraph","value":"The plot is close to the diagonal, except in the highest tenth of risk, where the model overestimates CHD (the 95% CI just reaches the line). The calibration-in-the-large is ⟦1: 0.06⟧, close to 0: on average the predictions are about right and the calibration slope is ⟦2: 0.83⟧: the predictions are a little too extreme, the usual sign of mild overfitting. In external validation we'd fit the model to all the WCGS data and draw the plot in the new data.","mode":"text"},{"i":8,"kind":"Paragraph","value":"What if calibration is poor? This happens most often in external validation, for example when the baseline risk in the new population is higher. There is no single fix. The options are, in increasing order of change: re-estimate the intercept (recalibration-in-the-large); re-estimate the intercept and a common slope applied to the linear predictor (logistic recalibration); re-estimate some or all coefficients; or build a different model. The Steyerberg and Vergouwe reading discusses these.","mode":"text"},{"i":9,"kind":"Margin note","value":"**Optional reading:** Van Calster B et al. (2019). Calibration: the Achilles heel of predictive analytics. *BMC Medicine* 17: 230. [DOI: 10.1186/s12916-019-1466-7](https://doi.org/10.1186/s12916-019-1466-7). Clear examples and plots of the levels of calibration.","mode":"text"},{"i":10,"kind":"Heading","value":"Quick check","mode":"text"},{"i":11,"kind":"Quiz","value":"The predictions are too high on average","mode":"quoted"},{"i":12,"kind":"Quiz","value":"The predictions are too extreme: too low for low-risk and too high for high-risk patients","mode":"quoted"},{"i":13,"kind":"Quiz","value":"The model discriminates poorly","mode":"quoted"},{"i":14,"kind":"Quiz","value":"Too high on average shows up as a negative calibration-in-the-large, not a slope below 1.","mode":"quoted"},{"i":15,"kind":"Quiz","value":"A slope below 1 means the observed log-odds change less than the predicted ones: the model spreads the predictions too far, the signature of overfitting.","mode":"quoted"},{"i":16,"kind":"Quiz","value":"Discrimination is measured by the AUC; the slope is about calibration.","mode":"quoted"},{"i":17,"kind":"Quiz","value":"In external validation the calibration slope is 0.7. What does that mean?","mode":"quoted"},{"i":18,"kind":"Quiz","value":"In a new population the calibration-in-the-large is $-0.4$. What does that mean, and what is the simplest fix?","mode":"quoted"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
 </body></html>

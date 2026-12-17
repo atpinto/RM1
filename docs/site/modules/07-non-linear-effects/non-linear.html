@@ -115,11 +115,40 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
   }
 }</script>
 
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
 
 <link rel="stylesheet" href="../../quiz.css">
 </head>
 
-<body class="nav-sidebar docked slimcontent quarto-light">
+<body class="nav-sidebar docked qc-popups slimcontent quarto-light">
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
@@ -883,7 +912,7 @@ Figure&nbsp;1: Log triceps skinfold thickness against age in 892 women. The oran
 </div>
 <p data-rm-edit="5">A straight line would say that skinfold thickness rises steadily with age. The lowess curve shows three phases. Any summary based on one slope would be wrong for children and for adults. This week covers three ways to let the data bend.</p>
 <section id="video-polynomials-and-splines" class="level3">
-<h3 class="anchored" data-rm-edit="6">Video: polynomials and splines</h3>
+<h3 class="anchored" data-anchor-id="video-polynomials-and-splines" data-rm-edit="6">Video: polynomials and splines</h3>
 <div class="tabset-margin-container"></div><div class="panel-tabset" data-group="language">
 <ul class="nav nav-tabs" role="tablist"><li class="nav-item" role="presentation"><a class="nav-link active" id="tabset-1-1-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-1" role="tab" aria-controls="tabset-1-1" aria-selected="true" href="">R</a></li><li class="nav-item" role="presentation"><a class="nav-link" id="tabset-1-2-tab" data-bs-toggle="tab" data-bs-target="#tabset-1-2" role="tab" aria-controls="tabset-1-2" aria-selected="false" href="">Stata</a></li></ul>
 <div class="tab-content" data-group="language">
@@ -896,9 +925,39 @@ Figure&nbsp;1: Log triceps skinfold thickness against age in 892 women. The oran
 </div>
 </div>
 </div>
+</section>
+<section id="quick-check" class="level3 activity quick-check">
+<h3 class="anchored" data-anchor-id="quick-check" data-rm-edit="8">Quick check</h3>
+<p data-rm-edit="9"><strong>Q.</strong> Is <span class="math inline">\(\text{E}(Y) = \beta_0 + \beta_1 x + \beta_2 x^2\)</span> a linear regression model?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="1"> <span>No, because the fitted curve is not a straight line</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="1" data-k="2"> <span>Yes, because the model is linear in the coefficients</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q1" value="0" data-k="3"> <span>Only if <span class="math inline">\(x\)</span> is centred first</span></label>
+<div class="rm1-why is-wrong" data-k="1">
+<strong>Not quite.</strong> “Linear” refers to the coefficients, not to the shape of the curve.
+</div>
+<div class="rm1-why is-right" data-k="2">
+<strong>Correct.</strong> <span class="math inline">\(x^2\)</span> is just another covariate; least squares and all the usual tests apply.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> Centring changes the coefficients but not the type of model.
+</div>
+</div>
+<p data-rm-edit="10"><strong>Q.</strong> A residual plot shows a clear curve and no transformation of <span class="math inline">\(Y\)</span> straightens it. What does this module suggest?</p>
+<div class="rm1-quiz rm1-mcq">
+<label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="1" data-k="1"> <span>Model the curve: with a polynomial, a spline or a fractional polynomial</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="2"> <span>Keep the straight line and report robust standard errors</span></label><label class="rm1-quiz-opt"><input type="radio" name="rm1q2" value="0" data-k="3"> <span>Drop the covariate</span></label>
+<div class="rm1-why is-right" data-k="1">
+<strong>Correct.</strong> All three let the relationship bend while staying within linear regression.
+</div>
+<div class="rm1-why is-wrong" data-k="2">
+<strong>Not quite.</strong> Robust standard errors don’t fix a wrong mean model.
+</div>
+<div class="rm1-why is-wrong" data-k="3">
+<strong>Not quite.</strong> The covariate is clearly related to the outcome; the problem is the shape of that relationship.
+</div>
+</div>
+</section>
 <div class="modal fade ds-modal" id="ds-triceps" tabindex="-1" aria-labelledby="ds-triceps-title" aria-hidden="true">
 <div class="modal-dialog modal-lg modal-dialog-scrollable"><div class="modal-content">
-<div class="modal-header"><h2 class="modal-title anchored" id="ds-triceps-title" data-anchor-id="video-polynomials-and-splines">Triceps skinfold thickness vs age</h2>
+<div class="modal-header"><h2 class="modal-title anchored" id="ds-triceps-title">Triceps skinfold thickness vs age</h2>
 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
 <div class="modal-body"><p><strong>Files:</strong> <code>triceps.csv</code>, <code>triceps.dta</code><br>
 <strong>Dimensions:</strong> 892 rows × 3 columns</p>
@@ -941,7 +1000,6 @@ and to illustrate log-transformation, polynomial terms, and splines.</p>
 </div></div></div>
 
 
-</section>
 
 </main> <!-- /main -->
 <script>
@@ -1819,5 +1877,5 @@ document.addEventListener("DOMContentLoaded", function () {
 
 
 
-<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/07-non-linear-effects/_non-linear.qmd","version":"6e65c89d90c6ee8cd7640cedbffe8a7708ecc2b862e8d1950353b71796323786","slug":"non-linear","moduleId":"07-non-linear-effects","label":"Module 7","blocks":[{"i":0,"kind":"Page title","value":"7.1 When a straight line isn't enough","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 7: Non-linear effects and the bootstrap","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"Linearity is an assumption, not a law. When the relationship between a continuous covariate and the outcome curves, model the curve: with a **polynomial**, a **spline** or a **fractional polynomial**. Each of these is still a *linear* regression, because the model is linear in the coefficients.","mode":"text"},{"i":3,"kind":"Paragraph","value":"In Module 2 we checked linearity with residual plots and fixed some problems with a log transformation. Sometimes no transformation straightens the relationship. Take ⟦1: triceps.csv⟧: triceps skinfold thickness, a crude measure of body fat, for 892 women under 50 from three villages in West Africa. The variables are `age` (years), `thick` (mm) and `logthick`, its natural log.","mode":"text"},{"i":4,"kind":"Figure caption","value":"Log triceps skinfold thickness against age in 892 women. The orange curve is a lowess smoother, a curve that follows the local average of the points. Thickness falls in early childhood, rises steeply through adolescence and levels off in adulthood. The dashed straight line misses all of this.","mode":"quoted"},{"i":5,"kind":"Paragraph","value":"A straight line would say that skinfold thickness rises steadily with age. The lowess curve shows three phases. Any summary based on one slope would be wrong for children and for adults. This week covers three ways to let the data bend.","mode":"text"},{"i":6,"kind":"Heading","value":"Video: polynomials and splines","mode":"text"},{"i":7,"kind":"Paragraph","value":"An optional extra lecture in R: [restricted cubic splines with `rms`](https://www.youtube.com/watch?v=iNep-W5SoOA).","mode":"text"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
+<!-- RM1 editor --><script id="rm1-data" type="application/json">{"src":"site/modules/07-non-linear-effects/_non-linear.qmd","version":"9f6dc78d44856a869e5413db408061067ed9249d3e8fd29139b6a434d5cbe88d","slug":"non-linear","moduleId":"07-non-linear-effects","label":"Module 7","blocks":[{"i":0,"kind":"Page title","value":"7.1 When a straight line isn't enough","mode":"quoted"},{"i":1,"kind":"Subtitle","value":"Module 7: Non-linear effects and the bootstrap","mode":"quoted"},{"i":2,"kind":"Paragraph","value":"Linearity is an assumption, not a law. When the relationship between a continuous covariate and the outcome curves, model the curve: with a **polynomial**, a **spline** or a **fractional polynomial**. Each of these is still a *linear* regression, because the model is linear in the coefficients.","mode":"text"},{"i":3,"kind":"Paragraph","value":"In Module 2 we checked linearity with residual plots and fixed some problems with a log transformation. Sometimes no transformation straightens the relationship. Take ⟦1: triceps.csv⟧: triceps skinfold thickness, a crude measure of body fat, for 892 women under 50 from three villages in West Africa. The variables are `age` (years), `thick` (mm) and `logthick`, its natural log.","mode":"text"},{"i":4,"kind":"Figure caption","value":"Log triceps skinfold thickness against age in 892 women. The orange curve is a lowess smoother, a curve that follows the local average of the points. Thickness falls in early childhood, rises steeply through adolescence and levels off in adulthood. The dashed straight line misses all of this.","mode":"quoted"},{"i":5,"kind":"Paragraph","value":"A straight line would say that skinfold thickness rises steadily with age. The lowess curve shows three phases. Any summary based on one slope would be wrong for children and for adults. This week covers three ways to let the data bend.","mode":"text"},{"i":6,"kind":"Heading","value":"Video: polynomials and splines","mode":"text"},{"i":7,"kind":"Paragraph","value":"An optional extra lecture in R: [restricted cubic splines with `rms`](https://www.youtube.com/watch?v=iNep-W5SoOA).","mode":"text"},{"i":8,"kind":"Heading","value":"Quick check","mode":"text"},{"i":9,"kind":"Quiz","value":"Is $\\text{E}(Y) = \\beta_0 + \\beta_1 x + \\beta_2 x^2$ a linear regression model?","mode":"quoted"},{"i":10,"kind":"Quiz","value":"A residual plot shows a clear curve and no transformation of $Y$ straightens it. What does this module suggest?","mode":"quoted"}]}</script><script src="../../rm1-editor/editor.js" defer></script><!-- end RM1 editor -->
 </body></html>
