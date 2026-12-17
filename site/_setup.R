@@ -226,7 +226,8 @@ quiz_num <- function(answer, tol = 0, why = NULL) {
   if (is_pdf()) {
     return(paste0("\n\n::: {.rm1-print-num}\nAnswer: \\_\\_\\_\\_\\_\\_\\_\\_\n:::\n\n",
       "::: {.rm1-key}\n", answer, if (tol > 0) paste0(" (±", tol, " accepted)") else "",
-      if (!is.null(why)) paste0(". ", why) else "", "\n:::\n\n"))
+      # "\\." not ".": "3. Because ..." would otherwise become a numbered list
+      if (!is.null(why)) paste0("\\. ", why) else "", "\n:::\n\n"))
   }
   fb <- if (is.null(why)) "" else sprintf(
     '<span class="rm1-why rm1-num-why"><strong class="if-right">Correct.</strong><strong class="if-wrong">Not quite.</strong> %s</span>', why)
