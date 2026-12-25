@@ -1,0 +1,55 @@
+<!-- Section 10. of Extra: Matrix algebra for statisticians. Included by exercises.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+These exercises use pen and paper and either R or Stata. The solutions are under *Exercise solutions* in the menu once they are released.
+
+**Exercise 1: matrix operations by hand**
+
+Let $A = \begin{bmatrix} 3 & 1 \\ 1 & 2 \end{bmatrix}$, $b = \begin{bmatrix} 1 \\ -1 \end{bmatrix}$ and $X = \begin{bmatrix} 1 & 0 \\ 1 & 1 \\ 1 & 2 \end{bmatrix}$.
+
+1. Compute $Ab$, $b'A$, $b'Ab$ and $bb'$. Which are numbers, which are vectors and which are matrices?
+2. Compute $\det(A)$, $A^{-1}$ and $\text{tr}(A)$, and check that $AA^{-1} = I$.
+3. Compute $X'X$ and $(X'X)^{-1}$. Why does $(XX')^{-1}$ not exist?
+4. Check your answers in R or Stata.
+
+**Exercise 2: variance of linear combinations**
+
+$Y = (Y_1, Y_2, Y_3)'$ has $\text{E}(Y) = (10, 20, 30)'$ and
+
+$$
+\Sigma = \begin{bmatrix} 4 & 2 & 0 \\ 2 & 9 & -3 \\ 0 & -3 & 16 \end{bmatrix}.
+$$
+
+1. Find the mean and variance of $U = Y_1 + Y_2 + Y_3$ and of $V = Y_3 - Y_1$.
+2. Write $(U, V)'$ as $AY$ and find its covariance matrix with $A\Sigma A'$. What is $\text{corr}(U, V)$?
+3. Find the correlation matrix of $Y$.
+4. Simulate 100,000 draws of $Y$ (R: `MASS::mvrnorm` or the Cholesky factor; Stata: `drawnorm`) and check your answers to 1 and 2.
+
+**Exercise 3: the hat matrix and the centring matrix**
+
+1. Show that $H = X(X'X)^{-1}X'$ is symmetric and idempotent, and that $HX = X$.
+2. For a model with an intercept, explain why $H1 = 1$, and use it to show that $C = I - \tfrac1n J$ satisfies $CH = H - \tfrac1n J$.
+3. Use $\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu$ to find $\text{E}(\text{SSR})$, where $\text{SSR} = Y'(H - \tfrac1n J)Y$. When is it equal to $p\,\sigma^2$? (Hint: what does $\mu'(H - \tfrac1n J)\mu$ measure?)
+
+**Exercise 4: weighted least squares by matrix algebra** (optional)
+
+Using the 7 points of `r dataset("test_data")`, suppose the variance of observation $i$ is proportional to $x_i$, so the weights are $w_i = 1/x_i$.
+
+1. Compute $\hat\beta_W = (X'WX)^{-1}X'Wy$ with matrix operations.
+2. Check it against `lm(yy ~ xx, weights = 1/xx)` in R or `regress yy xx [aweight = 1/xx]` in Stata.
+3. Compute the estimated $\text{var}(\hat\beta_W)$ as $\hat\sigma^2_W(X'WX)^{-1}$, with $\hat\sigma^2_W = (y - X\hat\beta_W)'W(y - X\hat\beta_W)/(n - 2)$, and compare the standard errors with the software's.
+
+### Summary
+
+::: {.callout-tip}
+### Key concepts
+
+1. $AB$ exists when $A$ has as many columns as $B$ has rows; $AB \neq BA$ in general and $(AB)' = B'A'$.
+2. A square matrix has an inverse when its columns are linearly independent, equivalently $\det \neq 0$ or full rank. $(AB)^{-1} = B^{-1}A^{-1}$.
+3. The trace satisfies $\text{tr}(AB) = \text{tr}(BA)$. For symmetric idempotent matrices (projections such as $H$, $I - H$ and $C$) rank = trace, which gives the degrees of freedom $p + 1$, $n - p - 1$ and $n - 1$.
+4. Covariance matrices are symmetric and positive semi-definite: $a'\Sigma a = \text{var}(a'Y) \ge 0$.
+5. $\text{E}(AY + b) = A\mu + b$ and $\text{var}(AY + b) = A\Sigma A'$, with no distributional assumptions. Together they give $\text{E}(\hat\beta) = \beta$ and $\text{var}(\hat\beta) = \sigma^2(X'X)^{-1}$.
+6. $\text{E}(Y'AY) = \text{tr}(A\Sigma) + \mu'A\mu$, which shows that $s^2$ and the MSE are unbiased.
+7. Linear transformations of multivariate normal vectors are normal; for them, zero covariance means independence, and idempotent quadratic forms have chi-squared distributions. That is where the $t$ and $F$ tests come from.
+8. $\partial(a'\beta)/\partial\beta = a$ and $\partial(\beta'A\beta)/\partial\beta = 2A\beta$ for symmetric $A$: enough to derive least squares, weighted least squares and the normal-model MLE.
+:::

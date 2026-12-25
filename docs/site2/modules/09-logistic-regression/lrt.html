@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>9.5 The likelihood ratio test | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="9" data-page="lrt">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="why-logistic.html">9.1 Why a new model</a><a href="odds.html">9.2 Odds and log-odds</a><a href="interpretation.html">9.3 Coefficients</a><a href="multiple.html">9.4 Multiple regression</a><a href="lrt.html" class="on" aria-current="page">9.5 Likelihood ratio test</a><a href="confounding.html">9.6 Confounding</a><a href="exercises.html">9.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html" class="on"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="lrt"><div class="crumb"><a href="index.html">Module 9: Logistic regression</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/09-logistic-regression/_lrt.qmd">Quarto source</a></div></div><div class="sh"><h2><small>9.5</small>The likelihood ratio test</h2><div class="key"><p>The <strong>likelihood ratio test</strong> (LRT) compares two nested models: <span class="math inline">\(\text{LRT} = 2(\log\mathcal{L}_\text{full} - \log\mathcal{L}_\text{reduced})\)</span>, compared with a <span class="math inline">\(\chi^2\)</span> distribution whose degrees of freedom are the number of extra parameters. Use it to test several coefficients at once, such as all the indicators of a categorical covariate. Both models must use the same observations.</p></div></div><div class="row r2"><div class="tx stackd0"><div class="readb"><b>Reading</b><p>Book section 5.2.1 (pp. 154–156). Do this reading before the notes below.</p><details><summary>About this reading</summary><p>This reading gives you the two fitted models, the calculation of the LRT in Stata and some explanation of why this test is important. Do this reading before proceeding to the notes below.</p></details></div><p>You met the LRT in PSI. In logistic regression it plays the role of the <span class="math inline">\(F\)</span>-test in linear regression. The WCGS investigators recorded a behaviour pattern with four categories: types A1 and A2 (competitive, time-pressured: “type A”) and B3 and B4 (more relaxed). Adding it to the model above needs three indicators, with A1 as the reference, so the question “is behaviour pattern associated with CHD, after adjustment?” is <span class="math inline">\(H_0: \beta_6 = \beta_7 = \beta_8 = 0\)</span>.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">full &lt;- glm(chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke + factor(behpat_type),
+            family = binomial, data = wcgs1)
+
+<i># The LRT by hand: twice the difference in log-likelihoods, on 3 df</i>
+LRT &lt;- 2 * (logLik(full) - logLik(reduced))
+LRT
+<b>'log Lik.' 24.76497 (df=9)</b>
+pchisq(as.numeric(LRT), df = 3, lower.tail = FALSE)
+<b>[1] 1.728999e-05</b>
+
+<i># The same test in one step</i>
+anova(reduced, full, test = "Chisq")
+<b>Analysis of Deviance Table</b>
+<b></b>
+<b>Model 1: chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke</b>
+<b>Model 2: chd69 ~ age_10 + chol_50 + bmi_10 + sbp_50 + smoke + factor(behpat_type)</b>
+<b>  Resid. Df Resid. Dev Df Deviance  Pr(&gt;Chi)    </b>
+<b>1      3135     1614.4                          </b>
+<b>2      3132     1589.6  3   24.765 1.729e-05 ***</b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">quietly logistic chd69 age_10 chol_50 bmi_10 sbp_50 i.smoke if chol &lt; 645
+estimates store reduced
+logistic chd69 age_10 chol_50 bmi_10 sbp_50 i.smoke i.behpat if chol &lt; 645
+lrtest reduced
+<b>Logistic regression                                     Number of obs =  3,141</b>
+<b>                                                        LR chi2(8)    = 184.57</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -794.81                                Pseudo R2     = 0.1040</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>       chd69 | Odds ratio   Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>      age_10 |    1.83375   .2198681     5.06   0.000     1.449707    2.319529</b>
+<b>     chol_50 |   1.704097   .1301391     6.98   0.000     1.467201    1.979243</b>
+<b>      bmi_10 |   1.739415   .4620341     2.08   0.037     1.033479    2.927551</b>
+<b>      sbp_50 |   2.463504   .5086518     4.37   0.000     1.643621    3.692369</b>
+<b>     1.smoke |   1.830672   .2583097     4.29   0.000      1.38837    2.413882</b>
+<b>             |</b>
+<b>      behpat |</b>
+<b>          2  |   1.068257   .2363271     0.30   0.765     .6924157    1.648103</b>
+<b>          3  |   .5141593   .1245593    -2.75   0.006     .3198064    .8266243</b>
+<b>          4  |    .572071   .1826117    -1.75   0.080     .3060107    1.069457</b>
+<b>             |</b>
+<b>       _cons |   8.73e-06   8.85e-06   -11.49   0.000     1.20e-06    .0000637</b>
+<b>------------------------------------------------------------------------------</b>
+<b>Note: _cons estimates baseline odds.</b>
+<b></b>
+<b></b>
+<b>Likelihood-ratio test</b>
+<b>Assumption: reduced nested within .</b>
+<b></b>
+<b> LR chi2(3) =  24.76</b>
+<b>Prob &gt; chi2 = 0.0000</b></pre></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>The log-likelihoods are -794.81 (full) and -807.19 (reduced), so <span class="math inline">\(\text{LRT} = 2 \times (-794.81 - (-807.19)) = 24.8\)</span> on 3 degrees of freedom, p &lt; 0.001. There is strong evidence that behaviour pattern is associated with CHD, after adjustment for the other risk factors.</p></div><div class="stackd"><figure class="fig" id="fig-lrt"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="A right-skewed density curve from 0 to 30, with a shaded tail beyond 7.81 and a vertical orange line at 24.8." height="780" loading="lazy" src="lrt_files/figure-html/fig-lrt-1.png" width="2100"/></button></div><figcaption><strong>Figure 9.4</strong> The <span class="math inline">\(\chi^2\)</span> distribution with 3 degrees of freedom: what the LRT statistic would look like if behaviour pattern had no effect. The observed value is far in the tail; the shaded area beyond 7.81 is 5%.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">cx &lt;- data.frame(x = seq(0, 30, by = 0.05)); cx$d &lt;- dchisq(cx$x, 3)
+ggplot(cx, aes(x, d)) + geom_area(data = subset(cx, x &gt;= qchisq(0.95, 3)), fill = rm1_blue, alpha = 0.3) +
+  geom_line(linewidth = 1) + geom_vline(xintercept = lrt, colour = rm1_orange, linewidth = 1.1) +
+  annotate("text", x = lrt - 0.4, y = 0.18, label = sprintf("LRT = %.1f", lrt), hjust = 1, colour = rm1_orange) +
+  labs(x = expression(chi[3]^2), y = "Density")</pre></details></figure></div></div><div class="row"><div class="try"><header>Try it: Build two nested models and test them</header><div class="in" data-w="lrt"></div></div></div><div class="row blk solo"><div class="stackd"><div class="warn"><b>Watch out: missing values and the LRT</b><p>Software drops rows with missing values separately for each model. If the full model has a covariate with missing values that the reduced model doesn’t, the two models are fitted to <strong>different</strong> people, and the LRT is meaningless (R’s <code>anova()</code> stops with an error; Stata’s <code>lrtest</code> warns). Fit both models to the same complete cases, as we did by creating <code>wcgs1</code> first.</p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>The log-likelihoods of two nested logistic models are <span class="math inline">\(-870.0\)</span> (full) and <span class="math inline">\(-877.5\)</span> (reduced). What is the LRT statistic? Give one decimal place.</p><div class="num"><input type="text" inputmode="decimal" id="q9-12" aria-label="Your answer" data-a="15" data-t="0.05"><button class="btn">Check</button></div><template><span><span class="math inline">\(\text{LRT} = 2 \times (-870.0 - (-877.5)) = 2 \times 7.5 = 15.0\)</span>.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>The LRT for behaviour pattern (3 degrees of freedom) is 15.0, well above the 5% critical value of 7.81. What can you conclude?</p><label data-ok="0" data-k="1"><input type="radio" name="q9-13" value="1"><span>All three behaviour-pattern coefficients differ from 0</span></label><label data-ok="1" data-k="2"><input type="radio" name="q9-13" value="2"><span>There is strong evidence that behaviour pattern is associated with CHD, after adjustment for the other covariates</span></label><label data-ok="0" data-k="3"><input type="radio" name="q9-13" value="3"><span>Behaviour pattern causes CHD</span></label><template><span data-k="1">The test rejects <span class="math inline">\(\beta_6 = \beta_7 = \beta_8 = 0\)</span> jointly: at least one differs from 0, not necessarily all.</span><span data-k="2">Rejecting the joint null means at least one category differs from the reference, given the other covariates.</span><span data-k="3">An association in observational data, even adjusted, is not proof of causation.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="multiple.html"><small>Previous</small>9.4 Multiple logistic regression</a><a class="nt" href="confounding.html"><small>Next</small>9.6 Confounding</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/data.js"></script><script src="../../design/data2.js"></script><script src="../../design/widgets9.js"></script><script src="../../design/widgets2.js"></script><script src="../../design/app.js"></script>
+</body></html>

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>7.2 Polynomial regression | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="7" data-page="polynomials">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="non-linear.html">7.1 Why curves</a><a href="polynomials.html" class="on" aria-current="page">7.2 Polynomials</a><a href="splines.html">7.3 Splines</a><a href="fractional-polynomials.html">7.4 Fractional polynomials</a><a href="bootstrap.html">7.5 The bootstrap</a><a href="exercises.html">7.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html" class="on"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="polynomials"><div class="crumb"><a href="index.html">Module 7: Non-linear effects</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/07-non-linear-effects/_polynomials.qmd">Quarto source</a></div></div><div class="sh"><h2><small>7.2</small>Polynomial regression</h2><div class="key"><p>Add powers of the covariate: <span class="math inline">\(\text{E}(Y) = \beta_0 + \beta_1 x + \beta_2 x^2 + \beta_3 x^3\)</span>. Test the curvature with one <span class="math inline">\(F\)</span>-test of all the higher-order terms together, not with their individual <span class="math inline">\(p\)</span>-values.</p></div></div><div class="row rt"><div class="tx stackd0"><p>The simplest way to bend the line is to add <span class="math inline">\(x^2\)</span> (a <strong>quadratic</strong>) or <span class="math inline">\(x^2\)</span> and <span class="math inline">\(x^3\)</span> (a <strong>cubic</strong>):</p><p><span class="math display">\[
+\text{E}(\text{logthick}) = \beta_0 + \beta_1\,\text{age} + \beta_2\,\text{age}^2 + \beta_3\,\text{age}^3.
+\]</span></p><p>This is still a linear regression: <code>age²</code> and <code>age³</code> are just two more covariates, and the model is linear in <span class="math inline">\(\beta_0, \dots, \beta_3\)</span>. The coefficients no longer have a simple meaning on their own (there is no way to change <code>age</code> while holding <code>age²</code> fixed), so we interpret the curve as a whole, through a plot.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Triceps data: age (years), thick (mm), logthick = log(thick)</i>
+triceps &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv")
+
+<i># raw = TRUE fits age, age^2 and age^3 themselves</i>
+fit.lin &lt;- lm(logthick ~ age, data = triceps)
+fit.cub &lt;- lm(logthick ~ poly(age, 3, raw = TRUE), data = triceps)
+summary(fit.cub)
+<b></b>
+<b>Call:</b>
+<b>lm(formula = logthick ~ poly(age, 3, raw = TRUE), data = triceps)</b>
+<b></b>
+<b>Residuals:</b>
+<b>     Min       1Q   Median       3Q      Max </b>
+<b>-1.28441 -0.19757 -0.02705  0.19378  1.20633 </b>
+<b></b>
+<b>Coefficients:</b>
+<b>                            Estimate Std. Error t value Pr(&gt;|t|)    </b>
+<b>(Intercept)                2.064e+00  3.287e-02  62.802  &lt; 2e-16 ***</b>
+<b>poly(age, 3, raw = TRUE)1 -3.806e-02  6.624e-03  -5.746 1.26e-08 ***</b>
+<b>poly(age, 3, raw = TRUE)2  3.283e-03  3.400e-04   9.654  &lt; 2e-16 ***</b>
+<b>poly(age, 3, raw = TRUE)3 -4.806e-05  4.814e-06  -9.983  &lt; 2e-16 ***</b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b>
+<b></b>
+<b>Residual standard error: 0.3318 on 888 degrees of freedom</b>
+<b>Multiple R-squared:  0.4012, Adjusted R-squared:  0.3992 </b>
+<b>F-statistic: 198.3 on 3 and 888 DF,  p-value: &lt; 2.2e-16</b>
+
+<i># One F-test of the two extra terms (age^2 and age^3) together</i>
+anova(fit.lin, fit.cub)
+<b>Analysis of Variance Table</b>
+<b></b>
+<b>Model 1: logthick ~ age</b>
+<b>Model 2: logthick ~ poly(age, 3, raw = TRUE)</b>
+<b>  Res.Df     RSS Df Sum of Sq      F    Pr(&gt;F)    </b>
+<b>1    890 108.812                                  </b>
+<b>2    888  97.781  2    11.032 50.092 &lt; 2.2e-16 ***</b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.dta", clear
+
+<i>* c.age##c.age##c.age gives age, age^2 and age^3</i>
+regress logthick c.age##c.age##c.age
+
+<i>* One F-test of the two extra terms together</i>
+test c.age#c.age c.age#c.age#c.age
+<b>&gt; ar</b>
+<b></b>
+<b></b>
+<b>      Source |       SS           df       MS      Number of obs   =       892</b>
+<b>-------------+----------------------------------   F(3, 888)       =    198.34</b>
+<b>       Model |  65.5210691         3  21.8403564   Prob &gt; F        =    0.0000</b>
+<b>    Residual |  97.7807194       888  .110113423   R-squared       =    0.4012</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.3992</b>
+<b>       Total |  163.301788       891  .183279224   Root MSE        =    .33183</b>
+<b></b>
+<b>-----------------------------------------------------------------------------------</b>
+<b>         logthick | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>------------------+----------------------------------------------------------------</b>
+<b>              age |  -.0380582   .0066236    -5.75   0.000    -.0510579   -.0250586</b>
+<b>                  |</b>
+<b>      c.age#c.age |   .0032826     .00034     9.65   0.000     .0026152    .0039499</b>
+<b>                  |</b>
+<b>c.age#c.age#c.age |  -.0000481   4.81e-06    -9.98   0.000    -.0000575   -.0000386</b>
+<b>                  |</b>
+<b>            _cons |   2.064005   .0328653    62.80   0.000     1.999503    2.128508</b>
+<b>-----------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b> ( 1)  c.age#c.age = 0</b>
+<b> ( 2)  c.age#c.age#c.age = 0</b>
+<b></b>
+<b>       F(  2,   888) =   50.09</b>
+<b>            Prob &gt; F =    0.0000</b></pre></div></div></div></div><div class="row r2"><div class="tx stackd0"><p>The test of the two extra terms gives <span class="math inline">\(F = 50.1\)</span> on 2 and 888 degrees of freedom, <span class="math inline">\(p &lt; 0.001\)</span>: strong evidence that the relationship is not linear.</p><details class="deep"><summary>Raw or orthogonal polynomials?</summary><div><p><code>poly(age, 3)</code> without <code>raw = TRUE</code> fits <strong>orthogonal</strong> polynomials: combinations of age, age² and age³ that are uncorrelated with each other. The fitted curve, the <span class="math inline">\(F\)</span>-test and <span class="math inline">\(R^2\)</span> are identical; only the coefficients change. Orthogonal polynomials avoid the strong collinearity between age, age² and age³ (Module 6), which matters for numerical accuracy with high powers. Raw polynomials are easier to write down. Either way, don’t read meaning into the individual coefficients or their <span class="math inline">\(p\)</span>-values: in the raw fit the quadratic term is “significant”, in the orthogonal fit the corresponding term isn’t, and the curve is the same.</p></div></details></div><div class="stackd"><figure class="fig" id="fig-poly"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Scatter plot with a dashed straight line and a blue S-shaped cubic curve that rises from age 0 and turns down slightly after 40." height="1140" loading="lazy" src="polynomials_files/figure-html/fig-poly-1.png" width="2100"/></button></div><figcaption><strong>Figure 7.2</strong> Linear (dashed) and cubic (blue) fits to the triceps data. The cubic captures the rise and the levelling off, but not the early dip, and it bends down again after age 40 only because a cubic must turn somewhere.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">grid &lt;- data.frame(age = seq(min(tri$age), max(tri$age), length.out = 300))
+grid$cub &lt;- predict(fit_cub, grid)
+ggplot(tri, aes(age, logthick)) +
+  geom_point(colour = rm1_grey, alpha = 0.45, size = 1.2) +
+  geom_abline(intercept = coef(fit_lin)[1], slope = coef(fit_lin)[2], linetype = "dashed") +
+  geom_line(data = grid, aes(y = cub), colour = rm1_blue, linewidth = 1.4) +
+  labs(x = "Age (years)", y = "log(thickness)")</pre></details></figure></div></div><div class="row"><div class="tx"><p>Polynomials have two weaknesses. They are <strong>global</strong>: one coefficient shapes the whole curve, so fitting the adolescent rise better can make the fit worse in adults. And they behave badly at the edges, where they shoot up or down (see the downturn after 40). Splines fix both problems.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>You fit <span class="math inline">\(\text{E}(Y) = \beta_0 + \beta_1 x + \beta_2 x^2 + \beta_3 x^3\)</span>. How do you test whether the relationship is linear?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-3" value="1"><span>Look at the <span class="math inline">\(p\)</span>-value of <span class="math inline">\(\beta_3\)</span> (the cubic term) only</span></label><label data-ok="1" data-k="2"><input type="radio" name="q7-3" value="2"><span>Compare the linear and cubic models with one <span class="math inline">\(F\)</span>-test of <span class="math inline">\(\beta_2 = \beta_3 = 0\)</span></span></label><label data-ok="0" data-k="3"><input type="radio" name="q7-3" value="3"><span>Check whether <span class="math inline">\(\beta_1\)</span> changes when the extra terms are added</span></label><template><span data-k="1">The individual <span class="math inline">\(p\)</span>-values depend on how the polynomial is coded (raw or orthogonal) and on collinearity between the terms.</span><span data-k="2">The question is whether the curve as a whole departs from a line, which is a test of both extra terms together.</span><span data-k="3"><span class="math inline">\(\beta_1\)</span> changes meaning when <span class="math inline">\(x^2\)</span> and <span class="math inline">\(x^3\)</span> are added, so a change says nothing about curvature.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>You fit the cubic with orthogonal polynomials, <code>poly(age, 3)</code>, instead of raw powers. What changes?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-4" value="1"><span>The fitted curve</span></label><label data-ok="1" data-k="2"><input type="radio" name="q7-4" value="2"><span>Only the coefficients (and their <span class="math inline">\(p\)</span>-values); the curve, the <span class="math inline">\(F\)</span>-test and <span class="math inline">\(R^2\)</span> are identical</span></label><label data-ok="0" data-k="3"><input type="radio" name="q7-4" value="3"><span>The <span class="math inline">\(F\)</span>-test of non-linearity</span></label><template><span data-k="1">The curve is identical; the two bases span the same set of functions.</span><span data-k="2">That is why the individual coefficients of a polynomial shouldn’t be interpreted.</span><span data-k="3">The test compares the same two models whichever basis you use.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Which is a weakness of polynomials that splines fix?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-5" value="1"><span>They can’t be fitted with ordinary least squares</span></label><label data-ok="1" data-k="2"><input type="radio" name="q7-5" value="2"><span>They are global and swing wildly near the edges of the data</span></label><label data-ok="0" data-k="3"><input type="radio" name="q7-5" value="3"><span>They can only describe increasing relationships</span></label><template><span data-k="1">Polynomials are ordinary linear regressions.</span><span data-k="2">One coefficient shapes the whole curve, and the curve shoots up or down at the extremes.</span><span data-k="3">A quadratic or cubic can rise and fall.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="non-linear.html"><small>Previous</small>7.1 When a straight line isn't enough</a><a class="nt" href="splines.html"><small>Next</small>7.3 Restricted cubic splines</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

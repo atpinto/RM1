@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>7.3 Restricted cubic splines | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="7" data-page="splines">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="non-linear.html">7.1 Why curves</a><a href="polynomials.html">7.2 Polynomials</a><a href="splines.html" class="on" aria-current="page">7.3 Splines</a><a href="fractional-polynomials.html">7.4 Fractional polynomials</a><a href="bootstrap.html">7.5 The bootstrap</a><a href="exercises.html">7.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html" class="on"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="splines"><div class="crumb"><a href="index.html">Module 7: Non-linear effects</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/07-non-linear-effects/_splines.qmd">Quarto source</a></div></div><div class="sh"><h2><small>7.3</small>Restricted cubic splines</h2><div class="key"><p>A <strong>restricted cubic spline</strong> (RCS) joins cubic pieces smoothly at points called <strong>knots</strong>, and is a straight line beyond the outer knots. With <span class="math inline">\(k\)</span> knots it uses <span class="math inline">\(k - 1\)</span> covariates. Four knots at the 5th, 35th, 65th and 95th percentiles is a good default.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>A spline cuts the range of the covariate at the knots and fits a separate curve in each interval, joined so that the whole curve is smooth (no kinks or jumps). “Restricted” means the curve is forced to be a straight line before the first knot and after the last, where data are sparse and polynomials misbehave.</p></div><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/spline.jpg" src="../../videos/spline.mp4"><track kind="captions" src="../../videos/spline.vtt" srclang="en" label="English" default></video><figcaption><strong>How a spline bends</strong><span>29 seconds</span></figcaption></figure></div></div><div class="row r2 mid"><div class="tx stackd0"><p>You don’t need the formula. What matters is that the spline is a weighted sum of a few <strong>basis functions</strong>: the covariate itself, plus <span class="math inline">\(k - 2\)</span> extra functions that are zero to the left of the first knot and bend after it. With 4 knots:</p><p><span class="math display">\[
+\text{E}(Y) = \beta_0 + \beta_1\,\text{age} + \beta_2\,S_2(\text{age}) + \beta_3\,S_3(\text{age}).
+\]</span></p></div><div class="stackd"><figure class="fig" id="fig-basis"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two panels. Left: three curves against age, one straight line and two curves that are zero until the first knot and then rise. Right: the triceps scatter plot with a smooth curve that dips, rises and flattens, and four dotted vertical lines at the knots." height="1140" loading="lazy" src="splines_files/figure-html/fig-basis-1.png" width="2100"/></button></div><figcaption><strong>Figure 7.3</strong> How a restricted cubic spline is built, with 4 knots (dotted lines) at the 5th, 35th, 65th and 95th percentiles of age. Left: the three basis functions, each rescaled to a maximum of 1 for display. Right: the fitted curve is <span class="math inline">\(\hat\beta_0 + \hat\beta_1\,\text{age} + \hat\beta_2 S_2 + \hat\beta_3 S_3\)</span>. It is cubic between the knots and straight beyond the outer ones.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">ga &lt;- seq(min(tri$age), max(tri$age), length.out = 400)
+Sg &lt;- rcspline.eval(ga, knots = knots4, inclx = TRUE)
+bas &lt;- data.frame(age = rep(ga, 3), value = c(Sg[, 1] / max(Sg[, 1]), Sg[, 2] / max(Sg[, 2]), Sg[, 3] / max(Sg[, 3])),
+                  fn = rep(c("age", "S2(age)", "S3(age)"), each = length(ga)))
+p1 &lt;- ggplot(bas, aes(age, value, colour = fn)) +
+  geom_vline(xintercept = knots4, linetype = "dotted") +
+  geom_line(linewidth = 1.2) +
+  scale_colour_manual(values = c(rm1_grey, rm1_blue, rm1_orange), name = NULL) +
+  labs(x = "Age (years)", y = "Basis function (rescaled)", title = "Basis functions") +
+  theme(legend.position = "top")
+fitg &lt;- data.frame(age = ga, y = f_age(ga))
+p2 &lt;- ggplot(tri, aes(age, logthick)) +
+  geom_point(colour = rm1_grey, alpha = 0.4, size = 1) +
+  geom_vline(xintercept = knots4, linetype = "dotted") +
+  geom_line(data = fitg, aes(y = y), colour = rm1_green, linewidth = 1.5) +
+  labs(x = "Age (years)", y = "log(thickness)", title = "Weighted sum = the fitted curve")
+p1 + p2</pre></details></figure></div></div><div class="row rt"><div class="tx stackd0"><h3 id="fitting-a-spline-in-r-and-stata">Fitting a spline in R and Stata</h3><p>In R, the <code>rms</code> package fits splines with <code>rcs()</code> inside <code>ols()</code> (<code>rms</code>’s version of <code>lm()</code>). In Stata, <code>mkspline</code> creates the basis variables, which you then put in <code>regress</code>.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">library(rms)
+
+<i># rms needs to know the distribution of the covariates (for plots and summaries)</i>
+dd &lt;- datadist(triceps); options(datadist = "dd")
+
+<i># 4 knots at the default locations (5th, 35th, 65th, 95th percentiles)</i>
+fit.rcs &lt;- ols(logthick ~ rcs(age, 4), data = triceps)
+fit.rcs
+<b>Linear Regression Model</b>
+<b></b>
+<b>ols(formula = logthick ~ rcs(age, 4), data = triceps)</b>
+<b></b>
+<b>                Model Likelihood    Discrimination    </b>
+<b>                      Ratio Test           Indexes    </b>
+<b>Obs     892    LR chi2    543.46    R2       0.456    </b>
+<b>sigma0.3162    d.f.            3    R2 adj   0.454    </b>
+<b>d.f.    888    Pr(&gt; chi2) 0.0000    g        0.322    </b>
+<b></b>
+<b>Residuals</b>
+<b></b>
+<b>      Min        1Q    Median        3Q       Max </b>
+<b>-1.172181 -0.187992 -0.007064  0.178250  1.082001 </b>
+<b></b>
+<b></b>
+<b>          Coef    S.E.   t      Pr(&gt;|t|)</b>
+<b>Intercept  2.1969 0.0335  65.53 &lt;0.0001 </b>
+<b>age       -0.0612 0.0062  -9.91 &lt;0.0001 </b>
+<b>age'       0.7157 0.0508  14.09 &lt;0.0001 </b>
+<b>age''     -1.4045 0.0993 -14.14 &lt;0.0001</b>
+
+<i># "Nonlinear" tests the two extra spline terms together: is a straight line enough?</i>
+anova(fit.rcs)
+<b>                Analysis of Variance          Response: logthick </b>
+<b></b>
+<b> Factor     d.f. Partial SS MS          F      P     </b>
+<b> age          3  74.50633   24.83544472 248.37 &lt;.0001</b>
+<b>  Nonlinear   2  20.01695   10.00847468 100.09 &lt;.0001</b>
+<b> REGRESSION   3  74.50633   24.83544472 248.37 &lt;.0001</b>
+<b> ERROR      888  88.79545    0.09999488</b>
+
+<i># Fitted curve with its 95% confidence band</i>
+plot(Predict(fit.rcs, age))</pre><div class="wh"><img alt="" height="1350" loading="lazy" src="splines_files/figure-html/unnamed-chunk-2-1.png" width="2100"/></div></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Create 3 basis variables age_spl1-age_spl3 with 4 knots at the default</i>
+<i>* locations; displayknots shows where they are</i>
+mkspline age_spl = age, cubic nknots(4) displayknots
+regress logthick age_spl*
+
+<i>* Are the extra spline terms needed? (age_spl1 is age itself)</i>
+test age_spl2 age_spl3
+
+<i>* Fitted curve with its 95% confidence band</i>
+predict fit, xb
+predict se, stdp
+gen lo = fit - 1.96*se
+gen hi = fit + 1.96*se
+sort age
+twoway (rarea lo hi age, color(gs13)) (line fit age) (scatter logthick age, msize(tiny))
+<b>             |     knot1      knot2      knot3      knot4 </b>
+<b>-------------+--------------------------------------------</b>
+<b>         age |     1.243     8.1865     17.469      42.72 </b>
+<b></b>
+<b></b>
+<b>      Source |       SS           df       MS      Number of obs   =       892</b>
+<b>-------------+----------------------------------   F(3, 888)       =    248.32</b>
+<b>       Model |  74.4994322         3  24.8331441   Prob &gt; F        =    0.0000</b>
+<b>    Residual |  88.8023563       888  .100002653   R-squared       =    0.4562</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.4544</b>
+<b>       Total |  163.301788       891  .183279224   Root MSE        =    .31623</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>    logthick | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>    age_spl1 |  -.0613985    .006191    -9.92   0.000    -.0735492   -.0492478</b>
+<b>    age_spl2 |   .7135853    .050668    14.08   0.000     .6141424    .8130283</b>
+<b>    age_spl3 |  -1.401866   .0991293   -14.14   0.000    -1.596421   -1.207311</b>
+<b>       _cons |   2.197331   .0335518    65.49   0.000     2.131481    2.263182</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b> ( 1)  age_spl2 = 0</b>
+<b> ( 2)  age_spl3 = 0</b>
+<b></b>
+<b>       F(  2,   888) =  100.05</b>
+<b>            Prob &gt; F =    0.0000</b></pre></div></div></div></div><div class="row"><div class="tx"><p>The default knots are at ages 1.3, 8.2, 17.5, 42.7. The test of the two non-linear terms gives <span class="math inline">\(F = 100.1\)</span> on 2 and 888 degrees of freedom, <span class="math inline">\(p &lt; 0.001\)</span>, so the spline is needed. Its <span class="math inline">\(R^2\)</span> is 0.46, against 0.33 for the straight line and 0.40 for the cubic, with the same number of coefficients as the cubic.</p></div></div><div class="row"><div class="try"><header>Try it: Bend the curve through the triceps data</header><div class="in" data-w="knots"></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="choosing-the-number-and-location-of-knots">Choosing the number and location of knots</h3><ul>
+<li><strong>Number.</strong> Three knots allow one bend, four or five are enough for most relationships in health data, and more than five is rarely needed unless the sample is large. Compare different numbers with AIC (Module 8), not with <span class="math inline">\(p\)</span>-values.</li>
+<li><strong>Location.</strong> Use the default percentiles unless you have a reason not to. Knots should be where the data are, so that each piece has enough observations to estimate it.</li>
+</ul></div><div class="stackd"><figure class="fig" id="fig-knots"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Scatter plot with two spline curves. The green one dips before age 7 and follows the data. The orange one is straight below age 10 and sits above the data for young children." height="1140" loading="lazy" src="splines_files/figure-html/fig-knots-1.png" width="2100"/></button></div><figcaption><strong>Figure 7.4</strong> Same number of knots, different locations. Green: 4 knots at the default percentiles. Orange: 4 knots placed by hand at ages 10, 20, 35 and 45. With no knot below age 10, the hand-placed spline must be a straight line there and misses the early-childhood dip.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">grid$rcs &lt;- predict(fit_rcs, data.frame(age = grid$age))
+grid$man &lt;- predict(fit_man, data.frame(age = grid$age))
+ggplot(tri, aes(age, logthick)) +
+  geom_point(colour = rm1_grey, alpha = 0.4, size = 1.1) +
+  geom_vline(xintercept = knots4, linetype = "dotted", colour = rm1_green) +
+  geom_vline(xintercept = c(10, 20, 35, 45), linetype = "dotted", colour = rm1_orange) +
+  geom_line(data = grid, aes(y = rcs), colour = rm1_green, linewidth = 1.4) +
+  geom_line(data = grid, aes(y = man), colour = rm1_orange, linewidth = 1.4) +
+  labs(x = "Age (years)", y = "log(thickness)")</pre></details></figure></div></div><div class="row"><div class="tx"><p>To place knots yourself, give their locations: <code>rcs(age, c(10, 20, 35, 45))</code> in R, or <code>mkspline age_spl = age, cubic knots(10 20 35 45)</code> in Stata.</p></div></div><div class="row"><div class="try" id="try-nonlinear"><header>Try it: fitting non-linear effects</header><div class="in"><div class="intro"><p>This simulation, from <a href="https://atpinto.github.io">atpinto.github.io</a>, generates a curved relationship between BMI and systolic blood pressure and fits it in several ways: a straight line, polynomials, fractional polynomials, linear splines and restricted cubic splines.</p><ul>
+<li>Compare a quadratic with a cubic polynomial. Where do they disagree most?</li>
+<li>Fit restricted cubic splines with 3, 4 and 5 knots. When does adding knots stop helping?</li>
+<li>Compare a linear spline (straight pieces joined at the knots) with a restricted cubic spline with the same knots. Which looks more biologically plausible?</li>
+</ul></div><div class="embed"><iframe class="sim" src="https://atpinto.github.io/MultipleLinearRegression/nonlineareffects.html" title="Fitting non-linear effects (interactive simulation)" loading="lazy" style="height:940px"></iframe></div></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="interpreting-a-spline">Interpreting a spline</h3><p>With a spline there is no single “effect of age”. Present the fitted curve with its confidence band, and describe it: thickness falls until about age 6–7, rises until about 25 and changes little after that. When you need a number, give the estimated difference between two chosen ages, which is a linear combination of the coefficients.</p></div><div class="stackd"><div class="say"><b>How to say it</b><p><b>Write</b><span>Thickness falls until about age 6 to 7, rises until about 25 and changes little after that (test of non-linearity, p < 0.001).</span></p><p class=no><b>Not</b><span>The coefficient of the second spline term was significant.</span></p></div><details class="deep"><summary>Optional: the effect of a one-year increase at age 10</summary><div><p>On the log scale, the difference between ages 11 and 10 is <span class="math display">\[
+f(11) - f(10) = \beta_1 (11 - 10) + \beta_2 [S_2(11) - S_2(10)] + \beta_3 [S_3(11) - S_3(10)],
+\]</span> a linear combination with known weights. Here it is 0.032 (95% CI 0.028 to 0.036), so thickness is about 3.3% higher at 11 than at 10.</p><div class="code"><header><span>R</span><button>Copy</button></header><pre class="" tabindex="0"><i># Basis functions at ages 10 and 11 (same knots as the fit)</i>
+k &lt;- quantile(triceps$age, c(0.05, 0.35, 0.65, 0.95))
+S10 &lt;- rcspline.eval(10, knots = k, inclx = TRUE)
+S11 &lt;- rcspline.eval(11, knots = k, inclx = TRUE)
+w &lt;- c(0, S11 - S10)       <i> # weights for (intercept, beta1, beta2, beta3)</i>
+w
+<b>[1] 0.000000000 1.000000000 0.148753527 0.009424536</b>
+
+<i># The same spline fitted with lm(), then the linear combination with multcomp</i>
+fit.lm &lt;- lm(logthick ~ rcspline.eval(age, knots = k, inclx = TRUE), data = triceps)
+summary(multcomp::glht(fit.lm, linfct = matrix(w, nrow = 1)))
+<b></b>
+<b>  Simultaneous Tests for General Linear Hypotheses</b>
+<b></b>
+<b>Fit: lm(formula = logthick ~ rcspline.eval(age, knots = k, inclx = TRUE), </b>
+<b>    data = triceps)</b>
+<b></b>
+<b>Linear Hypotheses:</b>
+<b>       Estimate Std. Error t value Pr(&gt;|t|)    </b>
+<b>1 == 0 0.032036   0.002092   15.31   &lt;2e-16 ***</b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b>
+<b>(Adjusted p values reported -- single-step method)</b></pre></div><p>In Stata, <code>mkspline2</code> and <code>mfxrcspline</code> from the <code>postrcspline</code> package (<code>ssc install postrcspline</code>) give the <strong>slope</strong> of the curve at each age: the derivative, the change per year for a very small change in age. At age 10 it is 0.026, a little different from <span class="math inline">\(f(11) - f(10)\)</span> = 0.032 because the curve gets steeper between 10 and 11. Both are correct; they answer slightly different questions.</p></div></details></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>How many coefficients (not counting the intercept) does a restricted cubic spline with 5 knots use for one covariate?</p><div class="num"><input type="text" inputmode="decimal" id="q7-6" aria-label="Your answer" data-a="4" data-t="0"><button class="btn">Check</button></div><template><span>A restricted cubic spline with <span class="math inline">\(k\)</span> knots uses <span class="math inline">\(k - 1\)</span> covariates: the covariate itself and <span class="math inline">\(k - 2\)</span> non-linear terms. With 5 knots that is 4.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>What does “restricted” mean in restricted cubic spline?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-7" value="1"><span>The covariate has a cubic relationship with the outcome everywhere</span></label><label data-ok="1" data-k="2"><input type="radio" name="q7-7" value="2"><span>The fitted curve is a straight line before the first knot and after the last</span></label><label data-ok="0" data-k="3"><input type="radio" name="q7-7" value="3"><span>The knots are restricted to the 5th, 35th, 65th and 95th percentiles</span></label><template><span data-k="1">The pieces between knots are cubic, but the curve is not one cubic.</span><span data-k="2">That restriction stops the curve shooting off where data are sparse, and saves coefficients.</span><span data-k="3">Those are the default locations for 4 knots, but you can put knots anywhere.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Why are restricted cubic splines forced to be straight lines beyond the outer knots?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-8" value="1"><span>To make the coefficients easy to interpret</span></label><label data-ok="1" data-k="2"><input type="radio" name="q7-8" value="2"><span>Because data are sparse there, and unrestricted curves can swing wildly</span></label><label data-ok="0" data-k="3"><input type="radio" name="q7-8" value="3"><span>Because the bootstrap requires it</span></label><template><span data-k="1">Think about how a cubic polynomial behaves at the ends of the data.</span><span data-k="2">Polynomials and unrestricted splines misbehave at the edges, where there are few observations.</span><span data-k="3">Think about how a cubic polynomial behaves at the ends of the data.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="polynomials.html"><small>Previous</small>7.2 Polynomial regression</a><a class="nt" href="fractional-polynomials.html"><small>Next</small>7.4 Fractional polynomials</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/data.js"></script><script src="../../design/data2.js"></script><script src="../../design/widgets9.js"></script><script src="../../design/widgets2.js"></script><script src="../../design/app.js"></script>
+</body></html>

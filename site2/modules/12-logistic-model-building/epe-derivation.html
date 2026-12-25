@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bias, variance and prediction error · RM1 Module 12</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; epe.decompose()&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#prediction-explanation">&larr; back to Module 12, §1</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* The expected prediction error decomposes into irreducible error, squared
+   bias and variance: why a wrong model can predict better. */
+const STEPS = [
+  [ ["c", "> loading setup: y = f(x) + ε,   E(ε) = 0,   var(ε) = σ²"],
+    ["e", "f̂ is estimated from a training sample;  (x₀, y₀) is a new person"],
+    ["c", "> goal: EPE(x₀) = E[(y₀ − f̂(x₀))²],  averaged over new outcomes and over training samples."] ],
+
+  [ ["h", "// STEP 1 · add and subtract f(x₀) and E f̂(x₀)"],
+    ["e", "y₀ − f̂(x₀) = [y₀ − f(x₀)] + [f(x₀) − E f̂(x₀)] + [E f̂(x₀) − f̂(x₀)]"],
+    ["e", "           =      ε₀      +        −bias        +      −(f̂ − E f̂)"],
+    ["c", "// three pieces: noise, systematic error of the model, sampling error of the fit"] ],
+
+  [ ["h", "// STEP 2 · square and take expectations"],
+    ["e", "E(ε₀ · anything from training) = 0     (the new outcome is independent of the training data)"],
+    ["e", "E[f̂(x₀) − E f̂(x₀)] = 0                 (deviation from its own mean)"],
+    ["c", "// so all three cross products have expectation zero"] ],
+
+  [ ["h", "// STEP 3 · the decomposition"],
+    ["e", "EPE(x₀) = E(ε₀²) + [E f̂(x₀) − f(x₀)]² + E[(f̂(x₀) − E f̂(x₀))²]"],
+    ["r", "EPE(x₀) = σ²  +  bias²  +  var f̂(x₀)", true],
+    ["c", "// irreducible error + squared bias + estimation variance"] ],
+
+  [ ["h", "// STEP 4 · what model size does to each term"],
+    ["e", "linear regression with p parameters, averaged over the training x's:  mean var f̂ = σ² p / n"],
+    ["e", "EPE ≈ σ² (1 + p/n) + bias²"],
+    ["e", "add a covariate:   bias² ↓ (or unchanged),   variance ↑ by σ²/n"],
+    ["c", "// a covariate earns its place in a prediction model only if it cuts bias² by more than σ²/n"] ],
+
+  [ ["h", "// STEP 5 · binary outcomes"],
+    ["e", "Brier score = E[(y₀ − p̂(x₀))²],   y₀ = 0 or 1"],
+    ["e", "            = p(x₀)(1 − p(x₀)) + bias² + var p̂(x₀)"],
+    ["c", "// same three terms: the irreducible part is the binomial variance p(1 − p)"] ],
+
+  [ ["h", "// STEP 6 · explanation vs prediction"],
+    ["e", "explanation: minimise bias (the right covariates, the right form)"],
+    ["e", "prediction:  minimise bias² + variance"],
+    ["r", "a slightly wrong, simpler model can predict better than the true model", true] ],
+
+  [ ["c", ""],
+    ["c", "> derivation complete. EPE = σ² + bias² + variance."] ]
+];
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>

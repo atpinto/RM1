@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>5.6 Prediction: confidence and prediction intervals | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="5" data-page="prediction">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="matrix-form.html">5.1 Matrix form</a><a href="least-squares.html">5.2 Least squares</a><a href="hat-matrix.html">5.3 Hat matrix</a><a href="inference.html">5.4 Inference</a><a href="anova.html">5.5 ANOVA</a><a href="prediction.html" class="on" aria-current="page">5.6 Prediction</a><a href="likelihood.html">5.7 Likelihood</a><a href="exercises.html">5.8 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html" class="on"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="prediction"><div class="crumb"><a href="index.html">Module 5: Multiple regression theory</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/05-multiple-regression-theory/_prediction.qmd">Quarto source</a></div></div><div class="sh"><h2><small>5.6</small>Prediction: confidence and prediction intervals</h2><div class="key"><p>For a person with covariate vector <span class="math inline">\(x^*\)</span>, the estimated mean is <span class="math inline">\(\hat y^* = x^{*\prime}\hat\beta\)</span> with <span class="math inline">\(\text{SE} = \hat\sigma\sqrt{x^{*\prime}(X'X)^{-1}x^*}\)</span>. For a single new person, add 1 under the square root to allow for their own random error.</p></div></div><div class="row r2"><div class="tx stackd0"><p>Week 1 introduced the two kinds of interval for simple linear regression. Matrix notation makes the multiple regression version short. Let <span class="math inline">\(x^*\)</span> be the <span class="math inline">\((p+1) \times 1\)</span> vector of a person’s covariate values, starting with a 1 for the intercept. The estimated mean outcome for people like them is</p><p><span class="math display">\[
+\hat y^* = x^{*\prime}\hat\beta,
+\]</span></p><p>a linear combination of the coefficients. By §4, its variance is <span class="math inline">\(x^{*\prime}\,\text{var}(\hat\beta)\,x^* = \sigma^2 x^{*\prime}(X'X)^{-1}x^*\)</span>, so</p><p><span class="math display">\[
+\text{SE}(\hat y^*) = \hat\sigma \sqrt{x^{*\prime}(X'X)^{-1}x^*} \qquad \text{(for the mean)},
+\]</span></p><p><span class="math display">\[
+\text{SE}_{\text{pred}} = \hat\sigma \sqrt{1 + x^{*\prime}(X'X)^{-1}x^*} \qquad \text{(for one new person, } y^* = x^{*\prime}\beta + \varepsilon^*\text{)}.
+\]</span></p><p>The extra 1 is the variance of the new person’s own error, <span class="math inline">\(\varepsilon^*\)</span>, relative to <span class="math inline">\(\sigma^2\)</span>. The 95% intervals are <span class="math inline">\(\hat y^* \pm t_{0.975,\,n-(p+1)} \times \text{SE}\)</span>. With large <span class="math inline">\(n\)</span> the <span class="math inline">\(t\)</span> quantile is close to 1.96.</p><p>For a woman aged 65 who doesn’t exercise or drink and has a BMI of 29, <span class="math inline">\(x^{*\prime} = (1, 0, 65, 0, 29)\)</span> and</p><ul>
+<li>the estimated <strong>mean</strong> glucose is 97.3 mg/dL, 95% CI 96.6 to 97.9 mg/dL (one decimal here, because the interval is under 2 mg/dL wide);</li>
+<li>the 95% <strong>prediction interval</strong> for one such woman is 78.9 to 115.7 mg/dL.</li>
+</ul></div><div class="stackd"><figure class="fig" id="fig-pred"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="A rising line from about 87 mg/dL at BMI 20 to about 107 mg/dL at BMI 40. A narrow dark band hugs the line; a light band about 37 mg/dL wide surrounds it. Grey points are scattered mostly inside the light band. A vertical dotted line is at BMI 29." height="1290" loading="lazy" src="prediction_files/figure-html/fig-pred-1.png" width="2100"/></button></div><figcaption><strong>Figure 5.3</strong> Estimated mean fasting glucose against BMI for women aged 65 who don’t exercise or drink, with the 95% confidence interval for the mean (dark band) and the 95% prediction interval for one woman (light band). The dots are the women without diabetes aged 63 to 67. The vertical line marks BMI 29.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">grid &lt;- data.frame(exercise = "no", age = 65, drinkany = "no", BMI = seq(18, 45, by = 0.25))
+cg &lt;- cbind(grid, predict(fit, grid, interval = "confidence"))
+pg &lt;- cbind(grid, predict(fit, grid, interval = "prediction"))
+near &lt;- subset(hers_nd, age &gt;= 63 &amp; age &lt;= 67)
+ggplot() +
+  geom_point(data = near, aes(BMI, glucose), colour = "grey55", alpha = 0.5, size = 1.4) +
+  geom_ribbon(data = pg, aes(BMI, ymin = lwr, ymax = upr), fill = rm1_blue, alpha = 0.15) +
+  geom_ribbon(data = cg, aes(BMI, ymin = lwr, ymax = upr), fill = rm1_blue, alpha = 0.45) +
+  geom_line(data = cg, aes(BMI, fit), colour = rm1_blue, linewidth = 1.1) +
+  geom_vline(xintercept = 29, linetype = "dotted") +
+  annotate("point", x = 29, y = ci[1], size = 3, colour = rm1_orange) +
+  coord_cartesian(xlim = c(18, 45), ylim = c(60, 135)) +
+  labs(x = expression("BMI (kg/m"^2*")"), y = "Fasting glucose (mg/dL)")</pre></details></figure></div></div><div class="row rt"><div class="tx stackd0"><p>The confidence interval is narrow because it describes a mean estimated from 2,028 women. The prediction interval is about 28 times as wide: the uncertainty about one woman is dominated by how much individual women vary around the mean, <span class="math inline">\(\sigma^2\)</span>, which no amount of data removes.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Covariate values of the new woman, named as in the data</i>
+new &lt;- data.frame(exercise = "no", age = 65, drinkany = "no", BMI = 29)
+predict(fit, newdata = new, interval = "confidence")  <i> # 95% CI for the mean</i>
+<b>       fit      lwr      upr</b>
+<b>1 97.28113 96.62155 97.94071</b>
+predict(fit, newdata = new, interval = "prediction")  <i> # 95% prediction interval</i>
+<b>       fit      lwr      upr</b>
+<b>1 97.28113 78.85693 115.7053</b>
+
+<i># The same by hand with the matrix formulas</i>
+xs &lt;- c(1, 0, 65, 0, 29)                   <i> # 1 for the intercept, then the covariates</i>
+yhat &lt;- sum(xs * coef(fit))                <i> # x*' beta-hat</i>
+se_mean &lt;- sqrt(t(xs) %*% vcov(fit) %*% xs)<i> # sigma-hat * sqrt(x*'(X'X)^-1 x*)</i>
+se_pred &lt;- sqrt(sigma(fit)^2 + se_mean^2)  <i> # adds sigma-hat^2 under the root</i>
+tq &lt;- qt(0.975, df = fit$df.residual)
+c(yhat, yhat - tq * se_mean, yhat + tq * se_mean)
+<b>[1] 97.28113 96.62155 97.94071</b>
+c(yhat, yhat - tq * se_pred, yhat + tq * se_pred)
+<b>[1]  97.28113  78.85693 115.70532</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+regress glucose exercise age drinkany BMI if diabetes == 0
+
+<i>* margins gives the estimated mean and its 95% CI at chosen covariate values</i>
+margins, at(exercise = 0 age = 65 drinkany = 0 BMI = 29)
+
+<i>* For the prediction interval, add the new woman as an extra row and use predict</i>
+set obs `=_N + 1'
+replace exercise = 0 in L
+replace age = 65 in L
+replace drinkany = 0 in L
+replace BMI = 29 in L
+predict yhat in L, xb             <i> // estimated mean</i>
+predict se_mean in L, stdp        <i> // SE for the mean</i>
+predict se_pred in L, stdf        <i> // SE for one new woman</i>
+scalar tq = invttail(e(df_r), 0.025)
+list yhat se_mean se_pred in L
+display "95% CI: " yhat[_N] - tq*se_mean[_N] " to " yhat[_N] + tq*se_mean[_N]
+display "95% PI: " yhat[_N] - tq*se_pred[_N] " to " yhat[_N] + tq*se_pred[_N]
+<b>      Source |       SS           df       MS      Number of obs   =     2,028</b>
+<b>-------------+----------------------------------   F(4, 2023)      =     39.22</b>
+<b>       Model |  13828.8486         4  3457.21214   Prob &gt; F        =    0.0000</b>
+<b>    Residual |  178319.973     2,023  88.1463042   R-squared       =    0.0720</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0701</b>
+<b>       Total |  192148.822     2,027  94.7946828   Root MSE        =    9.3886</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>     glucose | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>    exercise |   -.950441     .42873    -2.22   0.027    -1.791239   -.1096426</b>
+<b>         age |   .0635495   .0313911     2.02   0.043     .0019872    .1251118</b>
+<b>    drinkany |   .6802641   .4219569     1.61   0.107    -.1472514     1.50778</b>
+<b>         BMI |    .489242   .0415528    11.77   0.000     .4077512    .5707328</b>
+<b>       _cons |   78.96239   2.592844    30.45   0.000     73.87747    84.04732</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b>Adjusted predictions                                     Number of obs = 2,028</b>
+<b>Model VCE: OLS</b>
+<b></b>
+<b>Expression: Linear prediction, predict()</b>
+<b>At: exercise =  0</b>
+<b>    age      = 65</b>
+<b>    drinkany =  0</b>
+<b>    BMI      = 29</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>             |            Delta-method</b>
+<b>             |     Margin   std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>       _cons |   97.28113   .3363263   289.25   0.000     96.62155    97.94071</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b>Number of observations (_N) was 2,763, now 2,764.</b>
+<b></b>
+<b>(1 real change made)</b>
+<b></b>
+<b>(1 real change made)</b>
+<b></b>
+<b>(1 real change made)</b>
+<b></b>
+<b>(1 real change made)</b>
+<b></b>
+<b>(2,763 missing values generated)</b>
+<b></b>
+<b>(2,763 missing values generated)</b>
+<b></b>
+<b>(2,763 missing values generated)</b>
+<b></b>
+<b></b>
+<b></b>
+<b>      +--------------------------------+</b>
+<b>      |     yhat    se_mean    se_pred |</b>
+<b>      |--------------------------------|</b>
+<b>2764. | 97.28113   .3363263   9.394649 |</b>
+<b>      +--------------------------------+</b>
+<b></b>
+<b>95% CI: 96.621546 to 97.94071</b>
+<b></b>
+<b>95% PI: 78.856932 to 115.70532</b></pre></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>Imagine HERS had 100 times as many women. What would happen to the two intervals for the 65-year-old woman?</p><label data-ok="0" data-k="1"><input type="radio" name="q5-12" value="1"><span>Both would shrink towards zero width</span></label><label data-ok="1" data-k="2"><input type="radio" name="q5-12" value="2"><span>The confidence interval would shrink towards zero width; the prediction interval would shrink towards <span class="math inline">\(\pm 1.96\sigma\)</span></span></label><label data-ok="0" data-k="3"><input type="radio" name="q5-12" value="3"><span>Neither would change</span></label><template><span data-k="1">The prediction interval can never be narrower than the spread of individuals around the mean, <span class="math inline">\(\sigma\)</span>.</span><span data-k="2">As <span class="math inline">\(n\)</span> grows, <span class="math inline">\(x^{*\prime}(X'X)^{-1}x^*\)</span> goes to 0, so the CI shrinks. The prediction interval keeps the 1 under the square root: about <span class="math inline">\(\hat y^* \pm 1.96\sigma\)</span>.</span><span data-k="3">Both depend on <span class="math inline">\(n\)</span> through <span class="math inline">\((X'X)^{-1}\)</span>, which gets smaller as data are added.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Why is the prediction interval for one new person always wider than the confidence interval for the mean of people like them?</p><label data-ok="0" data-k="1"><input type="radio" name="q5-13" value="1"><span>It uses a <span class="math inline">\(z\)</span> quantile instead of a <span class="math inline">\(t\)</span> quantile</span></label><label data-ok="1" data-k="2"><input type="radio" name="q5-13" value="2"><span>It adds the variance of the new person’s own error, <span class="math inline">\(\sigma^2\)</span>, under the square root</span></label><label data-ok="0" data-k="3"><input type="radio" name="q5-13" value="3"><span>It has fewer degrees of freedom</span></label><template><span data-k="1">Both intervals use the same <span class="math inline">\(t\)</span> quantile.</span><span data-k="2">That is the extra 1 in <span class="math inline">\(\sqrt{1 + x^{*\prime}(X'X)^{-1}x^*}\)</span>.</span><span data-k="3">Both have <span class="math inline">\(n - (p+1)\)</span> degrees of freedom.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="anova.html"><small>Previous</small>5.5 The analysis of variance</a><a class="nt" href="likelihood.html"><small>Next</small>5.7 Least squares and maximum likelihood</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

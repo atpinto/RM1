@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>11.3 Discrimination: the ROC curve | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="11" data-page="roc">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="diagnostics.html">11.1 More diagnostics</a><a href="linearity.html">11.2 Checking linearity</a><a href="roc.html" class="on" aria-current="page">11.3 ROC curves</a><a href="calibration.html">11.4 Calibration</a><a href="exercises.html">11.5 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html" class="on"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="roc"><div class="crumb"><a href="index.html">Module 11: Logistic: linearity, ROC, calibration</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/11-logistic-linearity-roc/_roc.qmd">Quarto source</a></div></div><div class="sh"><h2><small>11.3</small>Discrimination: the ROC curve</h2><div class="key"><p>A model <strong>discriminates</strong> well if people with the outcome get higher predicted probabilities than people without it. Each cutoff on <span class="math inline">\(\hat p\)</span> gives a sensitivity and a specificity; the ROC curve plots sensitivity against 1 − specificity over all cutoffs. The <strong>AUC</strong> (C-statistic) is the probability that a random person with the outcome has a higher <span class="math inline">\(\hat p\)</span> than a random person without it.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="video-2-roc-curves-and-goodness-of-fit">Video 2: ROC curves and goodness of fit</h3><p>A logistic regression can be used to classify people: call someone “positive” if <span class="math inline">\(\hat p_i \ge c\)</span> for a cutoff <span class="math inline">\(c\)</span>. Comparing with what happened gives</p><ul>
+<li><strong>sensitivity</strong>: the proportion of people with the outcome classified positive (true positive rate),</li>
+<li><strong>specificity</strong>: the proportion of people without the outcome classified negative; 1 − specificity is the false positive rate.</li>
+</ul></div><div class="stackd"><div class="lecv"><div data-l="r"><figure class="vid"><iframe src="https://www.youtube.com/embed/lcXJ6BnwdSM" title="ROC curves and goodness of fit, R" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>ROC curves and goodness of fit, R</strong><span>Lecture video</span></figcaption></figure></div><div data-l="stata" hidden><figure class="vid"><iframe src="https://www.youtube.com/embed/oZQL7Eh2TWM" title="ROC curves and goodness of fit, Stata" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>ROC curves and goodness of fit, Stata</strong><span>Lecture video</span></figcaption></figure></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Both depend on <span class="math inline">\(c\)</span>. A low cutoff catches most events at the cost of many false positives; a high cutoff does the reverse. The <strong>ROC curve</strong> (receiver operating characteristic, a name from signal detection) shows every cutoff at once.</p></div><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/roc.jpg" src="../../videos/roc.mp4"><track kind="captions" src="../../videos/roc.vtt" srclang="en" label="English" default></video><figcaption><strong>Building a ROC curve</strong><span>28 seconds</span></figcaption></figure></div></div><div class="row"><div class="tx"><h3 id="try-roc">Try it: the ROC simulation</h3><p>This simulation uses a single biomarker rather than a model, but the logic is identical: a predicted probability from a logistic regression is just a score, like NGAL, and the ROC curve is built the same way. Move the cutoff and add points to the ROC curve. Then make the two groups overlap less (raise the median NGAL in AKI patients, or lower the variability) and watch the curve move towards the top-left corner.</p></div></div><div class="row"><iframe class="sim" src="https://atpinto.github.io/ROC/ROC_AUC.html" title="Building a ROC curve: urinary NGAL and acute kidney injury (interactive simulation)" loading="lazy" style="height:2450px"></iframe></div><div class="row"><p class="sim-open"><a href="https://atpinto.github.io/ROC/ROC_AUC.html" rel="noopener" target="_blank">Open the simulation full screen ↗</a></p></div><div class="row rt"><div class="tx stackd0"><h3 id="auc">The ROC curve for the CHD model</h3><p>Back to the book’s final model for CHD, now without man 12237.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">library(pROC)
+wcgs4 &lt;- wcgs3[wcgs3$chol &lt; 645, ]      <i> # drop the outlier: n = 3141</i>
+out6 &lt;- glm(chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp,
+            family = binomial, data = wcgs4)
+wcgs4$pred.prob &lt;- fitted(out6)
+
+roc6 &lt;- roc(wcgs4$chd69, wcgs4$pred.prob, ci = TRUE)  <i> # outcome first, then the score</i>
+roc6                                                   <i> # AUC with a 95% CI</i>
+<b></b>
+<b>Call:</b>
+<b>roc.default(response = wcgs4$chd69, predictor = wcgs4$pred.prob,     ci = TRUE)</b>
+<b></b>
+<b>Data: wcgs4$pred.prob in 2885 controls (wcgs4$chd69 0) &lt; 256 cases (wcgs4$chd69 1).</b>
+<b>Area under the curve: 0.7535</b>
+<b>95% CI: 0.7243-0.7827 (DeLong)</b>
+plot(roc6, legacy.axes = TRUE)                         <i> # x-axis = 1 - specificity</i></pre><div class="wh"><img alt="" height="1350" loading="lazy" src="roc_files/figure-html/unnamed-chunk-3-1.png" width="2100"/></div><pre class="" tabindex="0"><i># sensitivity and specificity at chosen cutoffs</i>
+coords(roc6, c(0.05, 0.10, 0.20), input = "threshold",
+       ret = c("threshold", "sensitivity", "specificity"))
+<b>  threshold sensitivity specificity</b>
+<b>1      0.05   0.8593750   0.4693241</b>
+<b>2      0.10   0.6523438   0.7452340</b>
+<b>3      0.20   0.2226562   0.9372617</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+foreach v in age bmi sbp chol {
+    quietly summarize `v'
+    gen `v'_c = `v' - r(mean)
+}
+gen age10 = age_c/10
+gen bmi10 = bmi_c/10
+gen chol50 = chol_c/50
+gen sbp50 = sbp_c/50
+gen bmichol = bmi10*chol50
+gen bmisbp = bmi10*sbp50
+drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat) | chol &gt;= 645  <i> // n = 3141</i>
+
+logistic chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp
+lroc                                    <i> // ROC curve and AUC</i>
+predict p, pr
+roctab chd69 p                          <i> // AUC with a 95% CI</i>
+estat classification, cutoff(0.1)       <i> // sensitivity and specificity at 0.1</i>
+<b>(12 missing values generated)</b>
+<b></b>
+<b></b>
+<b></b>
+<b>(12 missing values generated)</b>
+<b></b>
+<b></b>
+<b>(12 missing values generated)</b>
+<b></b>
+<b></b>
+<b>(13 observations deleted)</b>
+<b></b>
+<b></b>
+<b>Logistic regression                                     Number of obs =  3,141</b>
+<b>                                                        LR chi2(8)    = 198.15</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -788.01957                             Pseudo R2     = 0.1117</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>       chd69 | Odds ratio   Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>       age10 |   1.812979   .2177557     4.95   0.000     1.432701    2.294193</b>
+<b>      chol50 |   1.778398   .1383418     7.40   0.000     1.526912    2.071305</b>
+<b>       sbp50 |   2.772216   .5727442     4.94   0.000      1.84913    4.156107</b>
+<b>       bmi10 |   2.854334   .8557803     3.50   0.000     1.585986    5.137008</b>
+<b>       smoke |   1.833438   .2586127     4.30   0.000     1.390597    2.417303</b>
+<b>      dibpat |   2.061485   .2987087     4.99   0.000      1.55182     2.73854</b>
+<b>     bmichol |   .4107819   .1128201    -3.24   0.001       .23979    .7037063</b>
+<b>      bmisbp |   .2223606   .1404909    -2.38   0.017     .0644549    .7671143</b>
+<b>       _cons |   .0328415   .0049417   -22.70   0.000     .0244535    .0441068</b>
+<b>------------------------------------------------------------------------------</b>
+<b>Note: _cons estimates baseline odds.</b>
+<b></b>
+<b></b>
+<b>Logistic model for chd69</b>
+<b></b>
+<b>Number of observations =     3141</b>
+<b>Area under ROC curve   =   0.7535</b>
+<b></b>
+<b></b>
+<b></b>
+<b>                      ROC                     Asymptotic normal  </b>
+<b>           Obs       area     Std. err.      [95% conf. interval]</b>
+<b>     ------------------------------------------------------------</b>
+<b>         3,141     0.7535       0.0149        0.72432     0.78267</b>
+<b></b>
+<b></b>
+<b>Logistic model for chd69</b>
+<b></b>
+<b>              -------- True --------</b>
+<b>Classified |         D            ~D  |      Total</b>
+<b>-----------+--------------------------+-----------</b>
+<b>     +     |       167           735  |        902</b>
+<b>     -     |        89          2150  |       2239</b>
+<b>-----------+--------------------------+-----------</b>
+<b>   Total   |       256          2885  |       3141</b>
+<b></b>
+<b>Classified + if predicted Pr(D) &gt;= .1</b>
+<b>True D defined as chd69 != 0</b>
+<b>--------------------------------------------------</b>
+<b>Sensitivity                     Pr( +| D)   65.23%</b>
+<b>Specificity                     Pr( -|~D)   74.52%</b>
+<b>Positive predictive value       Pr( D| +)   18.51%</b>
+<b>Negative predictive value       Pr(~D| -)   96.03%</b>
+<b>--------------------------------------------------</b>
+<b>False + rate for true ~D        Pr( +|~D)   25.48%</b>
+<b>False - rate for true D         Pr( -| D)   34.77%</b>
+<b>False + rate for classified +   Pr(~D| +)   81.49%</b>
+<b>False - rate for classified -   Pr( D| -)    3.97%</b>
+<b>--------------------------------------------------</b>
+<b>Correctly classified                        73.77%</b>
+<b>--------------------------------------------------</b></pre></div></div></div></div><div class="row blk solo"><div class="stackd"><figure class="fig" id="fig-roc"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Left: two overlapping density curves, the CHD curve shifted to the right, with dashed vertical lines at 0.05, 0.10 and 0.20. Right: a ROC curve bowed towards the top left, with three labelled points; the area under it is shaded." height="1020" loading="lazy" src="roc_files/figure-html/fig-roc-1.png" width="2100"/></button></div><figcaption><strong>Figure 11.5</strong> Left: predicted probabilities of CHD for men who did (orange) and did not (blue) have a CHD event; the dashed lines are three cutoffs. Right: the ROC curve, with the same three cutoffs marked. The shaded area is the AUC.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">rd &lt;- data.frame(fpr = 1 - roc6$specificities, tpr = roc6$sensitivities)
+rd &lt;- rd[order(rd$fpr, rd$tpr), ]
+cp &lt;- data.frame(fpr = 1 - cut3$specificity, tpr = cut3$sensitivity, lab = paste0("c = ", cut3$threshold))
+ra &lt;- ggplot(w4, aes(p, fill = factor(chd69), colour = factor(chd69))) + geom_density(alpha = 0.25, adjust = 1.2) +
+  geom_vline(xintercept = c(0.05, 0.1, 0.2), linetype = "dashed", colour = "grey40") +
+  scale_fill_manual(values = c(`0` = rm1_blue, `1` = rm1_orange), labels = c("No CHD", "CHD"), name = NULL) +
+  scale_colour_manual(values = c(`0` = rm1_blue, `1` = rm1_orange), labels = c("No CHD", "CHD"), name = NULL) +
+  coord_cartesian(xlim = c(0, 0.45)) + labs(x = "Predicted probability of CHD", y = "Density") + theme(legend.position = "top")
+rb &lt;- ggplot(rd, aes(fpr, tpr)) + geom_area(fill = rm1_green, alpha = 0.15) + geom_abline(linetype = "dotted", colour = "grey50") +
+  geom_step(colour = rm1_green, linewidth = 1) + geom_point(data = cp, colour = rm1_orange, size = 3) +
+  geom_text(data = cp, aes(label = lab), hjust = -0.2, vjust = 1.2, size = 3.2) +
+  annotate("text", x = 0.62, y = 0.3, label = sprintf("AUC = %.2f", auc(roc6)), size = 4) +
+  coord_equal() + labs(x = "1 − specificity", y = "Sensitivity")
+ra + rb</pre></details></figure></div></div><div class="row"><div class="try"><header>Try it: Choose the cutoff</header><div class="in" data-w="roccut"></div></div></div><div class="row r2"><div class="tx stackd0"><p>At a cutoff of 0.10, the model flags 65% of the men who went on to have CHD, and 25% of those who didn’t. The AUC is 0.75 (95% CI 0.72 to 0.78). A rough guide: 0.5 to 0.6 is no discrimination, 0.6 to 0.7 poor, 0.7 to 0.8 fair, 0.8 to 0.9 good and 0.9 to 1 excellent. So this model is fair, which is typical for a cardiovascular risk model with a handful of risk factors.</p><p>The AUC isn’t the only measure of predictive performance. Others are the Brier score (the mean squared difference between <span class="math inline">\(y_i\)</span> and <span class="math inline">\(\hat p_i\)</span>) and Somers’ <span class="math inline">\(D_{xy} = 2(\text{AUC} - 0.5)\)</span>, which <code>lrm()</code> prints. Whatever the measure, the same data were used to build the model and to assess it, so the estimate is <strong>optimistic</strong>: on new data the model will usually do a little worse. Week 12 corrects for this optimism with the bootstrap and cross-validation.</p></div><div class="stackd"><a class="lec" href="auc-derivation.html"><i></i><span><strong>Watch the derivation</strong><br><small>Why the area under the ROC curve is the probability that a random case is ranked above a random non-case</small></span></a><div class="say"><b>How to say it</b><p><b>Write</b><span>A man with CHD had a 75% chance of having a higher predicted risk than a man without it (AUC 0.75, 95% CI 0.72 to 0.78).</span></p><p class=no><b>Not</b><span>The model is 75% accurate.</span></p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>The AUC is 0.75. Which statement is correct?</p><label data-ok="0" data-k="1"><input type="radio" name="q11-5" value="1"><span>75% of the men are correctly classified</span></label><label data-ok="1" data-k="2"><input type="radio" name="q11-5" value="2"><span>For a random man with CHD and a random man without, the model gives the man with CHD the higher probability 75% of the time</span></label><label data-ok="0" data-k="3"><input type="radio" name="q11-5" value="3"><span>The predicted probabilities are within 0.25 of the truth</span></label><template><span data-k="1">The proportion correctly classified depends on the cutoff; the AUC summarises all cutoffs.</span><span data-k="2">That’s the pairwise interpretation of the AUC (the derivation shows why).</span><span data-k="3">That would be about calibration or accuracy of the probabilities, which the AUC doesn’t measure.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>You lower the cutoff <span class="math inline">\(c\)</span> for calling someone positive. What happens?</p><label data-ok="1" data-k="1"><input type="radio" name="q11-6" value="1"><span>Sensitivity rises and specificity falls</span></label><label data-ok="0" data-k="2"><input type="radio" name="q11-6" value="2"><span>Both rise</span></label><label data-ok="0" data-k="3"><input type="radio" name="q11-6" value="3"><span>The AUC rises</span></label><template><span data-k="1">More people are called positive: more of the true events are caught, but more non-events are flagged too.</span><span data-k="2">Moving the cutoff trades one against the other.</span><span data-k="3">The AUC summarises all cutoffs, so it doesn’t depend on the one you pick.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>A model has an AUC of 0.75. What is Somers’ <span class="math inline">\(D_{xy}\)</span>? Give two decimal places.</p><div class="num"><input type="text" inputmode="decimal" id="q11-7" aria-label="Your answer" data-a="0.5" data-t="0.005"><button class="btn">Check</button></div><template><span><span class="math inline">\(D_{xy} = 2(\text{AUC} - 0.5) = 2 \times 0.25 = 0.50\)</span>.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="linearity.html"><small>Previous</small>11.2 Checking linearity</a><a class="nt" href="calibration.html"><small>Next</small>11.4 Calibration and goodness of fit</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/data.js"></script><script src="../../design/data2.js"></script><script src="../../design/widgets9.js"></script><script src="../../design/widgets2.js"></script><script src="../../design/app.js"></script>
+</body></html>

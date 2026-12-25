@@ -1,0 +1,158 @@
+---
+title: "Extra: Matrix algebra for statisticians"
+subtitle: "Optional extra material"
+engine: knitr
+format:
+  html:
+    body-classes: qc-popups   # quick checks open in pop-ups (quiz.js)
+    fig-cap-location: margin
+    include-after-body: ../../_progress.html
+    format-links: [typst]   # quiz.js labels it "Download the notes (PDF)"
+  # Printable notes (index.pdf), linked from the page; see README.md "PDF notes".
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/rm1-pdf.lua]
+---
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(patchwork))
+
+# The 7-point example from Module 5, used for the regression applications
+test_data <- read.csv(paste0(data_url, "test_data.csv"))
+X7  <- cbind(1, test_data$xx)
+y7  <- test_data$yy
+H7  <- X7 %*% solve(crossprod(X7)) %*% t(X7)
+e7  <- drop((diag(7) - H7) %*% y7)
+sse7 <- sum(e7^2)
+f2 <- function(v) sprintf("%.2f", v)
+
+# Small matrices used in the worked examples
+A <- matrix(c(2, 1, 1, 3), 2)       # symmetric
+B <- matrix(c(1, 0, 4, -1), 2)      # A %*% B differs from B %*% A
+```
+
+::::: {.week-plan .week-plan-text}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+This module is optional. It collects the matrix algebra used in Module 5 and later units in one place, with the rules for means and variances of random vectors that most of regression theory rests on. By the end of it you should be able to:
+
+1. Add, multiply, transpose and invert matrices, and check that the dimensions of a matrix expression are compatible
+2. Use the trace, the determinant and the rank, and recognise symmetric, idempotent and positive definite matrices
+3. Apply the rules for $\text{E}(\cdot)$ and $\text{var}(\cdot)$ of linear transformations of random vectors
+4. Find the expected value of a quadratic form and use it to show that $s^2$ and the MSE are unbiased
+5. State the main properties of the multivariate normal distribution
+6. Differentiate simple scalar functions with respect to a vector
+
+None of this is assessed in RM1. Read it alongside Module 5, or come back to it when a later unit (generalised linear models, longitudinal data, survival analysis) uses vectors and matrices.
+
+::::
+
+:::: {.plan-activities}
+## This module's activities
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Read §1–§3 with the R or Stata code open | [§1](basics.qmd) | 1, 2 |
+| ☐ | Try it: the $\text{var}(AY)$ explorer | [§5](variance.qmd) | 3 |
+| ☐ | Watch the derivation: $\text{E}(Y'AY)$ | [§6](quadratic.qmd) | 4 |
+| ☐ | Read §7–§9 | [§7](mvn.qmd) | 5, 6 |
+| ☐ | Exercises | [§10](exercises.qmd) | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+A longer treatment, written for statisticians: Searle SR, Khuri AI (2017). *Matrix Algebra Useful for Statistics*, 2nd edition. Wiley. Chapter 4 of Seber GAF, Lee AJ (2003), *Linear Regression Analysis*, covers §4–§7 in more depth.
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this module {.unnumbered}
+
+::: {.subpage-list}
+1. [**1.** Vectors and matrices](basics.qmd)
+2. [**2.** Inverse, determinant, rank and trace](inverse.qmd)
+3. [**3.** Idempotent, projection and positive definite matrices](special.qmd)
+4. [**4.** Expected values of random vectors and matrices](expectation.qmd)
+5. [**5.** Variance-covariance matrices](variance.qmd)
+6. [**6.** Quadratic forms](quadratic.qmd)
+7. [**7.** The multivariate normal distribution](mvn.qmd)
+8. [**8.** Differentiating with respect to a vector](calculus.qmd)
+9. [**9.** Putting it together: regression theory in one table](summary-table.qmd)
+10. [**10.** Exercises](exercises.qmd)
+:::
+
+Start with 1. and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 10 sections in one document.
+
+```{=html}
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"basics": "basics.html", "fig-product": "basics.html#fig-product", "inverse": "inverse.html", "fig-det": "inverse.html#fig-det", "special": "special.html", "expectation": "expectation.html", "variance": "variance.html", "quadratic": "quadratic.html", "mvn": "mvn.html", "fig-mvn": "mvn.html#fig-mvn", "calculus": "calculus.html", "summary-table": "summary-table.html", "exercises": "exercises.html"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
+```
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 1. Vectors and matrices {#basics}
+
+{{< include _basics.qmd >}}
+
+## 2. Inverse, determinant, rank and trace {#inverse}
+
+{{< include _inverse.qmd >}}
+
+## 3. Idempotent, projection and positive definite matrices {#special}
+
+{{< include _special.qmd >}}
+
+## 4. Expected values of random vectors and matrices {#expectation}
+
+{{< include _expectation.qmd >}}
+
+## 5. Variance-covariance matrices {#variance}
+
+{{< include _variance.qmd >}}
+
+## 6. Quadratic forms {#quadratic}
+
+{{< include _quadratic.qmd >}}
+
+## 7. The multivariate normal distribution {#mvn}
+
+{{< include _mvn.qmd >}}
+
+## 8. Differentiating with respect to a vector {#calculus}
+
+{{< include _calculus.qmd >}}
+
+## 9. Putting it together: regression theory in one table {#summary-table}
+
+{{< include _summary-table.qmd >}}
+
+## 10. Exercises {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>2.2 Checking assumptions in practice | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="2" data-page="worked-example">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="assumptions.html">2.1 The four assumptions</a><a href="worked-example.html" class="on" aria-current="page">2.2 In practice</a><a href="binary.html">2.3 Binary covariates</a><a href="transformations.html">2.4 Transformations</a><a href="other-remedies.html">2.5 Non-constant variance</a><a href="exercises.html">2.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html" class="on"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="worked-example"><div class="crumb"><a href="index.html">Module 2: Checking assumptions</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/02-checking-assumptions/_worked-example.qmd">Quarto source</a></div></div><div class="sh"><h2><small>2.2</small>Checking assumptions in practice</h2><div class="key"><p>Fit the model, then look at two plots: residuals vs fitted (linearity, equal variance) and a normal quantile plot (normality). Say what you see, then think about independence from the study design. Write “no evidence against” rather than “the assumption is true”.</p></div></div><div class="row blk"><h3 id="video-checking-assumptions-in-stata-and-r">Video: Checking assumptions in Stata and R</h3><div class="stackd"><div class="lecv"><div data-l="r"><figure class="vid"><iframe src="https://sydney.instructuremedia.com/embed/eac8eebe-7b75-4e48-bb97-02a33d9677c4" title="Checking assumptions in R" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Checking assumptions in R</strong><span>Lecture video</span></figcaption></figure></div><div data-l="stata" hidden><figure class="vid"><iframe src="https://sydney.instructuremedia.com/embed/6db4263e-3964-4c8e-9121-62112a477d89" title="Checking assumptions in Stata" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Checking assumptions in Stata</strong><span>Lecture video</span></figcaption></figure></div></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="the-example">The example</h3><p>In the Module 1 exercise you used <button class="chip" data-dlg="ds-hers-subset">hers_subset.csv</button> to estimate the association between diastolic blood pressure (DBP, the outcome) and body mass index (BMI, the covariate). Let’s check the assumptions of that regression.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Read the data straight from the course data repository</i>
+hers_subset &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+<i># Fit the regression of DBP (outcome) on BMI (covariate)</i>
+lm.hers &lt;- lm(DBP ~ BMI, data = hers_subset)
+
+<i># Plot 1: residuals vs fitted values (linearity and equal variance)</i>
+plot(lm.hers, which = 1)
+<i># Plot 2: normal quantile plot of the residuals (normality)</i>
+plot(lm.hers, which = 2)</pre><div class="wh"><img alt="Residuals vs fitted" height="1200" loading="lazy" src="worked-example_files/figure-html/unnamed-chunk-1-1.png" width="2100"/></div><div class="pt"><figcaption class="margin-caption">Residuals vs fitted</figcaption></div><div class="wh"><img alt="Normal quantile plot" height="1200" loading="lazy" src="worked-example_files/figure-html/unnamed-chunk-1-2.png" width="2100"/></div><div class="pt"><figcaption class="margin-caption">Normal quantile plot</figcaption></div><div class="pt"><p><code>plot(lm.hers, which = 1)</code> draws a red smooth curve through the residuals. You can also build these plots yourself from <code>fitted(lm.hers)</code> and <code>residuals(lm.hers)</code>, which is useful when you want to use the residuals in other ways.</p></div></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Read the data straight from the course data repository</i>
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+<i>* Fit the regression of DBP (outcome) on BMI (covariate)</i>
+regress DBP BMI
+
+<i>* Plot 1: residuals vs fitted values (linearity and equal variance)</i>
+rvfplot, yline(0)
+
+<i>* Save the residuals in a new variable, then</i>
+<i>* Plot 2: normal quantile plot of the residuals (normality)</i>
+predict res, residuals
+qnorm res
+<b>      Source |       SS           df       MS      Number of obs   =       276</b>
+<b>-------------+----------------------------------   F(1, 274)       =      4.84</b>
+<b>       Model |  423.883938         1  423.883938   Prob &gt; F        =    0.0286</b>
+<b>    Residual |  23988.8842       274  87.5506722   R-squared       =    0.0174</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0138</b>
+<b>       Total |  24412.7681       275  88.7737022   Root MSE        =    9.3569</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>         DBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         BMI |   .2221827   .1009756     2.20   0.029     .0233961    .4209693</b>
+<b>       _cons |   67.82592   2.923282    23.20   0.000     62.07097    73.58087</b>
+<b>------------------------------------------------------------------------------</b></pre><div class="wh"><img alt="Two Stata graphs: residuals against fitted values with an even scatter around zero, and a normal quantile plot close to the straight line." loading="lazy" src="images/Stata_resid.jpg"/></div><div class="pt"><figcaption class="margin-caption">Stata’s residual vs fitted plot (left) and normal quantile plot (right) for the same regression.</figcaption></div></div></div></div></div><div class="row r2"><div class="tx stackd0"><p><strong>What we see.</strong> In the residual vs fitted plot the residuals scatter evenly around zero with no curve and no fan across most of the range. At the highest fitted values (above about 77 mmHg) the residuals are mostly negative, but there are only a handful of women with very high BMI there, too few to tell a real pattern from chance. In the normal quantile plot the points follow the straight line closely.</p><p><strong>Conclusion.</strong> There is no evidence against linearity, equal variance or normality. The data are a random sample of women in a randomised trial, each measured once, so independence is reasonable. A simple linear regression is appropriate. (More data at high BMI would let us check linearity there.)</p></div><div class="stackd"><div class="say"><b>How to say it</b><p><b>Write</b><span>The residual plots showed no evidence against linearity, equal variance or normality.</span></p><p class=no><b>Not</b><span>The residuals are normal and the assumptions are satisfied.</span></p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>In a residuals vs fitted plot, which pattern suggests that the variance is <strong>not</strong> constant?</p><label data-ok="1" data-k="1"><input type="radio" name="q2-6" value="1"><span>The residuals fan out: their spread grows as the fitted values increase</span></label><label data-ok="0" data-k="2"><input type="radio" name="q2-6" value="2"><span>The smooth line through the residuals is curved</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-6" value="3"><span>A few points lie off the line at the ends of the normal quantile plot</span></label><template><span data-k="1">A spread that changes with the fitted values is the signature of non-constant variance.</span><span data-k="2">A curve points to a problem with linearity, not with the variance.</span><span data-k="3">That is about normality, and it is read from a different plot.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>How do you check the independence assumption?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-7" value="1"><span>From the residuals vs fitted plot</span></label><label data-ok="0" data-k="2"><input type="radio" name="q2-7" value="2"><span>From the normal quantile plot</span></label><label data-ok="1" data-k="3"><input type="radio" name="q2-7" value="3"><span>From the study design: how the people were sampled and measured</span></label><template><span data-k="1">The residual plots can’t show whether, say, the same woman was measured twice.</span><span data-k="2">The normal quantile plot is about normality only.</span><span data-k="3">Independence fails with repeated measures, clusters or matched data, which you learn about from the design, not from these plots.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>At the highest fitted values most residuals are negative, but only a handful of women are there. What is the best conclusion?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-8" value="1"><span>Linearity clearly fails, so the model can’t be used</span></label><label data-ok="1" data-k="2"><input type="radio" name="q2-8" value="2"><span>There is no strong evidence against linearity, but the data at high BMI are too sparse to check it well</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-8" value="3"><span>Delete the women with the highest BMI</span></label><template><span data-k="1">A few points can show a pattern by chance; that is weak evidence.</span><span data-k="2">That is the conclusion in the notes: more data at high BMI would let us check linearity there.</span><span data-k="3">Deleting genuine observations to tidy a plot biases the analysis.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="assumptions.html"><small>Previous</small>2.1 The four assumptions</a><a class="nt" href="binary.html"><small>Next</small>2.3 Binary covariates and the t-test</a></nav></section><dialog class="pop" id="ds-hers-subset"><header><strong>HERS — random 10% subsample (n=276)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.csv</code>, <code>hers_subset_old.dta</code><br/>
+<strong>Dimensions:</strong> 276 rows × 37 variables (the <code>.csv</code> also has an unnamed first column holding the row number 1–276)</p>
+<h3 class="anchored">Description</h3>
+<p>This is a 10% random sample of HERS: 276 of the 2,763 women in the Heart and
+Estrogen/progestin Replacement Study. HERS was a randomised, double-blind, placebo-controlled
+trial of hormone therapy (estrogen plus progestin) for preventing further
+coronary heart disease events in postmenopausal women with established coronary
+disease. The full cohort is described in <code>hersdata.md</code>. The sample was drawn in
+Stata from <code>hersdata.dta</code> with <code>set seed 90896</code> followed by <code>sample 10</code>, so the
+same 276 women can be reproduced from the full data. It is used in
+<em>Regression Methods in Biostatistics</em> (Vittinghoff et al.) and in RM1 for
+examples where the full dataset would be unwieldy.</p>
+<p><code>hers_subset_old</code> is an earlier extract with the same women and values.</p>
+<p>In the <code>.csv</code>, categorical variables are stored as text labels (for example
+<code>HT</code> is <code>"placebo"</code> or <code>"hormone therapy"</code>, not 0/1), so compare against the
+label in R: <code>hers_subset$HT == "hormone therapy"</code>. The <code>.dta</code> stores the same
+variables as numeric codes with value labels attached. Missing values are <code>NA</code>
+in the <code>.csv</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Values below are as stored in <code>hers_subset.csv</code>. Ranges are the observed
+minimum and maximum in this sample.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values (in the .csv)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>"placebo", "hormone therapy"</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 45–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>"White", "African American", "Other"</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercises at least 3 times a week</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Physical activity compared with women the same age</td>
+<td>"much less active", "somewhat less active", "about as active", "somewhat more active", "much more active"</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>"poor", "fair", "good", "very good", "excellent" (1 missing)</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor or fair self-reported health</td>
+<td>"no", "yes" (1 missing)</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious medical conditions (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Takes antihypertensive medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Takes a statin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Takes oral diabetes medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Takes insulin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 43–127</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 18.0–46.5</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric, 59–139.7</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist-to-hip ratio</td>
+<td>numeric, 0.63–1.14</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dL)</td>
+<td>numeric, 62–264</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric, 43.1–116 (13 missing)</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1 (kg/m²)</td>
+<td>numeric, 18.1–45.0 (13 missing)</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist circumference at year 1 (cm)</td>
+<td>numeric, 62–135.8 (13 missing)</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist-to-hip ratio at year 1</td>
+<td>numeric, 0.70–1.11 (13 missing)</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1 (mg/dL)</td>
+<td>numeric, 42–409 (13 missing)</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dL)</td>
+<td>numeric, 110–437</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dL)</td>
+<td>numeric, 49.8–365.2 (1 missing)</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dL)</td>
+<td>numeric, 26–119 (1 missing)</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dL)</td>
+<td>numeric, 40–332</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 92–411 (13 missing)</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 34.6–237.6 (14 missing)</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 22–88 (14 missing)</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1 (mg/dL)</td>
+<td>numeric, 45–675 (13 missing)</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 87–198</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure (mmHg)</td>
+<td>numeric, 51–100</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age / 10)</td>
+<td>numeric, 4.5–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables ending in <code>1</code> are the same measurement repeated at the year-1
+follow-up visit; the 13–14 missing values are women without a year-1
+measurement.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

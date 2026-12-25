@@ -1,0 +1,335 @@
+<!-- Section 3.3 of Module 3: Outliers and influential observations. Included by plots.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Plot the measures rather than scanning tables. The **residual vs leverage** plot shows both ingredients of influence at once: look for points in the top-right or bottom-right corners.
+:::
+
+The measures in section 3.2 give one number per observation for each measure. With 10 observations a table of them is easy to scan, but with hundreds it is not. Displaying the measures graphically lets you pick out the few unusual points at a glance and, more usefully, see *why* a point is influential: a large residual, high leverage, or both. This section shows four standard diagnostic plots, three from R and one from Stata, for the same 10-point example used in section 3.2, with a guide to reading each one.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| fig-show: hide
+#| fig-width: 4.2
+#| fig-height: 4.2
+plot(lmodel, which = 5)           # (a) standardised residuals vs leverage
+plot(lmodel, which = 4)           # (b) Cook's distance by observation number
+plot(lmodel, which = 6)           # (c) Cook's distance vs leverage
+```
+
+These three commands draw plots (a) to (c) below. R labels the three most extreme points with their row numbers.
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+quietly regress y x
+lvr2plot, mlabel(id)              // leverage vs normalised residual squared
+
+* Cook's distance for each observation, with the 4/n line
+quietly predict cook2, cooksd
+scatter cook2 id, yline(`=4/_N') mlabel(id)
+```
+
+`lvr2plot` draws plot (d) below. The `scatter` command draws the same picture as R's plot (b), with a line at $4/n$.
+:::
+
+```{r}
+#| label: diag-annotated-setup
+#| include: false
+# Annotated versions of the four diagnostic plots, drawn with ggplot2 from
+# the 10-point example (lmodel). They appear in the pop-ups on the web page
+# and in the body of the PDF.
+dg <- data.frame(id = 1:10,
+                 h  = hatvalues(lmodel),               # leverage
+                 r  = rstandard(lmodel),               # standardised residual
+                 D  = cooks.distance(lmodel),          # Cook's distance
+                 e2 = resid(lmodel)^2 / sum(resid(lmodel)^2))  # normalised residual squared
+n_dg <- nrow(dg); p_dg <- 2
+dg$big <- dg$id == 10
+others <- dg[dg$id != 10, ]
+
+ann_col  <- rm1_blue     # notes and arrows
+hot_col  <- rm1_orange   # observation 10
+note <- function(x, y, label, hjust = 0, col = ann_col, size = 3.6)
+  annotate("label", x = x, y = y, label = label, hjust = hjust, vjust = 0.5, size = size,
+           colour = col, fill = "white", lineheight = 0.95)
+arrow_to <- function(x, y, xend, yend, col = ann_col, curv = 0.2)
+  annotate("curve", x = x, y = y, xend = xend, yend = yend, curvature = curv,
+           colour = col, linewidth = 0.6, arrow = arrow(length = unit(2.2, "mm"), type = "closed"))
+diag_theme <- theme_minimal(base_size = 13) +
+  theme(panel.grid.minor = element_blank(), plot.title = element_text(face = "bold"),
+        plot.title.position = "plot", plot.subtitle = element_text(colour = "grey35"))
+```
+
+::: {.content-visible when-format="html"}
+:::: {.diag-cue}
+**Click any plot** to open a larger version, with notes on the plot showing what to look for and how to read it.
+::::
+
+:::: {.diag-gallery}
+::: {.diag-item data-popup="diag-pop-a"}
+```{r}
+#| label: thumb-a
+#| echo: false
+#| fig-width: 4.2
+#| fig-height: 4.2
+#| out-width: "100%"
+#| lightbox: false
+plot(lmodel, which = 5)
+```
+**(a)** Residuals vs leverage [R]{.diag-sw}
+:::
+
+::: {.diag-item data-popup="diag-pop-b"}
+```{r}
+#| label: thumb-b
+#| echo: false
+#| fig-width: 4.2
+#| fig-height: 4.2
+#| out-width: "100%"
+#| lightbox: false
+plot(lmodel, which = 4)
+```
+**(b)** Cook's distance by observation [R]{.diag-sw}
+:::
+
+::: {.diag-item data-popup="diag-pop-c"}
+```{r}
+#| label: thumb-c
+#| echo: false
+#| fig-width: 4.2
+#| fig-height: 4.2
+#| out-width: "100%"
+#| lightbox: false
+plot(lmodel, which = 6)
+```
+**(c)** Cook's distance vs leverage [R]{.diag-sw}
+:::
+
+::: {.diag-item data-popup="diag-pop-d"}
+![](images/stata_lvr2plot.png){fig-alt="Stata leverage versus normalised residual squared plot. One point sits at leverage about 0.86, far above the others, which are all below 0.2."}
+
+**(d)** Leverage vs normalised residual squared [Stata]{.diag-sw}
+:::
+::::
+:::
+
+<!-- Pop-ups: on the web page quiz.js moves each .diag-popup into a Bootstrap
+     modal opened by the matching .diag-item above, using the .diag-pop-title
+     line as the modal's title. In the PDF they are printed in place. -->
+
+::: {#diag-pop-a .diag-popup}
+[**(a) Residuals vs leverage: how to read it**]{.diag-pop-title}
+
+```{r}
+#| label: diag-ann-a
+#| echo: false
+#| fig-width: 9
+#| fig-height: 6
+#| out-width: "100%"
+#| lightbox: false
+hh <- seq(0.03, 0.99, length.out = 300)
+cont <- do.call(rbind, lapply(c(0.5, 1), function(Dc)
+  data.frame(D = Dc, h = hh, r = sqrt(Dc * p_dg * (1 - hh) / hh))))
+ylim_a <- c(-3.2, 3.2)
+zone <- subset(cont, D == 0.5)
+ggplot(dg, aes(h, r)) +
+  # shaded: Cook's distance above 0.5 (above the top / below the bottom curve)
+  geom_ribbon(data = zone, aes(x = h, ymin = pmin(r, ylim_a[2]), ymax = ylim_a[2]),
+              inherit.aes = FALSE, fill = hot_col, alpha = 0.10) +
+  geom_ribbon(data = zone, aes(x = h, ymin = ylim_a[1], ymax = pmax(-r, ylim_a[1])),
+              inherit.aes = FALSE, fill = hot_col, alpha = 0.10) +
+  geom_line(data = cont, aes(h, r, group = D), linetype = "dashed", colour = "grey45") +
+  geom_line(data = cont, aes(h, -r, group = D), linetype = "dashed", colour = "grey45") +
+  geom_hline(yintercept = 0, colour = "grey70") +
+  geom_hline(yintercept = c(-2, 2), linetype = "dotted", colour = "grey40") +
+  geom_vline(xintercept = 2 * p_dg / n_dg, linetype = "dotted", colour = "grey40") +
+  annotate("text", x = 0.985, y = sqrt(0.5 * p_dg * (1 - 0.95) / 0.95) + 0.22,
+           label = "D = 0.5", hjust = 1, size = 3.4, colour = "grey30") +
+  annotate("text", x = 0.985, y = sqrt(1 * p_dg * (1 - 0.95) / 0.95) + 0.45,
+           label = "D = 1", hjust = 1, size = 3.4, colour = "grey30") +
+  annotate("text", x = 2 * p_dg / n_dg + 0.01, y = ylim_a[1] + 0.15, hjust = 0, size = 3.4,
+           colour = "grey30", label = "2p/n = 0.4: high leverage to the right") +
+  annotate("text", x = 0.01, y = 2.12, hjust = 0, size = 3.4, colour = "grey30",
+           label = "|r| > 2: possible outlier above / below the dotted lines") +
+  geom_point(aes(colour = big, size = big)) +
+  scale_colour_manual(values = c(`FALSE` = "grey20", `TRUE` = hot_col), guide = "none") +
+  scale_size_manual(values = c(`FALSE` = 2.4, `TRUE` = 4), guide = "none") +
+  geom_text(data = subset(dg, id %in% c(6, 8, 10)), aes(label = id), nudge_x = -0.025,
+            size = 3.6, colour = "grey20") +
+  note(0.62, 2.7, "Shaded corners: Cook's distance above 0.5.\nA point here has high leverage AND a\nlarge residual, so it moves the line.", col = hot_col) +
+  note(0.45, -1.6, sprintf("Obs 10: leverage %s, far to the right.\nIts residual is small (r = %s), but the\nleverage is so high that it is past the\nD = 0.5 curve (D = %s): influential.",
+                           num(dg$h[10], 2), num(dg$r[10], 1), num(dg$D[10], 2)), col = hot_col) +
+  arrow_to(0.76, -1.22, dg$h[10] - 0.01, dg$r[10] - 0.09, col = hot_col, curv = 0.25) +
+  note(0.23, 0.9, sprintf("Obs 1 to 9: leverage %s to %s,\nresiduals inside ±2. Nothing unusual.",
+                          num(min(others$h), 2), num(max(others$h), 2))) +
+  arrow_to(0.225, 0.9, max(others$h) + 0.012, 0.3, curv = 0.2) +
+  coord_cartesian(xlim = c(0, 1), ylim = ylim_a, expand = FALSE) +
+  labs(x = "Leverage h", y = "Standardised residual r",
+       title = "Residuals vs leverage, annotated",
+       subtitle = "Same data as R's plot (a); dashed curves are Cook's distance 0.5 and 1") +
+  diag_theme
+```
+
+**What to look for.** Leverage runs along the bottom and the size of the residual up the side, so the plot shows both ingredients of influence at once. A point far to the right has an unusual $x$ value. A point far above or below 0 is badly predicted by the line. The dashed curves join points with the same Cook's distance (0.5 and 1). They bend in towards 0 as leverage grows, because the more leverage a point has, the smaller the residual it needs to be influential. Points beyond a curve, in the top-right or bottom-right corners, are the ones to check.
+
+**In this example.** Observation 10 sits on its own at leverage `r num(dg$h[10], 2)`. Its standardised residual (`r num(dg$r[10], 1)`) is unremarkable, yet it lies past the $D = 0.5$ curve, with $D_{10} = `r num(dg$D[10], 2)`$. The other nine points have low leverage and residuals inside $\pm 2$. Observations 6 and 8 are labelled only because R always labels the three most extreme points; they are not a concern.
+:::
+
+::: {#diag-pop-b .diag-popup}
+[**(b) Cook's distance by observation: how to read it**]{.diag-pop-title}
+
+```{r}
+#| label: diag-ann-b
+#| echo: false
+#| fig-width: 9
+#| fig-height: 5.5
+#| out-width: "100%"
+#| lightbox: false
+top3 <- order(dg$D, decreasing = TRUE)[1:3]
+ggplot(dg, aes(id, D)) +
+  geom_hline(yintercept = 4 / n_dg, linetype = "dashed", colour = hot_col) +
+  geom_hline(yintercept = 1, linetype = "dashed", colour = "grey40") +
+  annotate("text", x = 0.6, y = 4 / n_dg + 0.035, hjust = 0, size = 3.5, colour = hot_col,
+           label = "4/n = 0.4: worth a closer look above this line") +
+  annotate("text", x = 0.6, y = 1.035, hjust = 0, size = 3.5, colour = "grey30",
+           label = "D = 1: the stricter rule (strongly influential)") +
+  geom_segment(aes(xend = id, yend = 0, colour = big), linewidth = 1.4) +
+  geom_point(aes(colour = big), size = 2.2) +
+  scale_colour_manual(values = c(`FALSE` = "grey25", `TRUE` = hot_col), guide = "none") +
+  scale_x_continuous(breaks = 1:10) +
+  note(5.3, 0.8, sprintf("Obs 10: D = %s, the only bar above 4/n.\nLeaving it out changes the fitted values\nmore than leaving out any other point.",
+                          num(dg$D[10], 2)), col = hot_col) +
+  arrow_to(9.0, 0.8, 9.85, dg$D[10] + 0.01, col = hot_col, curv = -0.3) +
+  note(2.2, 0.27, sprintf("R labels the 3 largest bars (here %s),\nwhatever their size. Obs %s and %s are\nlabelled but well below 0.4: no concern.",
+                          paste(sort(top3), collapse = ", "), sort(setdiff(top3, 10))[1], sort(setdiff(top3, 10))[2])) +
+  arrow_to(5.75, 0.25, sort(setdiff(top3, 10))[1] - 0.1, dg$D[sort(setdiff(top3, 10))[1]] + 0.01, curv = -0.25) +
+  coord_cartesian(ylim = c(0, 1.1)) +
+  labs(x = "Observation number", y = "Cook's distance D",
+       title = "Cook's distance for each observation, annotated",
+       subtitle = "Same values as R's plot (b) and Stata's scatter cook2 id") +
+  diag_theme
+```
+
+**What to look for.** Each bar is one observation's Cook's distance: how much all the fitted values change, taken together, when that observation is left out. The order along the bottom is just the row order in the data, so look only at the heights. Compare the tallest bars with the rules of thumb from section 3.2, $D > 4/n$ (look closer) and $D > 1$ (strongly influential). Note that R labels the three tallest bars even when none of them is large, so a label alone is not a warning.
+
+**In this example.** Only observation 10 is above $4/n = 0.4$ ($D_{10} = `r num(dg$D[10], 2)`$), and none is above 1. The plot tells you *which* point is influential but not *why*: plot (a) or (c) shows that it is the leverage, not the residual.
+:::
+
+::: {#diag-pop-c .diag-popup}
+[**(c) Cook's distance vs leverage: how to read it**]{.diag-pop-title}
+
+```{r}
+#| label: diag-ann-c
+#| echo: false
+#| fig-width: 9
+#| fig-height: 6
+#| out-width: "100%"
+#| lightbox: false
+hh <- seq(0.005, 0.99, length.out = 400)
+rr <- c(0.5, 1, 1.5, 2)
+iso <- do.call(rbind, lapply(rr, function(r0)
+  data.frame(r = r0, h = hh, D = r0^2 / p_dg * hh / (1 - hh))))
+iso <- subset(iso, D <= 0.85)
+lab_iso <- do.call(rbind, lapply(split(iso, iso$r), function(d) d[which.min(abs(d$D - 0.76)), ]))
+ggplot(dg, aes(h, D)) +
+  geom_line(data = iso, aes(h, D, group = r), linetype = "dashed", colour = "grey55") +
+  geom_text(data = lab_iso, aes(h, D, label = paste0("|r| = ", r)), hjust = 1.1,
+            size = 3.3, colour = "grey35") +
+  geom_hline(yintercept = 4 / n_dg, linetype = "dotted", colour = hot_col) +
+  annotate("text", x = 0.99, y = 4 / n_dg - 0.03, hjust = 1, size = 3.4, colour = hot_col,
+           label = "D = 4/n = 0.4") +
+  geom_point(aes(colour = big, size = big)) +
+  scale_colour_manual(values = c(`FALSE` = "grey20", `TRUE` = hot_col), guide = "none") +
+  scale_size_manual(values = c(`FALSE` = 2.4, `TRUE` = 4), guide = "none") +
+  note(0.36, 0.7, sprintf("Obs 10: top right. High leverage (%s)\nwith a small residual (|r| = %s) still\ngives the largest Cook's distance (%s).",
+                          num(dg$h[10], 2), num(abs(dg$r[10]), 1), num(dg$D[10], 2)), col = hot_col) +
+  arrow_to(0.69, 0.7, dg$h[10] - 0.02, dg$D[10] + 0.005, col = hot_col, curv = -0.2) +
+  note(0.3, 0.22, sprintf("Obs 1 to 9: bunched at low leverage.\nSome have bigger residuals (obs 6 and 8,\n|r| about %s) but D stays below %s.",
+                          num(mean(abs(dg$r[c(6, 8)])), 1), num(max(others$D), 2))) +
+  arrow_to(0.3, 0.2, max(others$h) + 0.012, max(others$D), curv = -0.3) +
+  note(0.6, 0.06, "Dashed curves: same |standardised residual|.\nThe steeper the curve, the bigger the residual.", col = "grey30", size = 3.3) +
+  coord_cartesian(xlim = c(0, 1), ylim = c(0, 0.85), expand = FALSE) +
+  labs(x = "Leverage h", y = "Cook's distance D",
+       title = "Cook's distance vs leverage, annotated",
+       subtitle = "Same data as R's plot (c), drawn with an ordinary leverage axis") +
+  diag_theme
+```
+
+**What to look for.** This plot splits Cook's distance into its two ingredients, $D_i = \dfrac{r_i^2}{p}\,\dfrac{h_i}{1-h_i}$. Leverage is along the bottom, and each dashed curve joins points that have the same size of standardised residual. A point high up and to the right is influential mainly because of its leverage; a point high up on a steep curve near the left is influential mainly because of its residual. (R's own version stretches the leverage axis so that these curves become straight lines; the reading is the same.)
+
+**In this example.** Observation 10 is alone at the top right: its residual is small, so its large Cook's distance comes from its leverage. The other points are bunched at the left with Cook's distances below `r num(max(others$D), 2)`.
+:::
+
+::: {#diag-pop-d .diag-popup}
+[**(d) Stata's lvr2plot: how to read it**]{.diag-pop-title}
+
+```{r}
+#| label: diag-ann-d
+#| echo: false
+#| fig-width: 9
+#| fig-height: 6
+#| out-width: "100%"
+#| lightbox: false
+mh <- p_dg / n_dg; me <- 1 / n_dg       # average leverage and average normalised residual squared
+xmax_d <- max(0.32, max(dg$e2) * 1.15)
+ggplot(dg, aes(e2, h)) +
+  annotate("rect", xmin = me, xmax = xmax_d, ymin = mh, ymax = 1, fill = hot_col, alpha = 0.08) +
+  geom_hline(yintercept = mh, colour = "grey40") +
+  geom_vline(xintercept = me, colour = "grey40") +
+  annotate("text", x = xmax_d * 0.99, y = mh + 0.025, hjust = 1, size = 3.4, colour = "grey30",
+           label = sprintf("average leverage p/n = %s", num(mh, 1))) +
+  annotate("text", x = me + 0.004, y = 0.985, hjust = 0, vjust = 1, size = 3.4, colour = "grey30",
+           label = sprintf("average residual² = 1/n = %s", num(me, 1))) +
+  annotate("text", x = me / 2, y = 0.06, size = 3.4, colour = "grey35", label = "typical points") +
+  annotate("text", x = xmax_d * 0.97, y = 0.035, hjust = 1, size = 3.4, colour = "grey35",
+           label = "large residual, low leverage:\npossible outlier, little influence") +
+  annotate("text", x = xmax_d * 0.97, y = 0.93, hjust = 1, size = 3.4, colour = hot_col,
+           label = "both high: most likely\nto be influential") +
+  geom_point(aes(colour = big, size = big)) +
+  geom_text(aes(label = id), nudge_x = 0.007, nudge_y = 0.012, hjust = 0, size = 3.4, colour = "grey30") +
+  scale_colour_manual(values = c(`FALSE` = "grey20", `TRUE` = hot_col), guide = "none") +
+  scale_size_manual(values = c(`FALSE` = 2.4, `TRUE` = 4), guide = "none") +
+  note(0.012, 0.6, sprintf("Obs 10: far above the line (leverage %s)\nbut with a small residual. High leverage\nalone can make a point influential:\ncheck its Cook's distance (%s).",
+                                num(dg$h[10], 2), num(dg$D[10], 2)), col = hot_col) +
+  arrow_to(0.03, 0.69, dg$e2[10] + 0.002, dg$h[10] - 0.025, col = hot_col, curv = 0.2) +
+  coord_cartesian(xlim = c(0, xmax_d), ylim = c(0, 1), expand = FALSE) +
+  labs(x = "Normalised residual squared", y = "Leverage h",
+       title = "Stata's lvr2plot, redrawn and annotated",
+       subtitle = "Same quantities as Stata's plot (d), drawn in R from the same data") +
+  diag_theme
+```
+
+**What to look for.** Stata puts leverage up the side and the *normalised residual squared* along the bottom ($e_i^2 / \sum e_j^2$, each point's share of the residual sum of squares, so the shares add up to 1). The two lines mark the averages, $p/n$ for leverage and $1/n$ for the residual share, and split the plot into four corners. Points high up have unusual $x$ values; points far to the right are badly fitted; points that are both are the most likely to be influential.
+
+**In this example.** Observation 10 is far above the horizontal line but to the left of the vertical one: high leverage, small residual. Its Cook's distance of `r num(dg$D[10], 2)` confirms that leverage alone was enough to make it influential. Observations to the right of the vertical line have larger residuals but low leverage, so they hardly move the line.
+:::
+
+In every plot observation 10 stands out because of its leverage. Its residual is not especially large, but its Cook's distance is the largest.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q4 <- c("An outlier", answer = "A high-leverage point that is not very influential", "An influential outlier")
+why4 <- c("An outlier has a large residual. This point lies on the line, so its residual is small.",
+          "It is far from the other $x$ values, so its leverage is high, but it agrees with the rest of the data, so removing it barely changes the line (plot B of the figure in section 3.1).",
+          "To be influential it must change the fit when removed. A point on the line doesn't.")
+cat("**5.** A point has an $x$ value far from all the others but lies almost exactly on the line fitted to the rest of the data. It is:", quiz_mcq(q4, why4))
+
+cat("\n\n**6.** In a simple linear regression with $n = 50$, what is the leverage of an observation whose $x$ equals $\\bar x$ exactly?",
+    quiz_num(0.02, tol = 0.0005,
+             why = "With $x_i = \\bar x$ the second term of $h_i$ is zero, so $h_i = 1/n = 1/50 = 0.02$, the smallest leverage possible."))
+
+cat("\n\n**7.** A regression has $n = 189$ observations. Using the rule of thumb $4/n$, above what value is a Cook's distance flagged? Give three decimal places.",
+    quiz_num(round(4/189, 3), tol = 0.0006,
+             why = sprintf("$4/n = 4/189 = %.3f$. You will meet this number again in the homework.", 4/189)))
+```
+:::::

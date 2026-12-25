@@ -1,0 +1,159 @@
+<!-- Section 8.7 of Module 8: Model building. Included by exercises.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser and check your answers. Then do the homework in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R in your browser, so you don't need anything installed. Edit the code and press **Run Code** to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+library(rms)        # rcs() for restricted cubic splines (works inside lm())
+
+triceps <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv")
+```
+
+The triceps data are loaded as `triceps` (`age`, `thick`, `logthick`), and the `rms` package is loaded so that `rcs()` works inside `lm()`.
+
+#### Exercise 1: adjusted R-squared by hand
+
+For the straight-line model `logthick ~ age`, compute the adjusted $R^2$ from its formula, $1 - \dfrac{\text{RSS}/(n - p)}{\text{TSS}/(n - 1)}$, where $p = 2$ (intercept and slope).
+
+```{webr}
+#| exercise: ex1
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+tss <- sum((triceps$logthick - mean(triceps$logthick))^2)
+1 - (rss / (n - ______)) / (tss / (n - 1))
+```
+
+::: {.hint exercise="ex1"}
+p = 2 coefficients, so the residual degrees of freedom are n - 2
+:::
+
+::: {.solution exercise="ex1"}
+```r
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+tss <- sum((triceps$logthick - mean(triceps$logthick))^2)
+1 - (rss / (n - 2)) / (tss / (n - 1))
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- summary(lm(logthick ~ age, data = triceps))$adj.r.squared
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {
+  list(correct = TRUE, message = sprintf("Correct! %.4f, the same as summary(fit)$adj.r.squared.", target))
+} else {
+  list(correct = FALSE, message = "Divide the RSS by n - 2.")
+}
+```
+
+#### Exercise 2: AIC by hand
+
+R's `AIC()` for a linear regression is $n\log(\text{RSS}/n) + n(\log 2\pi + 1) + 2k$, where $k$ counts the coefficients **and** $\sigma$. Compute it for the straight-line model.
+
+```{webr}
+#| exercise: ex2
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+k <- ______
+n * log(rss / n) + n * (log(2 * pi) + 1) + 2 * k
+```
+
+::: {.hint exercise="ex2"}
+2 coefficients (intercept and slope) + sigma = 3 parameters
+:::
+
+::: {.solution exercise="ex2"}
+```r
+fit <- lm(logthick ~ age, data = triceps)
+n <- nrow(triceps)
+rss <- sum(residuals(fit)^2)
+k <- 3
+n * log(rss / n) + n * (log(2 * pi) + 1) + 2 * k
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- AIC(lm(logthick ~ age, data = triceps))
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! %.1f, the same as AIC(fit).", target))
+} else {
+  list(correct = FALSE, message = "k is the number of coefficients plus 1 for sigma: k = 3.")
+}
+```
+
+#### Exercise 3: how many knots?
+
+Compute BIC for splines with 3, 4, 5 and 6 knots and return the four values as a vector. Which number of knots does BIC prefer?
+
+```{webr}
+#| exercise: ex3
+sapply(3:6, function(k) {
+  fit <- lm(logthick ~ rcs(age, k), data = triceps)
+  ______(fit)
+})
+```
+
+::: {.hint exercise="ex3"}
+BIC(fit) gives the Bayesian information criterion
+:::
+
+::: {.solution exercise="ex3"}
+```r
+sapply(3:6, function(k) {
+  fit <- lm(logthick ~ rcs(age, k), data = triceps)
+  BIC(fit)
+})
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- sapply(3:6, function(k) BIC(lm(logthick ~ rcs(age, k), data = triceps)))
+if (is.numeric(.result) && length(.result) == 4 && max(abs(.result - target)) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! BIC is smallest with %d knots (%.1f). Four knots (%.1f) is close, and far better than 3.", (3:6)[which.min(target)], min(target), target[2]))
+} else {
+  list(correct = FALSE, message = "Replace the blank with BIC.")
+}
+```
+
+### Homework: how many knots? {#homework}
+
+[]{#independent-exercise}<!-- old anchor, kept for existing links -->
+
+In Week 7 you modelled HDL as a non-linear function of BMI in `r dataset("hersdata", label = "hersdata.csv")`, adjusted for age, nonwhite, smoking and drinkany.
+
+1. Using the women with complete data on these variables, fit models with BMI as: a straight line; a quadratic; restricted cubic splines with 3, 4, 5 and 6 knots at the default locations; and 4 categories (cut at 25, 30 and 35 kg/m², the usual WHO categories).
+2. For each model, report the number of coefficients, $R^2$, adjusted $R^2$, AIC and BIC.
+3. Which pairs of models could you compare with an $F$-test? Do one such test.
+4. Which model would you choose, and why? Plot the fitted curves of your top two models together. Do they tell a different story?
+
+### Summary
+
+::: {.callout-tip}
+### This week's key concepts
+
+1. $F$-tests and likelihood ratio tests compare nested models only.
+2. $R^2$ always increases with more covariates, so it can't choose between models of different sizes. Adjusted $R^2$ (higher is better), AIC and BIC (lower is better) penalise extra parameters; BIC penalises more and favours simpler models. AIC and BIC also compare non-nested models fitted to the same observations.
+3. Models judged on the data used to fit them are optimistic; the more complex the model, the more it overfits.
+4. How you build a model depends on its purpose: prediction (minimise error in new data), estimating one exposure's effect (adjust for confounders chosen a priori, not mediators), or exploring several predictors (fit plausible candidates, report honestly).
+5. Don't use automatic stepwise selection. Be able to justify the inclusion or exclusion of every covariate, using subject-matter knowledge as well as statistics.
+:::
+
+### Live tutorial and discussion
+
+The live tutorial is your chance to ask your instructor questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.

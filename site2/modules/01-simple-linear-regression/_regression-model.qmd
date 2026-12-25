@@ -1,0 +1,171 @@
+<!-- Section 1.2 of Module 1. Included by regression-model.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+The mean outcome is a straight line in $x$:
+
+$$
+\text{E}(Y \mid x) = \beta_0 + \beta_1 x
+$$
+
+The slope $\beta_1$ is the change in **mean** $Y$ per one-unit increase in $x$. Individual observations scatter around the line, and the error $\varepsilon_i$ is each one's distance from it.
+:::
+
+::: {.column-margin .reading}
+**Reading:** [Book sections 3.3 to 3.3.3 (pp. 35–38)](https://ebookcentral.proquest.com/lib/usyd/reader.action?docID=973179&ppg=56&c=UERG). The model, what each parameter means, and the error term.
+:::
+
+<!-- Pop-up with the original description of this reading (web page only;
+     quiz.js adds a "More about this reading" button to the reading box above) -->
+::: {.content-visible when-format="html"}
+::: {.reading-popup data-title="Book Chapter 3. Sections 3.3 to 3.3.3 (pages 35–38)"}
+This reading (pages 35–38 of the textbook) introduces the simple linear regression model and describes how to interpret each parameter of the model. This will be further explored in Lecture 2. It also describes the error term between individual observations and the mean behaviour of the population, which is important as [the assumptions of linear regression are all about the error term]{.underline} (you will learn more about this over the coming weeks).
+:::
+:::
+
+The linear regression model defines the relationship between a continuous outcome and a single covariate, by assuming that the conditional mean of the outcome is a linear function of the covariate.
+
+::: {.column-margin .notation}
+**Notation used in this unit**
+
+Greek letters are population values; Latin letters or a hat ($\hat{\ }$) are estimates from the sample.
+
+Population $\rightarrow$ sample:
+
+- **Line:** $\text{E}(Y\mid x)=\beta_0+\beta_1x$ $\rightarrow$ $\hat Y=b_0+b_1x$
+- **Means:** $\text{E}(Y)$ $\rightarrow$ $\bar Y$
+- **Coefficients:** $\beta$ $\rightarrow$ $\hat\beta$ or $b$
+- **Error:** $\varepsilon$ (error) $\rightarrow$ $e$ or $\hat\varepsilon$ (residual)
+- **Error variance:** $\sigma^2$ $\rightarrow$ $\hat\sigma^2$, $s^2$ or MSE
+
+`<button type="button" class="popup-link" data-bs-toggle="modal" data-bs-target="#notation-modal">See the notation on a graph</button>`{=html}
+:::
+
+<!-- Notation pop-up (web page only), opened by the button in the margin box above.
+     The figure is drawn by images/notation-graph.py. -->
+::::::: {.content-visible when-format="html"}
+:::::: {#notation-modal .modal .fade .ds-modal tabindex="-1" aria-labelledby="notation-modal-title" aria-hidden="true"}
+::::: {.modal-dialog .modal-lg .modal-dialog-scrollable}
+:::: {.modal-content}
+```{=html}
+<div class="modal-header"><h2 class="modal-title" id="notation-modal-title">Notation on a graph</h2>
+<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+```
+::: {.modal-body}
+![](images/notation-graph.svg){.notation-graph fig-alt="Scatterplot with a dashed true line and a solid fitted line. One highlighted observation y_i at x_i has an orange vertical segment down to the true line, labelled error epsilon_i, and a shorter blue segment down to the fitted line, labelled residual e_i. The intercepts beta_0 and b_0 are marked on the Y axis."}
+
+Greek letters are population values; Latin letters or a hat ($\hat{\ }$) are estimates from the sample. The data in the graph are made up, so that the true line can be drawn: with real data we never know it.
+
+- **Line:** $\text{E}(Y\mid x)=\beta_0+\beta_1x$ $\rightarrow$ $\hat Y=b_0+b_1x$. The **true line** (dashed) joins the mean of $Y$ in the population at each value of $x$. The **fitted line** (green) is its estimate, calculated from the sample by least squares.
+- **Observation and fitted value:** $y_i$ is the outcome of observation $i$, whose covariate value is $x_i$. Its **fitted value** $\hat y_i=b_0+b_1x_i$ is the point on the fitted line at $x_i$.
+- **Means:** $\text{E}(Y)$ $\rightarrow$ $\bar Y$. The population mean of $Y$ and the sample mean that estimates it. $\text{E}(Y\mid x_i)$ is the population mean among those with covariate value $x_i$: the point on the true line.
+- **Coefficients:** $\beta$ $\rightarrow$ $\hat\beta$ or $b$. The intercept $\beta_0$ (where the true line meets the $Y$ axis, at $x=0$) and the slope $\beta_1$ (change in mean $Y$ per one-unit increase in $x$), estimated by $b_0$ and $b_1$.
+- **Error:** $\varepsilon$ (error) $\rightarrow$ $e$ or $\hat\varepsilon$ (residual). The **error** $\varepsilon_i=y_i-\text{E}(Y\mid x_i)$ is the vertical distance from the observation to the true line (orange); it can never be observed. The **residual** $e_i=y_i-\hat y_i$ is the vertical distance to the fitted line (blue), which we can calculate.
+- **Error variance:** $\sigma^2$ $\rightarrow$ $\hat\sigma^2$, $s^2$ or MSE. $\sigma^2$ is the variance of the errors, the spread of the points around the true line. It is estimated from the residuals by $\hat\sigma^2=\text{SSE}/(n-2)$, the mean squared error (MSE).
+:::
+::::
+:::::
+::::::
+:::::::
+
+The model can be written in terms of the **individual** observation or in terms of the **conditional mean**.
+
+**Individual:** the outcome of observation $i$ is
+
+$$
+Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma^2)
+$$
+
+Each person's outcome is the point on the line at their covariate value, $\beta_0 + \beta_1 x_i$, plus their own error $\varepsilon_i$, which pushes them above or below the line.
+
+**Conditional mean:** the mean of $Y$ among everyone in the population with covariate value $x$ is
+
+$$
+\text{E}(Y \mid x) = \beta_0 + \beta_1 x
+$$
+
+The second form follows from the first. Fix the covariate at $x$ and average $Y$ over everyone with that value: the line $\beta_0 + \beta_1 x$ is the same for all of them, and the errors average to zero because $\text{E}(\varepsilon_i) = 0$. So the line describes the **mean** outcome at each value of $x$, not the outcome of any one person.
+
+The two forms do not carry the same information. The conditional mean form only says where the mean is. The individual form also says how observations vary around that mean: with variance $\sigma^2$, the same at every $x$, and following a normal distribution. In SBP terms, $\text{E}(\text{SBP} \mid \text{age} = 65)$ is the mean SBP of all women aged 65, while $Y_i$ is the SBP of one particular woman aged 65, who may sit well above or below that mean.
+
+@fig-anatomy shows what each parameter means on the graph. The **error term** is the difference between an individual observation and the conditional mean at its covariate value, $\varepsilon_i = Y_i - \text{E}(Y \mid x_i)$. It matters because [the assumptions of linear regression are all about the error term]{.underline}, as you will see over the coming weeks.
+
+```{r}
+#| label: fig-anatomy
+#| fig-cap: !expr 'sprintf("Anatomy of the fitted line for SBP against age. The intercept is the mean SBP at age 0 (an extrapolation far outside the data, marked with a dashed line). The slope is the change in mean SBP for each one-year increase in age: here %.2f mmHg.", b[2])'
+#| fig-alt: "Fitted regression line extended back to age zero, with the intercept marked on the y axis and a right-angled triangle showing a 10-year run and the corresponding rise."
+x0 <- 60; run <- 10
+rise <- b[2] * run
+ggplot(hers_subset, aes(age, SBP)) +
+  geom_point(colour = rm1_grey, alpha = 0.35) +
+  geom_abline(intercept = b[1], slope = b[2], colour = rm1_green,
+              linewidth = 1.2, linetype = "dashed") +
+  geom_smooth(method = "lm", se = FALSE, formula = y ~ x,
+              colour = rm1_green, linewidth = 1.4) +
+  annotate("point", x = 0, y = b[1], size = 4, colour = rm1_orange) +
+  annotate("label", x = 3, y = b[1] + 12, hjust = 0, colour = rm1_orange,
+           label = sprintf("Intercept b0 = %.0f mmHg\n(mean SBP at age 0)", b[1])) +
+  annotate("segment", x = x0, xend = x0 + run,
+           y = b[1] + b[2] * x0, yend = b[1] + b[2] * x0,
+           colour = rm1_blue, linewidth = 1) +
+  annotate("segment", x = x0 + run, xend = x0 + run,
+           y = b[1] + b[2] * x0, yend = b[1] + b[2] * (x0 + run),
+           colour = rm1_blue, linewidth = 1) +
+  annotate("text", x = x0 + run / 2, y = b[1] + b[2] * x0 - 6,
+           label = "10 years", colour = rm1_blue) +
+  annotate("label", x = x0 - 1, y = b[1] + b[2] * (x0 + run) + 14,
+           hjust = 1, colour = rm1_blue,
+           label = sprintf("rise = 10 × b1\n= %.1f mmHg", rise)) +
+  scale_x_continuous(limits = c(0, 85), breaks = seq(0, 80, 10)) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")
+```
+
+::: {.concept-video name="line-of-means" title="What the regression line describes"}
+:::
+
+@fig-error shows what the model says about the data. At every age there is a whole population of women, and the line passes through the **mean** SBP of the women of that age. The error $\varepsilon_i$ is how far one woman sits from the mean for her age. The model also assumes that, at every age, SBP varies around the line with the same spread $\sigma$; for tests and confidence intervals in small samples, we also assume that this variation follows a normal distribution (Module 2).
+
+```{r}
+#| label: fig-error
+#| fig-cap: "The regression line gives the mean SBP at each age. The error $\\varepsilon_i$ is the vertical distance from an observation to the line: how far one woman sits from the mean SBP of women her age."
+#| fig-alt: "Scatterplot of SBP against age with the fitted regression line; one point is highlighted with a vertical segment to the line labelled epsilon i."
+pt <- hers_subset[which.max(resid(fit)), ]
+ggplot(hers_subset, aes(age, SBP)) +
+  geom_point(colour = rm1_grey, alpha = 0.3) +
+  geom_abline(intercept = b[1], slope = b[2], colour = rm1_green, linewidth = 1.2) +
+  geom_segment(data = pt, aes(xend = age, yend = b[1] + b[2] * age),
+               colour = rm1_blue, linewidth = 1) +
+  geom_point(data = pt, colour = rm1_blue, size = 3) +
+  annotate("text", x = pt$age + 1, y = (pt$SBP + b[1] + b[2] * pt$age) / 2,
+           label = "epsilon[i]", parse = TRUE, hjust = 0, size = 6, colour = rm1_blue) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")
+```
+
+Section 1.3 shows how the line is fitted to data, and how to fit this model in R and Stata and read the output.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q1 <- c("The mean SBP of women aged 0",
+        answer = "The change in mean SBP for each one-year increase in age",
+        "The change in an individual woman's SBP as she ages one year",
+        "The correlation between age and SBP")
+why1 <- c("That is $\\beta_0$, the intercept. Age 0 is also far outside the data (ages 45 to 79), so here the intercept has no practical meaning.",
+          "$\\beta_1$ is the slope: the difference in mean SBP between groups of women whose ages differ by one year.",
+          "Each woman was measured once, so the model compares the mean SBP of different women at different ages. It says nothing about how one woman's SBP changes as she ages; that would need repeated measurements on the same women.",
+          "Correlation has no units and lies between −1 and 1. $\\beta_1$ is in mmHg per year. The two are related, $\\hat\\beta_1 = r\\, s_y / s_x$, but they are not the same thing.")
+cat("**1.** In the model $\\text{E}(\\text{SBP}) = \\beta_0 + \\beta_1 \\times \\text{age}$, what does $\\beta_1$ represent?", quiz_mcq(q1, why1))
+
+q2 <- c("The residual $e_i$", answer = "The error $\\varepsilon_i$", "The fitted value $\\hat Y_i$")
+why2 <- c("The residual $e_i = Y_i - \\hat Y_i$ uses the *fitted* line, which we estimate from the data, so we can always calculate it.",
+          "The error $\\varepsilon_i = Y_i - (\\beta_0 + \\beta_1 x_i)$ is the distance to the *true* line, and $\\beta_0$, $\\beta_1$ are unknown. The residual is our estimate of it.",
+          "The fitted value $\\hat Y_i = \\hat\\beta_0 + \\hat\\beta_1 x_i$ uses the estimated coefficients, so it comes straight from the data.")
+cat("\n\n**2.** Which quantity can never be calculated from data, because it depends on the true population line?", quiz_mcq(q2, why2))
+
+cat("\n\n**Q.** ", "In the model $Y_i = \\beta_0 + \\beta_1 x_i + \\varepsilon_i$, what is the error $\\varepsilon_i$?", quiz_mcq(c(answer = "The distance between woman $i$'s SBP and the population mean SBP for women of her age", "The distance between woman $i$'s SBP and the fitted line", "The measurement error of the blood pressure device"), c("The error is measured from the true population line, which we never see. Its estimate from the fitted line is the residual $e_i$.", "That is the residual $e_i = Y_i - \\hat Y_i$, the sample estimate of the error.", "Measurement error is only part of it. $\\varepsilon_i$ includes all the reasons a woman differs from the mean for her age.")), sep = "")
+```
+
+:::::

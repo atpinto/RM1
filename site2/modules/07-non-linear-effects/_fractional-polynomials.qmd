@@ -1,0 +1,67 @@
+<!-- Section 7.4 of Module 7: Non-linear effects and the bootstrap. Included by fractional-polynomials.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A **fractional polynomial** uses one or two powers of $x$ chosen from $\{-2, -1, -0.5, 0, 0.5, 1, 2, 3\}$, where power 0 means $\log x$. It gives smooth, global curves that are easy to write down.
+:::
+
+Royston and Altman (1994) proposed replacing $\beta_1 x$ with a combination of powers of $x$. A first-degree fractional polynomial (FP1) has one term, $\beta_1 x^{p}$; a second-degree one (FP2) has two, $\beta_1 x^{p_1} + \beta_2 x^{p_2}$. When a power repeats, the second term is multiplied by $\log x$. For example, powers $(0, 1)$ give $\beta_1 \log x + \beta_2 x$, and powers $(2, 2)$ give $\beta_1 x^2 + \beta_2 x^2 \log x$. The powers are chosen by fitting all the combinations and keeping the best (the one with the smallest residual sum of squares). Because they need $\log x$ and negative powers, the covariate must be positive.
+
+```{r}
+#| label: fig-fp
+#| fig-cap: "Comparing the curves fitted so far to the triceps data by AIC (Module 8: smaller is better). The best FP2 has powers (3, 3). For these data the spline wins clearly: the curve has a dip and a plateau that need local flexibility."
+#| fig-alt: "Horizontal bar chart of AIC. Linear about 661, FP2 about 596, cubic about 569, hand-placed knots about 619, 4-knot spline at the default percentiles about 483, the lowest."
+#| fig-height: 2.8
+#| out-width: "75%"
+ad <- data.frame(model = c("Straight line", sprintf("FP2, powers (%g, %g)", fp2_best$p1, fp2_best$p2), "Cubic polynomial",
+                           "RCS, knots 10, 20, 35, 45", "RCS, 4 default knots"),
+                 aic = aics[c("linear", "fp2", "cubic", "manual", "rcs4")])
+ad$model <- factor(ad$model, levels = ad$model[order(-ad$aic)])
+ggplot(ad, aes(aic, model)) + geom_col(fill = rm1_blue, width = 0.6) +
+  geom_text(aes(label = round(aic)), hjust = -0.15, size = 3.6) +
+  scale_x_continuous(expand = expansion(mult = c(0, 0.12))) + labs(x = "AIC", y = NULL)
+```
+
+Fractional polynomials are fitted by `fp` (and `mfp` for several covariates) in Stata, and by the `mfp` package in R. We don't go further here: think of them as one more tool, useful when you want a smooth global curve that you can write as a formula. Splines and fractional polynomials are not rivals. Splines are better for local features like the triceps dip; fractional polynomials often suit smooth monotone trends.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| eval: false
+#| code-fold: false
+# install.packages("mfp")
+library(mfp)
+# fp(age, df = 4): search all FP2 curves (2 powers = 4 degrees of freedom)
+fit.fp <- mfp(logthick ~ fp(age, df = 4), data = triceps)
+summary(fit.fp)
+```
+
+## Stata
+
+```{stata}
+*| eval: false
+* Search all FP2 curves in age and fit the best one
+fp <age>, dimension(2): regress logthick <age>
+fp plot, residuals(none)
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+.qo <- c("$\\beta_1 x^2 + \\beta_2 x^2$", answer = "$\\beta_1 x^2 + \\beta_2 x^2 \\log x$", "$\\beta_1 x^2 + \\beta_2 x^4$")
+.qw <- c("That is just one term; when a power repeats, the second term is multiplied by $\\log x$.",
+         "Repeated powers give $x^p$ and $x^p \\log x$.",
+         "Powers are chosen from $\\{-2, -1, -0.5, 0, 0.5, 1, 2, 3\\}$, and 4 isn't one of them.")
+cat("\n\n**Q.** ", "An FP2 with powers $(2, 2)$ is...", quiz_mcq(.qo, .qw), sep = "")
+.qo <- c(answer = "Because the candidate powers include $\\log x$ and negative powers", "Because least squares needs positive covariates", "Because fractional polynomials only describe increasing curves")
+.qw <- c("$\\log x$ and $x^{-1}$ aren't defined at or below 0. A shift (for example, adding 1) is used when needed.",
+         "Least squares works with any covariate values.",
+         "FPs can describe decreasing and U-shaped curves.")
+cat("\n\n**Q.** ", "Why must the covariate be positive for a fractional polynomial?", quiz_mcq(.qo, .qw), sep = "")
+```
+:::::

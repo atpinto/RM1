@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Least squares in matrix form · RM1 Module 5</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; ols.matrix()&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#least-squares">&larr; back to Module 5, §2</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* Least squares in matrix form: from the sum of squares to the normal
+   equations, beta-hat = (X'X)^-1 X'Y, its mean and variance, and the hat
+   matrix. Numbers: the 7-point test_data example (xx, yy). */
+const STEPS = [
+  [ ["c", "> loading model ..."],
+    ["e", "Y = Xβ + ε,     Y: n×1,   X: n×(p+1),   β: (p+1)×1,   ε ~ (0, σ²Iₙ)"],
+    ["c", "> goal: the β that makes the residuals as small as possible, for any number of covariates."] ],
+
+  [ ["h", "// STEP 1 · the sum of squares as a matrix product"],
+    ["e", "S(β) = Σ (yᵢ − xᵢ'β)²  =  (Y − Xβ)'(Y − Xβ)"],
+    ["e", "     = Y'Y − β'X'Y − Y'Xβ + β'X'Xβ"],
+    ["c", "// β'X'Y is a 1×1 number, so it equals its transpose Y'Xβ"],
+    ["r", "S(β) = Y'Y − 2Y'Xβ + β'(X'X)β", true] ],
+
+  [ ["h", "// STEP 2 · two rules for differentiating with respect to a vector"],
+    ["e", "∂(a'β)/∂β = a                    (a linear combination)"],
+    ["e", "∂(β'Aβ)/∂β = (A + A')β = 2Aβ     (when A is symmetric)"],
+    ["c", "// X'X is symmetric: (X'X)' = X'X"] ],
+
+  [ ["h", "// STEP 3 · differentiate and set to zero"],
+    ["e", "∂S/∂β = 0 − 2X'Y + 2X'Xβ"],
+    ["e", "−2X'Y + 2X'Xβ̂ = 0"],
+    ["r", "X'X β̂ = X'Y        ← the normal equations", true] ],
+
+  [ ["h", "// STEP 4 · solve"],
+    ["e", "multiply both sides on the left by (X'X)⁻¹"],
+    ["r", "β̂ = (X'X)⁻¹ X'Y", true],
+    ["c", "// needs (X'X)⁻¹ to exist: n ≥ p + 1 and no column of X a linear combination of the others"] ],
+
+  [ ["h", "// STEP 5 · run it on test_data (n = 7, one covariate)"],
+    ["e", "X'X = │   7    179 │      X'Y = │   840 │\n      │ 179   5967 │            │ 23503 │"],
+    ["e", "det = 7×5967 − 179² = 9728"],
+    ["e", "(X'X)⁻¹ = (1/9728) │ 5967  −179 │  =  │  0.6134  −0.0184 │\n                   │ −179     7 │     │ −0.0184   0.00072│"],
+    ["r", "β̂₀ = (5967×840 − 179×23503)/9728 = 82.78\nβ̂₁ = (−179×840 + 7×23503)/9728  = 1.456", true],
+    ["c", "> same as lm(yy ~ xx)  ✓"] ],
+
+  [ ["h", "// STEP 6 · β̂ is unbiased"],
+    ["e", "β̂ = (X'X)⁻¹X'(Xβ + ε) = β + (X'X)⁻¹X'ε"],
+    ["e", "E(β̂) = β + (X'X)⁻¹X' E(ε) = β + 0"],
+    ["r", "E(β̂) = β", true] ],
+
+  [ ["h", "// STEP 7 · the variance-covariance matrix of β̂"],
+    ["e", "var(CY) = C var(Y) C'     with  C = (X'X)⁻¹X',   var(Y) = σ²Iₙ"],
+    ["e", "var(β̂) = (X'X)⁻¹X' · σ²Iₙ · X(X'X)⁻¹ = σ²(X'X)⁻¹(X'X)(X'X)⁻¹"],
+    ["r", "var(β̂) = σ²(X'X)⁻¹", true],
+    ["e", "test_data:  MSE = 141.43   →   SE(β̂₁) = √(141.43 × 0.00072) = 0.319"],
+    ["c", "> same as the Std. Error column  ✓"] ],
+
+  [ ["h", "// STEP 8 · fitted values and the hat matrix"],
+    ["e", "Ŷ = Xβ̂ = X(X'X)⁻¹X'Y = HY,      H = X(X'X)⁻¹X'"],
+    ["e", "H' = H        HH = X(X'X)⁻¹(X'X)(X'X)⁻¹X' = H"],
+    ["r", "H is symmetric and idempotent:  trace(H) = Σ hᵢᵢ = p + 1", true],
+    ["c", "// hᵢᵢ are the leverages from Module 3. test_data: they add up to 2."] ],
+
+  [ ["h", "// STEP 9 · residuals"],
+    ["e", "e = Y − Ŷ = (I − H)Y"],
+    ["e", "E(e) = (I − H)Xβ = Xβ − Xβ = 0          (because HX = X)"],
+    ["r", "var(e) = σ²(I − H)   →   var(eᵢ) = σ²(1 − hᵢᵢ)", true],
+    ["c", "// high-leverage points have smaller residual variance: that is why residuals are standardised"] ],
+
+  [ ["c", ""],
+    ["c", "> derivation complete. one formula, any number of covariates."] ]
+];
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>

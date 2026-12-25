@@ -1,0 +1,155 @@
+<!-- Section 5. of Extra: Matrix algebra for statisticians. Included by variance.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+$\text{var}(Y) = \Sigma$ collects all the variances (diagonal) and covariances (off-diagonal) of a random vector. The rule that drives regression theory is $\text{var}(AY + b) = A\Sigma A'$.
+:::
+
+### Definition
+
+The **variance-covariance matrix** (or just covariance matrix) of $Y$ is the $n \times n$ matrix
+
+$$
+\Sigma = \text{var}(Y) = \text{E}\big[(Y - \mu)(Y - \mu)'\big] = \text{E}(YY') - \mu\mu', \qquad
+\Sigma_{ij} = \text{cov}(Y_i, Y_j), \quad \Sigma_{ii} = \text{var}(Y_i).
+$$
+
+$(Y - \mu)(Y - \mu)'$ is an outer product: an $n \times n$ matrix whose $(i, j)$ element is $(Y_i - \mu_i)(Y_j - \mu_j)$. Taking expectations element by element gives the covariances. $\Sigma$ is symmetric and positive semi-definite. If the $Y_i$ are uncorrelated with common variance $\sigma^2$, $\Sigma = \sigma^2 I_n$: the regression assumption $\varepsilon \sim (0, \sigma^2 I)$.
+
+The **correlation matrix** rescales $\Sigma$ by the standard deviations. With $D = \text{diag}(\sqrt{\Sigma_{11}}, \dots, \sqrt{\Sigma_{nn}})$, $R = D^{-1}\Sigma D^{-1}$ has 1s on the diagonal and the correlations off it. The **covariance between two random vectors** $Y$ ($n \times 1$) and $W$ ($m \times 1$) is the $n \times m$ matrix $\text{cov}(Y, W) = \text{E}\big[(Y - \text{E}Y)(W - \text{E}W)'\big]$; $\text{var}(Y) = \text{cov}(Y, Y)$.
+
+### The rules
+
+For fixed $A$, $B$, $a$ and $b$:
+
+$$
+\boxed{\text{var}(AY + b) = A\Sigma A'} \qquad
+\text{var}(a'Y) = a'\Sigma a \qquad
+\text{cov}(AY, BY) = A\Sigma B' \qquad
+\text{cov}(AY, BW) = A\,\text{cov}(Y, W)\,B'.
+$$
+
+The first one is a three-line proof: $AY + b - \text{E}(AY + b) = A(Y - \mu)$, so $\text{var}(AY + b) = \text{E}\big[A(Y - \mu)(Y - \mu)'A'\big] = A\,\text{E}\big[(Y - \mu)(Y - \mu)'\big]A' = A\Sigma A'$, using $(AB)' = B'A'$ and the linearity rule of §4. Adding a constant $b$ shifts the mean and leaves the variance alone. For sums of random vectors, $\text{var}(Y + W) = \text{var}(Y) + \text{var}(W) + \text{cov}(Y, W) + \text{cov}(W, Y)$.
+
+With $A$ a single row $a'$, the rule gives the variance of any linear combination. For two variables and $a = (1, -1)'$:
+
+$$
+\text{var}(Y_1 - Y_2) = \begin{bmatrix} 1 & -1 \end{bmatrix}\begin{bmatrix} \sigma_1^2 & \sigma_{12} \\ \sigma_{12} & \sigma_2^2 \end{bmatrix}\begin{bmatrix} 1 \\ -1 \end{bmatrix} = \sigma_1^2 + \sigma_2^2 - 2\sigma_{12},
+$$
+
+the formula behind `lincom` and the comparisons of coefficients in Modules 4 and 5.
+
+### Try it: the $\text{var}(AY)$ explorer
+
+Set the standard deviations and the correlation of $Y = (Y_1, Y_2)'$, then choose a matrix $A$. The left panel shows 400 draws of $Y$; the right panel shows the same draws after multiplying each one by $A$. The ellipses mark where 95% of a normal distribution with covariance matrix $\Sigma$ (left) and $A\Sigma A'$ (right) falls, and the sample covariance of the transformed draws below the plots should be close to $A\Sigma A'$.
+
+```{=html}
+<link rel="stylesheet" href="../../assets/diag-widgets.css">
+<div class="covw" role="group" aria-label="Variance of a linear transformation explorer">
+  <svg role="img" aria-label="Two scatter plots: draws of Y with their 95% ellipse, and the same draws transformed by A with the ellipse of A Sigma A transpose"></svg>
+  <div class="covw-ctl">
+    <label>SD of Y₁: <span data-v="s1"></span><input type="range" data-c="s1" min="0.5" max="3" step="0.1" value="1"></label>
+    <label>SD of Y₂: <span data-v="s2"></span><input type="range" data-c="s2" min="0.5" max="3" step="0.1" value="1"></label>
+    <label>corr(Y₁, Y₂): <span data-v="r"></span><input type="range" data-c="r" min="-0.95" max="0.95" step="0.05" value="0.5"></label>
+  </div>
+  <div class="covw-a">
+    <span>A =</span>
+    <span class="covw-agrid">
+      <input type="number" data-c="a11" step="0.5" min="-3" max="3" value="1" aria-label="A row 1 column 1">
+      <input type="number" data-c="a12" step="0.5" min="-3" max="3" value="1" aria-label="A row 1 column 2">
+      <input type="number" data-c="a21" step="0.5" min="-3" max="3" value="1" aria-label="A row 2 column 1">
+      <input type="number" data-c="a22" step="0.5" min="-3" max="3" value="-1" aria-label="A row 2 column 2">
+    </span>
+    <button type="button" class="covw-btn" data-preset="1,0,0,1">identity</button>
+    <button type="button" class="covw-btn" data-preset="1,1,1,-1">sum and difference</button>
+    <button type="button" class="covw-btn" data-preset="0.5,0.5,0,1">mean of the two, and Y₂</button>
+    <button type="button" class="covw-btn" data-preset="2,0,0,0.5">rescale</button>
+    <button type="button" class="covw-btn" data-preset="1,2,0.5,1">singular</button>
+    <button type="button" class="covw-btn" data-resample>new draws</button>
+  </div>
+  <div class="covw-out" data-r="out"></div>
+</div>
+<script src="../../assets/matrix-widgets.js"></script>
+```
+
+Things to try:
+
+1. With "sum and difference" and equal SDs, make the correlation positive, then negative. $\text{var}(Y_1 + Y_2)$ and $\text{var}(Y_1 - Y_2)$ swap places, and $\text{cov}(Y_1 + Y_2, Y_1 - Y_2) = \sigma_1^2 - \sigma_2^2$ is zero whatever the correlation: the sum and the difference of two variables with equal variances are uncorrelated.
+2. Choose "mean of the two, and $Y_2$". The variance of $(Y_1 + Y_2)/2$ is $\tfrac14(\sigma_1^2 + \sigma_2^2 + 2\sigma_{12})$: averaging helps less when the two are positively correlated.
+3. Choose "singular". The second row of $A$ is half the first, $\det(A) = 0$ and every transformed point lands on a line. $A\Sigma A'$ is singular too, the situation of a design matrix without full rank.
+
+### Two classical results
+
+**The variance of the sample mean.** With $Y_1, \dots, Y_n$ uncorrelated with variance $\sigma^2$, $\Sigma = \sigma^2 I$ and
+
+$$
+\text{var}(\bar Y) = \text{var}\big(\tfrac1n 1'Y\big) = \tfrac1n 1' (\sigma^2 I) 1 \tfrac1n = \frac{\sigma^2\, 1'1}{n^2} = \frac{\sigma^2}{n}.
+$$
+
+**The mean and the deviations are uncorrelated.** The deviations are $CY$, so $\text{cov}(\bar Y, CY) = \tfrac1n 1'(\sigma^2 I)C' = \tfrac{\sigma^2}{n}(C1)' = 0$, because $C1 = 0$. With normal data this means $\bar Y$ and $s^2$ are independent (§7), which is what makes the $t$ statistic work.
+
+The same steps give the variance of the least squares estimator, the covariance between $\hat\beta$ and the residuals, and the variance of the residuals:
+
+$$
+\text{var}(\hat\beta) = (X'X)^{-1}X'(\sigma^2I)X(X'X)^{-1} = \sigma^2(X'X)^{-1}, \quad
+\text{cov}(\hat\beta, e) = (X'X)^{-1}X'(\sigma^2I)(I - H) = 0, \quad
+\text{var}(e) = \sigma^2(I - H).
+$$
+
+The middle one uses $X'(I - H) = X' - X'H = 0$.
+
+### Checking the rule by simulation
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+set.seed(2026)
+Sigma <- matrix(c(4, 3,
+                  3, 9), 2, byrow = TRUE)       # var(Y1) = 4, var(Y2) = 9, cov = 3
+A <- matrix(c(1, 1,
+              1, -1), 2, byrow = TRUE)          # sum and difference
+
+# Simulate 100,000 draws of Y with the Cholesky factor: Y = L Z with Z standard normal
+L <- t(chol(Sigma))                             # lower triangular, L %*% t(L) = Sigma
+Z <- matrix(rnorm(2 * 1e5), nrow = 2)
+Y <- L %*% Z                                    # each column is one draw of Y
+AY <- A %*% Y
+
+A %*% Sigma %*% t(A)                            # the rule
+cov(t(AY)) |> round(2)                          # the simulation agrees
+```
+
+## Stata
+
+```{stata}
+*| collapse: true
+clear
+set seed 2026
+matrix Sigma = (4, 3 \ 3, 9)
+drawnorm y1 y2, n(100000) cov(Sigma)            // 100,000 draws of Y
+generate s = y1 + y2                            // first row of A
+generate d = y1 - y2                            // second row of A
+correlate s d, covariance                       // compare with A*Sigma*A'
+mata: A = (1, 1 \ 1, -1); A * st_matrix("Sigma") * A'
+```
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("**8.** $\\text{var}(Y_1) = 4$, $\\text{var}(Y_2) = 9$ and $\\text{cov}(Y_1, Y_2) = 3$. What is $\\text{var}(2Y_1 - Y_2)$?",
+    quiz_num(13, tol = 0,
+             why = "$a = (2, -1)'$: $a'\\Sigma a = 2^2 \\times 4 + (-1)^2 \\times 9 + 2 \\times 2 \\times (-1) \\times 3 = 16 + 9 - 12 = 13$."))
+q9 <- c("$\\sigma^2 I_n$", answer = "$\\sigma^2(I - H)$", "$\\sigma^2 H$")
+why9 <- c("The errors $\\varepsilon$ have variance $\\sigma^2 I$, but the residuals are $e = (I - H)Y$, which mixes the observations.",
+          "$\\text{var}((I - H)Y) = (I - H)\\sigma^2 I(I - H)' = \\sigma^2(I - H)$, since $I - H$ is symmetric and idempotent. So $\\text{var}(e_i) = \\sigma^2(1 - h_{ii})$ and residuals are correlated with each other.",
+          "$\\sigma^2 H$ is the variance of the fitted values $\\hat Y = HY$.")
+cat("\n\n**9.** What is the variance-covariance matrix of the residual vector $e = (I - H)Y$, when $\\text{var}(Y) = \\sigma^2 I$?", quiz_mcq(q9, why9))
+```
+:::::

@@ -1,0 +1,408 @@
+<!-- Section 2.4 of Module 2 (transformations, including the log): Checking assumptions. Included by transformations.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+When the residuals show curvature, fanning or skew, re-expressing the outcome on another scale ($Y^2$, $\sqrt{Y}$, $\log Y$, $-1/Y$) can fix all three at once. Choose the transformation from the shape of the problem, check the residuals again on the new scale, and remember that the coefficients are now on that scale.
+
+After logging the outcome, $\log Y = \beta_0 + \beta_1 x$, the slope acts **multiplicatively**: a one-unit increase in $x$ multiplies the **geometric mean** of $Y$ by $e^{\beta_1}$. When both are logged, $\log Y = \beta_0 + \beta_1 \log x$, doubling $x$ multiplies the geometric mean of $Y$ by $2^{\beta_1}$, and a $k$-fold change multiplies it by $k^{\beta_1}$.
+:::
+
+::: {.column-margin .reading}
+**Optional reading:** Book sections 4.7.5 to 4.7.6 (pp. 128–130), for another way of explaining log-transformed results, as percentage changes.
+:::
+
+Transformations are one remedy for violated assumptions. They help most when the outcome, a covariate, or both are strongly **skewed**, as many clinical measurements are (length of hospital stay, survival times, many serum markers). Skew is not itself a violation, since the assumption is about the residuals, but a skewed outcome often produces non-normal residuals, non-constant variance and a curved relationship all at once.
+
+```{r}
+#| label: fig-skewed
+#| fig-cap: "A simulated right-skewed outcome (n = 80). The relationship is not a straight line, the residuals fan out, and their distribution has a long right tail."
+#| fig-subcap:
+#|   - "Data and fitted line"
+#|   - "Residuals vs fitted"
+#|   - "Histogram of residuals"
+#| fig-alt: "Three plots: a scatterplot where Y increases steeply and spreads out as x increases, a residual plot that fans out, and a right-skewed histogram of residuals."
+#| layout-ncol: 3
+#| fig-width: 3.6
+#| fig-height: 3.3
+fit_sim <- lm(y ~ x, data = sim)
+ggplot(sim, aes(x, y)) + geom_point(colour = rm1_blue, alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#c0392b") + labs(y = "Y")
+ggplot(data.frame(f = fitted(fit_sim), r = resid(fit_sim)), aes(f, r)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(colour = rm1_blue, alpha = 0.6) + labs(x = "Fitted value", y = "Residual")
+ggplot(data.frame(r = resid(fit_sim)), aes(r)) +
+  geom_histogram(bins = 15, fill = rm1_blue, alpha = 0.5, colour = "white") + labs(x = "Residual", y = "Count")
+```
+
+All three problems come from the outcome itself: $Y$ is heavily right-skewed. A **transformation** re-expresses $Y$ on a scale where the relationship is a straight line with an even band of residuals. We then fit the familiar linear regression on that scale. The question is which scale.
+
+### The ladder of powers
+
+Most useful transformations of a positive outcome belong to one family, the powers $Y^p$. John Tukey arranged them as a **ladder**:
+
+| Power $p$ | Transformation | What it does to the values |
+|:---------:|:--------------:|----------------------------|
+| 2 | $Y^2$ | stretches the large values |
+| 1 | $Y$ | nothing (no transformation) |
+| ½ | $\sqrt{Y}$ | pulls in the large values a little |
+| 0 | $\log Y$ | pulls them in more |
+| −1 | $-1/Y$ | pulls them in a lot |
+
+: The ladder of powers. The log takes the place of $Y^0$, which would make every value 1. {#tbl-ladder}
+
+Moving **down** the ladder ($p < 1$) pulls in a long right tail, and it also evens out a spread that grows with the mean. Moving **up** ($p > 1$) does the opposite and is used for left skew. The further a rung is from $p = 1$, the stronger the effect. The minus sign in $-1/Y$ is there only to keep the values in the same order ($1/Y$ reverses it), so a positive slope still means that $Y$ increases with $x$; it does not change the fit.
+
+The simulated data above show how the rungs compare. Each step down the ladder evens out the spread a little more, until one step goes too far.
+
+```{r}
+#| label: fig-ladder
+#| fig-cap: "Residuals against fitted values for the simulated data of @fig-skewed, with the outcome on four rungs of the ladder. On the original scale the residuals fan out; $\\sqrt{Y}$ helps but does not go far enough; $\\log Y$ gives an even band; $-1/Y$ goes too far, and the residuals now fan the other way."
+#| fig-alt: "Four residual plots side by side. For Y the residuals fan out strongly to the right. For the square root of Y they still fan out, less. For log Y they form an even horizontal band. For minus one over Y they are spread widely on the left and squeezed on the right."
+#| fig-width: 10
+#| fig-height: 2.9
+rungs <- list("Y" = identity, "sqrt(Y)" = sqrt, "log(Y)" = log, "-1/Y" = function(v) -1 / v)
+ladder <- do.call(rbind, lapply(names(rungs), function(nm) {
+  f <- lm(rungs[[nm]](y) ~ x, data = sim)
+  data.frame(rung = nm, fitted = fitted(f), resid = resid(f))
+}))
+ladder$rung <- factor(ladder$rung, levels = names(rungs))
+ggplot(ladder, aes(fitted, resid)) +
+  geom_hline(yintercept = 0, linetype = "dashed", colour = "grey50") +
+  geom_point(colour = rm1_blue, alpha = 0.6) +
+  facet_wrap(~ rung, nrow = 1, scales = "free") +
+  labs(x = "Fitted value", y = "Residual")
+```
+
+### Matching the transformation to the problem
+
+The pattern in the data, and what the outcome measures, usually point to a rung of the ladder.
+
+| What you see | Typical outcomes | First transformation to try |
+|--------------|------------------|-----------------------------|
+| Right skew; the spread grows in proportion to the mean; effects are multiplicative | concentrations, costs, lengths of stay, many biomarkers | $\log Y$ (see [below](#log-outcome)) |
+| The variance grows in proportion to the mean | counts (cells, events, colonies) | $\sqrt{Y}$ |
+| Very strong right skew; $1/Y$ has a natural meaning | times to complete a task (whose reciprocal is a rate) | $-1/Y$ |
+| Left skew; the spread shrinks as the mean grows | scores bunched below their maximum | $Y^2$ |
+| A proportion between 0 and 1 | proportion of patients, of time | logit, $\log\{p/(1-p)\}$ (Module 9) |
+
+: Matching a transformation to the pattern in the data. {#tbl-match}
+
+The log is by far the most common, both because many biological quantities behave multiplicatively and because its results can be interpreted on the original scale. It is covered in detail [later in this section](#log-outcome).
+
+::::: {.activity .try-it .column-page-right}
+### Try it: choose a transformation {#try-transform}
+
+Pick how the data are simulated, then look at the outcome on each rung of the ladder. The fitted line, the residual plot and the normal quantile plot are recalculated every time. **New data** draws a fresh sample from the same scenario, and **Show the answer** tells you which scale the data were simulated on, along with the Box–Cox estimate explained in the box below.
+
+{{< include _transform-widget.qmd >}}
+
+Things to try:
+
+1. With *Spread grows with the mean*, start at $Y$ and go down the ladder one step at a time. Which step first gives an even band of residuals? What happens one step further?
+2. Choose *Counts*. Why are $\log Y$ and $-1/Y$ usually greyed out? Which rung works?
+3. Choose *Already fine* and press $\log Y$. What does a transformation do to data that did not need one?
+4. Set $n = 30$ and press **New data** a few times. How sure can you be about the right transformation from a small sample?
+5. Choose *Mystery data*, decide which transformation works best, then press **Reveal**.
+:::::
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Choosing the power from the data: Box–Cox (beyond RM1)
+
+Box and Cox (1964) suggested estimating the power from the data. Their family of transformations is
+$$
+Y^{(\lambda)} = \begin{cases} \dfrac{Y^\lambda - 1}{\lambda}, & \lambda \neq 0,\\[1ex] \log Y, & \lambda = 0, \end{cases}
+$$
+which is the ladder in a form that changes smoothly with $\lambda$: as $\lambda \to 0$, $(Y^\lambda - 1)/\lambda \to \log Y$. The **Box–Cox** method picks the $\lambda$ that makes the normal linear model fit best (the maximum likelihood estimate) and gives a confidence interval for it. It needs $Y > 0$.
+
+Use it as a guide, not as the answer. Round $\hat\lambda$ to a nearby rung that you can interpret, and check the residuals on that scale. A model for $Y^{0.37}$ is hard to explain to anyone.
+
+```{r}
+#| label: boxcox-tg
+#| include: false
+fit_tg <- lm(TG ~ BMI, data = hers_subset)
+bc_tg  <- MASS::boxcox(fit_tg, lambda = seq(-1, 1.5, 0.01), plotit = FALSE)
+lam_tg <- bc_tg$x[which.max(bc_tg$y)]
+ci_tg  <- range(bc_tg$x[bc_tg$y > max(bc_tg$y) - qchisq(0.95, 1) / 2])
+```
+
+For example, in `r dataset("hers_subset")` triglycerides (TG, mg/dL) are right-skewed. For the regression of TG on BMI, Box–Cox gives $\hat\lambda = `r sprintf("%.2f", lam_tg)`$ (95% CI `r sprintf("%.2f", ci_tg[1])` to `r sprintf("%.2f", ci_tg[2])`). The interval excludes 1, so some transformation down the ladder is supported. It contains ½ (the square root), and 0 (the log) is just below it.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| label: boxcox-plot
+#| fig-alt: "A curve with a single peak at lambda about 0.3. Dotted vertical lines mark the confidence interval from about 0 to about 0.6."
+#| fig-width: 5
+#| fig-height: 3.6
+# Read the data straight from the course data repository
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# Box-Cox for the regression of triglycerides on BMI
+# (boxcox() is in the MASS package, which comes with R)
+fit_tg <- lm(TG ~ BMI, data = hers_subset)
+MASS::boxcox(fit_tg, lambda = seq(-1, 1.5, 0.01))
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* Box-Cox for the regression of triglycerides on BMI (outcome transformed only).
+* The output gives the estimate of lambda (/theta) and likelihood ratio
+* tests of lambda = -1, 0 and 1.
+boxcox TG BMI
+```
+:::
+
+*Box–Cox profile log-likelihood for the regression of triglycerides on BMI. The peak is the estimate of $\lambda$; the dotted lines mark the 95% confidence interval.*
+
+```{r}
+#| label: tg-qq
+#| fig-alt: "Three normal quantile plots. For TG the points bend away from the line at both ends. For the square root of TG and for log TG the points lie close to the line."
+#| fig-width: 8
+#| fig-height: 2.9
+tg_rungs <- list("TG" = identity, "sqrt(TG)" = sqrt, "log(TG)" = log)
+tg_res <- do.call(rbind, lapply(names(tg_rungs), function(nm) {
+  r <- rstandard(lm(tg_rungs[[nm]](TG) ~ BMI, data = hers_subset))
+  data.frame(rung = nm, r = r)
+}))
+tg_res$rung <- factor(tg_res$rung, levels = names(tg_rungs))
+ggplot(tg_res, aes(sample = r)) +
+  stat_qq(colour = rm1_blue, alpha = 0.6) + stat_qq_line(colour = rm1_green, linewidth = 0.8) +
+  facet_wrap(~ rung, nrow = 1) +
+  labs(x = "Theoretical quantile", y = "Standardised residual")
+```
+
+*Normal quantile plots of the residuals from the regression of triglycerides on BMI, with the outcome on three scales. The right tail is too long for TG; the square root and the log both give residuals close to normal.*
+
+Here the square root and the log give very similar residuals. The log is usually the better choice in such a case, because its slope can be translated back to the original scale (see [Log-transforming the outcome](#log-outcome) below); the slope for $\sqrt{\text{TG}}$ cannot. Box–Cox is outside the scope of RM1; it is mentioned here for your interest.
+:::
+
+### Log-transforming the outcome {#log-outcome}
+
+The ladder above showed that for the simulated right-skewed outcome (@fig-skewed and @fig-ladder), $\log Y$ is the rung of the ladder that gives an even band of residuals. Taking logs removes the skew: on the log scale the relationship is a straight line with constant spread, so a linear regression of $\log Y$ on $x$ is appropriate.
+
+```{r}
+#| label: fig-after-log
+#| fig-cap: "The same simulated data before and after the log transformation. $Y$ is strongly right-skewed, $\\log Y$ is roughly symmetric, and $\\log Y$ has a straight-line relationship with $x$ with constant spread."
+#| fig-subcap:
+#|   - "Histogram of Y"
+#|   - "Histogram of log(Y)"
+#|   - "log(Y) against x"
+#| fig-alt: "Three plots: a histogram of Y with a long right tail, a roughly symmetric histogram of log Y, and a scatterplot of log Y against x showing a straight-line pattern with even spread."
+#| layout-ncol: 3
+#| fig-width: 3.6
+#| fig-height: 3.3
+ggplot(sim, aes(y)) +
+  geom_histogram(bins = 15, fill = rm1_blue, alpha = 0.5, colour = "white") + labs(x = "Y", y = "Count")
+ggplot(sim, aes(log(y))) +
+  geom_histogram(bins = 15, fill = rm1_blue, alpha = 0.5, colour = "white") + labs(x = "log(Y)", y = "Count")
+ggplot(sim, aes(x, log(y))) + geom_point(colour = rm1_blue, alpha = 0.6) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#c0392b") + labs(y = "log(Y)")
+```
+
+::::: {.activity .try-it .column-page-right}
+### Try it: take the log {#try-log}
+
+Press the button and watch the same 80 points move from $Y$ to $\log Y$. The fitted line, the residuals and their histogram are recalculated at every step.
+
+{{< include _log-widget.qmd >}}
+:::::
+
+#### Why logs work so often
+
+The log turns **multiplication into addition**. On the log scale 0.1, 1 and 10 become $-2.30$, $0$ and $2.30$: equally spaced, because each is 10 times the one before. Many biological processes are multiplicative (cell division, serial dilution of an assay), and sums of many small effects tend to be normally distributed. So a variable built up by multiplication is often close to normal on the log scale. Such a variable is called **log-normal**: $\log Y \sim N(\mu, \sigma^2)$.
+
+The same idea applies to the regression model. Every model so far has been **additive**, $\text{E}(Y) = \beta_0 + \beta_1 x$ (note the $+$). An outcome can instead have a **multiplicative** relationship with $x$ on its original scale; after taking logs, that relationship becomes additive and linear regression applies. The price is that the results need care when we translate them back to the original scale, as we show next.
+
+In this unit "log" means the natural logarithm ($\log_e$, or $\ln$). Any base works for fitting the model, because changing the base only rescales the logged values, but the interpretations below use $e$.
+
+::: {.callout-note}
+## Two kinds of mean
+- The **arithmetic mean** is the usual average: $\frac{1}{n}\sum_{i=1}^n Y_i$.
+- The **geometric mean** multiplies the values and takes the $n$-th root: $\text{GM}(Y) = \sqrt[n]{Y_1 Y_2 \cdots Y_n}$. Equivalently, it is the exponential of the mean of the logs.
+:::
+
+::: {.callout-tip collapse="true"}
+## Why the geometric mean? (optional)
+If the logged values $\log Y_1, \dots, \log Y_n$ are roughly symmetric, their sample mean is a natural summary on the log scale. Back-transforming it gives the sample geometric mean:
+$$
+e^{\frac{1}{n}\sum_{i=1}^n \log Y_i} = \Big(\prod_{i=1}^n Y_i\Big)^{1/n}.
+$$
+Because the logged values are roughly symmetric, this is also close to the sample median of $Y$. For a log-normal variable, $\text{GM}(Y) = e^{\text{E}[\log Y]} = e^{\mu}$.
+:::
+
+For a log-normal variable the **geometric mean**, $\text{GM}(Y) = e^{\text{E}[\log Y]} = e^{\mu}$ (the mean on the log scale, exponentiated), is a better summary than the arithmetic mean, which is pulled upwards by the long right tail. It is also the natural quantity for interpreting a regression of $\log Y$ on the original scale.
+
+#### Interpreting the slope
+
+After the transformation the model is $\log Y_i = \beta_0 + \beta_1 x_i + \varepsilon_i$, with $\varepsilon_i \sim N(0, \sigma^2)$. We fit it and check its assumptions exactly as before, using the residuals on the log scale. The mean of $\log Y$ at $x$ is $\text{E}[\log Y \mid x] = \beta_0 + \beta_1 x$, and exponentiating gives the geometric mean of $Y$ at $x$, $\text{GM}(Y \mid x) = e^{\beta_0 + \beta_1 x}$. Compare $x + 1$ with $x$:
+
+$$
+\frac{\text{GM}(Y \mid x+1)}{\text{GM}(Y \mid x)}
+= \frac{e^{\beta_0+\beta_1(x+1)}}{e^{\beta_0+\beta_1 x}}
+= e^{\beta_1}.
+$$
+
+::: {.say-it}
+**Write:** Each one-unit increase in x multiplies the geometric mean of Y by $e^{\beta_1}$.
+
+**Not:** Each one-unit increase in x increases the mean of Y by $e^{\beta_1}$.
+:::
+
+**Interpretation:** each one-unit increase in $x$ multiplies the geometric mean of $Y$ by $e^{\beta_1}$, a $100(e^{\beta_1}-1)\%$ change. For small $\beta_1$, $e^{\beta_1} \approx 1 + \beta_1$, so $\beta_1 = 0.05$ means roughly a 5% higher geometric mean per unit of $x$.
+
+In the simulated example, $\hat\beta_1 = `r sprintf("%.2f", b_sim)`$ and $e^{\hat\beta_1} = `r sprintf("%.2f", exp(b_sim))`$. Here $x$ runs from 0 to 1, so "one unit" is the whole range. A 0.1-unit increase is more useful: it multiplies the geometric mean of $Y$ by $e^{0.1 \times `r sprintf("%.2f", b_sim)`} = `r sprintf("%.2f", exp(0.1 * b_sim))`$, about `r round(100 * (exp(0.1 * b_sim) - 1))`% higher.
+
+**Watch the derivation** (1 minute): from $\log Y$ to the geometric mean, $e^{\beta_1}$ and $2^{\beta_1}$, step by step, with the numbers from this module.
+
+```{=html}
+<div class="ratio ratio-16x9 mb-3"><video src="videos/log-regression.mp4" controls preload="none" playsinline poster="videos/log-regression-poster.jpg" title="Interpreting the slope after a log transformation" style="background:#000"><track kind="captions" src="videos/log-regression.vtt" srclang="en" label="English"></video></div>
+```
+
+### Log-transforming the outcome and the covariate {#log-both}
+
+`r dataset("brain_all")` has the average body weight (kg) and brain weight (g) of 62 mammal species (Allison and Cicchetti, *Science*, 1976). Body weights range from `r signif(min(brain$bodywgt), 2)` kg to `r format(max(brain$bodywgt), big.mark = ",")` kg.
+
+```{r}
+#| label: fig-brain
+#| fig-cap: "Brain weight against body weight for 62 mammals. On the original scale (left) almost every species is crushed into the bottom-left corner by the two elephants. After logging both variables (right) the species spread out along a straight line."
+#| fig-subcap:
+#|   - "Original scale"
+#|   - "Both variables logged"
+#| fig-alt: "Left: a scatterplot with nearly all points in the bottom-left corner and two elephants far to the top right. Right: the same data on log scales, forming a clear straight-line pattern from mouse to elephant, with humans above the line."
+#| layout-ncol: 2
+#| fig-width: 4.6
+#| fig-height: 4
+lab <- subset(brain, animal %in% c("African elephant", "Man", "Mouse"))
+lab$animal[lab$animal == "Man"] <- "Human"
+ggplot(brain, aes(bodywgt, brainwgt)) +
+  geom_point(colour = rm1_blue, alpha = 0.6) +
+  geom_text(data = lab, aes(label = animal, hjust = ifelse(animal == "African elephant", 1.1, -0.15)),
+            vjust = -0.6, size = 3.3, colour = "grey25") +
+  labs(x = "Body weight (kg)", y = "Brain weight (g)")
+ggplot(brain, aes(log(bodywgt), log(brainwgt))) +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#c0392b") +
+  geom_point(colour = rm1_blue, alpha = 0.6) +
+  geom_text(data = lab, aes(label = animal, hjust = ifelse(animal == "African elephant", 1.1, -0.15)),
+            vjust = 1.4, size = 3.3, colour = "grey25") +
+  labs(x = "log(body weight in kg)", y = "log(brain weight in g)")
+```
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the data straight from the course data repository
+brain <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.csv")
+
+# Regress log brain weight on log body weight
+lm.brain <- lm(log(brainwgt) ~ log(bodywgt), data = brain)
+summary(lm.brain)
+
+# Back-transform: factor change in geometric mean brain weight
+# when body weight doubles, with its 95% confidence interval
+2^coef(lm.brain)["log(bodywgt)"]
+2^confint(lm.brain)["log(bodywgt)", ]
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/brain_all.dta", clear
+
+* Create the logged variables and fit the regression
+gen logbrain = log(brainwgt)
+gen logbody  = log(bodywgt)
+regress logbrain logbody
+
+* Back-transform: factor change in geometric mean brain weight
+* when body weight doubles, with its 95% confidence interval
+display 2^_b[logbody]
+display 2^(_b[logbody] - invttail(e(df_r), 0.025)*_se[logbody])
+display 2^(_b[logbody] + invttail(e(df_r), 0.025)*_se[logbody])
+```
+:::
+
+Adding a constant to $\log x$ multiplies $x$, so compare a species with twice the body weight:
+
+$$
+\frac{\text{GM}(Y \mid 2x)}{\text{GM}(Y \mid x)}
+= \frac{e^{\beta_0+\beta_1\log(2x)}}{e^{\beta_0+\beta_1\log x}}
+= \frac{e^{\beta_0}(2x)^{\beta_1}}{e^{\beta_0}x^{\beta_1}}
+= 2^{\beta_1}.
+$$
+
+The estimated slope is $\hat\beta_1 = `r sprintf("%.3f", b_brain)`$, so $2^{`r sprintf("%.3f", b_brain)`} = `r sprintf("%.2f", 2^b_brain)`$. The 95% confidence interval for $2^{\beta_1}$ comes from raising 2 to the power of the limits of the CI for $\beta_1$ (`r sprintf("%.3f", ci_brain[1])` to `r sprintf("%.3f", ci_brain[2])`).
+
+**Interpretation:** for each doubling of body weight, the geometric mean brain weight of mammals is `r sprintf("%.2f", 2^b_brain)` times as high, or `r round(100 * (2^b_brain - 1))`% higher (95% CI: `r sprintf("%.2f", 2^ci_brain[1])` to `r sprintf("%.2f", 2^ci_brain[2])` times).
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Do I need to transform $x$?
+Usually transforming $x$ matters less than transforming $Y$. The model takes the $x$ values as given and makes no assumption about their distribution, so there is no need for a symmetric $x$. This example is extreme. Very skewed $x$ values are undesirable for another reason, which you will meet in Module 3: one or two points far from the rest (here the elephants) can have a large influence on the fitted line.
+:::
+
+### Transforming $x$ instead
+
+Transforming the covariate changes the **shape** of the relationship, but not the spread or the distribution of the residuals around it. So:
+
+- a curve with an even band of residuals calls for a transformation of $x$, or a more flexible curve (polynomials and splines, Module 7);
+- fanning or skewed residuals call for a transformation of $Y$.
+
+Sometimes both are needed. Logging both the outcome and the covariate is common, as in the [brain-weight example](#log-both) above.
+
+### The price of a transformation
+
+- **Interpretation.** The coefficients are now on the new scale. "The mean of $\sqrt{Y}$ increases by 0.4 per year" means little to most readers. The log is the exception, which is one reason it is tried first.
+- **Back-transforming.** The mean of a transformed variable is not the transformed mean: $\left(\text{mean of } \sqrt{Y}\right)^2 \ne \text{mean of } Y$. A back-transformed prediction estimates something closer to the median of $Y$ than to its mean (for the log, the geometric mean; see [above](#log-outcome)).
+- **Zeros and negatives.** The log and $-1/Y$ need $Y > 0$. Adding a constant, $\log(Y + c)$, works, but the results depend on the choice of $c$.
+- **Check again.** A transformation fixes one problem and can create another. Always look at the residual plots on the new scale.
+- **Don't go fishing.** Choose the transformation from the residual plots and from what $Y$ measures, not by trying many and keeping the one with the smallest p-value.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q6 <- c(answer = "The square root, $\\sqrt{Y}$",
+        "The log, $\\log Y$",
+        "The reciprocal, $-1/Y$",
+        "The square, $Y^2$")
+why6 <- c("For counts the variance is often proportional to the mean, and the square root evens out exactly that kind of spread. It also works when some counts are 0.",
+          "The log evens out a spread that is proportional to the mean, which is stronger than this. And with some patients having no attacks, $\\log 0$ is undefined.",
+          "$-1/Y$ is undefined for the patients with 0 attacks, and it is far stronger than needed.",
+          "$Y^2$ moves up the ladder: it stretches the large values and would make the fanning worse.")
+cat("**8.** In a regression of the number of asthma attacks in a year on age, the residuals fan out and the variance of the counts is about equal to their mean. Some patients had no attacks. Which transformation of the outcome is the natural first try?", quiz_mcq(q6, why6))
+
+q7 <- c("Go further down the ladder, to $-1/Y$",
+        answer = "Step back up the ladder and try $\\sqrt{Y}$",
+        "Go back to $Y$: transformations cannot help these data")
+why7 <- c("The fan now opens the other way, so $\\log Y$ has already pulled in the large values too much. Going further down would make this worse.",
+          "On $Y$ the spread grew with the fitted values; on $\\log Y$ it shrinks. The right amount is in between, so $\\sqrt{Y}$ (between $Y$ and $\\log Y$ on the ladder) is the next thing to try.",
+          "The two plots fan in opposite directions, which suggests that a rung between them will give an even band.")
+cat("\n\n**9.** On the original scale the residuals fan out as the fitted values increase. After taking $\\log Y$ they fan the other way: the spread **decreases** as the fitted values increase. What next?", quiz_mcq(q7, why7))
+
+cat(sprintf("**10.** Using the brain-weight model ($\\hat\\beta_1 = %.3f$), by what factor is the geometric mean brain weight multiplied for a species with **10 times** the body weight? Give two decimal places.", b_brain),
+    quiz_num(round(10^b_brain, 2), tol = 0.02,
+             why = sprintf("A $k$-fold change in $x$ multiplies the geometric mean by $k^{\\beta_1}$, so $10^{%.3f} = %.2f$. A species 10 times as heavy is estimated to have a brain about %.1f times as heavy.",
+                           b_brain, 10^b_brain, 10^b_brain)))
+
+q9 <- c("Mean length of stay increases by 0.08 days per year of age",
+        answer = "The geometric mean length of stay is about 8% higher for each extra year of age",
+        "Length of stay is 8% higher for every patient who is one year older")
+why9 <- c("The model is for $\\log$(length of stay), so 0.08 is a change on the log scale. Back-transformed it acts multiplicatively, on the geometric mean.",
+          sprintf("$e^{0.08} = %.3f$, so each extra year multiplies the geometric mean by about 1.08: roughly 8%% higher. For a small slope, $e^{\\beta_1} \\approx 1 + \\beta_1$.", exp(0.08)),
+          "The model describes the geometric mean of groups of patients, not what happens to each individual patient.")
+cat("\n\n**11.** A regression of $\\log$(length of stay in days) on age (years) gives $\\hat\\beta_1 = 0.08$. Which interpretation is right?", quiz_mcq(q9, why9))
+```
+:::::

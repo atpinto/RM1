@@ -1,0 +1,63 @@
+<!-- Section 4.4 of Module 4: Multiple linear regression. Included by lincom.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Any comparison that can be written as a sum of coefficients times constants, $a'\beta$, can be estimated with a standard error, confidence interval and $p$-value: `lincom` in Stata, `glht()` in R.
+:::
+
+The model compares each activity category with the reference. Suppose we want to compare the much more active with the much less active. Since $\beta_7 = \mu_{\text{MMA}} - \mu_{\text{ref}}$ and $\beta_4 = \mu_{\text{MLA}} - \mu_{\text{ref}}$, the reference mean cancels:
+
+$$
+\beta_7 - \beta_4 = \mu_{\text{MMA}} - \mu_{\text{MLA}}.
+$$
+
+The estimate is easy: $`r f1(b[8])` - (`r f1(b[5])`) = `r f1(est_L)`$ mmHg. Its standard error is not $\text{SE}(\hat\beta_7) + \text{SE}(\hat\beta_4)$; it needs the covariance between the two estimates (Week 5 shows why). Software does this for you.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+#| message: false
+library(multcomp)                 # for glht()
+
+# One row with one entry per coefficient, in the order of coef(lm.multiple):
+# (Intercept) age BMI drinkany MLA SLA SMA MMA  ->  -1 x MLA + 1 x MMA
+names(coef(lm.multiple))
+comparison <- matrix(c(0, 0, 0, 0, -1, 0, 0, 1), nrow = 1)
+lincom <- glht(lm.multiple, linfct = comparison)
+summary(lincom)                   # estimate, SE and p-value
+confint(lincom)                   # 95% CI
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+quietly regress SBP age BMI i.drinkany ib3.physact
+* n.physact is the coefficient of category n: 5 = much more, 1 = much less active
+lincom 5.physact - 1.physact
+```
+:::
+
+Holding age, BMI and alcohol use constant, the much more active women had a mean SBP `r f1(abs(est_L))` mmHg lower than the much less active (95% CI from `r f1(abs(est_L - tq * se_L))` mmHg lower to `r f1(est_L + tq * se_L)` mmHg higher, `r p_is(p_L)`). The interval is wide and includes 0: no evidence of a difference. (Only 21 women were much less active and 35 much more active.)
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q3 <- c("$\\beta_6 + \\beta_7$", answer = "$\\beta_7 - \\beta_6$", "$\\beta_7 - \\beta_6 - \\beta_0$")
+why3 <- c("Adding them gives the sum of two differences from the reference, which isn't a comparison of two groups.",
+          "$\\beta_7 - \\beta_6 = (\\mu_{\\text{MMA}} - \\mu_{\\text{ref}}) - (\\mu_{\\text{SMA}} - \\mu_{\\text{ref}}) = \\mu_{\\text{MMA}} - \\mu_{\\text{SMA}}$. In Stata: `lincom 5.physact - 4.physact`.",
+          "The intercept is not involved: the reference mean cancels in the difference.")
+cat("**3.** Which combination gives the adjusted difference in mean SBP between the much more active and the **somewhat more** active?", quiz_mcq(q3, why3))
+
+cat("\n\n**4.** Using the estimates above, what is the estimated difference in mean SBP between the somewhat more active and the somewhat less active (somewhat more minus somewhat less)? Give one decimal place.",
+    quiz_num(round(b[7] - b[6], 1), tol = 0.06,
+             why = sprintf("$\\hat\\beta_6 - \\hat\\beta_5 = %.1f - (%.1f) = %.1f$ mmHg. To get its CI you would use `lincom 4.physact - 2.physact` or `glht`.", b[7], b[6], b[7] - b[6])))
+```
+:::::

@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>1.3 Fitting the regression line | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="1" data-page="least-squares">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="what-is-regression.html">1.1 Why regression?</a><a href="regression-model.html">1.2 The model</a><a href="least-squares.html" class="on" aria-current="page">1.3 Fitting the line</a><a href="reading-output.html">1.4 Estimation and prediction</a><a href="binary.html">1.5 Binary covariates</a><a href="exercises.html">1.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html" class="on"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="least-squares"><div class="crumb"><a href="index.html">Module 1: Simple linear regression</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/01-simple-linear-regression/_least-squares.qmd">Quarto source</a></div></div><div class="sh"><h2><small>1.3</small>Fitting the regression line</h2><div class="key"><p>Least squares chooses the line that makes the sum of squared vertical distances (residuals) as small as possible. When the assumptions hold, it is the best linear unbiased estimator (BLUE). When the errors are also independent and normally distributed with a common variance, the least squares coefficients are the maximum likelihood estimates. The two methods still estimate <span class="math inline">\(\sigma^2\)</span> differently: SSE/<span class="math inline">\((n-2)\)</span>, which is unbiased, against SSE/<span class="math inline">\(n\)</span> for maximum likelihood.</p></div></div><div class="row r2"><div class="tx stackd0"><p>There are many ways to draw a straight line through a scatterplot. Linear regression uses <strong>ordinary least squares</strong> (OLS): it chooses the <span class="math inline">\(\hat\beta_0\)</span> and <span class="math inline">\(\hat\beta_1\)</span> that minimise the sum of squared <em>vertical</em> distances between each point and the line,</p><p><span class="math display">\[
+\text{SSE} = \sum_{i=1}^n (Y_i - \hat Y_i)^2 = \sum_{i=1}^n \left(Y_i - (\hat\beta_0 + \hat\beta_1 x_i)\right)^2 .
+\]</span></p><p>The vertical distances <span class="math inline">\(Y_i - \hat Y_i\)</span> are the <strong>residuals</strong>. In <a class="quarto-xref" href="#fig-ols">Figure 1.5</a>, each residual is drawn as a vertical segment, and the left panel shows a line chosen by eye. Any line other than the least squares line gives a larger sum of squared residuals.</p><a class="lec" href="ols-derivation.html"><i></i><span><strong>Watch the derivation</strong><br><small>How calculus turns “minimise the SSE” into formulas for <span class="math inline">\(\hat\beta_0\)</span> and <span class="math inline">\(\hat\beta_1\)</span>, step by step</small></span></a></div><div class="stackd"><figure class="fig" id="fig-ols"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two panels with the same 25 points. Each has a line and vertical segments to each point. The left panel's line is steeper and its SSE is larger than the right panel's." height="1260" loading="lazy" src="least-squares_files/figure-html/fig-ols-1.png" width="2100"/></button></div><figcaption><strong>Figure 1.5</strong> Residuals are vertical distances from each point to the line (shown for 25 women). The labelled bar is one residual, <span class="math inline">\(\hat\varepsilon_i = y_i - \hat y_i\)</span>: observed SBP minus the SBP predicted by the line. Left: a line drawn by eye. Right: the least squares line. The least squares line has the smallest possible sum of squared residuals (SSE) of any straight line.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0"><i># 25 women, each of a different age, with SBP inside the plotted 100-200 range</i>
+set.seed(1)
+pool &lt;- hers_subset[hers_subset$SBP &gt;= 100 &amp; hers_subset$SBP &lt;= 200, c("age", "SBP")]
+pool &lt;- pool[sample(nrow(pool)), ]
+sm &lt;- head(pool[!duplicated(pool$age), ], 25)
+f_sm &lt;- coef(lm(SBP ~ age, data = sm))
+by_eye &lt;- c(f_sm[1] - 60, f_sm[2] + 1)
+make &lt;- function(cf, lab) {
+  d &lt;- transform(sm, fitted = cf[1] + cf[2] * age)
+  d$panel &lt;- sprintf("%s\nSSE = %s", lab, format(round(sum((d$SBP - d$fitted)^2)), big.mark = ","))
+  d$b0 &lt;- cf[1]; d$b1 &lt;- cf[2]
+  d
+}
+d &lt;- rbind(make(by_eye, "Line drawn by eye"), make(f_sm, "Least squares line"))
+d$panel &lt;- factor(d$panel, levels = unique(d$panel))
+<i># Label the largest positive residual between ages 60 and 70 in the least squares panel</i>
+ls_panel &lt;- d[d$panel == levels(d$panel)[2] &amp; d$age &gt;= 60 &amp; d$age &lt;= 70, ]
+hl &lt;- ls_panel[which.max(ls_panel$SBP - ls_panel$fitted), ]
+hl_lab &lt;- data.frame(panel = hl$panel, age = hl$age - 0.6,
+                     SBP = hl$fitted + 0.75 * (hl$SBP - hl$fitted),
+                     lab = "hat(epsilon)[i] == y[i] - hat(y)[i]")
+ggplot(d, aes(age, SBP)) +
+  geom_segment(aes(xend = age, yend = fitted), colour = rm1_orange, linewidth = 0.8) +
+  geom_abline(aes(intercept = b0, slope = b1), colour = rm1_green, linewidth = 1.2) +
+<i>  # the labelled residual: thicker bar, darker colour</i>
+  geom_segment(data = hl, aes(xend = age, yend = fitted), colour = "#8a3200", linewidth = 1.8) +
+  geom_point(colour = rm1_blue, size = 2.2) +
+  geom_label(data = hl_lab, aes(label = lab), parse = TRUE, hjust = 1, size = 4.2,
+             colour = "#8a3200", fill = "white", linewidth = 0, label.padding = unit(0.15, "lines")) +
+  geom_text(data = transform(hl, age = age + 0.7), aes(label = "y[i]"), parse = TRUE,
+            hjust = 0, size = 4, colour = rm1_blue) +
+  geom_text(data = transform(hl, age = age + 0.5, SBP = fitted + 5), aes(label = "hat(y)[i]"),
+            parse = TRUE, hjust = 0, size = 4, colour = rm1_green) +
+  geom_point(data = transform(hl, SBP = fitted), shape = 21, fill = "white",
+             colour = rm1_green, size = 2.4, stroke = 1.2) +
+  facet_wrap(~panel) +
+  scale_y_continuous(breaks = seq(100, 200, 20)) +
+  coord_cartesian(ylim = c(100, 200)) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")</pre></details></figure></div></div><div class="row"><div class="try" id="try-it"><header>Try it: drag the points</header><div class="in"><div class="intro"><p>In the first plot, the red line is the least squares line for 30 women from the HERS sample. <strong>Drag</strong> any point and the line, equation and sum of squared residuals (SSE) update instantly. <strong>Click</strong> an empty spot to add a point, and <strong>double-click</strong> a point to remove it.</p><p>Things to try:</p><ul>
+<li>Drag a point at the far left or right up and down, then do the same with a point in the middle. Points at the extremes of age pull the line much more. This is why we need to be careful with outliers (Module 3).</li>
+<li>In the second plot, <strong>Fit your own line</strong>, 30 other women from the HERS sample are shown without a fitted line. Drag the two handles to make the SSE as small as you can, then reveal the least squares line and compare.</li>
+</ul></div><div class="embed"><script>window.OLS_DATA = [[62,111],[65,131],[78,151],[69,149],[59,131],[68,182],[73,145],[69,128],[65,141],[69,128],[59,121],[73,154],[55,129],[66,108],[75,148],[63,176],[64,129],[72,124],[72,188],[65,134],[75,128],[71,138],[69,122],[57,135],[60,160],[71,160],[69,175],[65,157],[67,169],[77,103]];
+window.OLS_DATA_B = [[65,165],[57,124],[63,120],[64,171],[61,130],[56,98],[56,167],[70,150],[72,158],[57,127],[60,116],[56,130],[57,148],[66,110],[64,128],[67,126],[69,135],[70,137],[54,152],[71,122],[63,189],[77,182],[64,103],[56,105],[69,156],[54,152],[57,127],[79,177],[58,137],[60,90]];</script><style>
+.olsw-pair { container-type:inline-size; margin:1.25rem 0 1.75rem; }
+.olsw-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:.9rem; align-items:start; }
+/* Two plots side by side whenever the column has room. */
+@container (min-width: 620px) { .olsw-grid { grid-template-columns:minmax(0,1fr) minmax(0,1fr); } }
+@container (max-width: 619.98px) { .olsw { max-width:460px; } }
+.olsw { --g:#637238; --o:#D55E00; --b:#0072B2; --line:#c0392b; --mut:#6c757d;
+        border:1px solid #dee2e6; border-radius:12px; padding:10px 12px 8px;
+        background:#fff; font-size:.88rem; }
+.olsw[hidden] { display:none; }
+.olsw h4 { margin:0 0 4px; font-size:.95rem; font-weight:700; color:#333; }
+.olsw-top { display:flex; flex-wrap:wrap; gap:2px 14px; align-items:baseline; margin-bottom:4px; min-height:3.1rem; }
+.olsw-eq { font-size:.98rem; font-weight:600; color:var(--line); font-variant-numeric:tabular-nums; }
+.olsw-eq.you { color:var(--b); }
+.olsw-stat { color:var(--mut); font-variant-numeric:tabular-nums; font-size:.85rem; }
+.olsw-stat b { color:#212529; font-weight:600; }
+.olsw svg { width:100%; height:auto; display:block; touch-action:none; user-select:none; }
+.olsw svg.add { cursor:crosshair; }
+.olsw .pt { r:5; fill:var(--b); stroke:#fff; stroke-width:1.5; }
+.olsw svg.add .pt { cursor:grab; }
+.olsw svg.add .pt:hover, .olsw .pt.drag { r:7; fill:var(--o); }
+.olsw .pt.drag { cursor:grabbing; }
+.olsw .res { stroke:var(--o); stroke-width:1.5; stroke-dasharray:3 3; }
+.olsw .sq { fill:var(--o); fill-opacity:.13; stroke:var(--o); stroke-opacity:.5; }
+.olsw .sq.you { fill:var(--b); stroke:var(--b); }
+.olsw .fit { stroke:var(--line); stroke-width:3; }
+.olsw .yourline { stroke:var(--b); stroke-width:3; }
+.olsw .handle { fill:#fff; stroke:var(--b); stroke-width:2.5; cursor:grab; }
+.olsw .handle:hover { fill:#d6e9f5; }
+.olsw .grid line { stroke:#eef0f2; }
+.olsw .axis text { fill:var(--mut); font-size:13px; }
+.olsw .axis .lab { fill:#495057; font-size:14px; }
+.olsw-ctl { display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center; margin-top:6px; font-size:.85rem; }
+.olsw-ctl label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+.olsw-ctl button { border:1px solid var(--g); color:var(--g); background:#fff; border-radius:6px;
+                   padding:2px 10px; font-size:.82rem; }
+.olsw-ctl button:hover { background:var(--g); color:#fff; }
+.olsw-ctl button.primary { border-color:var(--b); color:var(--b); }
+.olsw-ctl button.primary:hover { background:var(--b); color:#fff; }
+.olsw-note { color:var(--mut); font-size:.78rem; margin-top:4px; line-height:1.35; }
+</style><div class="olsw-pair"><div class="olsw-grid">
+<div class="olsw" id="olsw-a">
+<h4 class="anchored">Drag the points (30 women)</h4>
+<div class="olsw-top"><span class="olsw-eq" data-r="eq"></span><span class="olsw-stat" data-r="stat"></span></div>
+<svg aria-label="Scatterplot of SBP against age with a least squares line that updates as points are moved" class="add" role="img" viewbox="0 0 460 330"></svg>
+<div class="olsw-ctl">
+<label><input checked="" data-o="res" type="checkbox"/> Show residuals</label>
+<label><input data-o="sq" type="checkbox"/> Show squared residuals</label>
+<button data-o="reset" type="button">Reset</button>
+</div>
+<div class="olsw-note">Drag a point · click empty space to add a point · double-click (or double-tap) a point to remove it</div>
+</div>
+<div class="olsw" id="olsw-b">
+<h4 class="anchored">Fit your own line (30 other women)</h4>
+<div class="olsw-top"><span class="olsw-eq you" data-r="eq"></span><span class="olsw-stat" data-r="stat"></span></div>
+<svg aria-label="A scatterplot of SBP against age for 30 other women, without the fitted line, with a line you can move by dragging its two handles" role="img" viewbox="0 0 460 330"></svg>
+<div class="olsw-ctl">
+<label><input checked="" data-o="res" type="checkbox"/> Show residuals</label>
+<label><input data-o="sq" type="checkbox"/> Show squared residuals</label>
+<button class="primary" data-o="reveal" type="button">Reveal least squares line</button>
+<button data-o="reset" type="button">Reset</button>
+</div>
+<div class="olsw-note">30 other women from the HERS sample. Drag the two white handles to move your line, make the sum of squared residuals (SSE) as small as you can, then reveal the least squares line.</div>
+</div>
+</div></div><script>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  var W = 460, H = 330, M = {l: 50, r: 12, t: 10, b: 42};
+  var X0 = 40, X1 = 85, Y0 = 80, Y1 = 210;
+  function toPts(d) { return (d || []).map(function (p) { return {x: p[0], y: p[1]}; }); }
+  var START = toPts(window.OLS_DATA), PTS_B = toPts(window.OLS_DATA_B);
+
+  function sx(x) { return M.l + (x - X0) / (X1 - X0) * (W - M.l - M.r); }
+  function sy(y) { return H - M.b - (y - Y0) / (Y1 - Y0) * (H - M.t - M.b); }
+  function ix(px) { return X0 + (px - M.l) / (W - M.l - M.r) * (X1 - X0); }
+  function iy(py) { return Y0 + (H - M.b - py) / (H - M.t - M.b) * (Y1 - Y0); }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+  function copy(p) { return p.map(function (q) { return {x: q.x, y: q.y}; }); }
+
+  function sseOf(p, b0, b1) { var s = 0; p.forEach(function (q) { var e = q.y - b0 - b1 * q.x; s += e * e; }); return s; }
+  function ols(p) {
+    var n = p.length, mx = 0, my = 0, sxx = 0, sxy = 0, syy = 0;
+    p.forEach(function (q) { mx += q.x; my += q.y; }); mx /= n; my /= n;
+    p.forEach(function (q) { sxx += (q.x - mx) * (q.x - mx); sxy += (q.x - mx) * (q.y - my); syy += (q.y - my) * (q.y - my); });
+    var b1 = sxx > 0 ? sxy / sxx : 0, b0 = my - b1 * mx, sse = sseOf(p, b0, b1);
+    return {b0: b0, b1: b1, sse: sse, r2: syy > 0 ? 1 - sse / syy : 0, n: n};
+  }
+  function fmt(v, d) { return v.toFixed(d).replace("-", "−"); }
+  function eq(lab, b0, b1) {
+    return lab + "  ŷ = " + fmt(b0, 1) + (b1 < 0 ? " − " : " + ") + Math.abs(b1).toFixed(2) + " × age";
+  }
+  function big(v) { return Math.round(v).toLocaleString(); }
+
+  // Axes, residuals/squares for line L, the given lines. Returns an element factory.
+  function plot(svg, pts, L, lines, o) {
+    function el(tag, attrs, parent) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      (parent || svg).appendChild(e); return e;
+    }
+    svg.innerHTML = "";
+    var cid = svg.parentNode.id + "-clip";
+    var cp = el("clipPath", {id: cid}, el("defs", {}));
+    el("rect", {x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b}, cp);
+    var g = el("g", {"class": "grid"}), ax = el("g", {"class": "axis"});
+    for (var x = 40; x <= 80; x += 10) {
+      el("line", {x1: sx(x), x2: sx(x), y1: M.t, y2: H - M.b}, g);
+      el("text", {x: sx(x), y: H - M.b + 18, "text-anchor": "middle"}, ax).textContent = x;
+    }
+    for (var y = 80; y <= 210; y += 20) {
+      el("line", {x1: M.l, x2: W - M.r, y1: sy(y), y2: sy(y)}, g);
+      el("text", {x: M.l - 8, y: sy(y) + 4, "text-anchor": "end"}, ax).textContent = y;
+    }
+    el("text", {x: (M.l + W - M.r) / 2, y: H - 6, "text-anchor": "middle", "class": "lab"}, ax).textContent = "Age (years)";
+    el("text", {x: 12, y: (M.t + H - M.b) / 2, "text-anchor": "middle", "class": "lab",
+                transform: "rotate(-90 12 " + (M.t + H - M.b) / 2 + ")"}, ax).textContent = "SBP (mmHg)";
+    var gs = el("g", {"clip-path": "url(#" + cid + ")"});
+    pts.forEach(function (q) {
+      var py = sy(q.y), pf = sy(L.b0 + L.b1 * q.x), side = Math.abs(py - pf);
+      if (o.sq && side > 0.5) el("rect", {x: sx(q.x), y: Math.min(py, pf), width: side, height: side, "class": "sq" + (L.you ? " you" : "")}, gs);
+      if (o.res) el("line", {x1: sx(q.x), x2: sx(q.x), y1: py, y2: pf, "class": "res"}, gs);
+    });
+    lines.forEach(function (l) {
+      el("line", {x1: sx(X0), y1: sy(l.b0 + l.b1 * X0), x2: sx(X1), y2: sy(l.b0 + l.b1 * X1),
+                  "class": l.cls, "clip-path": "url(#" + cid + ")"});
+    });
+    return el;
+  }
+  function svgPoint(svg, e) {
+    var r = svg.getBoundingClientRect();
+    return {x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height};
+  }
+  function opts(box) {
+    var o = {};
+    box.querySelectorAll("input[data-o]").forEach(function (c) { o[c.dataset.o] = c.checked; });
+    return o;
+  }
+
+  var A = document.getElementById("olsw-a"), svgA = A.querySelector("svg");
+  var B = document.getElementById("olsw-b"), svgB = B.querySelector("svg");
+
+  // ---------- Plot A: least squares line, draggable points ----------
+  var pts, drag = null, lastTap = {i: -1, t: 0};
+  function drawA() {
+    var f = ols(pts);
+    var el = plot(svgA, pts, f, [{b0: f.b0, b1: f.b1, cls: "fit"}], opts(A));
+    pts.forEach(function (q, i) {
+      var c = el("circle", {cx: sx(q.x), cy: sy(q.y), r: 5, "class": "pt" + (drag && drag.i === i ? " drag" : "")});
+      c.dataset.i = i;
+    });
+    A.querySelector('[data-r="eq"]').textContent = eq("Least squares:", f.b0, f.b1);
+    A.querySelector('[data-r="stat"]').innerHTML = "n = <b>" + f.n + "</b> &nbsp; SSE = <b>" + big(f.sse) +
+      "</b> &nbsp; R² = <b>" + f.r2.toFixed(3) + "</b>";
+  }
+  svgA.addEventListener("pointerdown", function (e) {
+    var t = e.target;
+    if (t.classList && t.classList.contains("pt")) {
+      var i = +t.dataset.i, now = Date.now();
+      // The plot is redrawn on every press, so the browser's dblclick never fires;
+      // detect two presses on the same point within 400 ms instead.
+      if (lastTap.i === i && now - lastTap.t < 400) {
+        lastTap = {i: -1, t: 0};
+        if (pts.length > 3) pts.splice(i, 1);
+        drag = null; drawA(); drawB(); return;
+      }
+      lastTap = {i: i, t: now};
+      drag = {i: i}; svgA.setPointerCapture(e.pointerId); drawA(); return;
+    }
+    var p = svgPoint(svgA, e);
+    if (p.x < M.l || p.x > W - M.r || p.y < M.t || p.y > H - M.b) return;
+    pts.push({x: ix(p.x), y: iy(p.y)}); drawA(); drawB();
+  });
+  svgA.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var p = svgPoint(svgA, e);
+    pts[drag.i].x = clamp(ix(p.x), X0, X1); pts[drag.i].y = clamp(iy(p.y), Y0, Y1);
+    drawA();
+  });
+  function endA() { if (drag) { drag = null; drawA(); drawB(); } }
+  svgA.addEventListener("pointerup", endA);
+  svgA.addEventListener("pointercancel", endA);
+
+  // ---------- Plot B: 30 other women, no fitted line, your line ----------
+  var you, hdrag = null, revealed = false, XA = 48, XB = 80;
+  function resetYou() {
+    var m = PTS_B.reduce(function (s, q) { return s + q.y; }, 0) / PTS_B.length;
+    you = {b0: m, b1: 0}; revealed = false;                 // start flat at the mean SBP
+  }
+  function drawB() {
+    if (B.hidden) return;
+    var f = ols(PTS_B);
+    var lines = revealed ? [{b0: f.b0, b1: f.b1, cls: "fit"}] : [];
+    lines.push({b0: you.b0, b1: you.b1, cls: "yourline"});
+    var el = plot(svgB, PTS_B, {b0: you.b0, b1: you.b1, you: true}, lines, opts(B));
+    PTS_B.forEach(function (q) { el("circle", {cx: sx(q.x), cy: sy(q.y), r: 5, "class": "pt"}); });
+    [XA, XB].forEach(function (hx, i) {
+      el("circle", {cx: sx(hx), cy: sy(you.b0 + you.b1 * hx), r: 7.5, "class": "handle"}).dataset.h = i;
+    });
+    var s = sseOf(PTS_B, you.b0, you.b1);
+    B.querySelector('[data-r="eq"]').textContent = eq("Your line:", you.b0, you.b1);
+    B.querySelector('[data-r="stat"]').innerHTML = "SSE = <b>" + big(s) + "</b>" + (revealed
+      ? " &nbsp; least squares SSE = <b>" + big(f.sse) + "</b> &nbsp; (yours is " + Math.max(0, s / f.sse * 100 - 100).toFixed(0) + "% larger)"
+      : "");
+    B.querySelector('[data-o="reveal"]').textContent = revealed ? "Hide least squares line" : "Reveal least squares line";
+  }
+  svgB.addEventListener("pointerdown", function (e) {
+    if (e.target.dataset && e.target.dataset.h !== undefined) {
+      hdrag = +e.target.dataset.h; svgB.setPointerCapture(e.pointerId);
+    }
+  });
+  svgB.addEventListener("pointermove", function (e) {
+    if (hdrag === null) return;
+    var y = clamp(iy(svgPoint(svgB, e).y), Y0, Y1);
+    var ya = you.b0 + you.b1 * XA, yb = you.b0 + you.b1 * XB;
+    if (hdrag === 0) ya = y; else yb = y;
+    you.b1 = (yb - ya) / (XB - XA); you.b0 = ya - you.b1 * XA;
+    drawB();
+  });
+  svgB.addEventListener("pointerup", function () { hdrag = null; });
+  svgB.addEventListener("pointercancel", function () { hdrag = null; });
+
+  // ---------- Controls ----------
+  A.querySelectorAll("input[data-o]").forEach(function (c) { c.addEventListener("change", drawA); });
+  B.querySelectorAll("input[data-o]").forEach(function (c) { c.addEventListener("change", drawB); });
+  A.querySelector('[data-o="reset"]').addEventListener("click", function () { pts = copy(START); drawA(); drawB(); });
+  B.querySelector('[data-o="reset"]').addEventListener("click", function () { resetYou(); drawB(); });
+  B.querySelector('[data-o="reveal"]').addEventListener("click", function () { revealed = !revealed; drawB(); });
+
+  pts = copy(START); resetYou(); drawA(); drawB();
+})();
+</script></div></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="why-least-squares-blue">Why least squares? BLUE</h3><p>When the regression assumptions hold (more on this in Module 2), the least squares estimator is <strong>BLUE</strong>, the <em>Best Linear Unbiased Estimator</em>. The result is the <strong>Gauss–Markov theorem</strong>. BLUE needs errors with mean zero and a common variance that are uncorrelated with each other; it does not need normality.</p><p>When the errors are also independent and <strong>normally distributed</strong> with a common variance, the least squares estimates of <span class="math inline">\(\beta_0\)</span> and <span class="math inline">\(\beta_1\)</span> are identical to the maximum likelihood estimates: maximising the normal likelihood means minimising the sum of squared residuals. The estimates of the error variance <span class="math inline">\(\sigma^2\)</span> are <strong>not</strong> the same. Regression software reports <span class="math inline">\(\hat\sigma^2 = \text{SSE}/(n-2)\)</span>, which is unbiased; maximum likelihood gives <span class="math inline">\(\text{SSE}/n\)</span>, which is slightly too small on average. The difference is negligible in large samples (<a href="../../modules/05-multiple-regression-theory/likelihood.html">Module 5.7</a> shows why).</p></div><div class="stackd"><details class="deep"><summary>What “best”, “linear” and “unbiased” mean</summary><div><ul>
+<li><strong>Unbiased</strong>: over many repetitions of sampling and fitting the model, the estimates average out to the true population value, <span class="math inline">\(\text{E}(\hat\beta_1) = \beta_1\)</span>. Unbiasedness says nothing about how much individual estimates vary from sample to sample; that is precision.</li>
+<li><strong>Linear</strong>: the estimator can be written as a linear combination of the observations, <span class="math inline">\(\sum_{i=1}^n a_i Y_i\)</span>, with weights <span class="math inline">\(a_i\)</span> chosen so that <span class="math inline">\(\text{E}(\sum a_i Y_i) = \beta_1\)</span>. Linear estimators were easy to compute when computing power was limited.</li>
+<li><strong>Best</strong>: among all linear unbiased estimators, least squares has the smallest variance. It is the most precise, or most <em>efficient</em>.</li>
+</ul><p><strong>Seeing “unbiased” with a simulation</strong></p><p>“Unbiased” is a statement about what would happen <strong>if we could repeat the study many times</strong>. In real life we run the study once, get one sample and one estimate, and never learn the true <span class="math inline">\(\beta_1\)</span>. So we cannot check unbiasedness with real data. A simulation gets round this: we build a situation where we <em>do</em> know the true value, and then repeat the study as often as we like. The figure below shows the result. Here is what we did, step by step. The R code below does all three steps, and its comments mark each one.</p><div class="code"><header><span>R</span><button>Copy</button></header><pre class="out" tabindex="0">  average        SD 
+0.4842664 0.1581405</pre></div><p><strong>Step 1. Pretend the whole HERS study is the population.</strong> HERS enrolled 2,763 women with SBP and age recorded. For this exercise, we treat these women as <em>everyone</em> we could ever study. Fitting the regression to all of them gives a slope of 0.47 mmHg per year. Because these women are the whole population, this is the <strong>true slope</strong> <span class="math inline">\(\beta_1\)</span> for the exercise: the number every study we simulate is trying to estimate. (HERS is of course itself a sample of a much larger population. Pretending it is the population is what lets us know the answer in advance.)</p><p><strong>Step 2. Run one small study.</strong> Pick 276 women at random (10% of the population) and fit the regression to them only. This is what a real, smaller study would do. Our first sample gave <span class="math inline">\(\hat\beta_1 =\)</span> 0.54 mmHg per year, not 0.47. The difference is not a mistake: a different set of women gives a slightly different line, purely by chance.</p><p><strong>Step 3. Repeat the study 200 times.</strong> Draw a new random 10% sample, fit the line, record the slope, and do it again, 200 times in all. We now have 200 estimates of the same true slope. Their histogram approximates the <strong>sampling distribution</strong> of <span class="math inline">\(\hat\beta_1\)</span>: the values the estimate can take, and how often, if the study is repeated over and over.</p><details class="src"><summary>Code for this figure</summary><pre tabindex="0"><i># Left: one thin grey line per sample, the population line on top</i>
+ggplot() +
+  geom_abline(data = sims, aes(intercept = b0, slope = b1), colour = rm1_grey, alpha = 0.25) +
+  geom_abline(intercept = true_b[1], slope = true_b[2], colour = rm1_green, linewidth = 1.5) +
+  scale_x_continuous(limits = c(45, 80)) + scale_y_continuous(limits = c(110, 160)) +
+  labs(x = "Age (years)", y = "Mean SBP (mmHg)", title = "200 sample regression lines")
+<i># Right: histogram of the 200 slopes, their average (orange) and the true slope</i>
+<i># (dashed, drawn on top so it stays visible when the two almost coincide)</i>
+ggplot(sims, aes(b1)) +
+  geom_histogram(bins = 25, fill = rm1_green, colour = "white") +
+  geom_vline(xintercept = mean(sims$b1), colour = rm1_orange, linewidth = 1) +
+  geom_vline(xintercept = true_b[2], linetype = "dashed", linewidth = 1) +
+  labs(x = "Estimated slope (mmHg per year)", y = "Number of samples",
+       title = "Sampling distribution of the slope")</pre></details><figure class="fig" id=""><div class="wh duo"><button class="zoom" aria-label="Enlarge figure"><img alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line, with an orange line for the average almost on top of it." height="1200" loading="lazy" src="least-squares_files/figure-html/sampling-plots-1.png" width="1500"/></button><button class="zoom" aria-label="Enlarge figure"><img alt="Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line, with an orange line for the average almost on top of it." height="1200" loading="lazy" src="least-squares_files/figure-html/sampling-plots-2.png" width="1500"/></button></div></figure><p><em>Left: least squares lines from 200 random 10% samples of the HERS study (thin lines), with the line from all 2,763 women (thick). Right: the 200 estimated slopes. The dashed line is the true (full-study) slope and the orange line is the average of the 200 estimates. The estimates scatter on both sides of the true slope, and their average almost coincides with it: least squares is unbiased.</em></p><p><strong>How to read the figure.</strong> In the left panel, each thin grey line is the answer one small study would have reported. They fan out around the thick line for the whole population: some steeper, some flatter, none systematically on one side. The right panel shows the same thing for the slope alone, as a histogram of the 200 estimates.</p><ul>
+<li><strong>Where the histogram is centred tells us about bias.</strong> The estimates fall on both sides of the true slope (dashed line), and their average, 0.48 mmHg per year (orange line), sits almost on top of the true 0.47. That is what <span class="math inline">\(\text{E}(\hat\beta_1) = \beta_1\)</span> means: least squares does not tend to over- or underestimate. The small gap that remains is noise from stopping at 200 repetitions; with more repetitions the average gets closer still. A <em>biased</em> method would give a histogram centred away from the dashed line, and repeating the study more often would never fix that.</li>
+<li><strong>How wide the histogram is tells us about precision.</strong> Unbiased does <strong>not</strong> mean that any one study gets the right answer. Individual estimates ranged from 0.07 to 0.88 mmHg per year, and their standard deviation was 0.16. A researcher who happened to draw one of the extreme samples would be quite far off, even though the method is unbiased.</li>
+</ul><p>That spread is exactly what the <strong>standard error</strong> of the slope measures. In practice we have only one sample and cannot repeat the study, but regression software estimates the width of this histogram from that one sample, and reports it as the standard error (see <em>Reading the output</em> below). For samples of 276 women it comes out close to the 0.16 we see here.</p></div></details></div></div><div class="row rt"><div class="tx stackd0"><h3 id="fit-in-software">Fitting the line in R and Stata</h3><p>In practice the software does the least squares calculation. Here is the model for <button class="chip" data-dlg="ds-hers-subset">hers_subset.csv</button> (click the name to see what is in it): systolic blood pressure (SBP) on age in 276 women. R and Stata read the same file, and these are the results in the reading.</p><div class="readb"><b>Reading</b><p><a href="https://ebookcentral.proquest.com/lib/usyd/reader.action?docID=973179&amp;ppg=60&amp;c=UERG">Book sections 3.3.5 to 3.3.9 (pp. 39–42)</a>. Standard errors, hypothesis tests, confidence intervals and <span class="math inline">\(R^2\)</span>.</p><details><summary>About this reading</summary><p>The reading describes the basic properties of regression coefficients, including their standard error, hypothesis testing, confidence intervals, and their involvement in the calculation of <span class="math inline">\(R^2\)</span>.</p></details></div></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Read the data straight from the course data repository</i>
+hers_subset &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+<i># Fit the simple linear regression: SBP (outcome) on age (covariate)</i>
+lm.hers &lt;- lm(SBP ~ age, data = hers_subset)
+
+<i># Estimates, standard errors, t-tests, residual SD and R-squared</i>
+summary(lm.hers)
+<b></b>
+<b>Call:</b>
+<b>lm(formula = SBP ~ age, data = hers_subset)</b>
+<b></b>
+<b>Residuals:</b>
+<b>    Min      1Q  Median      3Q     Max </b>
+<b>-49.193 -14.346  -1.578  13.391  57.961 </b>
+<b></b>
+<b>Coefficients:</b>
+<b>            Estimate Std. Error t value Pr(&gt;|t|)    </b>
+<b>(Intercept)  93.8796    12.4341    7.55 6.48e-13 ***</b>
+<b>age           0.6411     0.1875    3.42 0.000722 ***</b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b>
+<b></b>
+<b>Residual standard error: 19.82 on 274 degrees of freedom</b>
+<b>Multiple R-squared:  0.04094,    Adjusted R-squared:  0.03744 </b>
+<b>F-statistic:  11.7 on 1 and 274 DF,  p-value: 0.0007219</b>
+
+<i># 95% confidence intervals for the intercept and the slope</i>
+confint(lm.hers)
+<b>                 2.5 %     97.5 %</b>
+<b>(Intercept) 69.4011476 118.358063</b>
+<b>age          0.2720533   1.010158</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Read the data straight from the course data repository</i>
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+<i>* Fit the simple linear regression: SBP (outcome) on age (covariate)</i>
+regress SBP age
+<b>      Source |       SS           df       MS      Number of obs   =       276</b>
+<b>-------------+----------------------------------   F(1, 274)       =     11.70</b>
+<b>       Model |  4595.93381         1  4595.93381   Prob &gt; F        =    0.0007</b>
+<b>    Residual |  107671.294       274  392.960929   R-squared       =    0.0409</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0374</b>
+<b>       Total |  112267.228       275  408.244466   Root MSE        =    19.823</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>         SBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         age |   .6411057   .1874638     3.42   0.001     .2720533    1.010158</b>
+<b>       _cons |   93.87961   12.43407     7.55   0.000     69.40115    118.3581</b>
+<b>------------------------------------------------------------------------------</b></pre></div></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="read-output">Reading the output</h3><p>R and Stata lay the results out differently, but they report the same numbers. For each coefficient:</p></div><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>What</th>
+<th>R (<code>summary</code>, <code>confint</code>)</th>
+<th>Stata (<code>regress</code>)</th>
+<th>SBP on age</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Estimate <span class="math inline">\(\hat\beta_0\)</span>, <span class="math inline">\(\hat\beta_1\)</span></td>
+<td><code>Estimate</code></td>
+<td><code>Coefficient</code></td>
+<td>intercept 93.9, slope 0.64 mmHg per year</td>
+</tr>
+<tr>
+<td>Standard error</td>
+<td><code>Std. Error</code></td>
+<td><code>Std. err.</code></td>
+<td>slope: 0.19</td>
+</tr>
+<tr>
+<td><span class="math inline">\(t\)</span>-statistic for <span class="math inline">\(H_0: \beta = 0\)</span> (estimate / SE)</td>
+<td><code>t value</code></td>
+<td><code>t</code></td>
+<td>slope: 3.42</td>
+</tr>
+<tr>
+<td>Two-sided p-value</td>
+<td>Pr(&gt;|t|)</td>
+<td>P&gt;|t|</td>
+<td>slope: 0.001</td>
+</tr>
+<tr>
+<td>95% confidence interval</td>
+<td><code>confint()</code></td>
+<td><code>[95% conf. interval]</code></td>
+<td>slope: 0.27 to 1.01</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row"><div class="tx"><p>And for the model as a whole:</p><ul>
+<li><strong>Residual standard deviation</strong> <span class="math inline">\(\hat\sigma = \sqrt{\text{SSE}/(n-2)}\)</span>, the typical distance of a woman’s SBP from the line: R’s <code>Residual standard error</code> and Stata’s <code>Root MSE</code>, 19.8 mmHg on <span class="math inline">\(n - 2 = 274\)</span> degrees of freedom.</li>
+<li><strong><span class="math inline">\(R^2\)</span></strong>, the proportion of the variation in SBP explained by age: 0.04 (<code>Multiple R-squared</code>, <code>R-squared</code>).</li>
+<li>The <strong>F-test</strong> of the whole model. With one covariate it is the same test as the <span class="math inline">\(t\)</span>-test of the slope (<span class="math inline">\(F = t^2 = 3.42^2 = 11.7\)</span>, same p-value).</li>
+</ul><p>The 95% confidence interval for the slope is <span class="math inline">\(\hat\beta_1 \pm t_{n-2,\,0.975} \times \text{SE}(\hat\beta_1) = 0.641 \pm 1.969 \times 0.187\)</span>. The intercept is the estimated mean SBP at age 0, far outside the data (ages 45 to 79), so its test and interval have no practical meaning here.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="video-regression-in-stata-and-r">Video: Regression in Stata and R</h3><div class="say"><b>How to say it</b><p><b>Write</b><span>Mean SBP was 0.64 mmHg higher for each additional year of age (95% CI 0.27 to 1.01).</span></p><p class=no><b>Not</b><span>SBP rises by 0.64 mmHg each year as a woman ages. These are different women, each measured once.</span></p></div><p>Watch the lecture for your software (or both). It shows how to fit a simple linear regression, interpret the output, and calculate confidence and prediction intervals (Section 1.4).</p></div><div class="stackd"><div class="lecv"><div data-l="r"><figure class="vid"><iframe src="https://sydney.instructuremedia.com/embed/8d25c66e-8446-42aa-8794-444b9438d115" title="Regression in R" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Regression in R</strong><span>Lecture video</span></figcaption></figure></div><div data-l="stata" hidden><figure class="vid"><iframe src="https://sydney.instructuremedia.com/embed/ffe05595-d38b-441b-914b-f80c0c563e61" title="Regression in Stata" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Regression in Stata</strong><span>Lecture video</span></figcaption></figure></div></div><details class="deep"><summary>Interpretation of results</summary><div><p>In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p &lt; 0.001). Mean SBP was 0.64 mmHg higher for each additional year of age (95% CI: 0.27 to 1.01 mmHg). This compares women of different ages; it does not show how SBP changes as one woman gets older. Age explains only a small proportion of the variability in SBP (<span class="math inline">\(R^2 = 0.04\)</span>).</p></div></details></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>What does ordinary least squares minimise?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-7" value="1"><span>The sum of the absolute vertical distances from the points to the line</span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-7" value="2"><span>The sum of the squared vertical distances from the points to the line</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-7" value="3"><span>The sum of the squared perpendicular distances from the points to the line</span></label><template><span data-k="1">That is least absolute deviations (median regression), a different method.</span><span data-k="2">SSE <span class="math inline">\(= \sum (Y_i - \hat Y_i)^2\)</span>. Vertical, because we are predicting <span class="math inline">\(Y\)</span> from <span class="math inline">\(x\)</span>.</span><span data-k="3">Perpendicular distances treat <span class="math inline">\(x\)</span> and <span class="math inline">\(Y\)</span> symmetrically (orthogonal regression). Least squares uses vertical distances.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>The least squares slope is <strong>unbiased</strong>. What does that mean?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-8" value="1"><span>Every sample gives exactly the true slope <span class="math inline">\(\beta_1\)</span></span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-8" value="2"><span>Over many repeated samples, the estimates average out to <span class="math inline">\(\beta_1\)</span></span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-8" value="3"><span>It has the smallest possible variance</span></label><template><span data-k="1">Estimates vary from sample to sample, as the histogram of 200 samples shows.</span><span data-k="2"><span class="math inline">\(\text{E}(\hat\beta_1) = \beta_1\)</span>. How much they vary around <span class="math inline">\(\beta_1\)</span> is a separate question: precision, measured by the standard error.</span><span data-k="3">That is the “best” in BLUE, a different property.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>In the drag-the-points widget, which points pull the fitted line the most when you move them up or down?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-9" value="1"><span>Points near the middle of the age range</span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-9" value="2"><span>Points at the extremes of the age range</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-9" value="3"><span>Points with the largest SBP, wherever they are</span></label><template><span data-k="1">Moving a central point mostly shifts the line up or down a little; it barely changes the slope.</span><span data-k="2">Points far from <span class="math inline">\(\bar x\)</span> act like the end of a lever. Module 3 calls this leverage.</span><span data-k="3">What matters is how far the point is from the mean of <span class="math inline">\(x\)</span>, not the size of its <span class="math inline">\(Y\)</span> value.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="3"><p>The estimated slope is 0.64 mmHg per year. Which statement is correct?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-10" value="1"><span>Each woman’s SBP rises by 0.64 mmHg every year</span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-10" value="2"><span>Mean SBP is 0.64 mmHg higher in women who are one year older</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-10" value="3"><span>Age explains 64% of the variation in SBP</span></label><template><span data-k="1">The slope compares means of groups of women; R² is the proportion of variation explained.</span><span data-k="2">Each woman was measured once, so the model compares the mean SBP of different women of different ages.</span><span data-k="3">The slope compares means of groups of women; R² is the proportion of variation explained.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="4"><p>The estimated slope is 0.64 mmHg per year of age. By how much does the estimated mean SBP of women aged 65 exceed that of women aged 55? Give mmHg to one decimal place.</p><div class="num"><input type="text" inputmode="decimal" id="q1-11" aria-label="Your answer" data-a="6.4" data-t="0.05"><button class="btn">Check</button></div><template><span>Ten years at 0.64 mmHg per year: <span class="math inline">\(10 \times 0.64 = 6.4\)</span> mmHg. The intercept cancels in the difference.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="5"><p>The model of SBP on age has <span class="math inline">\(R^2 = 0.04\)</span>. What does this mean?</p><label data-ok="1" data-k="1"><input type="radio" name="q1-12" value="1"><span>Age explains about 4% of the variation in SBP between women</span></label><label data-ok="0" data-k="2"><input type="radio" name="q1-12" value="2"><span>The slope is 0.04 mmHg per year</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-12" value="3"><span>There is no evidence of an association between age and SBP</span></label><template><span data-k="1"><span class="math inline">\(R^2\)</span> is the proportion of the variance of the outcome explained by the model. A significant slope can still explain little of the variation.</span><span data-k="2">The slope is 0.64 mmHg per year. <span class="math inline">\(R^2\)</span> has no units.</span><span data-k="3">The p-value is below 0.001: strong evidence of an association. <span class="math inline">\(R^2\)</span> measures how much variation is explained, not the strength of evidence.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="6"><p>The 95% confidence interval for the slope is 0.27 to 1.01 mmHg per year. What does it tell you about the p-value for <span class="math inline">\(H_0: \beta_1 = 0\)</span>?</p><label data-ok="1" data-k="1"><input type="radio" name="q1-13" value="1"><span>It is below 0.05</span></label><label data-ok="0" data-k="2"><input type="radio" name="q1-13" value="2"><span>It is above 0.05</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-13" value="3"><span>Nothing: the interval and the p-value are unrelated</span></label><template><span data-k="1">The interval excludes 0, so the two-sided test at the 5% level rejects <span class="math inline">\(\beta_1 = 0\)</span>. The output gives p < 0.001.</span><span data-k="2">A 95% CI that excludes 0 goes with p < 0.05.</span><span data-k="3">They come from the same estimate and standard error. A 95% CI contains exactly the null values not rejected at the 5% level.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="regression-model.html"><small>Previous</small>1.2 The regression model</a><a class="nt" href="reading-output.html"><small>Next</small>1.4 Estimation and prediction</a></nav></section><dialog class="pop" id="ds-hers-subset"><header><strong>HERS — random 10% subsample (n=276)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.csv</code>, <code>hers_subset_old.dta</code><br/>
+<strong>Dimensions:</strong> 276 rows × 37 variables (the <code>.csv</code> also has an unnamed first column holding the row number 1–276)</p>
+<h3 class="anchored">Description</h3>
+<p>This is a 10% random sample of HERS: 276 of the 2,763 women in the Heart and
+Estrogen/progestin Replacement Study. HERS was a randomised, double-blind, placebo-controlled
+trial of hormone therapy (estrogen plus progestin) for preventing further
+coronary heart disease events in postmenopausal women with established coronary
+disease. The full cohort is described in <code>hersdata.md</code>. The sample was drawn in
+Stata from <code>hersdata.dta</code> with <code>set seed 90896</code> followed by <code>sample 10</code>, so the
+same 276 women can be reproduced from the full data. It is used in
+<em>Regression Methods in Biostatistics</em> (Vittinghoff et al.) and in RM1 for
+examples where the full dataset would be unwieldy.</p>
+<p><code>hers_subset_old</code> is an earlier extract with the same women and values.</p>
+<p>In the <code>.csv</code>, categorical variables are stored as text labels (for example
+<code>HT</code> is <code>"placebo"</code> or <code>"hormone therapy"</code>, not 0/1), so compare against the
+label in R: <code>hers_subset$HT == "hormone therapy"</code>. The <code>.dta</code> stores the same
+variables as numeric codes with value labels attached. Missing values are <code>NA</code>
+in the <code>.csv</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Values below are as stored in <code>hers_subset.csv</code>. Ranges are the observed
+minimum and maximum in this sample.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values (in the .csv)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>"placebo", "hormone therapy"</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 45–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>"White", "African American", "Other"</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercises at least 3 times a week</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Physical activity compared with women the same age</td>
+<td>"much less active", "somewhat less active", "about as active", "somewhat more active", "much more active"</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>"poor", "fair", "good", "very good", "excellent" (1 missing)</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor or fair self-reported health</td>
+<td>"no", "yes" (1 missing)</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious medical conditions (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Takes antihypertensive medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Takes a statin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Takes oral diabetes medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Takes insulin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 43–127</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 18.0–46.5</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric, 59–139.7</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist-to-hip ratio</td>
+<td>numeric, 0.63–1.14</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dL)</td>
+<td>numeric, 62–264</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric, 43.1–116 (13 missing)</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1 (kg/m²)</td>
+<td>numeric, 18.1–45.0 (13 missing)</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist circumference at year 1 (cm)</td>
+<td>numeric, 62–135.8 (13 missing)</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist-to-hip ratio at year 1</td>
+<td>numeric, 0.70–1.11 (13 missing)</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1 (mg/dL)</td>
+<td>numeric, 42–409 (13 missing)</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dL)</td>
+<td>numeric, 110–437</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dL)</td>
+<td>numeric, 49.8–365.2 (1 missing)</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dL)</td>
+<td>numeric, 26–119 (1 missing)</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dL)</td>
+<td>numeric, 40–332</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 92–411 (13 missing)</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 34.6–237.6 (14 missing)</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 22–88 (14 missing)</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1 (mg/dL)</td>
+<td>numeric, 45–675 (13 missing)</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 87–198</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure (mmHg)</td>
+<td>numeric, 51–100</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age / 10)</td>
+<td>numeric, 4.5–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables ending in <code>1</code> are the same measurement repeated at the year-1
+follow-up visit; the 13–14 missing values are women without a year-1
+measurement.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

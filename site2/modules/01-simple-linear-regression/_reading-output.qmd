@@ -1,0 +1,220 @@
+<!-- Section 1.4 of Module 1. Included by reading-output.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+A fitted line answers two different questions at a given age $x_0$. **Estimation**: what is the *mean* SBP of all women aged $x_0$? **Prediction**: what SBP will *one* woman aged $x_0$ have? Both use the same point value, $\hat Y_0 = \hat\beta_0 + \hat\beta_1 x_0$. The **confidence interval** for the mean reflects only the uncertainty in the fitted line. The **prediction interval** adds the spread of individuals around the line, so it is always wider. Both are narrowest at the mean of $x$, and neither can be trusted outside the range of the data.
+:::
+
+```{r}
+#| include: false
+# Quantities for the worked example at age 60 (model of SBP on age, page 1.3)
+n_h   <- nrow(hers_subset)
+xbar  <- mean(hers_subset$age)
+sxx   <- sum((hers_subset$age - xbar)^2)
+s_hat <- sigma(fit)
+tq    <- qt(0.975, df = n_h - 2)
+x0    <- 60
+y0    <- unname(b[1] + b[2] * x0)
+se_m  <- s_hat * sqrt(1 / n_h + (x0 - xbar)^2 / sxx)        # SE of the estimated mean
+se_p  <- s_hat * sqrt(1 + 1 / n_h + (x0 - xbar)^2 / sxx)    # SE for a new individual
+at60_ci <- predict(fit, data.frame(age = 60), interval = "confidence")
+at60_pi <- predict(fit, data.frame(age = 60), interval = "prediction")
+```
+
+In 1.3 we fitted the line $\widehat{\text{SBP}} = `r num(b[1], 2)` + `r num(b[2], 3)` \times \text{age}$ to the `r n_h` women in `r dataset("hers_subset")`. This section uses it for women aged 60.
+
+### Estimating the mean at a given age {#estimation}
+
+The estimated mean SBP of women aged 60 is the height of the line at 60:
+
+$$
+\hat Y_0 = \hat\beta_0 + \hat\beta_1 x_0 = `r num(b[1], 2)` + `r num(b[2], 3)` \times 60 = `r num(y0, 0)` \text{ mmHg}.
+$$
+
+Like $\hat\beta_1$, this is an estimate, and another sample of women would give a slightly different line and a different $\hat Y_0$. Its standard error is
+
+$$
+\text{SE}(\hat Y_0) = \hat\sigma \sqrt{\frac{1}{n} + \frac{(x_0 - \bar x)^2}{\sum_i (x_i - \bar x)^2}} ,
+$$
+
+where $\hat\sigma$ = `r num(s_hat, 1)` mmHg is the residual standard deviation from the output. The two terms under the square root are the two ways the line can be wrong: its overall height ($1/n$) and its tilt, which matters more the further $x_0$ is from the mean age $\bar x$ = `r num(xbar, 1)` years. Here $\text{SE}(\hat Y_0)$ = `r num(se_m, 2)` mmHg, and the 95% confidence interval is
+
+$$
+\hat Y_0 \pm t_{n-2,\,0.975} \times \text{SE}(\hat Y_0) = `r num(y0, 0)` \pm `r num(tq, 2)` \times `r num(se_m, 2)` = `r num(at60_ci[2], 0)` \text{ to } `r num(at60_ci[3], 0)` \text{ mmHg}.
+$$
+
+### Predicting a new individual {#prediction}
+
+Now take one new woman aged 60. Her SBP is $Y_0 = \beta_0 + \beta_1 x_0 + \varepsilon_0$: the mean for her age plus her own error, which has variance $\sigma^2$ and is independent of the data used to fit the line. A prediction has to allow for both sources of uncertainty, so the standard error has an extra 1 under the square root:
+
+$$
+\text{SE}_{\text{pred}}(\hat Y_0) = \hat\sigma \sqrt{1 + \frac{1}{n} + \frac{(x_0 - \bar x)^2}{\sum_i (x_i - \bar x)^2}} = `r num(se_p, 1)` \text{ mmHg},
+$$
+
+and the 95% prediction interval is $`r num(y0, 0)` \pm `r num(tq, 2)` \times `r num(se_p, 1)`$ = `r num(at60_pi[2], 0)` to `r num(at60_pi[3], 0)` mmHg.
+
+The extra 1 dominates. With `r n_h` women, $1/n$ and the distance term are tiny, so the prediction interval is close to $\hat Y_0 \pm 2\hat\sigma$. Collecting more data shrinks the confidence interval towards zero width, because the line gets pinned down, but the prediction interval can never be narrower than the scatter of women around the true line.
+
+### How the intervals change with age {#bands}
+
+Because of the $(x_0 - \bar x)^2$ term, both intervals are narrowest at the mean age and widen towards the edges of the data. Joining the intervals at every age gives the curved bands in @fig-cipi.
+
+```{r}
+#| echo: false
+ages <- c(50, 60, round(xbar), 70, 79)
+ci_t <- predict(fit, data.frame(age = ages), interval = "confidence")
+pi_t <- predict(fit, data.frame(age = ages), interval = "prediction")
+tab <- data.frame(
+  Age = ages,
+  `Estimated mean SBP` = num(ci_t[, 1], 0),
+  `95% CI for the mean` = paste(num(ci_t[, 2], 0), "to", num(ci_t[, 3], 0)),
+  `CI width` = num(ci_t[, 3] - ci_t[, 2], 1),
+  `95% prediction interval` = paste(num(pi_t[, 2], 0), "to", num(pi_t[, 3], 0)),
+  `PI width` = num(pi_t[, 3] - pi_t[, 2], 0),
+  check.names = FALSE)
+knitr::kable(tab, align = "rrrrrr",
+             caption = sprintf("Intervals at five ages (mean age %s years). SBP in mmHg.", num(xbar, 1)))
+```
+
+The confidence interval at 79 is about `r num((ci_t[5, 3] - ci_t[5, 2]) / (ci_t[3, 3] - ci_t[3, 2]), 1)` times as wide as at the mean age, while the prediction interval barely changes, because the scatter of individual women is the same at every age.
+
+```{r}
+#| label: fig-cipi
+#| fig-cap: "The 95% confidence band (dark) for the mean SBP is narrow and narrowest near the average age. The 95% prediction band (light) for an individual woman's SBP is much wider, because it adds the woman-to-woman variation. The vertical line marks age 60."
+#| fig-alt: "Regression line with a narrow dark shaded confidence band and a much wider light shaded prediction band containing most of the points. A vertical line at age 60 shows both intervals."
+grid <- data.frame(age = seq(min(hers_subset$age), max(hers_subset$age), length.out = 100))
+ci <- cbind(grid, predict(fit, grid, interval = "confidence"))
+pi <- cbind(grid, predict(fit, grid, interval = "prediction"))
+at60_ci <- predict(fit, data.frame(age = 60), interval = "confidence")
+at60_pi <- predict(fit, data.frame(age = 60), interval = "prediction")
+ggplot(hers_subset, aes(age, SBP)) +
+  geom_ribbon(data = pi, aes(age, ymin = lwr, ymax = upr), inherit.aes = FALSE,
+              fill = rm1_green, alpha = 0.15) +
+  geom_ribbon(data = ci, aes(age, ymin = lwr, ymax = upr), inherit.aes = FALSE,
+              fill = rm1_green, alpha = 0.5) +
+  geom_point(colour = rm1_grey, alpha = 0.5) +
+  geom_line(data = ci, aes(age, fit), colour = rm1_green, linewidth = 1.2) +
+  geom_vline(xintercept = 60, linetype = "dotted") +
+  annotate("label", x = 61, y = at60_pi[3] + 4, hjust = 0, size = 3.5,
+           label = sprintf("Prediction interval at 60:\n%.0f to %.0f mmHg", at60_pi[2], at60_pi[3])) +
+  annotate("label", x = 61, y = at60_ci[1] - 22, hjust = 0, size = 3.5,
+           label = sprintf("Confidence interval at 60:\n%.0f to %.0f mmHg", at60_ci[2], at60_ci[3])) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")
+```
+
+::: {.concept-video name="mean-or-one" title="The mean, or one woman?"}
+:::
+
+::: {.interactive widget="civspi" title="Confidence or prediction?"}
+:::
+
+### Computing the intervals in R and Stata {#code}
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Ages at which we want the estimated mean and a prediction
+new <- data.frame(age = c(50, 60, 70))
+
+# Estimated mean SBP with its 95% confidence interval
+predict(lm.hers, newdata = new, interval = "confidence")
+
+# 95% prediction interval for one new woman at each age
+predict(lm.hers, newdata = new, interval = "prediction")
+```
+
+## Stata
+
+```{stata}
+*| collapse: true
+* Uses the model fitted in 1.3 (regress SBP age).
+* Work on a small dataset of new ages; the estimates stay in memory.
+preserve
+clear
+input age
+50
+60
+70
+end
+
+* Estimated mean, its SE (stdp) and the SE for a new individual (stdf)
+predict fit, xb
+predict se_mean, stdp
+predict se_ind, stdf
+
+* 95% confidence interval for the mean and 95% prediction interval
+scalar tq = invttail(e(df_r), 0.025)
+generate ci_lo = fit - tq*se_mean
+generate ci_hi = fit + tq*se_mean
+generate pi_lo = fit - tq*se_ind
+generate pi_hi = fit + tq*se_ind
+list age fit ci_lo ci_hi pi_lo pi_hi, noobs
+restore
+```
+:::
+
+In R, `predict()` with `interval = "confidence"` or `"prediction"` does the calculation. In Stata, `predict` gives the two standard errors (`stdp` for the mean, `stdf` for a new individual) and we build the intervals with the $t$ quantile. For the mean alone, `lincom _cons + 60*age` gives the same estimate and confidence interval.
+
+::: {.callout-tip collapse="true"}
+## Interpretation of results
+
+For women aged 60, we estimate the **mean** SBP to be `r num(at60_ci[1], 0)` mmHg (95% CI: `r num(at60_ci[2], 0)` to `r num(at60_ci[3], 0)` mmHg).
+
+For an **individual** woman aged 60, the 95% prediction interval is `r num(at60_pi[2], 0)` to `r num(at60_pi[3], 0)` mmHg: we expect about 95% of women aged 60 to have an SBP in this range.
+:::
+
+::: {.say-it}
+**Write:** We expect about 95% of women aged 60 to have an SBP between 93 and 172 mmHg.
+
+**Not:** We are 95% confident that women aged 60 have an SBP between 129 and 136 mmHg. That interval is for their mean.
+:::
+
+### Two warnings {#warnings}
+
+**Do not extrapolate.** The women in the data are aged 45 to 79. The model happily gives an estimated mean SBP of `r num(b[1] + b[2] * 90, 0)` mmHg at age 90, with a confidence interval, but nothing in the data says the line is still straight at 90, and the interval assumes it is. The width of the interval covers sampling error only, not a wrong model.
+
+**The prediction interval leans on the assumptions.** In large samples the confidence interval for the mean is fairly robust to non-normal errors, because $\hat Y_0$ is an average. The prediction interval is about where individual women fall, so it is only right if the errors are close to normal with the same spread at every age. Module 2 shows how to check this.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q3 <- c(answer = "The prediction interval",
+        "The confidence interval",
+        "They are the same width")
+why3 <- c(sprintf("The prediction interval (%.0f to %.0f mmHg) has to cover an individual woman, so it includes the scatter of women around the mean as well as the uncertainty in the line. The confidence interval (%.0f to %.0f mmHg) covers only the mean.", at60_pi[2], at60_pi[3], at60_ci[2], at60_ci[3]),
+          "The confidence interval is the narrower one: it describes only the uncertainty in the estimated *mean* SBP at age 60, not the variation between women.",
+          "They are centred at the same value, $\\hat Y$ at age 60, but the prediction interval also allows for how far individual women fall from the mean, so it is always wider.")
+cat("**3.** At age 60, which interval is wider?", quiz_mcq(q3, why3))
+
+q3b <- c("Because the prediction interval uses a 99% level", answer = "Because it adds the variation of individual women around the mean to the uncertainty in the estimated mean", "Because 60 is outside the range of the data")
+why3b <- c("Both are 95% intervals and 60 is within the data (ages 45 to 79). Think about what each interval describes.", "Both intervals include the uncertainty in the fitted line; the prediction interval also includes σ², the spread of individuals around it.", "Both are 95% intervals and 60 is within the data (ages 45 to 79). Think about what each interval describes.")
+cat("\n\n**Q.** ", "Why is the prediction interval at age 60 much wider than the confidence interval?", quiz_mcq(q3b, why3b), sep = "")
+
+q4 <- c("Both intervals would become much narrower",
+        answer = "The confidence interval would become much narrower; the prediction interval would barely change",
+        "The prediction interval would become much narrower; the confidence interval would barely change")
+why4 <- c("Only part of the prediction interval shrinks. Its width is driven mostly by the spread of individual women around the line, $\\sigma$, which more data estimate better but do not reduce.",
+          "With 100 times the data the uncertainty in the line falls, and the confidence interval shrinks to about a tenth of its width ($1/\\sqrt{100}$). The prediction interval is dominated by the scatter of women around the line, which stays the same.",
+          "It is the other way round. More data pin down the mean (the confidence interval), but women still vary around that mean, so the prediction interval barely changes.")
+cat("\n\n**4.** If the sample were 100 times as large, what would happen to the two intervals at age 60?", quiz_mcq(q4, why4))
+
+cat("\n\n**5.** Using the fitted line, what is the estimated mean SBP for women aged 70, to the nearest whole mmHg?",
+    quiz_num(round(b[1] + b[2] * 70), tol = 1,
+             why = sprintf("$\\hat Y = %.2f + %.3f \\times 70 = %.0f$ mmHg. This is the estimated *mean* SBP for women aged 70, not a prediction for any one woman.",
+                           b[1], b[2], b[1] + b[2] * 70)))
+
+cat("\n\n**Q.** ", sprintf("The mean age in the data is %s years. At which age is the 95%% confidence interval for mean SBP narrowest?", num(xbar, 1)), quiz_mcq(c("At age 45, the youngest woman", answer = sprintf("At the mean age, %s years", num(xbar, 1)), "It is the same width at every age"), c("The interval is widest at the extremes: the term $(x_0 - \\bar x)^2$ is largest there.", "At $x_0 = \\bar x$ the term $(x_0 - \\bar x)^2$ is zero, so only the uncertainty in the height of the line is left.", "The standard error depends on $(x_0 - \\bar x)^2$, so the band is curved, narrowest at the mean age.")), sep = "")
+cat("\n\n**Q.** ", "A colleague uses the model to give a 95% confidence interval for the mean SBP of women aged 90. What is the main problem?", quiz_mcq(c("The interval will be too narrow because n is small", answer = "No women in the data are older than 79, so we cannot tell if the straight line still holds at 90", "Confidence intervals cannot be calculated for a single age"), c("The sample size is the same at every age; the issue is that 90 lies outside the data.", "This is extrapolation. The interval only reflects sampling error under the assumption that the line is right, which the data cannot check beyond 79.", "They can: the formula works for any $x_0$. The problem is whether the model holds there.")), sep = "")
+```
+
+::: {.callout-note collapse="true" appearance="simple"}
+## Hint for the age-70 question
+Substitute age = 70 into $\hat Y = b_0 + b_1 \times \text{age}$, using $b_0$ and $b_1$ from the R or Stata output in 1.3.
+:::
+:::::

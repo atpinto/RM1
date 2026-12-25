@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>1.4 Estimation and prediction | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="1" data-page="reading-output">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="what-is-regression.html">1.1 Why regression?</a><a href="regression-model.html">1.2 The model</a><a href="least-squares.html">1.3 Fitting the line</a><a href="reading-output.html" class="on" aria-current="page">1.4 Estimation and prediction</a><a href="binary.html">1.5 Binary covariates</a><a href="exercises.html">1.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html" class="on"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="reading-output"><div class="crumb"><a href="index.html">Module 1: Simple linear regression</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/01-simple-linear-regression/_reading-output.qmd">Quarto source</a></div></div><div class="sh"><h2><small>1.4</small>Estimation and prediction</h2><div class="key"><p>A fitted line answers two different questions at a given age <span class="math inline">\(x_0\)</span>. <strong>Estimation</strong>: what is the <em>mean</em> SBP of all women aged <span class="math inline">\(x_0\)</span>? <strong>Prediction</strong>: what SBP will <em>one</em> woman aged <span class="math inline">\(x_0\)</span> have? Both use the same point value, <span class="math inline">\(\hat Y_0 = \hat\beta_0 + \hat\beta_1 x_0\)</span>. The <strong>confidence interval</strong> for the mean reflects only the uncertainty in the fitted line. The <strong>prediction interval</strong> adds the spread of individuals around the line, so it is always wider. Both are narrowest at the mean of <span class="math inline">\(x\)</span>, and neither can be trusted outside the range of the data.</p></div></div><div class="row"><div class="tx"><p>In 1.3 we fitted the line <span class="math inline">\(\widehat{\text{SBP}} = 93.88 + 0.641 \times \text{age}\)</span> to the 276 women in <button class="chip" data-dlg="ds-hers-subset">hers_subset.csv</button>. This section uses it for women aged 60.</p></div></div><div class="row r2"><div class="tx"><h3 id="estimation">Estimating the mean at a given age</h3><p>The estimated mean SBP of women aged 60 is the height of the line at 60:</p><p><span class="math display">\[
+\hat Y_0 = \hat\beta_0 + \hat\beta_1 x_0 = 93.88 + 0.641 \times 60 = 132 \text{ mmHg}.
+\]</span></p><p>Like <span class="math inline">\(\hat\beta_1\)</span>, this is an estimate, and another sample of women would give a slightly different line and a different <span class="math inline">\(\hat Y_0\)</span>. Its standard error is</p><p><span class="math display">\[
+\text{SE}(\hat Y_0) = \hat\sigma \sqrt{\frac{1}{n} + \frac{(x_0 - \bar x)^2}{\sum_i (x_i - \bar x)^2}} ,
+\]</span></p><p>where <span class="math inline">\(\hat\sigma\)</span> = 19.8 mmHg is the residual standard deviation from the output. The two terms under the square root are the two ways the line can be wrong: its overall height (<span class="math inline">\(1/n\)</span>) and its tilt, which matters more the further <span class="math inline">\(x_0\)</span> is from the mean age <span class="math inline">\(\bar x\)</span> = 66.0 years. Here <span class="math inline">\(\text{SE}(\hat Y_0)\)</span> = 1.64 mmHg, and the 95% confidence interval is</p><p><span class="math display">\[
+\hat Y_0 \pm t_{n-2,\,0.975} \times \text{SE}(\hat Y_0) = 132 \pm 1.97 \times 1.64 = 129 \text{ to } 136 \text{ mmHg}.
+\]</span></p></div><div class="tx"><h3 id="prediction">Predicting a new individual</h3><p>Now take one new woman aged 60. Her SBP is <span class="math inline">\(Y_0 = \beta_0 + \beta_1 x_0 + \varepsilon_0\)</span>: the mean for her age plus her own error, which has variance <span class="math inline">\(\sigma^2\)</span> and is independent of the data used to fit the line. A prediction has to allow for both sources of uncertainty, so the standard error has an extra 1 under the square root:</p><p><span class="math display">\[
+\text{SE}_{\text{pred}}(\hat Y_0) = \hat\sigma \sqrt{1 + \frac{1}{n} + \frac{(x_0 - \bar x)^2}{\sum_i (x_i - \bar x)^2}} = 19.9 \text{ mmHg},
+\]</span></p><p>and the 95% prediction interval is <span class="math inline">\(132 \pm 1.97 \times 19.9\)</span> = 93 to 172 mmHg.</p><p>The extra 1 dominates. With 276 women, <span class="math inline">\(1/n\)</span> and the distance term are tiny, so the prediction interval is close to <span class="math inline">\(\hat Y_0 \pm 2\hat\sigma\)</span>. Collecting more data shrinks the confidence interval towards zero width, because the line gets pinned down, but the prediction interval can never be narrower than the scatter of women around the true line.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="bands">How the intervals change with age</h3><p>Because of the <span class="math inline">\((x_0 - \bar x)^2\)</span> term, both intervals are narrowest at the mean age and widen towards the edges of the data. Joining the intervals at every age gives the curved bands in <a class="quarto-xref" href="#fig-cipi">Figure 1.6</a>.</p></div><div class="stackd"><figure class="fig" id=""><div class="scroll"><table>
+
+<thead>
+<tr>
+<th class="n">Age</th>
+<th class="n">Estimated mean SBP</th>
+<th class="n">95% CI for the mean</th>
+<th class="n">CI width</th>
+<th class="n">95% prediction interval</th>
+<th class="n">PI width</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td class="n">50</td>
+<td class="n">126</td>
+<td class="n">120 to 132</td>
+<td class="n">12.7</td>
+<td class="n">86 to 165</td>
+<td class="n">79</td>
+</tr>
+<tr>
+<td class="n">60</td>
+<td class="n">132</td>
+<td class="n">129 to 136</td>
+<td class="n">6.5</td>
+<td class="n">93 to 172</td>
+<td class="n">78</td>
+</tr>
+<tr>
+<td class="n">66</td>
+<td class="n">136</td>
+<td class="n">134 to 139</td>
+<td class="n">4.7</td>
+<td class="n">97 to 175</td>
+<td class="n">78</td>
+</tr>
+<tr>
+<td class="n">70</td>
+<td class="n">139</td>
+<td class="n">136 to 142</td>
+<td class="n">5.5</td>
+<td class="n">100 to 178</td>
+<td class="n">78</td>
+</tr>
+<tr>
+<td class="n">79</td>
+<td class="n">145</td>
+<td class="n">139 to 150</td>
+<td class="n">10.7</td>
+<td class="n">105 to 184</td>
+<td class="n">79</td>
+</tr>
+</tbody>
+</table></div><figcaption>Intervals at five ages (mean age 66.0 years). SBP in mmHg.</figcaption></figure></div></div><div class="row r2 mid"><div class="tx stackd0"><p>The confidence interval at 79 is about 2.3 times as wide as at the mean age, while the prediction interval barely changes, because the scatter of individual women is the same at every age.</p></div><div class="stackd"><figure class="fig" id="fig-cipi"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Regression line with a narrow dark shaded confidence band and a much wider light shaded prediction band containing most of the points. A vertical line at age 60 shows both intervals." height="1350" loading="lazy" src="reading-output_files/figure-html/fig-cipi-1.png" width="2100"/></button></div><figcaption><strong>Figure 1.6</strong> The 95% confidence band (dark) for the mean SBP is narrow and narrowest near the average age. The 95% prediction band (light) for an individual woman’s SBP is much wider, because it adds the woman-to-woman variation. The vertical line marks age 60.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">grid &lt;- data.frame(age = seq(min(hers_subset$age), max(hers_subset$age), length.out = 100))
+ci &lt;- cbind(grid, predict(fit, grid, interval = "confidence"))
+pi &lt;- cbind(grid, predict(fit, grid, interval = "prediction"))
+at60_ci &lt;- predict(fit, data.frame(age = 60), interval = "confidence")
+at60_pi &lt;- predict(fit, data.frame(age = 60), interval = "prediction")
+ggplot(hers_subset, aes(age, SBP)) +
+  geom_ribbon(data = pi, aes(age, ymin = lwr, ymax = upr), inherit.aes = FALSE,
+              fill = rm1_green, alpha = 0.15) +
+  geom_ribbon(data = ci, aes(age, ymin = lwr, ymax = upr), inherit.aes = FALSE,
+              fill = rm1_green, alpha = 0.5) +
+  geom_point(colour = rm1_grey, alpha = 0.5) +
+  geom_line(data = ci, aes(age, fit), colour = rm1_green, linewidth = 1.2) +
+  geom_vline(xintercept = 60, linetype = "dotted") +
+  annotate("label", x = 61, y = at60_pi[3] + 4, hjust = 0, size = 3.5,
+           label = sprintf("Prediction interval at 60:\n%.0f to %.0f mmHg", at60_pi[2], at60_pi[3])) +
+  annotate("label", x = 61, y = at60_ci[1] - 22, hjust = 0, size = 3.5,
+           label = sprintf("Confidence interval at 60:\n%.0f to %.0f mmHg", at60_ci[2], at60_ci[3])) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")</pre></details></figure></div></div><div class="row blk solo"><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/mean-or-one.jpg" src="../../videos/mean-or-one.mp4"><track kind="captions" src="../../videos/mean-or-one.vtt" srclang="en" label="English" default></video><figcaption><strong>The mean, or one woman?</strong><span>30 seconds</span></figcaption></figure></div></div><div class="row"><div class="try"><header>Try it: Confidence or prediction?</header><div class="in" data-w="civspi"></div></div></div><div class="row blk"><h3 id="code">Computing the intervals in R and Stata</h3><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Ages at which we want the estimated mean and a prediction</i>
+new &lt;- data.frame(age = c(50, 60, 70))
+
+<i># Estimated mean SBP with its 95% confidence interval</i>
+predict(lm.hers, newdata = new, interval = "confidence")
+<b>       fit      lwr      upr</b>
+<b>1 125.9349 119.5725 132.2973</b>
+<b>2 132.3460 129.1123 135.5796</b>
+<b>3 138.7570 135.9869 141.5271</b>
+
+<i># 95% prediction interval for one new woman at each age</i>
+predict(lm.hers, newdata = new, interval = "prediction")
+<b>       fit      lwr      upr</b>
+<b>1 125.9349 86.39444 165.4753</b>
+<b>2 132.3460 93.18699 171.5049</b>
+<b>3 138.7570 99.63360 177.8804</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Uses the model fitted in 1.3 (regress SBP age).</i>
+<i>* Work on a small dataset of new ages; the estimates stay in memory.</i>
+preserve
+clear
+input age
+50
+60
+70
+end
+
+<i>* Estimated mean, its SE (stdp) and the SE for a new individual (stdf)</i>
+predict fit, xb
+predict se_mean, stdp
+predict se_ind, stdf
+
+<i>* 95% confidence interval for the mean and 95% prediction interval</i>
+scalar tq = invttail(e(df_r), 0.025)
+generate ci_lo = fit - tq*se_mean
+generate ci_hi = fit + tq*se_mean
+generate pi_lo = fit - tq*se_ind
+generate pi_hi = fit + tq*se_ind
+list age fit ci_lo ci_hi pi_lo pi_hi, noobs
+restore
+<b>           age</b>
+<b>  1. 50</b>
+<b>  2. 60</b>
+<b>  3. 70</b>
+<b>  4. end</b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b>  +------------------------------------------------------------+</b>
+<b>  | age        fit      ci_lo      ci_hi      pi_lo      pi_hi |</b>
+<b>  |------------------------------------------------------------|</b>
+<b>  |  50   125.9349   119.5725   132.2973   86.39444   165.4753 |</b>
+<b>  |  60   132.3459   129.1123   135.5796   93.18698   171.5049 |</b>
+<b>  |  70    138.757   135.9869   141.5271    99.6336   177.8804 |</b>
+<b>  +------------------------------------------------------------+</b></pre></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>In R, <code>predict()</code> with <code>interval = "confidence"</code> or <code>"prediction"</code> does the calculation. In Stata, <code>predict</code> gives the two standard errors (<code>stdp</code> for the mean, <code>stdf</code> for a new individual) and we build the intervals with the <span class="math inline">\(t\)</span> quantile. For the mean alone, <code>lincom _cons + 60*age</code> gives the same estimate and confidence interval.</p></div><div class="stackd"><details class="deep"><summary>Interpretation of results</summary><div><p>For women aged 60, we estimate the <strong>mean</strong> SBP to be 132 mmHg (95% CI: 129 to 136 mmHg).</p><p>For an <strong>individual</strong> woman aged 60, the 95% prediction interval is 93 to 172 mmHg: we expect about 95% of women aged 60 to have an SBP in this range.</p></div></details><div class="say"><b>How to say it</b><p><b>Write</b><span>We expect about 95% of women aged 60 to have an SBP between 93 and 172 mmHg.</span></p><p class=no><b>Not</b><span>We are 95% confident that women aged 60 have an SBP between 129 and 136 mmHg. That interval is for their mean.</span></p></div></div></div><div class="row"><div class="tx"><h3 id="warnings">Two warnings</h3><p><strong>Do not extrapolate.</strong> The women in the data are aged 45 to 79. The model happily gives an estimated mean SBP of 152 mmHg at age 90, with a confidence interval, but nothing in the data says the line is still straight at 90, and the interval assumes it is. The width of the interval covers sampling error only, not a wrong model.</p><p><strong>The prediction interval leans on the assumptions.</strong> In large samples the confidence interval for the mean is fairly robust to non-normal errors, because <span class="math inline">\(\hat Y_0\)</span> is an average. The prediction interval is about where individual women fall, so it is only right if the errors are close to normal with the same spread at every age. Module 2 shows how to check this.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="ql"><details class="deep"><summary>Hint for the age-70 question</summary><div><p>Substitute age = 70 into <span class="math inline">\(\hat Y = b_0 + b_1 \times \text{age}\)</span>, using <span class="math inline">\(b_0\)</span> and <span class="math inline">\(b_1\)</span> from the R or Stata output in 1.3.</p></div></details></div><div class="qs"><div class="q" data-i="0"><p>At age 60, which interval is wider?</p><label data-ok="1" data-k="1"><input type="radio" name="q1-14" value="1"><span>The prediction interval</span></label><label data-ok="0" data-k="2"><input type="radio" name="q1-14" value="2"><span>The confidence interval</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-14" value="3"><span>They are the same width</span></label><template><span data-k="1">The prediction interval (93 to 172 mmHg) has to cover an individual woman, so it includes the scatter of women around the mean as well as the uncertainty in the line. The confidence interval (129 to 136 mmHg) covers only the mean.</span><span data-k="2">The confidence interval is the narrower one: it describes only the uncertainty in the estimated <em>mean</em> SBP at age 60, not the variation between women.</span><span data-k="3">They are centred at the same value, <span class="math inline">\(\hat Y\)</span> at age 60, but the prediction interval also allows for how far individual women fall from the mean, so it is always wider.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Why is the prediction interval at age 60 much wider than the confidence interval?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-15" value="1"><span>Because the prediction interval uses a 99% level</span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-15" value="2"><span>Because it adds the variation of individual women around the mean to the uncertainty in the estimated mean</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-15" value="3"><span>Because 60 is outside the range of the data</span></label><template><span data-k="1">Both are 95% intervals and 60 is within the data (ages 45 to 79). Think about what each interval describes.</span><span data-k="2">Both intervals include the uncertainty in the fitted line; the prediction interval also includes σ², the spread of individuals around it.</span><span data-k="3">Both are 95% intervals and 60 is within the data (ages 45 to 79). Think about what each interval describes.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>If the sample were 100 times as large, what would happen to the two intervals at age 60?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-16" value="1"><span>Both intervals would become much narrower</span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-16" value="2"><span>The confidence interval would become much narrower; the prediction interval would barely change</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-16" value="3"><span>The prediction interval would become much narrower; the confidence interval would barely change</span></label><template><span data-k="1">Only part of the prediction interval shrinks. Its width is driven mostly by the spread of individual women around the line, <span class="math inline">\(\sigma\)</span>, which more data estimate better but do not reduce.</span><span data-k="2">With 100 times the data the uncertainty in the line falls, and the confidence interval shrinks to about a tenth of its width (<span class="math inline">\(1/\sqrt{100}\)</span>). The prediction interval is dominated by the scatter of women around the line, which stays the same.</span><span data-k="3">It is the other way round. More data pin down the mean (the confidence interval), but women still vary around that mean, so the prediction interval barely changes.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="3"><p>Using the fitted line, what is the estimated mean SBP for women aged 70, to the nearest whole mmHg?</p><div class="num"><input type="text" inputmode="decimal" id="q1-17" aria-label="Your answer" data-a="139" data-t="1"><button class="btn">Check</button></div><template><span><span class="math inline">\(\hat Y = 93.88 + 0.641 \times 70 = 139\)</span> mmHg. This is the estimated <em>mean</em> SBP for women aged 70, not a prediction for any one woman.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="4"><p>The mean age in the data is 66.0 years. At which age is the 95% confidence interval for mean SBP narrowest?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-18" value="1"><span>At age 45, the youngest woman</span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-18" value="2"><span>At the mean age, 66.0 years</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-18" value="3"><span>It is the same width at every age</span></label><template><span data-k="1">The interval is widest at the extremes: the term <span class="math inline">\((x_0 - \bar x)^2\)</span> is largest there.</span><span data-k="2">At <span class="math inline">\(x_0 = \bar x\)</span> the term <span class="math inline">\((x_0 - \bar x)^2\)</span> is zero, so only the uncertainty in the height of the line is left.</span><span data-k="3">The standard error depends on <span class="math inline">\((x_0 - \bar x)^2\)</span>, so the band is curved, narrowest at the mean age.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="5"><p>A colleague uses the model to give a 95% confidence interval for the mean SBP of women aged 90. What is the main problem?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-19" value="1"><span>The interval will be too narrow because n is small</span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-19" value="2"><span>No women in the data are older than 79, so we cannot tell if the straight line still holds at 90</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-19" value="3"><span>Confidence intervals cannot be calculated for a single age</span></label><template><span data-k="1">The sample size is the same at every age; the issue is that 90 lies outside the data.</span><span data-k="2">This is extrapolation. The interval only reflects sampling error under the assumption that the line is right, which the data cannot check beyond 79.</span><span data-k="3">They can: the formula works for any <span class="math inline">\(x_0\)</span>. The problem is whether the model holds there.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="least-squares.html"><small>Previous</small>1.3 Fitting the regression line</a><a class="nt" href="binary.html"><small>Next</small>1.5 Binary covariates</a></nav></section><dialog class="pop" id="ds-hers-subset"><header><strong>HERS — random 10% subsample (n=276)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.csv</code>, <code>hers_subset_old.dta</code><br/>
+<strong>Dimensions:</strong> 276 rows × 37 variables (the <code>.csv</code> also has an unnamed first column holding the row number 1–276)</p>
+<h3 class="anchored">Description</h3>
+<p>This is a 10% random sample of HERS: 276 of the 2,763 women in the Heart and
+Estrogen/progestin Replacement Study. HERS was a randomised, double-blind, placebo-controlled
+trial of hormone therapy (estrogen plus progestin) for preventing further
+coronary heart disease events in postmenopausal women with established coronary
+disease. The full cohort is described in <code>hersdata.md</code>. The sample was drawn in
+Stata from <code>hersdata.dta</code> with <code>set seed 90896</code> followed by <code>sample 10</code>, so the
+same 276 women can be reproduced from the full data. It is used in
+<em>Regression Methods in Biostatistics</em> (Vittinghoff et al.) and in RM1 for
+examples where the full dataset would be unwieldy.</p>
+<p><code>hers_subset_old</code> is an earlier extract with the same women and values.</p>
+<p>In the <code>.csv</code>, categorical variables are stored as text labels (for example
+<code>HT</code> is <code>"placebo"</code> or <code>"hormone therapy"</code>, not 0/1), so compare against the
+label in R: <code>hers_subset$HT == "hormone therapy"</code>. The <code>.dta</code> stores the same
+variables as numeric codes with value labels attached. Missing values are <code>NA</code>
+in the <code>.csv</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Values below are as stored in <code>hers_subset.csv</code>. Ranges are the observed
+minimum and maximum in this sample.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values (in the .csv)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>"placebo", "hormone therapy"</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 45–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>"White", "African American", "Other"</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercises at least 3 times a week</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Physical activity compared with women the same age</td>
+<td>"much less active", "somewhat less active", "about as active", "somewhat more active", "much more active"</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>"poor", "fair", "good", "very good", "excellent" (1 missing)</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor or fair self-reported health</td>
+<td>"no", "yes" (1 missing)</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious medical conditions (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Takes antihypertensive medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Takes a statin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Takes oral diabetes medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Takes insulin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 43–127</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 18.0–46.5</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric, 59–139.7</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist-to-hip ratio</td>
+<td>numeric, 0.63–1.14</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dL)</td>
+<td>numeric, 62–264</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric, 43.1–116 (13 missing)</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1 (kg/m²)</td>
+<td>numeric, 18.1–45.0 (13 missing)</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist circumference at year 1 (cm)</td>
+<td>numeric, 62–135.8 (13 missing)</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist-to-hip ratio at year 1</td>
+<td>numeric, 0.70–1.11 (13 missing)</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1 (mg/dL)</td>
+<td>numeric, 42–409 (13 missing)</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dL)</td>
+<td>numeric, 110–437</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dL)</td>
+<td>numeric, 49.8–365.2 (1 missing)</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dL)</td>
+<td>numeric, 26–119 (1 missing)</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dL)</td>
+<td>numeric, 40–332</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 92–411 (13 missing)</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 34.6–237.6 (14 missing)</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 22–88 (14 missing)</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1 (mg/dL)</td>
+<td>numeric, 45–675 (13 missing)</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 87–198</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure (mmHg)</td>
+<td>numeric, 51–100</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age / 10)</td>
+<td>numeric, 4.5–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables ending in <code>1</code> are the same measurement repeated at the year-1
+follow-up visit; the 13–14 missing values are women without a year-1
+measurement.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/data.js"></script><script src="../../design/data2.js"></script><script src="../../design/widgets9.js"></script><script src="../../design/widgets2.js"></script><script src="../../design/app.js"></script>
+</body></html>

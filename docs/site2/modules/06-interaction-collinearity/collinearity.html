@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>6.4 Collinearity | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="6" data-page="collinearity">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="interaction.html">6.1 Interaction</a><a href="examples.html">6.2 Examples from HERS</a><a href="more-interactions.html">6.3 Going further</a><a href="collinearity.html" class="on" aria-current="page">6.4 Collinearity</a><a href="exercises.html">6.5 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html" class="on"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="collinearity"><div class="crumb"><a href="index.html">Module 6: Interaction and collinearity</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/06-interaction-collinearity/_collinearity.qmd">Quarto source</a></div></div><div class="sh"><h2><small>6.4</small>Collinearity</h2><div class="key"><p><strong>Collinearity</strong> means two or more covariates are so strongly associated with each other that the model can’t separate their effects. Coefficients become unstable and their standard errors inflate. The <strong>variance inflation factor</strong> (VIF) measures by how much.</p></div></div><div class="row r2"><div class="tx stackd0"><div class="readb"><b>Reading</b><p>Book section 10.4.1 (pp. 421–422), on collinearity, and section 4.2.2.2 (p. 74) on the variance inflation factor.</p><details><summary>About this reading</summary><p>This reading (pages 421–422 of the textbook) supplements the notes on collinearity.</p></details></div><p>Each slope in a multiple regression is the effect of one covariate <strong>holding the others constant</strong>. If two covariates almost always move together, the data contain very little information about what happens when one changes and the other doesn’t. Each slope is then estimated from that small amount of information and is very uncertain. Week 5 showed the extreme case: when one column of <span class="math inline">\(X\)</span> is an exact linear combination of others, <span class="math inline">\((X'X)^{-1}\)</span> doesn’t exist. Collinearity is the near-miss version, where the inverse exists but is unstable.</p></div><div class="stackd"><figure class="fig" id="fig-collinearity-sim"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two scatterplots of beta-2-hat against beta-1-hat. The left cloud is small and round around (1, 1). The right cloud is a long narrow ellipse along a line of slope minus one through (1, 1), about three times as wide." height="1200" loading="lazy" src="collinearity_files/figure-html/fig-collinearity-sim-1.png" width="2100"/></button></div><figcaption><strong>Figure 6.4</strong> Why collinearity inflates standard errors. Each dot is the pair of estimates <span class="math inline">\((\hat\beta_1, \hat\beta_2)\)</span> from one of 500 simulated studies of 100 people with <span class="math inline">\(Y = x_1 + x_2 + \varepsilon\)</span>, so the true values are both 1 (cross). Left: <span class="math inline">\(x_1\)</span> and <span class="math inline">\(x_2\)</span> uncorrelated. Right: correlation 0.95. The estimates are still unbiased, centred on the truth, but each one varies much more, and they are strongly negatively correlated: the data pin down <span class="math inline">\(\beta_1 + \beta_2\)</span> well, but not how it splits between the two.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">set.seed(606)
+sim &lt;- function(rho) {
+  t(replicate(500, {
+    x1 &lt;- rnorm(100); x2 &lt;- rho * x1 + sqrt(1 - rho^2) * rnorm(100)
+    y &lt;- x1 + x2 + rnorm(100, sd = 1)
+    coef(lm(y ~ x1 + x2))[2:3]
+  }))
+}
+s &lt;- rbind(data.frame(sim(0), r = "Correlation 0"), data.frame(sim(0.95), r = "Correlation 0.95"))
+names(s)[1:2] &lt;- c("b1", "b2")
+sds &lt;- aggregate(b1 ~ r, s, sd)
+ggplot(s, aes(b1, b2)) +
+  geom_point(colour = rm1_blue, alpha = 0.35, size = 1.2) +
+  annotate("point", x = 1, y = 1, shape = 4, size = 4, stroke = 1.6, colour = rm1_orange) +
+  geom_text(data = sds, aes(x = -0.6, y = 2.6, label = sprintf("SD of estimates: %.2f", b1)), hjust = 0, size = 3.6, colour = "grey25") +
+  facet_wrap(~r) + coord_equal(xlim = c(-0.7, 2.7), ylim = c(-0.7, 2.7)) +
+  labs(x = expression(hat(beta)[1]), y = expression(hat(beta)[2])) +
+  theme(strip.text = element_text(face = "bold"))</pre></details></figure></div></div><div class="row"><div class="tx"><h3 id="try-it-correlated-covariates">Try it: correlated covariates</h3><p>Set the correlation between two covariates, and between each of them and the outcome, and look at what happens to the coefficient estimates. Push the correlation between the covariates towards 1 and watch the estimates become unstable.</p></div></div><div class="row"><iframe class="sim" src="https://atpinto.github.io/MultipleLinearRegression/mr_corr.html" title="Correlated covariates (interactive simulation)" loading="lazy" style="height:1100px"></iframe></div><div class="row"><p class="sim-open"><a href="https://atpinto.github.io/MultipleLinearRegression/mr_corr.html" rel="noopener" target="_blank">Open the simulation full screen ↗</a><span>Scroll inside the frame to see all the outputs.</span></p></div><div class="row blk solo"><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/collinearity.jpg" src="../../videos/collinearity.mp4"><track kind="captions" src="../../videos/collinearity.vtt" srclang="en" label="English" default></video><figcaption><strong>Why collinearity inflates standard errors</strong><span>35 seconds</span></figcaption></figure></div></div><div class="row"><div class="try"><header>Try it: Turn up the correlation</header><div class="in" data-w="coll"></div></div></div><div class="row r2"><div class="tx"><h3 id="the-variance-inflation-factor">The variance inflation factor</h3><p>Regress covariate <span class="math inline">\(x_j\)</span> on all the other covariates and call the resulting <span class="math inline">\(R^2\)</span> value <span class="math inline">\(R_j^2\)</span>. Then</p><p><span class="math display">\[
+\text{VIF}_j = \frac{1}{1 - R_j^2}.
+\]</span></p><p>The variance of <span class="math inline">\(\hat\beta_j\)</span> is <span class="math inline">\(\text{VIF}_j\)</span> times what it would be if <span class="math inline">\(x_j\)</span> were uncorrelated with the other covariates, so the standard error is inflated by <span class="math inline">\(\sqrt{\text{VIF}_j}\)</span>. A VIF of 1 means no collinearity. Cut-offs are rules of thumb and vary between authors: VIFs above 5 deserve a look, and VIFs above 10 usually indicate serious collinearity.</p></div><div class="tx"><h3 id="detecting-collinearity">Detecting collinearity</h3><ol type="1">
+<li><strong>Scatterplots and correlations</strong> between pairs of covariates. These find pairs, but can miss a covariate that is close to a combination of several others.</li>
+<li><strong>Regressions of each covariate on the others.</strong> The <span class="math inline">\(R_j^2\)</span> from these catch combinations too. This is cumbersome by hand, and the VIF does it for you.</li>
+<li><strong>VIFs</strong>, after fitting the model: <code>car::vif()</code> in R, <code>estat vif</code> in Stata.</li>
+<li><strong>Symptoms in the output</strong>: large standard errors, coefficients that change sign or size dramatically when a correlated covariate is added or removed, and an overall <span class="math inline">\(F\)</span>-test that is significant when none of the individual <span class="math inline">\(t\)</span>-tests is.</li>
+</ol></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-four-measures-of-body-size">Example: four measures of body size</h3><p>Using <button class="chip" data-dlg="ds-hers-subset">hers_subset.csv</button>, suppose we model SBP with age and three measures of body size: weight, BMI and waist circumference.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">hers_subset &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+<i># Correlations between the covariates</i>
+round(cor(hers_subset[, c("age", "weight", "BMI", "waist")]), 2)
+<b>         age weight   BMI waist</b>
+<b>age     1.00  -0.18 -0.13 -0.11</b>
+<b>weight -0.18   1.00  0.92  0.87</b>
+<b>BMI    -0.13   0.92  1.00  0.88</b>
+<b>waist  -0.11   0.87  0.88  1.00</b>
+
+<i># Weight alone, then all four covariates</i>
+summary(lm(SBP ~ age + weight, data = hers_subset))$coefficients
+<b>               Estimate  Std. Error   t value     Pr(&gt;|t|)</b>
+<b>(Intercept) 87.61310595 14.84436538 5.9021119 1.061250e-08</b>
+<b>age          0.66724086  0.19061440 3.5004746 5.422545e-04</b>
+<b>weight       0.06304711  0.08143962 0.7741577 4.395074e-01</b>
+lm.size &lt;- lm(SBP ~ age + weight + BMI + waist, data = hers_subset)
+summary(lm.size)$coefficients
+<b>              Estimate Std. Error   t value     Pr(&gt;|t|)</b>
+<b>(Intercept) 79.4975517 15.2243967  5.221721 3.535194e-07</b>
+<b>age          0.5985049  0.1894617  3.158976 1.762502e-03</b>
+<b>weight      -0.5567570  0.2216870 -2.511455 1.260547e-02</b>
+<b>BMI          1.0655810  0.5996581  1.776981 7.669305e-02</b>
+<b>waist        0.2943959  0.1840879  1.599214 1.109383e-01</b>
+
+<i># Variance inflation factors</i>
+library(car)
+<b>Loading required package: carData</b>
+vif(lm.size)
+<b>     age   weight      BMI    waist </b>
+<b>1.047220 7.854446 8.055909 4.976130</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+<i>* Correlations between the covariates</i>
+correlate age weight BMI waist
+
+<i>* Weight alone, then all four covariates</i>
+regress SBP age weight
+regress SBP age weight BMI waist
+
+<i>* Variance inflation factors (after regress)</i>
+estat vif
+<b>(obs=276)</b>
+<b></b>
+<b>             |      age   weight      BMI    waist</b>
+<b>-------------+------------------------------------</b>
+<b>         age |   1.0000</b>
+<b>      weight |  -0.1771   1.0000</b>
+<b>         BMI |  -0.1261   0.9234   1.0000</b>
+<b>       waist |  -0.1067   0.8726   0.8793   1.0000</b>
+<b></b>
+<b></b>
+<b></b>
+<b>      Source |       SS           df       MS      Number of obs   =       276</b>
+<b>-------------+----------------------------------   F(2, 273)       =      6.14</b>
+<b>       Model |  4831.78812         2  2415.89406   Prob &gt; F        =    0.0025</b>
+<b>    Residual |   107435.44       273  393.536411   R-squared       =    0.0430</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0360</b>
+<b>       Total |  112267.228       275  408.244466   Root MSE        =    19.838</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>         SBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         age |   .6672409   .1906144     3.50   0.001     .2919799    1.042502</b>
+<b>      weight |   .0630471   .0814396     0.77   0.440    -.0972824    .2233766</b>
+<b>       _cons |   87.61311   14.84437     5.90   0.000     58.38913    116.8371</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b>      Source |       SS           df       MS      Number of obs   =       276</b>
+<b>-------------+----------------------------------   F(4, 271)       =      5.48</b>
+<b>       Model |   8397.5776         4   2099.3944   Prob &gt; F        =    0.0003</b>
+<b>    Residual |  103869.651       271  383.282844   R-squared       =    0.0748</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0611</b>
+<b>       Total |  112267.228       275  408.244466   Root MSE        =    19.578</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>         SBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         age |   .5985049   .1894617     3.16   0.002      .225501    .9715088</b>
+<b>      weight |   -.556757    .221687    -2.51   0.013    -.9932048   -.1203093</b>
+<b>         BMI |   1.065581   .5996581     1.78   0.077    -.1149998    2.246162</b>
+<b>       waist |   .2943959   .1840879     1.60   0.111    -.0680283      .65682</b>
+<b>       _cons |   79.49755    15.2244     5.22   0.000     49.52442    109.4707</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b>    Variable |       VIF       1/VIF  </b>
+<b>-------------+----------------------</b>
+<b>         BMI |      8.06    0.124132</b>
+<b>      weight |      7.85    0.127316</b>
+<b>       waist |      4.98    0.200959</b>
+<b>         age |      1.05    0.954909</b>
+<b>-------------+----------------------</b>
+<b>    Mean VIF |      5.48</b></pre></div></div></div></div><div class="row"><div class="tx"><p>Weight, BMI and waist are strongly correlated (0.87 to 0.92). On its own, weight has a slope of 0.06 mmHg per kg (SE 0.08). With BMI and waist in the model it becomes -0.56 (SE 0.22): the sign flips and the standard error is about 3 times as large. “Higher weight at the same BMI and waist” means “taller”, which is why the coefficient changes meaning, and there is little information about it. The VIFs are 7.9, 8.1, 5.0 for weight, BMI and waist, against 1.05 for age.</p></div></div><div class="row blk"><h3 id="dealing-with-collinearity">Dealing with collinearity</h3><div class="cols"><p>What to do depends on the purpose of the model (Week 1) and on which covariates are involved.</p><ul>
+<li><strong>Prediction.</strong> If you only care about predicting the outcome and won’t interpret individual coefficients, collinearity matters little. Keep the covariates that improve the predictions.</li>
+<li><strong>Interpreting coefficients.</strong> Fit models with one of the collinear covariates at a time, then see what each additional one adds. Choose on subject-matter grounds: the measure that makes most sense clinically, or is easiest and most reliable to collect.</li>
+<li><strong>Combine them.</strong> Replace the correlated covariates by one summary, such as BMI instead of height and weight.</li>
+<li><strong>Sometimes keep them.</strong> Collinearity is expected, and acceptable, between a covariate and its own square (Week 7) or between main effects and their interaction. It is also acceptable when one covariate is the exposure of interest and the other an important confounder: dropping the confounder to reduce the standard error would bias the estimate. Centring a continuous covariate reduces the collinearity between it and its interaction or square.</li>
+</ul><p>Methods designed for many correlated covariates, such as ridge regression, are beyond RM1.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>Regressing a covariate on all the other covariates gives <span class="math inline">\(R_j^2 = 0.9\)</span>. What is its VIF?</p><div class="num"><input type="text" inputmode="decimal" id="q6-8" aria-label="Your answer" data-a="10" data-t="0.01"><button class="btn">Check</button></div><template><span><span class="math inline">\(\text{VIF} = 1/(1 - 0.9) = 10\)</span>. Its standard error is <span class="math inline">\(\sqrt{10} \approx 3.2\)</span> times what it would be without the collinearity.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>What is the main consequence of collinearity?</p><label data-ok="0" data-k="1"><input type="radio" name="q6-9" value="1"><span>The estimates of the coefficients are biased</span></label><label data-ok="1" data-k="2"><input type="radio" name="q6-9" value="2"><span>The standard errors of the coefficients of the correlated covariates are inflated</span></label><label data-ok="0" data-k="3"><input type="radio" name="q6-9" value="3"><span>The model’s predictions are poor</span></label><template><span data-k="1">Collinearity doesn’t bias the estimates (see the simulation: still centred on the truth). It makes them imprecise.</span><span data-k="2">Correct: there is little information about the effect of one covariate with the others held fixed, so its estimate varies a lot from sample to sample.</span><span data-k="3">Predictions within the range of the data can be fine: the combination of covariates is well estimated even when the individual coefficients aren’t.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Two covariates have a correlation of 0.97. What would you expect?</p><label data-ok="0" data-k="1"><input type="radio" name="q6-10" value="1"><span>Biased coefficients</span></label><label data-ok="1" data-k="2"><input type="radio" name="q6-10" value="2"><span>Large standard errors for both coefficients</span></label><label data-ok="0" data-k="3"><input type="radio" name="q6-10" value="3"><span>A smaller R-squared than with either covariate alone</span></label><template><span data-k="1">Collinearity makes estimates imprecise, not biased, and adding a covariate never lowers R-squared.</span><span data-k="2">Collinearity inflates the variances of the estimates but doesn’t bias them, and R-squared can’t go down when a covariate is added.</span><span data-k="3">Collinearity makes estimates imprecise, not biased, and adding a covariate never lowers R-squared.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="more-interactions.html"><small>Previous</small>6.3 Exploring interactions further</a><a class="nt" href="exercises.html"><small>Next</small>6.5 Exercises and homework</a></nav></section><dialog class="pop" id="ds-hers-subset"><header><strong>HERS — random 10% subsample (n=276)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.csv</code>, <code>hers_subset_old.dta</code><br/>
+<strong>Dimensions:</strong> 276 rows × 37 variables (the <code>.csv</code> also has an unnamed first column holding the row number 1–276)</p>
+<h3 class="anchored">Description</h3>
+<p>This is a 10% random sample of HERS: 276 of the 2,763 women in the Heart and
+Estrogen/progestin Replacement Study. HERS was a randomised, double-blind, placebo-controlled
+trial of hormone therapy (estrogen plus progestin) for preventing further
+coronary heart disease events in postmenopausal women with established coronary
+disease. The full cohort is described in <code>hersdata.md</code>. The sample was drawn in
+Stata from <code>hersdata.dta</code> with <code>set seed 90896</code> followed by <code>sample 10</code>, so the
+same 276 women can be reproduced from the full data. It is used in
+<em>Regression Methods in Biostatistics</em> (Vittinghoff et al.) and in RM1 for
+examples where the full dataset would be unwieldy.</p>
+<p><code>hers_subset_old</code> is an earlier extract with the same women and values.</p>
+<p>In the <code>.csv</code>, categorical variables are stored as text labels (for example
+<code>HT</code> is <code>"placebo"</code> or <code>"hormone therapy"</code>, not 0/1), so compare against the
+label in R: <code>hers_subset$HT == "hormone therapy"</code>. The <code>.dta</code> stores the same
+variables as numeric codes with value labels attached. Missing values are <code>NA</code>
+in the <code>.csv</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Values below are as stored in <code>hers_subset.csv</code>. Ranges are the observed
+minimum and maximum in this sample.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values (in the .csv)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>"placebo", "hormone therapy"</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 45–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>"White", "African American", "Other"</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercises at least 3 times a week</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Physical activity compared with women the same age</td>
+<td>"much less active", "somewhat less active", "about as active", "somewhat more active", "much more active"</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>"poor", "fair", "good", "very good", "excellent" (1 missing)</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor or fair self-reported health</td>
+<td>"no", "yes" (1 missing)</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious medical conditions (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Takes antihypertensive medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Takes a statin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Takes oral diabetes medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Takes insulin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 43–127</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 18.0–46.5</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric, 59–139.7</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist-to-hip ratio</td>
+<td>numeric, 0.63–1.14</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dL)</td>
+<td>numeric, 62–264</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric, 43.1–116 (13 missing)</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1 (kg/m²)</td>
+<td>numeric, 18.1–45.0 (13 missing)</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist circumference at year 1 (cm)</td>
+<td>numeric, 62–135.8 (13 missing)</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist-to-hip ratio at year 1</td>
+<td>numeric, 0.70–1.11 (13 missing)</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1 (mg/dL)</td>
+<td>numeric, 42–409 (13 missing)</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dL)</td>
+<td>numeric, 110–437</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dL)</td>
+<td>numeric, 49.8–365.2 (1 missing)</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dL)</td>
+<td>numeric, 26–119 (1 missing)</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dL)</td>
+<td>numeric, 40–332</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 92–411 (13 missing)</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 34.6–237.6 (14 missing)</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 22–88 (14 missing)</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1 (mg/dL)</td>
+<td>numeric, 45–675 (13 missing)</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 87–198</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure (mmHg)</td>
+<td>numeric, 51–100</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age / 10)</td>
+<td>numeric, 4.5–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables ending in <code>1</code> are the same measurement repeated at the year-1
+follow-up visit; the 13–14 missing values are women without a year-1
+measurement.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/data.js"></script><script src="../../design/data2.js"></script><script src="../../design/widgets9.js"></script><script src="../../design/widgets2.js"></script><script src="../../design/app.js"></script>
+</body></html>

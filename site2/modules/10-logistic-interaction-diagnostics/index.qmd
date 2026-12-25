@@ -1,0 +1,172 @@
+---
+title: "Module 10: Logistic regression: interaction, prediction and diagnostics"
+subtitle: "Week 10"
+engine: knitr
+webr:
+  packages: []
+format:
+  live-html:
+    body-classes: qc-popups   # quick checks open in pop-ups (quiz.js)
+    theme: [cosmo, ../../rm1.scss]
+    grid: {sidebar-width: 230px, body-width: 1200px, margin-width: 220px, gutter-width: 1rem}
+    toc: false
+    code-fold: true
+    code-summary: "Show the code"
+    fig-align: center
+    lightbox: auto
+    css: ../../quiz.css
+    fig-cap-location: margin
+    include-after-body: [../../_progress.html, ../../quiz.js]
+    format-links: [typst]   # quiz.js labels it "Download the notes (PDF)"
+  # Printable notes (index.pdf), linked from the page; see README.md "PDF notes".
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/rm1-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages({library(patchwork); library(multcomp)})
+knitr::opts_chunk$set(message = FALSE)
+
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+wcgs$bage_50 <- as.numeric(wcgs$age >= 50)
+
+# §1 two binary covariates
+fit_bb <- glm(chd69 ~ arcus * bage_50, family = binomial, data = wcgs)
+bb <- coef(fit_bb); ci_bb <- exp(confint.default(fit_bb))
+lc <- summary(glht(fit_bb, linfct = c("arcus + arcus:bage_50 = 0")))$test
+or_old <- exp(c(lc$coefficients, lc$coefficients + c(-1, 1) * 1.96 * lc$sigma))
+props <- with(wcgs, tapply(chd69, list(arcus = arcus, age50 = bage_50), mean, na.rm = TRUE))
+
+# §2 prediction
+v <- c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")
+w1 <- na.omit(wcgs[, v]); w1 <- w1[w1$chol < 645, ]
+fit_p <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = w1)
+new1 <- data.frame(age = 40, bmi = 25, chol = 400, sbp = 130, smoke = 0, dibpat = 0)
+pr1 <- predict(fit_p, new1, type = "link", se.fit = TRUE)
+p1 <- plogis(pr1$fit + c(0, -1.96, 1.96) * pr1$se.fit)
+
+# §3 diagnostics: the book's final model (centred, rescaled, two interactions)
+w2 <- wcgs
+w2$age_10 <- (w2$age - mean(w2$age)) / 10
+w2$bmi_10 <- (w2$bmi - mean(w2$bmi)) / 10
+w2$sbp_50 <- (w2$sbp - mean(w2$sbp)) / 50
+w2$chol_50 <- (w2$chol - mean(w2$chol, na.rm = TRUE)) / 50
+w2 <- na.omit(w2[, c(v, "age_10", "bmi_10", "sbp_50", "chol_50")]); w2 <- w2[w2$chol < 645, ]
+w2$bmichol <- w2$bmi_10 * w2$chol_50; w2$bmisbp <- w2$bmi_10 * w2$sbp_50
+fit3 <- glm(chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp, family = binomial, data = w2)
+w2$res <- residuals(fit3, "pearson"); w2$dev <- residuals(fit3, "deviance")
+w2$p <- fitted(fit3); w2$lev <- hatvalues(fit3); w2$cd <- cooks.distance(fit3)
+set.seed(10)
+u <- ifelse(w2$chd69 == 1, runif(nrow(w2), 1 - w2$p, 1), runif(nrow(w2), 0, 1 - w2$p))
+w2$rq <- qnorm(u)
+top <- w2[order(-w2$cd), ][1:2, ]
+fit3b <- update(fit3, data = w2[w2$id != top$id[1], ])
+f2 <- function(x) sprintf("%.2f", x); f3 <- function(x) sprintf("%.3f", x)
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[10] in design/;
+     the text and the alternative text for screen readers are here. Not in the PDF. -->
+::: {.opening-picture alt="Four blocks of dots. Under 50: 5.3% of men without arcus and 9.7% with arcus had a coronary event. 50 or over: 12.0% without and 12.6% with."}
+The same men, split by age and by arcus senilis (a whitish ring around the iris). Each block shows 100 men from that group, and a [**red dot**]{.cc} had a coronary event. Under 50, arcus goes with nearly twice as many red dots. At 50 or over, it makes almost no difference.
+:::
+
+::::: {.week-plan .week-plan-text}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this week you should be able to:
+
+1. Fit and interpret a logistic regression with an interaction, reporting odds ratios in each subgroup
+2. Calculate predicted probabilities, with confidence intervals, for any covariate pattern
+3. Explain how residuals, leverage and Cook's distance extend to logistic regression, and why the residuals are not normal
+4. Identify outliers and influential observations, and decide what to do about them
+
+::::
+
+:::: {.plan-activities}
+## This week's activities
+
+Work through these in order. Tick them off as you go.
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Video 1: interaction and prediction | [10.1](interaction.qmd) | 1, 2 |
+| ☐ | Watch the derivation: interaction on the log-odds and OR scales | [10.1](interaction.qmd) | 1 |
+| ☐ | Reading: Book section 5.2.4 (pp. 163–165) | [10.1](interaction.qmd#binary-continuous) | 1 |
+| ☐ | Try it: the predicted probability explorer | [10.2](prediction.qmd#try-predict) | 2 |
+| ☐ | Video 2: residuals and diagnostics | [10.3](diagnostics.qmd) | 3, 4 |
+| ☐ | Reading: Book pp. 175–176 | [10.3](diagnostics.qmd) | 3, 4 |
+| ☐ | Practice in your browser | [10.4](exercises.qmd#practice-in-your-browser) | 1–3 |
+| ☐ | Homework | [10.4](exercises.qmd#homework) | 1, 2 |
+| ☐ | Live tutorial and discussion | Canvas | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+"Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
+
+::: {.subpage-list}
+1. [**10.1** Interaction](interaction.qmd)
+2. [**10.2** Predicted probabilities](prediction.qmd)
+3. [**10.3** Residuals and diagnostics](diagnostics.qmd)
+4. [**10.4** Exercises and homework](exercises.qmd)
+:::
+
+Start with 10.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 4 sections in one document.
+
+```{=html}
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"interaction": "interaction.html", "binary-continuous": "interaction.html#binary-continuous", "fig-int-bb": "interaction.html#fig-int-bb", "prediction": "prediction.html", "try-predict": "prediction.html#try-predict", "diagnostics": "diagnostics.html", "fig-diag": "diagnostics.html#fig-diag", "fig-qq": "diagnostics.html#fig-qq", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercises": "exercises.html#homework", "homework": "exercises.html#homework"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
+```
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 10.1 Interaction {#interaction}
+
+{{< include _interaction.qmd >}}
+
+## 10.2 Predicted probabilities {#prediction}
+
+{{< include _prediction.qmd >}}
+
+## 10.3 Residuals and diagnostics {#diagnostics}
+
+{{< include _diagnostics.qmd >}}
+
+## 10.4 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

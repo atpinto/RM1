@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>7.6 Exercises and homework | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="7" data-page="exercises">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="non-linear.html">7.1 Why curves</a><a href="polynomials.html">7.2 Polynomials</a><a href="splines.html">7.3 Splines</a><a href="fractional-polynomials.html">7.4 Fractional polynomials</a><a href="bootstrap.html">7.5 The bootstrap</a><a href="exercises.html" class="on" aria-current="page">7.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html" class="on"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="exercises"><div class="crumb"><a href="index.html">Module 7: Non-linear effects</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/07-non-linear-effects/_exercises.qmd">Quarto source</a></div></div><div class="sh"><h2><small>7.6</small>Exercises and homework</h2><div class="key"><p>Start with the short practice exercises, which run in your browser and check your answers. Then do the homework in R or Stata. Solutions are released at the end of the week.</p></div></div><div class="row"><div class="tx"><h3 id="practice-in-your-browser">Practice in your browser</h3><p>These exercises run R in your browser, so you don’t need anything installed. Edit the code and press <strong>Run Code</strong> to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.</p><p>The triceps data are loaded as <code>triceps</code> (<code>age</code>, <code>thick</code>, <code>logthick</code>). The HERS women without diabetes, with complete data on HDL, BMI, age and drinkany, are loaded as <code>hers.nd</code>. The packages <code>rms</code>, <code>boot</code>, <code>sandwich</code> and <code>lmtest</code> are loaded.</p></div></div><div class="row r2"><div class="ex" data-ex="ex1"><h3>Is a straight line enough?</h3><p>Compare a straight line with a cubic polynomial for <code>logthick</code> against <code>age</code>. Complete the code to get the <span class="math inline">\(F\)</span>-test of the two extra terms.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: Is a straight line enough?">fit.lin &lt;- lm(logthick ~ age, data = triceps)
+fit.cub &lt;- lm(logthick ~ poly(age, 3, raw = TRUE), data = triceps)
+anova(______, ______)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">anova(smaller model, bigger model) compares two nested models</template><template class="s"><pre class="sol">fit.lin &lt;- lm(logthick ~ age, data = triceps)
+fit.cub &lt;- lm(logthick ~ poly(age, 3, raw = TRUE), data = triceps)
+anova(fit.lin, fit.cub)</pre></template></div><div class="ex" data-ex="ex2"><h3>A restricted cubic spline</h3><p>Fit a restricted cubic spline in age with <strong>5</strong> knots at the default locations, and test whether the non-linear terms are needed with <code>anova()</code>.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: A restricted cubic spline">fit.rcs &lt;- ols(logthick ~ rcs(age, ______), data = triceps)
+anova(fit.rcs)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">rcs(age, 5) gives 5 knots at the default percentiles</template><template class="s"><pre class="sol">fit.rcs &lt;- ols(logthick ~ rcs(age, 5), data = triceps)
+anova(fit.rcs)</pre></template></div><div class="ex" data-ex="ex3"><h3>A bootstrap standard error</h3><p>Bootstrap the BMI coefficient in the model <code>HDL ~ BMI + age + drinkany</code>, with 500 resamples, and return the bootstrap standard error (the SD of the 500 estimates).</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: A bootstrap standard error">slope &lt;- function(data, i) {
+  coef(lm(HDL ~ BMI + age + drinkany, data = data[i, ]))[&quot;BMI&quot;]
+}
+set.seed(2027)
+b &lt;- boot(hers.nd, slope, R = ______)
+sd(b$t)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">R is the number of resamples. b$t holds the 500 bootstrap estimates.</template><template class="s"><pre class="sol">slope &lt;- function(data, i) {
+  coef(lm(HDL ~ BMI + age + drinkany, data = data[i, ]))["BMI"]
+}
+set.seed(2027)
+b &lt;- boot(hers.nd, slope, R = 500)
+sd(b$t)</pre></template></div><div class="ex" data-ex="ex4"><h3>Robust standard errors</h3><p>Robust standard errors are in Section <a href="../../modules/02-checking-assumptions/other-remedies.html">2.5</a>. Refit the same model with <code>lm()</code> and show the coefficients with HC3 robust standard errors.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: Robust standard errors">fit &lt;- lm(HDL ~ BMI + age + drinkany, data = hers.nd)
+coeftest(fit, vcov. = vcovHC(fit, type = &quot;______&quot;))</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">type = "HC3" is the same as Stata's vce(hc3)</template><template class="s"><pre class="sol">fit &lt;- lm(HDL ~ BMI + age + drinkany, data = hers.nd)
+coeftest(fit, vcov. = vcovHC(fit, type = "HC3"))</pre></template></div></div><div class="row r2"><div class="tx stackd0"><h3 id="homework">Homework: HDL and BMI</h3><p><span id="independent-exercise"></span></p><p>The book suspects that the association between HDL and BMI in <button class="chip" data-dlg="ds-hersdata">hersdata.csv</button> is not linear. Use all the women with complete data on <code>HDL</code>, <code>BMI</code>, <code>age</code>, <code>nonwhite</code>, <code>smoking</code> and <code>drinkany</code>.</p><ol type="1">
+<li>Fit a model with BMI and BMI², adjusted for age, nonwhite, smoking and drinkany. Centre BMI and age at their means first, as the book does (Table 4.20, p. 111). Is there evidence of curvature?</li>
+<li>Replace the quadratic with a restricted cubic spline in BMI with 4 knots at the default locations. Test whether the non-linear spline terms are needed. Does your conclusion change?</li>
+<li>Plot the fitted relationship between BMI and HDL with its 95% confidence band, holding the other covariates fixed (for example age at its mean, and the binary covariates at 0).
+<ul>
+<li>R: <code>plot(Predict(fit, BMI))</code> after fitting the spline with <code>ols()</code>. It holds the other covariates at their medians (most common category for factors).</li>
+<li>Stata: create the spline with <code>mkspline2</code> (from <code>postrcspline</code>) and plot it with <code>adjustrcspline, at(age = 67 nonwhite = 0 smoking = 0 drinkany = 0)</code>, using the mean age in your sample.</li>
+</ul></li>
+<li>Move the 4 knots to locations of your choice, then try 3 and 5 knots. Does any of this change your conclusion? Describe the BMI effect in the model you prefer.</li>
+<li>Do we need a spline for age?</li>
+</ol></div><div class="stackd"><div class="readb"><b>Reading</b><p>Book section 4.7.1 (pp. 109–114), on modelling HDL as a non-linear function of BMI.</p></div></div></div><div class="row hd"><h3 id="summary">Summary</h3></div><div class="row"><div class="keys"><h3>This week’s key concepts</h3><ol type="1">
+<li>Polynomials and restricted cubic splines model non-linear relationships within linear regression. Test non-linearity with one <span class="math inline">\(F\)</span>-test of all the extra terms, and interpret the curve through a plot.</li>
+<li>Restricted cubic splines are flexible locally and linear beyond the outer knots. Four knots at the default percentiles is a good starting point; <span class="math inline">\(k\)</span> knots use <span class="math inline">\(k - 1\)</span> coefficients.</li>
+<li>Fractional polynomials are another family of smooth curves, using powers from <span class="math inline">\(\{-2, -1, -0.5, 0, 0.5, 1, 2, 3\}\)</span>.</li>
+<li>The bootstrap gives standard errors and confidence intervals without assuming normality, by resampling rows with replacement and refitting. It also works for statistics with no standard-error formula, but still assumes independent observations.</li>
+<li>Robust (sandwich) standard errors (Section 2.5) are another way to get standard errors without assuming constant variance. They change the standard errors, not the estimates.</li>
+</ol></div></div><div class="row"><div class="tx"><h3 id="live-tutorial-and-discussion">Live tutorial and discussion</h3><p>The live tutorial is your chance to ask your instructor questions about the course and learn about biostatistics in practice. Please attend when you can. If you can’t, the recording will be on Canvas.</p></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="bootstrap.html"><small>Previous</small>7.5 The bootstrap</a><a class="nt" href="../08-model-building/index.html"><small>Next</small>Module 8: Model building</a></nav></section><dialog class="pop" id="ds-hersdata"><header><strong>HERS — Heart and Estrogen/progestin Replacement Study (full cohort)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hersdata.csv</code>, <code>hersdata.dta</code>, <code>hersdata.xls</code> (same data, three formats)<br/>
+<strong>Dimensions:</strong> 2763 rows × 37 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Baseline data from the Heart and Estrogen/progestin Replacement Study (HERS), a
+randomized, double-blind, placebo-controlled secondary-prevention trial testing
+whether hormone therapy (estrogen + progestin) reduces coronary heart disease
+events in postmenopausal women who already had CHD. This is the dataset used
+throughout Vittinghoff, Glidden, Shiboski &amp; McCulloch, <em>Regression Methods in
+Biostatistics</em>, and is one of the most widely used teaching datasets for linear
+and logistic regression. See also <code>hers_subset.md</code> (a 276-row random subsample)
+and <code>hers_small.md</code> (a 10-row toy subset).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>0 = placebo, 1 = hormone therapy</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age in years</td>
+<td>numeric, 44–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>1 = White, 2 = African American, 3 = Other</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercise ≥3 times/week</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Comparative physical activity</td>
+<td>1 = much less active … 5 = much more active</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>1 = poor … 5 = excellent</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor/fair self-reported health</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious conditions (self-report)</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Anti-hypertensive medication use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Statin use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Oral diabetes medication (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Insulin use (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 37.5–132</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 15.2–54.1</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist/hip ratio</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist at year 1 (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist/hip ratio at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age/10)</td>
+<td>numeric, 4.4–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables suffixed <code>1</code> are the same measurement repeated at the year-1 follow-up visit.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["rms", "boot", "sandwich", "lmtest"], "live": "", "ex": {"ex1": {"setup": "library(rms)        # restricted cubic splines: rcs() and ols()\nlibrary(boot)       # the bootstrap\nlibrary(sandwich)   # robust variance matrices\nlibrary(lmtest)     # coeftest()\n\ntriceps <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv\")\nhers <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv\",\n                 na.strings = c(\"\", \"NA\"))\nhers.nd <- na.omit(subset(hers, diabetes == \"no\")[, c(\"HDL\", \"BMI\", \"age\", \"drinkany\")])", "check": "if (inherits(.result, \"anova\") && nrow(.result) == 2 && isTRUE(abs(.result$F[2] - 50.09) < 0.1)) {\n  list(correct = TRUE, message = sprintf(\"Correct! F = %.1f on 2 and %d df, p < 0.001: strong evidence that the relationship is not linear.\", .result$F[2], .result$Res.Df[2]))\n} else {\n  list(correct = FALSE, message = \"Put the linear model first and the cubic model second: anova(fit.lin, fit.cub).\")\n}"}, "ex2": {"setup": "library(rms)        # restricted cubic splines: rcs() and ols()\nlibrary(boot)       # the bootstrap\nlibrary(sandwich)   # robust variance matrices\nlibrary(lmtest)     # coeftest()\n\ntriceps <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv\")\nhers <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv\",\n                 na.strings = c(\"\", \"NA\"))\nhers.nd <- na.omit(subset(hers, diabetes == \"no\")[, c(\"HDL\", \"BMI\", \"age\", \"drinkany\")])", "check": "# anova.rms does not survive the hand-off to .result, so rebuild it from the fit\nfit <- get0(\"fit.rcs\", envir = .envir_result)\ntab <- if (inherits(fit, \"ols\")) unclass(anova(fit)) else NULL\nif (is.matrix(tab) && any(grepl(\"Nonlinear\", rownames(tab)))) {\n  df <- tab[grep(\"Nonlinear\", rownames(tab))[1], \"d.f.\"]\n  if (df == 3) {\n    list(correct = TRUE, message = \"Correct! With 5 knots the spline has 4 coefficients: age and 3 non-linear terms, tested together on 3 df (p < 0.001).\")\n  } else {\n    list(correct = FALSE, message = sprintf(\"Your non-linear test has %d df. With 5 knots it should have 3.\", df))\n  }\n} else {\n  list(correct = FALSE, message = \"Fit the model with ols() and rcs(age, 5), then call anova() on it.\")\n}"}, "ex3": {"setup": "library(rms)        # restricted cubic splines: rcs() and ols()\nlibrary(boot)       # the bootstrap\nlibrary(sandwich)   # robust variance matrices\nlibrary(lmtest)     # coeftest()\n\ntriceps <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv\")\nhers <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv\",\n                 na.strings = c(\"\", \"NA\"))\nhers.nd <- na.omit(subset(hers, diabetes == \"no\")[, c(\"HDL\", \"BMI\", \"age\", \"drinkany\")])", "check": "if (is.numeric(.result) && length(.result) == 1 && .result > 0.045 && .result < 0.066) {\n  list(correct = TRUE, message = sprintf(\"Correct! The bootstrap SE is %.3f, close to the model-based 0.057. With 2021 women the normal theory works well.\", .result))\n} else {\n  list(correct = FALSE, message = \"Use R = 500 and return sd(b$t). The answer should be close to 0.057.\")\n}"}, "ex4": {"setup": "library(rms)        # restricted cubic splines: rcs() and ols()\nlibrary(boot)       # the bootstrap\nlibrary(sandwich)   # robust variance matrices\nlibrary(lmtest)     # coeftest()\n\ntriceps <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv\")\nhers <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv\",\n                 na.strings = c(\"\", \"NA\"))\nhers.nd <- na.omit(subset(hers, diabetes == \"no\")[, c(\"HDL\", \"BMI\", \"age\", \"drinkany\")])", "check": "fit0 <- lm(HDL ~ BMI + age + drinkany, data = hers.nd)\ntarget <- sqrt(diag(vcovHC(fit0, type = \"HC3\")))[\"BMI\"]\nif (inherits(.result, \"coeftest\") && abs(.result[\"BMI\", 2] - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! The robust SE of BMI is %.3f, against 0.057 from lm(). The estimates themselves are unchanged.\", target))\n} else {\n  list(correct = FALSE, message = \"Use type = \\\"HC3\\\" inside vcovHC().\")\n}"}}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

@@ -1,0 +1,198 @@
+---
+title: "Module 11: Logistic regression: linearity, discrimination and calibration"
+subtitle: "Week 11"
+engine: knitr
+webr:
+  packages: []
+format:
+  live-html:
+    body-classes: qc-popups   # quick checks open in pop-ups (quiz.js)
+    theme: [cosmo, ../../rm1.scss]
+    grid: {sidebar-width: 230px, body-width: 1200px, margin-width: 220px, gutter-width: 1rem}
+    toc: false
+    code-fold: true
+    code-summary: "Show the code"
+    fig-align: center
+    lightbox: auto
+    css: ../../quiz.css
+    fig-cap-location: margin
+    include-after-body: [../../_progress.html, ../../quiz.js]
+    format-links: [typst]   # quiz.js labels it "Download the notes (PDF)"
+  # Printable notes (index.pdf), linked from the page; see README.md "PDF notes".
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/rm1-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages({library(patchwork); library(rms); library(pROC)})
+knitr::opts_chunk$set(message = FALSE)
+f2 <- function(x) sprintf("%.2f", x); f3 <- function(x) sprintf("%.3f", x); f1 <- function(x) sprintf("%.1f", x)
+
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+wcgs$age_10  <- (wcgs$age - mean(wcgs$age)) / 10
+wcgs$bmi_10  <- (wcgs$bmi - mean(wcgs$bmi)) / 10
+wcgs$sbp_50  <- (wcgs$sbp - mean(wcgs$sbp)) / 50
+wcgs$chol_50 <- (wcgs$chol - mean(wcgs$chol, na.rm = TRUE)) / 50
+v <- c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat", "age_10", "bmi_10", "chol_50", "sbp_50")
+w3 <- na.omit(wcgs[, v])
+w3$bmichol <- w3$bmi_10 * w3$chol_50; w3$bmisbp <- w3$bmi_10 * w3$sbp_50
+fml <- chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp
+
+# §1 dfbetas with the outlier kept
+out5 <- glm(fml, family = binomial, data = w3)
+dfbD <- as.data.frame(dfbetas(out5)); dfbD$idx <- seq_len(nrow(dfbD)); dfbD$id <- w3$id
+iout <- which(w3$chol == 645)
+w4 <- w3[w3$chol < 645, ]
+out6 <- glm(fml, family = binomial, data = w4)
+
+# §2 linearity: categories of age
+agec_fit <- glm(chd69 ~ factor(agec), family = binomial, data = wcgs)
+age_lin <- glm(chd69 ~ age, family = binomial, data = wcgs)
+
+# §2 birth data: polynomials
+birth <- read.csv(paste0(data_url, "birth.csv"))
+bm1 <- glm(admit.nc ~ weight, family = binomial, data = birth)
+bm2 <- glm(admit.nc ~ weight + I(weight^2), family = binomial, data = birth)
+bm3 <- glm(admit.nc ~ weight + I(weight^2) + I(weight^3), family = binomial, data = birth)
+b_aic <- sapply(list(bm1, bm2, bm3), AIC); b_bic <- sapply(list(bm1, bm2, bm3), BIC)
+b_lrt <- anova(bm1, bm2, test = "Chisq")[2, "Pr(>Chi)"]
+
+# §2 medcare: RCS
+medcare <- read.csv(paste0(data_url, "medcare.csv"))
+medcare$age <- medcare$age * 10
+dd <- datadist(medcare); options(datadist = "dd")
+mc1 <- lrm(healthpoor ~ rcs(age, 4), data = medcare)
+mc0 <- lrm(healthpoor ~ age, data = medcare)
+an_mc <- anova(mc1)
+p_nl <- an_mc[grep("Nonlinear", rownames(an_mc)), "P"]
+
+# §3 ROC
+w4$p <- fitted(out6)
+roc6 <- roc(w4$chd69, w4$p, ci = TRUE, quiet = TRUE)
+cut3 <- coords(roc6, c(0.05, 0.10, 0.20), input = "threshold", ret = c("threshold", "sensitivity", "specificity"))
+
+# §4 Hosmer-Lemeshow by hand, and the link test
+hosmer <- function(y, p, g = 10, show = TRUE) {
+  grp <- cut(p, unique(quantile(p, 0:g / g)), include.lowest = TRUE)
+  o <- tapply(y, grp, sum); e <- tapply(p, grp, sum); n <- tapply(y, grp, length)
+  X2 <- sum((o - e)^2 / (e * (1 - e / n)))
+  list(X2 = X2, df = nlevels(grp) - 2, p = pchisq(X2, nlevels(grp) - 2, lower.tail = FALSE),
+       table = data.frame(n = as.vector(n), observed = as.vector(o), expected = round(as.vector(e), 1)))
+}
+hl10 <- hosmer(w4$chd69, w4$p, 10); hl20 <- hosmer(w4$chd69, w4$p, 20)
+w4$linpred <- predict(out6, type = "link"); w4$linpred2 <- w4$linpred^2
+lt <- summary(glm(chd69 ~ linpred + linpred2, family = binomial, data = w4))$coefficients
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[11] in design/;
+     the text and the alternative text for screen readers are here. Not in the PDF. -->
+::: {.opening-picture alt="Predicted probability of CHD for 3141 men: men who had CHD above the line, men who did not below. A cutoff follows the pointer."}
+The model gives each of 3141 men a risk. Men who went on to have [**CHD**]{.cc} are above the line, the [**others**]{.cp} below. Move the cutoff: everyone to its right is called high risk.
+:::
+
+::::: {.week-plan .week-plan-text}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this week you should be able to:
+
+1. Use dfbetas and other diagnostic tools to find influential observations in a logistic regression
+2. Check the linearity of a continuous covariate on the log-odds scale, using categories, polynomials or splines
+3. Draw and interpret a ROC curve, and explain what the AUC measures
+4. Distinguish discrimination from calibration, and use the Hosmer–Lemeshow and link tests with their limitations in mind
+
+::::
+
+:::: {.plan-activities}
+## This week's activities
+
+Work through these in order. Tick them off as you go.
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Video 1: diagnostics and linearity | [11.1](diagnostics.qmd) | 1, 2 |
+| ☐ | Reading: Book Chapter 5, on influential points and checking linearity | [11.2](linearity.qmd) | 1, 2 |
+| ☐ | Optional reading: Wand (2012), semiparametric regression | [11.2](linearity.qmd#rcs) | 2 |
+| ☐ | Video 2: ROC curves and goodness of fit | [11.3](roc.qmd) | 3, 4 |
+| ☐ | Try it: the ROC simulation | [11.3](roc.qmd#try-roc) | 3 |
+| ☐ | Watch the derivation: the AUC as a probability | [11.3](roc.qmd#auc) | 3 |
+| ☐ | Try it: the calibration explorer | [11.4](calibration.qmd#try-calibration) | 4 |
+| ☐ | Practice in your browser | [11.5](exercises.qmd#practice-in-your-browser) | 2–4 |
+| ☐ | Homework: the medcare data | [11.5](exercises.qmd#homework) | 2 |
+| ☐ | Live tutorial and discussion | Canvas | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+"Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
+
+::: {.subpage-list}
+1. [**11.1** More diagnostic tools](diagnostics.qmd)
+2. [**11.2** Checking linearity](linearity.qmd)
+3. [**11.3** Discrimination: the ROC curve](roc.qmd)
+4. [**11.4** Calibration and goodness of fit](calibration.qmd)
+5. [**11.5** Exercises and homework](exercises.qmd)
+:::
+
+Start with 11.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 5 sections in one document.
+
+```{=html}
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"diagnostics": "diagnostics.html", "fig-dfbeta": "diagnostics.html#fig-dfbeta", "linearity": "linearity.html", "tbl-birth": "linearity.html#tbl-birth", "rcs": "linearity.html#rcs", "fig-agec": "linearity.html#fig-agec", "fig-birth": "linearity.html#fig-birth", "fig-rcs-medcare": "linearity.html#fig-rcs-medcare", "roc": "roc.html", "try-roc": "roc.html#try-roc", "auc": "roc.html#auc", "fig-roc": "roc.html#fig-roc", "calibration": "calibration.html", "try-calibration": "calibration.html#try-calibration", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "investigation": "exercises.html#homework", "homework": "exercises.html#homework"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
+```
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 11.1 More diagnostic tools {#diagnostics}
+
+{{< include _diagnostics.qmd >}}
+
+## 11.2 Checking linearity {#linearity}
+
+{{< include _linearity.qmd >}}
+
+## 11.3 Discrimination: the ROC curve {#roc}
+
+{{< include _roc.qmd >}}
+
+## 11.4 Calibration and goodness of fit {#calibration}
+
+{{< include _calibration.qmd >}}
+
+## 11.5 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

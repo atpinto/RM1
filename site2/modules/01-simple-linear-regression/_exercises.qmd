@@ -1,0 +1,173 @@
+<!-- Section 1.6 of Module 1. Included by exercises.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser and check your answers. Then do the homework in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R in your browser, so you don't need anything installed. Edit the code and press **Run Code** to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3, ex4]
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+```
+
+The data are the `hers_subset` file used in the notes: SBP, DBP, age, BMI and other variables for 276 women, a 10% random sample of the HERS trial. It is already loaded as `hers_subset`.
+
+#### Exercise 1: fit a model
+
+Fit a simple linear regression with **SBP** as the outcome and **age** as the covariate, and show the summary.
+
+```{webr}
+#| exercise: ex1
+lm.hers <- lm(______ ~ ______, data = hers_subset)
+summary(lm.hers)
+```
+
+::: {.hint exercise="ex1"}
+```r
+# The outcome goes on the left of ~ and the covariate on the right.
+lm.hers <- lm(outcome ~ covariate, data = hers_subset)
+```
+:::
+
+::: {.solution exercise="ex1"}
+```r
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+summary(lm.hers)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- lm(SBP ~ age, data = hers_subset)
+if (inherits(.result, "summary.lm") &&
+    isTRUE(all.equal(unname(coef(.result)[, 1]), unname(coef(target))))) {
+  list(correct = TRUE, message = "Correct! Mean SBP is 0.64 mmHg higher for each extra year of age.")
+} else {
+  list(correct = FALSE, message = "Not quite. SBP is the outcome (left of ~) and age the covariate.")
+}
+```
+
+#### Exercise 2: the slope for a 10-year difference
+
+Using the fitted model, calculate the difference in mean SBP between women who differ in age by **10 years**.
+
+```{webr}
+#| exercise: ex2
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+coef(lm.hers)["age"] * ______
+```
+
+::: {.hint exercise="ex2"}
+The slope is the difference for 1 year. For 10 years, multiply it by 10.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+coef(lm.hers)["age"] * 10
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+target <- coef(lm(SBP ~ age, data = hers_subset))["age"] * 10
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - unname(target)) < 1e-6) {
+  list(correct = TRUE, message = "Correct! Women 10 years older have a mean SBP about 6.4 mmHg higher.")
+} else {
+  list(correct = FALSE, message = "Multiply the slope by the age difference.")
+}
+```
+
+#### Exercise 3: a confidence interval for the mean
+
+Calculate the predicted mean SBP for women aged **70**, with its 95% confidence interval.
+
+```{webr}
+#| exercise: ex3
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+predict(lm.hers, newdata = data.frame(age = ______), interval = "______")
+```
+
+::: {.hint exercise="ex3"}
+interval can be "confidence" or "prediction". Which one describes the uncertainty in a MEAN?
+:::
+
+::: {.solution exercise="ex3"}
+```r
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+predict(lm.hers, newdata = data.frame(age = 70), interval = "confidence")
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- predict(lm(SBP ~ age, data = hers_subset), data.frame(age = 70), interval = "confidence")
+if (is.matrix(.result) && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! This interval describes where the MEAN SBP of 70-year-old women is likely to be.")
+} else if (is.matrix(.result) && isTRUE(all.equal(unname(.result[, 1]), unname(target[, 1])))) {
+  list(correct = FALSE, message = "The age is right, but this is the wrong interval: you want the uncertainty in the mean.")
+} else {
+  list(correct = FALSE, message = "Check the age value and the type of interval.")
+}
+```
+
+#### Exercise 4: a prediction interval for one woman
+
+Now give the 95% **prediction** interval for the SBP of a single woman aged 70. Compare its width with the confidence interval from Exercise 3.
+
+```{webr}
+#| exercise: ex4
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+predict(lm.hers, newdata = data.frame(age = 70), interval = "______")
+```
+
+::: {.hint exercise="ex4"}
+A single new observation: use interval = "prediction".
+:::
+
+::: {.solution exercise="ex4"}
+```r
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+predict(lm.hers, newdata = data.frame(age = 70), interval = "prediction")
+```
+:::
+
+```{webr}
+#| exercise: ex4
+#| check: true
+target <- predict(lm(SBP ~ age, data = hers_subset), data.frame(age = 70), interval = "prediction")
+if (is.matrix(.result) && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! Much wider than the confidence interval: individual women vary around the mean as well.")
+} else {
+  list(correct = FALSE, message = "Use interval = \"prediction\" with age 70.")
+}
+```
+
+### Homework {#homework}
+
+[]{#independent-exercise}<!-- old anchor, kept for existing links -->
+
+This homework lets you test yourself against what you have learned this week, in R or Stata on your own computer. The solutions will be released at the end of the week.
+
+Use the dataset `r dataset("hers_subset")`. It is a simple random sample of 276 women (10%) from the HERS study, a randomised clinical trial of hormone therapy (estrogen plus progestin) for reducing cardiovascular risk in 2,763 post-menopausal women with established coronary disease and an intact uterus.
+
+Use simple linear regression to measure the association between diastolic blood pressure (DBP, the outcome) and body mass index (BMI, the exposure).
+
+a)  Summarise the important findings by interpreting the relevant parameter estimates, their p-values and confidence intervals, and the $R^2$ value. Three to four sentences is usually enough.
+b)  From your regression output, calculate how much mean DBP changes for a 5 kg/m^2^ increase in BMI. Can you verify this by modifying your data and re-running your regression?
+c)  Calculate by hand the standard error of $\hat\beta_1$, the t-statistic, the p-value and $R^2$.
+d)  Based on your regression, predict the mean DBP of women with a BMI of 28 kg/m^2^.
+e)  Calculate and interpret a confidence interval for this prediction.
+f)  Calculate and interpret a prediction interval for this prediction.
+
+### Live tutorial and discussion
+
+The live tutorial is your chance to ask your instructor questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.

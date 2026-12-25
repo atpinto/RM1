@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>11.2 Checking linearity | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="11" data-page="linearity">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="diagnostics.html">11.1 More diagnostics</a><a href="linearity.html" class="on" aria-current="page">11.2 Checking linearity</a><a href="roc.html">11.3 ROC curves</a><a href="calibration.html">11.4 Calibration</a><a href="exercises.html">11.5 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html" class="on"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="linearity"><div class="crumb"><a href="index.html">Module 11: Logistic: linearity, ROC, calibration</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/11-logistic-linearity-roc/_linearity.qmd">Quarto source</a></div></div><div class="sh"><h2><small>11.2</small>Checking linearity</h2><div class="key"><p>The logistic model assumes each continuous covariate has a <strong>linear effect on the log-odds</strong>. Scatter plots and residual plots can’t check this with a 0/1 outcome. Instead, fit a more flexible curve (categories, a polynomial or a spline) and compare it with the straight line, by eye, with a likelihood ratio test, or with AIC/BIC.</p></div></div><div class="row blk solo"><div class="stackd"><div class="readb"><b>Reading</b><p>Book Chapter 5, the sections on outlying and influential points and on checking linearity in logistic regression.</p></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="categorising">Categorising</h3><p>The simplest check is the one we used in Week 9: group the covariate (age into five-year groups, <code>agec</code>), fit it as a categorical covariate and plot the log-odds of each group. If the effect is linear, the log-odds rise (or fall) by roughly the same amount from one group to the next.</p></div><div class="stackd"><figure class="fig" id="fig-agec"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Five points rising from about -3.3 at age 38 to -1.7 at age 58, with error bars, close to a straight rising line." height="900" loading="lazy" src="linearity_files/figure-html/fig-agec-1.png" width="2100"/></button></div><figcaption><strong>Figure 11.2</strong> Log-odds of CHD by age group (points with 95% CIs, at the mean age of each group) and the straight line from the model with age as continuous. The categories follow the line closely: no sign of non-linearity.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">ca &lt;- coef(agec_fit); V &lt;- vcov(agec_fit)
+lo &lt;- c(ca[1], ca[1] + ca[-1])
+se &lt;- sqrt(c(V[1, 1], V[1, 1] + diag(V)[-1] + 2 * V[1, -1]))
+mage &lt;- tapply(wcgs$age, wcgs$agec, mean)
+dc &lt;- data.frame(age = mage, lo = lo, l = lo - 1.96 * se, u = lo + 1.96 * se)
+dl &lt;- data.frame(age = 39:59); dl$lp &lt;- predict(age_lin, dl)
+ggplot(dc, aes(age, lo)) + geom_line(data = dl, aes(age, lp), colour = rm1_blue, linewidth = 1) +
+  geom_errorbar(aes(ymin = l, ymax = u), width = 0.4, colour = rm1_orange) + geom_point(size = 3, colour = rm1_orange) +
+  labs(x = "Age (years)", y = "Log-odds of CHD")</pre></details></figure></div></div><div class="row"><div class="tx"><p>Categorising has real drawbacks. The choice of cut points is arbitrary, some groups may be small, the step function throws away information within each group, and an effect can be masked by cut points that don’t match its shape. Use it as a quick look, not as the final model.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="polynomials">Polynomials</h3><p>Whether a newborn is admitted to neonatal intensive care matters for hospital resources. The <button class="chip" data-dlg="ds-birth">birth.csv</button> data record admission (<code>admit.nc</code>, 0 = no, 1 = yes; <code>admitnc</code> in Stata, which doesn’t allow a full stop in a name) and birth weight in kg (<code>weight</code>) for 141 babies. A simple logistic regression gives <span class="math inline">\(\hat\beta_1 = -1.64\)</span> (p &lt; 0.001): the probability of admission falls as birth weight rises. Per 500 g, the OR is <span class="math inline">\(e^{0.5 \times (-1.64)} = 0.44\)</span>, a 56% decrease in the odds of admission, if the model is right.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">birth &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.csv")
+model1 &lt;- glm(admit.nc ~ weight, family = binomial, data = birth)
+summary(model1)$coefficients
+<b>             Estimate Std. Error   z value     Pr(&gt;|z|)</b>
+<b>(Intercept)  3.887806  1.2864622  3.022091 2.510349e-03</b>
+<b>weight      -1.639373  0.4147194 -3.952969 7.718753e-05</b>
+exp(0.5 * coef(model1)["weight"])    <i> # OR for a 500 g (0.5 kg) increase</i>
+<b>   weight </b>
+<b>0.4405698</b>
+
+<i># Quadratic and cubic: keep all lower-order terms in the model</i>
+model2 &lt;- glm(admit.nc ~ weight + I(weight^2), family = binomial, data = birth)
+model3 &lt;- glm(admit.nc ~ weight + I(weight^2) + I(weight^3), family = binomial, data = birth)
+AIC(model1, model2, model3)
+<b>       df      AIC</b>
+<b>model1  2 133.8765</b>
+<b>model2  3 130.4421</b>
+<b>model3  4 131.4079</b>
+BIC(model1, model2, model3)
+<b>       df      BIC</b>
+<b>model1  2 139.7740</b>
+<b>model2  3 139.2884</b>
+<b>model3  4 143.2030</b>
+anova(model1, model2, test = "Chisq") <i> # LRT: is the quadratic term needed?</i>
+<b>Analysis of Deviance Table</b>
+<b></b>
+<b>Model 1: admit.nc ~ weight</b>
+<b>Model 2: admit.nc ~ weight + I(weight^2)</b>
+<b>  Resid. Df Resid. Dev Df Deviance Pr(&gt;Chi)  </b>
+<b>1       139     129.88                       </b>
+<b>2       138     124.44  1   5.4344  0.01974 *</b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/birth.dta", clear
+logistic admitnc weight, coef
+lincom 0.5*weight, or                <i> // OR for a 500 g (0.5 kg) increase</i>
+estimates store m1
+estat ic
+
+gen weight2 = weight^2
+gen weight3 = weight^3
+logistic admitnc weight weight2, coef
+estimates store m2
+estat ic
+logistic admitnc weight weight2 weight3, coef
+estat ic
+lrtest m1 m2                         <i> // LRT: is the quadratic term needed?</i>
+
+<i>* smoother and the fitted curve from the quadratic model</i>
+quietly logistic admitnc weight weight2
+predict p2, pr
+sort weight
+twoway (scatter admitnc weight) (lpoly admitnc weight, degree(1) bwidth(0.8)) (line p2 weight)
+<b>Logistic regression                                     Number of obs =    141</b>
+<b>                                                        LR chi2(1)    =  21.15</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -64.938259                             Pseudo R2     = 0.1401</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>     admitnc | Coefficient  Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>      weight |  -1.639373   .4147598    -3.95   0.000    -2.452287   -.8264585</b>
+<b>       _cons |   3.887806   1.286577     3.02   0.003     1.366161    6.409451</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b> ( 1)  .5*[admitnc]weight = 0</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>     admitnc | Odds ratio   Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         (1) |   .4405698   .0913653    -3.95   0.000     .2934219    .6615106</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b></b>
+<b>Akaike's information criterion and Bayesian information criterion</b>
+<b></b>
+<b>-----------------------------------------------------------------------------</b>
+<b>       Model |          N   ll(null)  ll(model)      df        AIC        BIC</b>
+<b>-------------+---------------------------------------------------------------</b>
+<b>          m1 |        141  -75.51468  -64.93826       2   133.8765    139.774</b>
+<b>-----------------------------------------------------------------------------</b>
+<b>Note: BIC uses N = number of observations. See [R] IC note.</b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b>Logistic regression                                     Number of obs =    141</b>
+<b>                                                        LR chi2(2)    =  26.59</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -62.221059                             Pseudo R2     = 0.1760</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>     admitnc | Coefficient  Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>      weight |  -10.68154   4.413832    -2.42   0.016    -19.33249   -2.030588</b>
+<b>     weight2 |   1.462646   .6830003     2.14   0.032       .12399    2.801302</b>
+<b>       _cons |   17.48003   7.013229     2.49   0.013     3.734356    31.22571</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b></b>
+<b>Akaike's information criterion and Bayesian information criterion</b>
+<b></b>
+<b>-----------------------------------------------------------------------------</b>
+<b>       Model |          N   ll(null)  ll(model)      df        AIC        BIC</b>
+<b>-------------+---------------------------------------------------------------</b>
+<b>          m2 |        141  -75.51468  -62.22106       3   130.4421   139.2884</b>
+<b>-----------------------------------------------------------------------------</b>
+<b>Note: BIC uses N = number of observations. See [R] IC note.</b>
+<b></b>
+<b></b>
+<b>Logistic regression                                     Number of obs =    141</b>
+<b>                                                        LR chi2(3)    =  27.62</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -61.703968                             Pseudo R2     = 0.1829</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>     admitnc | Coefficient  Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>      weight |   -49.2661    41.5909    -1.18   0.236    -130.7828    32.25057</b>
+<b>     weight2 |   13.67673   13.04288     1.05   0.294    -11.88685    39.24031</b>
+<b>     weight3 |  -1.263134   1.343428    -0.94   0.347    -3.896205    1.369936</b>
+<b>       _cons |   57.25872   43.52855     1.32   0.188    -28.05567    142.5731</b>
+<b>------------------------------------------------------------------------------</b>
+<b>Note: 0 failures and 2 successes completely determined.</b>
+<b></b>
+<b></b>
+<b>Akaike's information criterion and Bayesian information criterion</b>
+<b></b>
+<b>-----------------------------------------------------------------------------</b>
+<b>       Model |          N   ll(null)  ll(model)      df        AIC        BIC</b>
+<b>-------------+---------------------------------------------------------------</b>
+<b>           . |        141  -75.51468  -61.70397       4   131.4079    143.203</b>
+<b>-----------------------------------------------------------------------------</b>
+<b>Note: BIC uses N = number of observations. See [R] IC note.</b>
+<b></b>
+<b></b>
+<b>Likelihood-ratio test</b>
+<b>Assumption: m1 nested within m2</b>
+<b></b>
+<b> LR chi2(1) =   5.43</b>
+<b>Prob &gt; chi2 = 0.0197</b></pre></div></div></div></div><div class="row blk"><div class="r2 row"><figure class="fig" id="fig-birth"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Points at 0 and 1 against weight from 0.9 to 4.4 kg. A grey smoother falls from near 1 at low weights to about 0.1 around 3 kg and then levels off and rises slightly. A dashed blue S-curve falls steadily; an orange curve follows the grey one." height="1020" loading="lazy" src="linearity_files/figure-html/fig-birth-1.png" width="2100"/></button></div><figcaption><strong>Figure 11.3</strong> Admission to neonatal intensive care against birth weight (points jittered vertically), with a smoothing spline (grey) as a model-free guide. The linear logistic model (blue, dashed) misses the curvature; the quadratic (orange) follows the smoother closely.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">gr &lt;- data.frame(weight = seq(min(birth$weight), max(birth$weight), length = 200))
+gr$lin &lt;- predict(bm1, gr, type = "response"); gr$quad &lt;- predict(bm2, gr, type = "response")
+ss &lt;- smooth.spline(birth$weight, birth$admit.nc, df = 5); gr$ss &lt;- pmin(1, pmax(0, predict(ss, gr$weight)$y))
+set.seed(1)
+ggplot(birth, aes(weight, admit.nc)) + geom_jitter(width = 0, height = 0.03, alpha = 0.5, size = 1.4) +
+  geom_line(data = gr, aes(weight, ss), colour = "grey55", linewidth = 1.6) +
+  geom_line(data = gr, aes(weight, lin), colour = rm1_blue, linewidth = 1, linetype = "dashed") +
+  geom_line(data = gr, aes(weight, quad), colour = rm1_orange, linewidth = 1.1) +
+  annotate("text", x = 4.1, y = 0.9, label = "linear", colour = rm1_blue, size = 3.5) +
+  annotate("text", x = 4.1, y = 0.42, label = "quadratic", colour = rm1_orange, size = 3.5) +
+  labs(x = "Birth weight (kg)", y = "Admitted (0/1) and fitted probability")</pre></details></figure><figure class="fig" id="tbl-birth"><div class="scroll"><table>
+<thead>
+<tr>
+<th>Model</th>
+<th class="n">AIC</th>
+<th class="n">BIC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linear</td>
+<td class="n">133.9</td>
+<td class="n">139.8</td>
+</tr>
+<tr>
+<td>Quadratic</td>
+<td class="n"><strong>130.4</strong></td>
+<td class="n"><strong>139.3</strong></td>
+</tr>
+<tr>
+<td>Cubic</td>
+<td class="n">131.4</td>
+<td class="n">143.2</td>
+</tr>
+</tbody>
+</table></div><figcaption><strong>Table 11.1</strong> AIC and BIC for the three polynomial models (smaller is better).</figcaption></figure></div></div><div class="row"><div class="tx"><p>Both criteria favour the quadratic model, and the LRT comparing linear with quadratic gives <span class="math inline">\(p = 0.020\)</span>. The fitted quadratic curve has a minimum at about 3.7 kg and rises slightly above it; with only 28 babies heavier than 3.7 kg, that upturn is weakly supported by the data and shouldn’t be over-interpreted. For higher-order polynomials, <code>poly()</code> in R gives orthogonal polynomials, which avoid numerical problems and give the same fitted curve. Whatever the basis, keep all the lower-order terms in the model, even if they aren’t significant.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="rcs">Restricted cubic splines</h3><p>Polynomials often aren’t flexible enough, or bend where the data don’t. Restricted cubic splines (RCS) and fractional polynomials (Week 7) work for logistic regression exactly as they did for linear regression: use <code>lrm()</code> instead of <code>ols()</code> from the <code>rms</code> package in R, and <code>logistic</code> instead of <code>regress</code> in Stata.</p><p>The <button class="chip" data-dlg="ds-medcare">medcare.csv</button> data come from a public insurance programme for 4406 people aged 66 and over. The outcome is self-reported poor health (<code>healthpoor</code>, 1 = poor, 0 = average). Age is stored in decades, so we multiply by 10. With 4 knots, the model is <span class="math display">\[
+\text{logit}\,p = \beta_0 + \beta_1\,\text{age} + \beta_2 S_2(\text{age}) + \beta_3 S_3(\text{age}),
+\]</span> and linearity in age is the null hypothesis <span class="math inline">\(H_0: \beta_2 = \beta_3 = 0\)</span>.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">library(rms)
+medcare &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.csv")
+medcare$age &lt;- medcare$age * 10         <i> # age is stored in decades</i>
+dd &lt;- datadist(medcare); options(datadist = "dd")
+
+model1 &lt;- lrm(healthpoor ~ rcs(age, 4), data = medcare)
+anova(model1)                            # the "Nonlinear" line tests beta2 = beta3 = 0
+<b>                Wald Statistics          Response: healthpoor </b>
+<b></b>
+<b> Factor     Chi-Square d.f. P     </b>
+<b> age        46.32      3    &lt;.0001</b>
+<b>  Nonlinear  2.67      2    0.2636</b>
+<b> TOTAL      46.32      3    &lt;.0001</b>
+model0 &lt;- lrm(healthpoor ~ age, data = medcare)
+c(linear = AIC(model0), rcs4 = AIC(model1))
+<b>  linear     rcs4 </b>
+<b>3294.678 3296.017</b>
+plot(Predict(model1, age))              <i> # on the log-odds scale by default</i></pre><div class="wh"><img alt="" height="1350" loading="lazy" src="linearity_files/figure-html/unnamed-chunk-4-1.png" width="2100"/></div></div><div data-l="stata" hidden><pre class="" tabindex="0">use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/medcare.dta", clear
+replace age = age*10                    <i> // age is stored in decades</i>
+mkspline agespl = age, cubic nknots(4) displayknots
+logistic healthpoor agespl*, coef
+test agespl2 agespl3                    <i> // H0: linear in age</i>
+estat ic
+logistic healthpoor age, coef
+estat ic
+
+<i>* plot on the log-odds scale. mkspline2 and adjustrcspline are in postrcspline;</i>
+<i>* install it once with: ssc install postrcspline</i>
+drop agespl*
+mkspline2 agespl = age, cubic nknots(4)
+logistic healthpoor agespl*, coef
+adjustrcspline, custominvlink("xb()") ytitle("log-odds")
+<b>(4,406 real changes made)</b>
+<b></b>
+<b></b>
+<b>             |     knot1      knot2      knot3      knot4 </b>
+<b>-------------+--------------------------------------------</b>
+<b>         age |        66         70         76         86 </b>
+<b></b>
+<b></b>
+<b>Logistic regression                                     Number of obs =  4,406</b>
+<b>                                                        LR chi2(3)    =  44.71</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -1644.0085                             Pseudo R2     = 0.0134</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>  healthpoor | Coefficient  Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>     agespl1 |   -.036536   .0508291    -0.72   0.472    -.1361593    .0630872</b>
+<b>     agespl2 |   .4449931   .2730339     1.63   0.103    -.0901435    .9801297</b>
+<b>     agespl3 |   -.833504   .5151554    -1.62   0.106     -1.84319    .1761819</b>
+<b>       _cons |   .2433287   3.465927     0.07   0.944    -6.549763     7.03642</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b> ( 1)  [healthpoor]agespl2 = 0</b>
+<b> ( 2)  [healthpoor]agespl3 = 0</b>
+<b></b>
+<b>           chi2(  2) =    2.67</b>
+<b>         Prob &gt; chi2 =    0.2636</b>
+<b></b>
+<b></b>
+<b>Akaike's information criterion and Bayesian information criterion</b>
+<b></b>
+<b>-----------------------------------------------------------------------------</b>
+<b>       Model |          N   ll(null)  ll(model)      df        AIC        BIC</b>
+<b>-------------+---------------------------------------------------------------</b>
+<b>           . |      4,406  -1666.363  -1644.009       4   3296.017    3321.58</b>
+<b>-----------------------------------------------------------------------------</b>
+<b>Note: BIC uses N = number of observations. See [R] IC note.</b>
+<b></b>
+<b></b>
+<b>Logistic regression                                     Number of obs =  4,406</b>
+<b>                                                        LR chi2(1)    =  42.05</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -1645.3389                             Pseudo R2     = 0.0126</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>  healthpoor | Coefficient  Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         age |   .0441932   .0066896     6.61   0.000     .0310818    .0573046</b>
+<b>       _cons |  -5.240621   .5064129   -10.35   0.000    -6.233172    -4.24807</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b>Akaike's information criterion and Bayesian information criterion</b>
+<b></b>
+<b>-----------------------------------------------------------------------------</b>
+<b>       Model |          N   ll(null)  ll(model)      df        AIC        BIC</b>
+<b>-------------+---------------------------------------------------------------</b>
+<b>           . |      4,406  -1666.363  -1645.339       2   3294.678   3307.459</b>
+<b>-----------------------------------------------------------------------------</b>
+<b>Note: BIC uses N = number of observations. See [R] IC note.</b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b>Logistic regression                                     Number of obs =  4,406</b>
+<b>                                                        LR chi2(3)    =  44.71</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -1644.0085                             Pseudo R2     = 0.0134</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>  healthpoor | Coefficient  Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>     agespl1 |   -.036536   .0508291    -0.72   0.472    -.1361593    .0630872</b>
+<b>     agespl2 |   .4449931   .2730339     1.63   0.103    -.0901435    .9801297</b>
+<b>     agespl3 |   -.833504   .5151554    -1.62   0.106     -1.84319    .1761819</b>
+<b>       _cons |   .2433287   3.465927     0.07   0.944    -6.549763     7.03642</b>
+<b>------------------------------------------------------------------------------</b></pre></div></div></div></div><div class="row blk solo"><div class="stackd"><figure class="fig" id="fig-rcs-medcare"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="An orange curve with a grey band rising from about -2.2 at age 66 to -1.0 at age 100, close to a straight dashed blue line. The band widens above age 90." height="960" loading="lazy" src="linearity_files/figure-html/fig-rcs-medcare-1.png" width="2100"/></button></div><figcaption><strong>Figure 11.4</strong> Log-odds of poor health against age: the 4-knot restricted cubic spline (orange, with 95% band) and the straight line (blue, dashed). Ticks at the bottom mark the knots. The spline is close to the line wherever the data are dense; the band widens at older ages where there are few people.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">pr1 &lt;- as.data.frame(Predict(mc1, age = seq(66, 102, by = 0.5)))
+pr0 &lt;- as.data.frame(Predict(mc0, age = seq(66, 102, by = 0.5)))
+kn &lt;- attr(rcs(medcare$age, 4), "parms")
+ggplot(pr1, aes(age, yhat)) + geom_ribbon(aes(ymin = lower, ymax = upper), fill = "grey85") +
+  geom_line(colour = rm1_orange, linewidth = 1.2) + geom_line(data = pr0, colour = rm1_blue, linetype = "dashed", linewidth = 1) +
+  geom_rug(data = data.frame(age = kn), aes(age), inherit.aes = FALSE, sides = "b", linewidth = 1.2, length = unit(0.06, "npc")) +
+  labs(x = "Age (years)", y = "Log-odds of poor health")</pre></details></figure></div></div><div class="row r2"><div class="tx stackd0"><p>We don’t interpret the spline coefficients one by one: we plot the curve they describe and test whether the extra terms are needed. The test of non-linearity gives <span class="math inline">\(p = 0.26\)</span>, and AIC is 3294.7 for the straight line against 3296.0 for the spline. Both point to the simpler model: linearity in age is plausible here. The plot, the test and AIC agree, which isn’t always the case; AIC is the only one of the three that can compare models that aren’t nested.</p><p>Four knots was an arbitrary choice; 3 to 5 is typical, and you can place the knots yourself if you have a reason to. The Week 7 simulation of non-linear effects applies equally on the log-odds scale.</p></div><div class="stackd"><div class="readb"><b>Optional reading</b><p>Wand (2012), <em>Using semiparametric regression and parametric regression models: how to use data to get the (right) answer?</em> AIDS and Behavior (<a href="https://link.springer.com/article/10.1007/s10461-011-0118-5">link</a>). Shows a semiparametric (smoothing spline) model finding a U-shape that categorising missed. It uses ROC curves, so read it after §3.</p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>In the medcare example the test of <span class="math inline">\(H_0: \beta_2 = \beta_3 = 0\)</span> gives <span class="math inline">\(p = 0.26\)</span>. What does it tell you?</p><label data-ok="0" data-k="1"><input type="radio" name="q11-3" value="1"><span>The cubic spline terms are all significantly different from zero</span></label><label data-ok="1" data-k="2"><input type="radio" name="q11-3" value="2"><span>The non-linear spline terms together are not needed, so a straight line on the log-odds scale is adequate</span></label><label data-ok="0" data-k="3"><input type="radio" name="q11-3" value="3"><span>Age has no effect on poor health</span></label><template><span data-k="1">The test is of the <em>non-linear</em> terms only, and a large <span class="math inline">\(p\)</span>-value is evidence of no non-linearity, not of significance.</span><span data-k="2">The test of non-linearity compares the spline with the straight line; <span class="math inline">\(p = 0.26\)</span> gives little evidence that the curve is needed.</span><span data-k="3">The overall test of age (including the linear term) is highly significant. Only the non-linear part isn’t.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Which comparison can AIC make but a likelihood ratio test can’t?</p><label data-ok="0" data-k="1"><input type="radio" name="q11-4" value="1"><span>Age linear vs age as a 4-knot spline</span></label><label data-ok="1" data-k="2"><input type="radio" name="q11-4" value="2"><span>Age in 5-year categories vs age as a 4-knot spline</span></label><label data-ok="0" data-k="3"><input type="radio" name="q11-4" value="3"><span>Weight linear vs weight quadratic</span></label><template><span data-k="1">The linear model is the spline with the two non-linear terms set to 0, so these are nested: the LRT works.</span><span data-k="2">Neither model is a special case of the other, so only AIC or BIC can compare them.</span><span data-k="3">Nested: the linear model is the quadratic with <span class="math inline">\(\beta_2 = 0\)</span>.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="diagnostics.html"><small>Previous</small>11.1 More diagnostic tools</a><a class="nt" href="roc.html"><small>Next</small>11.3 Discrimination: the ROC curve</a></nav></section><dialog class="pop" id="ds-birth"><header><strong>Birth outcomes</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>birth.csv</code>, <code>birth.dta</code><br/>
+<strong>Dimensions:</strong> 141 rows × 15 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Obstetric dataset of 141 deliveries recording maternal, labour and neonatal
+characteristics — used to teach multiple linear regression (e.g. birth weight
+vs. gestational age/parity) and logistic regression (e.g. admission to a
+neonatal care unit).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>age</td>
+<td>Maternal age (years)</td>
+<td>numeric, 17–43</td>
+</tr>
+<tr>
+<td>parity</td>
+<td>Number of previous pregnancies</td>
+<td>numeric, 0–7</td>
+</tr>
+<tr>
+<td>gestage</td>
+<td>Gestational age (weeks)</td>
+<td>numeric, 30.4–44.7</td>
+</tr>
+<tr>
+<td>apgar1</td>
+<td>Apgar score at 1 minute</td>
+<td>numeric, 1–9</td>
+</tr>
+<tr>
+<td>apgar5</td>
+<td>Apgar score at 5 minutes</td>
+<td>numeric, 4–10</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Birth weight (kg)</td>
+<td>numeric, 0.86–4.4</td>
+</tr>
+<tr>
+<td>head</td>
+<td>Head circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>length</td>
+<td>Birth length (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>gender</td>
+<td>Baby's sex</td>
+<td>1/2</td>
+</tr>
+<tr>
+<td>induct</td>
+<td>Labour induced</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>mecliqur</td>
+<td>Meconium liquor present</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>normal.del</td>
+<td>Normal (vaginal, non-instrumental) delivery</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>forceps</td>
+<td>Forceps delivery</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>admit.nc</td>
+<td>Admitted to neonatal care</td>
+<td>0/1</td>
+</tr>
+</tbody>
+</table></div></div></dialog><dialog class="pop" id="ds-medcare"><header><strong>Medical care utilization (office visits)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>medcare.csv</code>, <code>medcare.dta</code><br/>
+<strong>Dimensions:</strong> 4406 rows × 7 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Health-care utilization counts for elderly individuals, in the style of the
+well-known Deb &amp; Trivedi (1997) US National Medical Expenditure Survey
+analysis — the classic dataset for teaching Poisson and negative-binomial
+regression for count outcomes (number of physician office visits). Note:
+<code>age</code> here is coded in decades (range 6.6–10.9, i.e. ages ~66–109 /10), so
+rescale (<code>age*10</code>) if you want age in years.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PID / pid</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>ofp</td>
+<td>Number of office-based physician visits</td>
+<td>numeric, 0–89 (count outcome)</td>
+</tr>
+<tr>
+<td>healthpoor</td>
+<td>Self-reported poor health</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>male</td>
+<td>Sex</td>
+<td>0 = female, 1 = male</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age in decades (age/10)</td>
+<td>numeric, 6.6–10.9</td>
+</tr>
+<tr>
+<td>married</td>
+<td>Married</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>school</td>
+<td>Years of education</td>
+<td>numeric, 0–18</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

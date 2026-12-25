@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>5.5 The analysis of variance | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="5" data-page="anova">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="matrix-form.html">5.1 Matrix form</a><a href="least-squares.html">5.2 Least squares</a><a href="hat-matrix.html">5.3 Hat matrix</a><a href="inference.html">5.4 Inference</a><a href="anova.html" class="on" aria-current="page">5.5 ANOVA</a><a href="prediction.html">5.6 Prediction</a><a href="likelihood.html">5.7 Likelihood</a><a href="exercises.html">5.8 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html" class="on"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="anova"><div class="crumb"><a href="index.html">Module 5: Multiple regression theory</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/05-multiple-regression-theory/_anova.qmd">Quarto source</a></div></div><div class="sh"><h2><small>5.5</small>The analysis of variance</h2><div class="key"><p>The total variation in <span class="math inline">\(Y\)</span> splits into a part explained by the model and a part left in the residuals: <span class="math inline">\(\text{SST} = \text{SSR} + \text{SSE}\)</span>. <span class="math inline">\(R^2 = \text{SSR}/\text{SST}\)</span>, and the overall <span class="math inline">\(F\)</span>-test compares the two parts.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>The <strong>total sum of squares</strong> measures the variation of the outcome around its mean. It splits into two parts:</p><p><span class="math display">\[
+\underbrace{\sum_i (y_i - \bar y)^2}_{\text{SST (total)}} = \underbrace{\sum_i (\hat y_i - \bar y)^2}_{\text{SSR (regression)}} + \underbrace{\sum_i (y_i - \hat y_i)^2}_{\text{SSE (error)}}.
+\]</span></p></div><div class="stackd"><figure class="fig" id="fig-sst"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Left: seven points with a fitted line and a horizontal dashed line at the mean of y. For each point, three vertical segments show the total, explained and residual deviations. Right: a bar for SST of 3652 next to a stacked bar of SSR 2945 and SSE 707." height="1260" loading="lazy" src="anova_files/figure-html/fig-sst-1.png" width="2100"/></button></div><figcaption><strong>Figure 5.2</strong> The sum-of-squares decomposition for the 7-point example. Left: for each point, the total deviation <span class="math inline">\(y_i - \bar y\)</span> (grey) is the sum of the part explained by the line, <span class="math inline">\(\hat y_i - \bar y\)</span> (green), and the residual <span class="math inline">\(y_i - \hat y_i\)</span> (red). Right: square the deviations and add them up. The two parts add up to the total, because the residuals are uncorrelated with the fitted values (the right angle in the projection picture in §3).</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">td &lt;- test_data
+td$fit &lt;- fitted(fit7)
+ybar &lt;- mean(td$yy)
+off &lt;- 0.9
+p1 &lt;- ggplot(td, aes(xx, yy)) +
+  geom_hline(yintercept = ybar, linetype = "dashed", colour = "grey40") +
+  geom_abline(intercept = b7[1], slope = b7[2], colour = rm1_blue, linewidth = 1) +
+  geom_segment(aes(x = xx - off, xend = xx - off, y = ybar, yend = yy), colour = "grey55", linewidth = 1.6) +
+  geom_segment(aes(x = xx + off, xend = xx + off, y = ybar, yend = fit), colour = rm1_green, linewidth = 1.6) +
+  geom_segment(aes(x = xx + off, xend = xx + off, y = fit, yend = yy), colour = "#c0392b", linewidth = 1.6) +
+  geom_point(size = 2.8) +
+  annotate("text", x = 52, y = ybar - 3, label = "bar(y)", parse = TRUE, hjust = 1, colour = "grey30") +
+  labs(x = "x", y = "y")
+ss &lt;- data.frame(bar = factor(c("SST", "SSR + SSE", "SSR + SSE"), levels = c("SST", "SSR + SSE")),
+                 part = factor(c("Total", "Explained (SSR)", "Residual (SSE)"),
+                               levels = c("Total", "Residual (SSE)", "Explained (SSR)")),
+                 val = c(sum((td$yy - ybar)^2), sum((td$fit - ybar)^2), sum(resid(fit7)^2)))
+p2 &lt;- ggplot(ss, aes(bar, val, fill = part)) +
+  geom_col(width = 0.6, colour = "white") +
+  geom_text(aes(label = paste0(c("SST", "SSR", "SSE"), "\n", round(val))), position = position_stack(vjust = 0.5), colour = "white", fontface = "bold") +
+  scale_fill_manual(values = c("Total" = "grey55", "Explained (SSR)" = rm1_green, "Residual (SSE)" = "#c0392b"), name = NULL) +
+  labs(x = NULL, y = "Sum of squares") +
+  theme(legend.position = "none")
+p1 + p2 + plot_layout(widths = c(1.6, 1))</pre></details></figure></div></div><div class="row r2"><div class="tx stackd0"><p>The fraction explained, <span class="math inline">\(R^2 = \text{SSR}/\text{SST} = 1 - \text{SSE}/\text{SST}\)</span>, is the <strong>coefficient of determination</strong>. It is a descriptive measure of how strongly the covariates, taken together, are associated with the outcome. In simple linear regression it equals the squared correlation between <span class="math inline">\(x\)</span> and <span class="math inline">\(Y\)</span>.</p><p>All three sums of squares are <strong>quadratic forms</strong>: each can be written <span class="math inline">\(Y'AY\)</span> for a symmetric matrix <span class="math inline">\(A\)</span> (for example, <span class="math inline">\(\text{SSE} = Y'(I - H)Y\)</span>). Under the normal error model, a quadratic form in <span class="math inline">\(Y\)</span>, suitably scaled, has a chi-squared distribution. That fact is behind the distributions of the test statistics below, which we state without proof.</p></div><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/ss-split.jpg" src="../../videos/ss-split.mp4"><track kind="captions" src="../../videos/ss-split.vtt" srclang="en" label="English" default></video><figcaption><strong>One sum of squares splits in two</strong><span>22 seconds</span></figcaption></figure></div></div><div class="row blk"><h3 id="the-anova-table">The ANOVA table</h3><div class="stackd"><div class="scroll"><table>
+<caption>The ANOVA table for a model with <span class="math inline">\(p\)</span> covariates and an intercept.</caption>
+<thead>
+<tr>
+<th>Source</th>
+<th class="ctr">Sum of squares</th>
+<th class="ctr">df</th>
+<th class="ctr">Mean square</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Regression</td>
+<td class="ctr">SSR</td>
+<td class="ctr"><span class="math inline">\(p\)</span></td>
+<td class="ctr"><span class="math inline">\(\text{MSR} = \text{SSR}/p\)</span></td>
+</tr>
+<tr>
+<td>Error</td>
+<td class="ctr">SSE</td>
+<td class="ctr"><span class="math inline">\(n - (p+1)\)</span></td>
+<td class="ctr"><span class="math inline">\(\text{MSE} = \text{SSE}/[n-(p+1)]\)</span></td>
+</tr>
+<tr>
+<td>Total</td>
+<td class="ctr">SST</td>
+<td class="ctr"><span class="math inline">\(n - 1\)</span></td>
+<td class="ctr"></td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row r2"><div class="tx stackd0"><ul>
+<li>The regression df is <span class="math inline">\(p\)</span>, the number of slopes (the intercept isn’t counted).</li>
+<li><span class="math inline">\(\text{E}(\text{MSE}) = \sigma^2\)</span>, so MSE is the unbiased estimate of <span class="math inline">\(\sigma^2\)</span> used for the standard errors in §4. Its square root, <span class="math inline">\(\hat\sigma\)</span>, is the “residual standard error” in R and “Root MSE” in Stata. Under normality, <span class="math inline">\(\text{SSE}/\sigma^2 \sim \chi^2_{n-(p+1)}\)</span>.</li>
+<li>The <strong>overall <span class="math inline">\(F\)</span>-test</strong> tests the null hypothesis <span class="math inline">\(\beta_1 = \beta_2 = \dots = \beta_p = 0\)</span>: does the model do better than the intercept alone? The statistic is <span class="math inline">\(F = \text{MSR}/\text{MSE}\)</span>. Under the null hypothesis <span class="math inline">\(\text{E}(\text{MSR}) = \sigma^2\)</span> too, so <span class="math inline">\(F\)</span> should be near 1, and it has an <span class="math inline">\(F\)</span> distribution with <span class="math inline">\(p\)</span> and <span class="math inline">\(n-(p+1)\)</span> degrees of freedom.</li>
+</ul><p>For the glucose model:</p></div><div class="stackd"><figure class="fig" id=""><div class="scroll"><table>
+<thead>
+<tr>
+<th>Source</th>
+<th class="n">Sum of squares</th>
+<th class="n">df</th>
+<th class="n">Mean square</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Regression</td>
+<td class="n">13,829</td>
+<td class="n">4</td>
+<td class="n">3,457.2</td>
+</tr>
+<tr>
+<td>Error</td>
+<td class="n">178,320</td>
+<td class="n">2023</td>
+<td class="n">88.1</td>
+</tr>
+<tr>
+<td>Total</td>
+<td class="n">192,149</td>
+<td class="n">2027</td>
+<td class="n"></td>
+</tr>
+</tbody>
+</table></div></figure></div></div><div class="row r2"><div class="tx stackd0"><p><span class="math inline">\(F = 3457.2 / 88.15 = 39.2\)</span> on <span class="math inline">\((4, 2023)\)</span> degrees of freedom, <span class="math inline">\(p &lt; 0.001\)</span>: very strong evidence that at least one of the covariates is associated with glucose. Yet <span class="math inline">\(R^2 = 0.07\)</span>: together they explain only 7% of the variation. A tiny <span class="math inline">\(p\)</span>-value and a small <span class="math inline">\(R^2\)</span> are not a contradiction. With 2,028 women, even modest associations are detected with confidence.</p><div class="warn"><b>Watch out: a trap in R: <code>anova()</code> on a single model</b><p><code>anova(fit)</code> on one <code>lm</code> model gives <strong>sequential</strong> (Type I) sums of squares: each row tests a covariate <em>after</em> the covariates listed above it in the formula, ignoring those below it. Its <span class="math inline">\(p\)</span>-values depend on the order of the covariates, and only the last row matches the <span class="math inline">\(t\)</span>-test in <code>summary()</code>. That is rarely what you want in an adjusted analysis.</p><div class="code"><header><span>R</span><button>Copy</button></header><pre class="" tabindex="0">anova(fit)                      <i> # sequential: exercise is tested ignoring age, drinkany and BMI</i>
+<b>Analysis of Variance Table</b>
+<b></b>
+<b>Response: glucose</b>
+<b>            Df Sum Sq Mean Sq  F value    Pr(&gt;F)    </b>
+<b>exercise     1   1497  1496.5  16.9775 3.935e-05 ***</b>
+<b>age          1      3     3.0   0.0343    0.8532    </b>
+<b>drinkany     1    110   109.9   1.2470    0.2643    </b>
+<b>BMI          1  12219 12219.4 138.6264 &lt; 2.2e-16 ***</b>
+<b>Residuals 2023 178320    88.1                       </b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b></pre></div><p>Use <code>anova()</code> to <strong>compare two nested models</strong>, as in Week 4: <code>anova(fit_without, fit_with)</code>. To test each covariate adjusted for all the others, use <code>drop1(fit, test = "F")</code> or <code>car::Anova(fit)</code>. For covariates with one coefficient each, these match the <span class="math inline">\(t\)</span>-tests in <code>summary()</code>. Stata’s <code>regress</code> output and its <code>test</code> command already work this way.</p></div></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># summary() prints R-squared and the overall F-test at the bottom</i>
+summary(fit)
+<b></b>
+<b>Call:</b>
+<b>lm(formula = glucose ~ exercise + age + drinkany + BMI, data = hers_nd)</b>
+<b></b>
+<b>Residuals:</b>
+<b>    Min      1Q  Median      3Q     Max </b>
+<b>-47.560  -6.400  -0.886   5.496  32.060 </b>
+<b></b>
+<b>Coefficients:</b>
+<b>            Estimate Std. Error t value Pr(&gt;|t|)    </b>
+<b>(Intercept) 78.96239    2.59284  30.454   &lt;2e-16 ***</b>
+<b>exerciseyes -0.95044    0.42873  -2.217   0.0267 *  </b>
+<b>age          0.06355    0.03139   2.024   0.0431 *  </b>
+<b>drinkanyyes  0.68026    0.42196   1.612   0.1071    </b>
+<b>BMI          0.48924    0.04155  11.774   &lt;2e-16 ***</b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b>
+<b></b>
+<b>Residual standard error: 9.389 on 2023 degrees of freedom</b>
+<b>Multiple R-squared:  0.07197,    Adjusted R-squared:  0.07013 </b>
+<b>F-statistic: 39.22 on 4 and 2023 DF,  p-value: &lt; 2.2e-16</b>
+
+<i># The pieces of the ANOVA table by hand</i>
+SST &lt;- sum((Y - mean(Y))^2)
+SSE &lt;- sum(resid(fit)^2)
+SSR &lt;- SST - SSE
+c(SST = SST, SSR = SSR, SSE = SSE, R2 = SSR / SST)
+<b>         SST          SSR          SSE           R2 </b>
+<b>1.921488e+05 1.382885e+04 1.783200e+05 7.196947e-02</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* regress prints the ANOVA table above the coefficients:</i>
+<i>* Model = SSR, Residual = SSE, Total = SST</i>
+regress glucose exercise age drinkany BMI
+<b>      Source |       SS           df       MS      Number of obs   =     2,028</b>
+<b>-------------+----------------------------------   F(4, 2023)      =     39.22</b>
+<b>       Model |  13828.8486         4  3457.21214   Prob &gt; F        =    0.0000</b>
+<b>    Residual |  178319.973     2,023  88.1463042   R-squared       =    0.0720</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0701</b>
+<b>       Total |  192148.822     2,027  94.7946828   Root MSE        =    9.3886</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>     glucose | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>    exercise |   -.950441     .42873    -2.22   0.027    -1.791239   -.1096426</b>
+<b>         age |   .0635495   .0313911     2.02   0.043     .0019872    .1251118</b>
+<b>    drinkany |   .6802641   .4219569     1.61   0.107    -.1472514     1.50778</b>
+<b>         BMI |    .489242   .0415528    11.77   0.000     .4077512    .5707328</b>
+<b>       _cons |   78.96239   2.592844    30.45   0.000     73.87747    84.04732</b>
+<b>------------------------------------------------------------------------------</b></pre></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>A model with 3 covariates is fitted to 50 people. SST = 1,000 and SSE = 600. What is <span class="math inline">\(R^2\)</span>? Give two decimal places.</p><div class="num"><input type="text" inputmode="decimal" id="q5-10" aria-label="Your answer" data-a="0.4" data-t="0.005"><button class="btn">Check</button></div><template><span>SSR = SST − SSE = 400, so <span class="math inline">\(R^2 = 400/1000 = 0.40\)</span>. Equivalently <span class="math inline">\(1 - 600/1000\)</span>.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>For the same model, what is the overall <span class="math inline">\(F\)</span> statistic? Give one decimal place.</p><div class="num"><input type="text" inputmode="decimal" id="q5-11" aria-label="Your answer" data-a="10.2" data-t="0.06"><button class="btn">Check</button></div><template><span>MSR = 400/3 = 133.3 and MSE = 600/(50 − 4) = 600/46 = 13.04, so <span class="math inline">\(F = 133.3/13.04 = 10.2\)</span> on (3, 46) df.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="inference.html"><small>Previous</small>5.4 Inference for the coefficients</a><a class="nt" href="prediction.html"><small>Next</small>5.6 Prediction: confidence and prediction intervals</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

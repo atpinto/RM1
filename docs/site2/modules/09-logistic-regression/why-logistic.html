@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>9.1 Why a new model for binary outcomes? | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="9" data-page="why-logistic">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="why-logistic.html" class="on" aria-current="page">9.1 Why a new model</a><a href="odds.html">9.2 Odds and log-odds</a><a href="interpretation.html">9.3 Coefficients</a><a href="multiple.html">9.4 Multiple regression</a><a href="lrt.html">9.5 Likelihood ratio test</a><a href="confounding.html">9.6 Confounding</a><a href="exercises.html">9.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html" class="on"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="why-logistic"><div class="crumb"><a href="index.html">Module 9: Logistic regression</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/09-logistic-regression/_why-logistic.qmd">Quarto source</a></div></div><div class="sh"><h2><small>9.1</small>Why a new model for binary outcomes?</h2><div class="key"><p>For a binary outcome <span class="math inline">\(Y\)</span> (0 or 1), the mean is a probability: <span class="math inline">\(\text{E}(Y \mid x) = P(Y = 1 \mid x) = p(x)\)</span>. A straight line for <span class="math inline">\(p(x)\)</span> can give probabilities below 0 or above 1. Logistic regression puts the straight line on the <span class="cl"><strong>log-odds</strong></span> scale instead: <span class="math inline">\(\log\{p/(1-p)\} = \beta_0 + \beta_1 x\)</span>.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Many outcomes in health research are binary: death within 28 days, complete response at 3 months, a coronary event during follow-up. Code the event as <span class="math inline">\(Y = 1\)</span> and its absence as <span class="math inline">\(Y = 0\)</span>. The mean of a 0/1 variable is the proportion of 1s, so modelling the mean of <span class="math inline">\(Y\)</span> means modelling the <strong>probability</strong> of the event.</p></div><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/why-logistic.jpg" src="../../videos/why-logistic.mp4"><track kind="captions" src="../../videos/why-logistic.vtt" srclang="en" label="English" default></video><figcaption><strong>Why not a straight line?</strong><span>33 seconds</span></figcaption></figure></div></div><div class="row"><div class="tx"><p>We could try simple linear regression, <span class="math inline">\(p(x) = \beta_0 + \beta_1 x\)</span>, but it fails in three ways. The line is unbounded, so it eventually predicts probabilities below 0 or above 1. The variance of a binary outcome, <span class="math inline">\(p(1 - p)\)</span>, depends on the mean, so it can’t be constant. And the residuals can only take two values at each <span class="math inline">\(x\)</span>, so they are nothing like normal.</p></div></div><div class="row"><div class="try"><header>Try it: How far can you trust the line?</header><div class="in" data-w="extrap"></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Throughout the second half of RM1 we use <button class="chip" data-dlg="ds-wcgs">wcgs.csv</button>, from the Western Collaborative Group Study: 3154 men aged 39–59 who were free of coronary heart disease (CHD) at entry in 1960–61 and were followed for about 8.5 years. The outcome <code>chd69</code> is 1 if the man had a CHD event by 1969.</p></div><div class="stackd"><figure class="fig" id="fig-why"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two panels of CHD proportion against age 20 to 90. Dots rise from about 0.05 at 40 to 0.15 at 59. Left: a straight line crosses zero below about age 33. Right: an S-shaped curve that approaches 0 at young ages." height="1020" loading="lazy" src="why-logistic_files/figure-html/fig-why-1.png" width="2100"/></button></div><figcaption><strong>Figure 9.1</strong> Proportion of men with a CHD event by age at entry (dots, size proportional to the number of men). Left: a straight line for the probability fits reasonably here, but extended to ages 20–90 it predicts negative probabilities for young men. Right: the logistic curve stays between 0 and 1.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">gx &lt;- data.frame(age = seq(20, 90, by = 0.5))
+gx$lin &lt;- predict(fit_lpm, gx); gx$logit &lt;- predict(fit_age, gx, type = "response")
+base &lt;- ggplot(obs_age, aes(age, p)) + geom_hline(yintercept = 0, colour = "grey60") +
+  annotate("rect", xmin = 39, xmax = 59, ymin = -Inf, ymax = Inf, alpha = 0.08, fill = rm1_blue) +
+  geom_point(aes(size = n), colour = rm1_orange, alpha = 0.6, show.legend = FALSE) + scale_size_area(max_size = 3.5) +
+  coord_cartesian(ylim = c(-0.15, 0.5)) + labs(x = "Age (years)", y = "P(CHD)")
+(base + geom_line(data = gx, aes(y = lin), colour = rm1_blue, linewidth = 1.2) + labs(title = "Linear: p = β₀ + β₁ age")) +
+  (base + geom_line(data = gx, aes(y = logit), colour = rm1_green, linewidth = 1.2) + labs(title = "Logistic: logit p = β₀ + β₁ age"))</pre></details></figure></div></div><div class="row blk"><h3 id="video-1-introduction-to-logistic-regression">Video 1: introduction to logistic regression</h3><div class="stackd"><div class="lecv"><div data-l="r"><figure class="vid"><iframe src="https://www.youtube.com/embed/oLHoGYNgaJY" title="Introduction to logistic regression in R" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Introduction to logistic regression in R</strong><span>Lecture video</span></figcaption></figure></div><div data-l="stata" hidden><figure class="vid"><iframe src="https://www.youtube.com/embed/_EPOoxmacOU" title="Introduction to logistic regression in Stata" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Introduction to logistic regression in Stata</strong><span>Lecture video</span></figcaption></figure></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>For a 0/1 outcome, <span class="math inline">\(\text{E}(Y \mid x)\)</span> is…</p><label data-ok="0" data-k="1"><input type="radio" name="q9-1" value="1"><span>always 0 or 1</span></label><label data-ok="1" data-k="2"><input type="radio" name="q9-1" value="2"><span>the probability that <span class="math inline">\(Y = 1\)</span> for people with that value of <span class="math inline">\(x\)</span></span></label><label data-ok="0" data-k="3"><input type="radio" name="q9-1" value="3"><span>the odds that <span class="math inline">\(Y = 1\)</span></span></label><template><span data-k="1">Individual outcomes are 0 or 1, but their mean is a proportion.</span><span data-k="2">The mean of a 0/1 variable is the proportion of 1s, so modelling the mean means modelling a probability.</span><span data-k="3">The odds are <span class="math inline">\(p/(1-p)\)</span>, not the mean.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Why can’t a linear regression for a binary outcome have constant variance?</p><label data-ok="1" data-k="1"><input type="radio" name="q9-2" value="1"><span>Because the variance of a 0/1 outcome is <span class="math inline">\(p(1 - p)\)</span>, which depends on the mean</span></label><label data-ok="0" data-k="2"><input type="radio" name="q9-2" value="2"><span>Because the sample size is too small</span></label><label data-ok="0" data-k="3"><input type="radio" name="q9-2" value="3"><span>Because the residuals are not normal</span></label><template><span data-k="1">As <span class="math inline">\(p(x)\)</span> changes with <span class="math inline">\(x\)</span>, so does the variance.</span><span data-k="2">It is a property of binary data, whatever the sample size.</span><span data-k="3">Non-normal residuals are a separate problem.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>Logistic regression assumes a straight line on which scale?</p><label data-ok="0" data-k="1"><input type="radio" name="q9-3" value="1"><span>The probability</span></label><label data-ok="0" data-k="2"><input type="radio" name="q9-3" value="2"><span>The odds</span></label><label data-ok="1" data-k="3"><input type="radio" name="q9-3" value="3"><span>The log-odds</span></label><template><span data-k="1">A straight line for the probability can go below 0 or above 1.</span><span data-k="2">The odds can’t be negative, so a straight line on that scale has the same kind of problem.</span><span data-k="3"><span class="math inline">\(\log\{p/(1-p)\}\)</span> can take any value, so a straight line there always gives probabilities between 0 and 1.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="index.html"><small>Previous</small>Module 9: Logistic regression</a><a class="nt" href="odds.html"><small>Next</small>9.2 Probability, odds and log-odds</a></nav></section><dialog class="pop" id="ds-wcgs"><header><strong>WCGS — Western Collaborative Group Study</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>wcgs.csv</code>, <code>wcgs.dta</code><br/>
+<strong>Dimensions:</strong> 3154 rows × 18–19 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Data from the Western Collaborative Group Study, a classic prospective cohort
+study of coronary heart disease (CHD) risk factors in healthy middle-aged
+working men, famous for establishing the "Type A behaviour pattern" as a risk
+factor for CHD. Also used extensively in Vittinghoff et al., <em>Regression
+Methods in Biostatistics</em>, to teach logistic regression.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 39–59</td>
+</tr>
+<tr>
+<td>height</td>
+<td>Height (inches)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (lbs)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>bmi</td>
+<td>Body mass index</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>sbp</td>
+<td>Systolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>dbp</td>
+<td>Diastolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>chol</td>
+<td>Cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>ncigs</td>
+<td>Cigarettes smoked per day</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>smoke</td>
+<td>Current smoker</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>arcus</td>
+<td>Corneal arcus senilis present</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>behpat / behpat_type</td>
+<td>Behaviour pattern (4-level)</td>
+<td>A1, A2, B3, B4</td>
+</tr>
+<tr>
+<td>dibpat / dibpat_type</td>
+<td>Dichotomized behaviour pattern</td>
+<td>Type A, Type B</td>
+</tr>
+<tr>
+<td>agec / agec_type</td>
+<td>Age category</td>
+<td>bands, e.g. 35-40 … 56-60</td>
+</tr>
+<tr>
+<td>chd69</td>
+<td>CHD event by end of follow-up (1969)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>behpat</code>/<code>dibpat</code> and <code>agec</code> are the numeric codes underlying the <code>_type</code> label
+columns.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/data.js"></script><script src="../../design/data2.js"></script><script src="../../design/widgets9.js"></script><script src="../../design/widgets2.js"></script><script src="../../design/app.js"></script>
+</body></html>

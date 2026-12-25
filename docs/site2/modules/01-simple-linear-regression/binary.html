@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>1.5 Binary covariates | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="1" data-page="binary">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="what-is-regression.html">1.1 Why regression?</a><a href="regression-model.html">1.2 The model</a><a href="least-squares.html">1.3 Fitting the line</a><a href="reading-output.html">1.4 Estimation and prediction</a><a href="binary.html" class="on" aria-current="page">1.5 Binary covariates</a><a href="exercises.html">1.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html" class="on"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="binary"><div class="crumb"><a href="index.html">Module 1: Simple linear regression</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/01-simple-linear-regression/_binary.qmd">Quarto source</a></div></div><div class="sh"><h2><small>1.5</small>Binary covariates</h2><div class="key"><p>Code a two-group covariate as 0 and 1. Then the intercept <span class="math inline">\(\beta_0\)</span> is the <strong>mean outcome in the group coded 0</strong>, and the slope <span class="math inline">\(\beta_1\)</span> is the <strong>difference in means</strong> between the two groups. The least squares estimates are simply the two sample means and their difference. This is a property of least squares itself: it needs none of the assumptions we meet in Module 2.</p></div></div><div class="row"><div class="tx"><p>So far the covariate has been continuous, like age. Many covariates have only two values: treatment or placebo, smoker or non-smoker, diabetes or no diabetes. Regression handles them with no new machinery. We code one group as <span class="math inline">\(x = 0\)</span> (the <strong>reference group</strong>) and the other as <span class="math inline">\(x = 1\)</span>. A covariate coded this way is called a <strong>binary</strong>, <strong>indicator</strong> or <strong>dummy</strong> variable.</p></div></div><div class="row r2"><div class="tx"><h3 id="what-the-coefficients-mean">What the coefficients mean</h3><p>The model is the same as in 1.2, <span class="math inline">\(\text{E}(Y \mid x) = \beta_0 + \beta_1 x\)</span>, but <span class="math inline">\(x\)</span> can only take two values:</p><p><span class="math display">\[
+\begin{aligned}
+x = 0: &amp;\quad \text{E}(Y \mid x = 0) = \beta_0 \\
+x = 1: &amp;\quad \text{E}(Y \mid x = 1) = \beta_0 + \beta_1
+\end{aligned}
+\qquad\Longrightarrow\qquad
+\beta_1 = \text{E}(Y \mid x = 1) - \text{E}(Y \mid x = 0).
+\]</span></p><p>The “one-unit increase in <span class="math inline">\(x\)</span>” from 1.2 is now the move from one group to the other, so the slope is a difference between two group means.</p></div><div class="tx"><h3 id="why-least-squares-gives-the-group-means">Why least squares gives the group means</h3><p>With a 0/1 covariate the fitted line only takes two values: <span class="math inline">\(\hat\beta_0\)</span> for everyone in group 0 and <span class="math inline">\(\hat\beta_0 + \hat\beta_1\)</span> for everyone in group 1. So the sum of squared residuals from 1.3 splits into one sum per group:</p><p><span class="math display">\[
+\text{SSE} = \sum_{x_i = 0} \left(Y_i - \hat\beta_0\right)^2 \;+\; \sum_{x_i = 1} \left(Y_i - (\hat\beta_0 + \hat\beta_1)\right)^2 .
+\]</span></p><p>Each sum measures how far one group’s values are from a single number, and a sum of squared distances from a single number is smallest when that number is the group’s mean. So least squares sets <span class="math inline">\(\hat\beta_0 = \bar y_0\)</span> and <span class="math inline">\(\hat\beta_0 + \hat\beta_1 = \bar y_1\)</span>, which gives</p><p><span class="math display">\[
+\hat\beta_0 = \bar y_0, \qquad \hat\beta_1 = \bar y_1 - \bar y_0 .
+\]</span></p><p>Nothing here used normality, equal variances or any other assumption: it is arithmetic. The assumptions come in when we ask how precise these estimates are (standard errors, confidence intervals, <span class="math inline">\(p\)</span>-values). Section <a href="../../modules/02-checking-assumptions/binary.html">2.3</a> returns to this example after the assumptions have been covered in Module 2, and shows that the regression then gives exactly the same answer as a two-sample <span class="math inline">\(t\)</span>-test.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="example-blood-pressure-and-diabetes">Example: blood pressure and diabetes</h3><p>Is systolic blood pressure (SBP) higher in women with diabetes? We use <button class="chip" data-dlg="ds-hers-subset">hers_subset.csv</button> again; the variable <code>diabetes</code> is “yes” or “no”.</p></div><div class="stackd"><figure class="fig" id="fig-binary"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two vertical clouds of points at x equals 0 (no diabetes) and x equals 1 (diabetes). A red line joins the group means. Labels mark beta-0-hat at the left mean and beta-1-hat as the vertical rise between the means." height="1440" loading="lazy" src="binary_files/figure-html/fig-binary-1.png" width="2100"/></button></div><figcaption><strong>Figure 1.7</strong> Systolic blood pressure of the 276 women, by diabetes. Each dot is a woman (jittered sideways so they don’t overlap). The diamonds are the group means. The red line joins the two means: it starts at <span class="math inline">\(\hat\beta_0\)</span>, the mean of the reference group, and rises by <span class="math inline">\(\hat\beta_1\)</span>, the difference in means, over one unit of <span class="math inline">\(x\)</span>.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">d &lt;- hers_subset
+d$xd &lt;- as.numeric(d$diabetes == "yes")
+set.seed(3)
+d$xj &lt;- d$xd + runif(nrow(d), -0.13, 0.13)
+mm &lt;- data.frame(xd = c(0, 1), m = c(m_dm[["no"]], m_dm[["yes"]]))
+ggplot(d, aes(xj, SBP)) +
+  geom_point(colour = rm1_blue, alpha = 0.35, size = 1.7) +
+  geom_line(data = mm, aes(xd, m), colour = "#c0392b", linewidth = 1.2) +
+  geom_point(data = mm, aes(xd, m), shape = 23, size = 4.5, fill = rm1_orange, colour = "white") +
+  annotate("segment", x = 1.2, xend = 1.2, y = m_dm[["no"]], yend = m_dm[["yes"]],
+           arrow = arrow(ends = "both", length = unit(0.08, "in")), colour = "grey20") +
+  annotate("segment", x = 0, xend = 1.2, y = m_dm[["no"]], yend = m_dm[["no"]],
+           linetype = "dotted", colour = "grey40") +
+  annotate("text", x = 1.25, y = mean(m_dm), hjust = 0, size = 4,
+           label = sprintf("hat(beta)[1] == %.1f", b_dm[2]), parse = TRUE) +
+  annotate("text", x = -0.2, y = m_dm[["no"]], hjust = 1, size = 4,
+           label = sprintf("hat(beta)[0] == %.0f", b_dm[1]), parse = TRUE) +
+  scale_x_continuous(breaks = c(0, 1), labels = c("x = 0\nNo diabetes", "x = 1\nDiabetes"),
+                     limits = c(-0.6, 1.6)) +
+  coord_cartesian(ylim = c(90, 200)) +
+  labs(x = NULL, y = "Systolic blood pressure (mmHg)")</pre></details></figure></div></div><div class="row blk"><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Read the data straight from the course data repository</i>
+hers_subset &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+<i># Mean SBP and number of women in each group</i>
+tapply(hers_subset$SBP, hers_subset$diabetes, mean)
+<b>      no      yes </b>
+<b>133.8168 141.5765</b>
+table(hers_subset$diabetes)
+<b></b>
+<b> no yes </b>
+<b>191  85</b>
+
+<i># Regression of SBP on diabetes. diabetes is text ("no"/"yes"), so R</i>
+<i># creates the 0/1 indicator diabetesyes itself, with "no" as the reference</i>
+lm.dm &lt;- lm(SBP ~ diabetes, data = hers_subset)
+summary(lm.dm)
+<b></b>
+<b>Call:</b>
+<b>lm(formula = SBP ~ diabetes, data = hers_subset)</b>
+<b></b>
+<b>Residuals:</b>
+<b>    Min      1Q  Median      3Q     Max </b>
+<b>-54.576 -13.576  -2.817  14.243  56.424 </b>
+<b></b>
+<b>Coefficients:</b>
+<b>            Estimate Std. Error t value Pr(&gt;|t|)    </b>
+<b>(Intercept)  133.817      1.441  92.840  &lt; 2e-16 ***</b>
+<b>diabetesyes    7.760      2.597   2.988  0.00307 ** </b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b>
+<b></b>
+<b>Residual standard error: 19.92 on 274 degrees of freedom</b>
+<b>Multiple R-squared:  0.03155,    Adjusted R-squared:  0.02801 </b>
+<b>F-statistic: 8.926 on 1 and 274 DF,  p-value: 0.003066</b>
+confint(lm.dm)
+<b>                2.5 %    97.5 %</b>
+<b>(Intercept) 130.97920 136.65431</b>
+<b>diabetesyes   2.64656  12.87287</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Read the data straight from the course data repository</i>
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+<i>* Mean SBP and number of women in each group</i>
+<i>* (diabetes is coded 0 = no, 1 = yes)</i>
+tabstat SBP, by(diabetes) statistics(mean n)
+
+<i>* Regression of SBP on diabetes. i. tells Stata that diabetes is</i>
+<i>* categorical; the lowest value (0 = no) is the reference group</i>
+regress SBP i.diabetes
+<b>Summary for variables: SBP</b>
+<b>Group variable: diabetes (diabetes)</b>
+<b></b>
+<b>diabetes |      Mean         N</b>
+<b>---------+--------------------</b>
+<b>      no |  133.8168       191</b>
+<b>     yes |  141.5765        85</b>
+<b>---------+--------------------</b>
+<b>   Total |  136.2065       276</b>
+<b>------------------------------</b>
+<b></b>
+<b></b>
+<b>      Source |       SS           df       MS      Number of obs   =       276</b>
+<b>-------------+----------------------------------   F(1, 274)       =      8.93</b>
+<b>       Model |  3541.88893         1  3541.88893   Prob &gt; F        =    0.0031</b>
+<b>    Residual |  108725.339       274  396.807808   R-squared       =    0.0315</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0280</b>
+<b>       Total |  112267.228       275  408.244466   Root MSE        =     19.92</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>         SBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>    diabetes |</b>
+<b>        yes  |   7.759717   2.597278     2.99   0.003      2.64656    12.87287</b>
+<b>       _cons |   133.8168   1.441363    92.84   0.000     130.9792    136.6543</b>
+<b>------------------------------------------------------------------------------</b></pre></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Compare the two outputs: the intercept is the mean SBP of the women without diabetes, and intercept + slope is the mean of the women with diabetes.</p></div><div class="stackd"><details class="deep"><summary>Interpretation of results</summary><div><p>The intercept, <span class="math inline">\(\hat\beta_0 = 134\)</span> mmHg, is the mean SBP of the 191 women without diabetes. The slope, <span class="math inline">\(\hat\beta_1 = 7.8\)</span> mmHg, is the difference in means: women with diabetes had a mean SBP 7.8 mmHg higher than women without diabetes (95% CI 2.6 to 12.9 mmHg, p = 0.003). Their mean is <span class="math inline">\(\hat\beta_0 + \hat\beta_1 = 142\)</span> mmHg.</p><p>This is an association in a cross-sectional comparison, not the effect of diabetes on blood pressure: women with and without diabetes differ in other ways too (age, BMI, treatment). Module 4 adjusts for such differences.</p></div></details></div></div><div class="row r2"><div class="tx stackd0"><h3 id="coding-matters-for-the-intercept">Coding matters (for the intercept)</h3><p>The slope is a difference between groups, so it only depends on <strong>which</strong> group is the reference. The intercept depends on the coding itself.</p><ul>
+<li>Swap the reference group (code diabetes = 0, no diabetes = 1) and the slope changes sign, <span class="math inline">\(-7.8\)</span>, while the intercept becomes the mean of the women with diabetes.</li>
+<li>Code the groups 1 and 2 instead of 0 and 1 and the slope is unchanged, because the groups are still one unit apart. But the intercept is now the “mean at <span class="math inline">\(x = 0\)</span>”, a group that doesn’t exist: <span class="math inline">\(133.8 - 7.8 = 126.1\)</span>. That number is meaningless.</li>
+</ul></div><div class="stackd"><details class="deep"><summary>Choosing the reference group in R and Stata</summary><div><p>R makes the first level in alphabetical order the reference, so “no” before “yes”. To change it, use <code>relevel()</code>: <code>hers_subset$diabetes &lt;- relevel(factor(hers_subset$diabetes), ref = "yes")</code>. In Stata, <code>i.diabetes</code> uses the lowest code as the reference; <code>ib1.diabetes</code> makes the group coded 1 the reference.</p></div></details></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>Using the regression above, what is the estimated mean SBP (mmHg) of women <strong>with</strong> diabetes, to the nearest whole mmHg?</p><div class="num"><input type="text" inputmode="decimal" id="q1-20" aria-label="Your answer" data-a="142" data-t="0.5"><button class="btn">Check</button></div><template><span>Women with diabetes have <span class="math inline">\(x = 1\)</span>, so their mean is <span class="math inline">\(\hat\beta_0 + \hat\beta_1 = 133.8 + 7.8 = 142\)</span> mmHg, the same as the sample mean of that group.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Suppose diabetes was coded 1 = no and 2 = yes instead of 0 and 1. What happens?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-21" value="1"><span>The slope would change to <span class="math inline">\(-7.8\)</span></span></label><label data-ok="1" data-k="2"><input type="radio" name="q1-21" value="2"><span>The slope would stay at 7.8, but the intercept would no longer be a group mean</span></label><label data-ok="0" data-k="3"><input type="radio" name="q1-21" value="3"><span>Both the slope and the intercept would be unchanged</span></label><template><span data-k="1">The sign flips only if you swap which group is the reference. Here the women with diabetes still have the higher code.</span><span data-k="2">The groups are still one unit apart, so the slope is unchanged. The intercept is now the mean at <span class="math inline">\(x = 0\)</span>, which no one has: <span class="math inline">\(133.8 - 7.8 = 126.1\)</span>.</span><span data-k="3">The line through the two group means is the same, but it now crosses <span class="math inline">\(x = 0\)</span> one unit to the left of the no-diabetes group, so the intercept changes.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>With a 0/1 covariate, when is <span class="math inline">\(\hat\beta_1\)</span> exactly the difference between the two sample means?</p><label data-ok="0" data-k="1"><input type="radio" name="q1-22" value="1"><span>Only if SBP is normally distributed in each group</span></label><label data-ok="0" data-k="2"><input type="radio" name="q1-22" value="2"><span>Only if the two groups have the same variance</span></label><label data-ok="1" data-k="3"><input type="radio" name="q1-22" value="3"><span>Always: it follows from least squares alone</span></label><template><span data-k="1">Normality matters for standard errors and <span class="math inline">\(p\)</span>-values, not for the estimates. Least squares fits each group’s mean whatever the distribution.</span><span data-k="2">Equal variance matters for the standard errors (Section 2.3 compares this with the <span class="math inline">\(t\)</span>-test), not for the estimates.</span><span data-k="3">The sum of squared residuals splits into one sum per group, and each is smallest at the group mean. No assumption about the errors is used.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="reading-output.html"><small>Previous</small>1.4 Estimation and prediction</a><a class="nt" href="exercises.html"><small>Next</small>1.6 Exercises and homework</a></nav></section><dialog class="pop" id="ds-hers-subset"><header><strong>HERS — random 10% subsample (n=276)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.csv</code>, <code>hers_subset_old.dta</code><br/>
+<strong>Dimensions:</strong> 276 rows × 37 variables (the <code>.csv</code> also has an unnamed first column holding the row number 1–276)</p>
+<h3 class="anchored">Description</h3>
+<p>This is a 10% random sample of HERS: 276 of the 2,763 women in the Heart and
+Estrogen/progestin Replacement Study. HERS was a randomised, double-blind, placebo-controlled
+trial of hormone therapy (estrogen plus progestin) for preventing further
+coronary heart disease events in postmenopausal women with established coronary
+disease. The full cohort is described in <code>hersdata.md</code>. The sample was drawn in
+Stata from <code>hersdata.dta</code> with <code>set seed 90896</code> followed by <code>sample 10</code>, so the
+same 276 women can be reproduced from the full data. It is used in
+<em>Regression Methods in Biostatistics</em> (Vittinghoff et al.) and in RM1 for
+examples where the full dataset would be unwieldy.</p>
+<p><code>hers_subset_old</code> is an earlier extract with the same women and values.</p>
+<p>In the <code>.csv</code>, categorical variables are stored as text labels (for example
+<code>HT</code> is <code>"placebo"</code> or <code>"hormone therapy"</code>, not 0/1), so compare against the
+label in R: <code>hers_subset$HT == "hormone therapy"</code>. The <code>.dta</code> stores the same
+variables as numeric codes with value labels attached. Missing values are <code>NA</code>
+in the <code>.csv</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Values below are as stored in <code>hers_subset.csv</code>. Ranges are the observed
+minimum and maximum in this sample.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values (in the .csv)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>"placebo", "hormone therapy"</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 45–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>"White", "African American", "Other"</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercises at least 3 times a week</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Physical activity compared with women the same age</td>
+<td>"much less active", "somewhat less active", "about as active", "somewhat more active", "much more active"</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>"poor", "fair", "good", "very good", "excellent" (1 missing)</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor or fair self-reported health</td>
+<td>"no", "yes" (1 missing)</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious medical conditions (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Takes antihypertensive medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Takes a statin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Takes oral diabetes medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Takes insulin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 43–127</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 18.0–46.5</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric, 59–139.7</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist-to-hip ratio</td>
+<td>numeric, 0.63–1.14</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dL)</td>
+<td>numeric, 62–264</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric, 43.1–116 (13 missing)</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1 (kg/m²)</td>
+<td>numeric, 18.1–45.0 (13 missing)</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist circumference at year 1 (cm)</td>
+<td>numeric, 62–135.8 (13 missing)</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist-to-hip ratio at year 1</td>
+<td>numeric, 0.70–1.11 (13 missing)</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1 (mg/dL)</td>
+<td>numeric, 42–409 (13 missing)</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dL)</td>
+<td>numeric, 110–437</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dL)</td>
+<td>numeric, 49.8–365.2 (1 missing)</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dL)</td>
+<td>numeric, 26–119 (1 missing)</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dL)</td>
+<td>numeric, 40–332</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 92–411 (13 missing)</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 34.6–237.6 (14 missing)</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 22–88 (14 missing)</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1 (mg/dL)</td>
+<td>numeric, 45–675 (13 missing)</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 87–198</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure (mmHg)</td>
+<td>numeric, 51–100</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age / 10)</td>
+<td>numeric, 4.5–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables ending in <code>1</code> are the same measurement repeated at the year-1
+follow-up visit; the 13–14 missing values are women without a year-1
+measurement.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

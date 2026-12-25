@@ -1,0 +1,272 @@
+<!-- Section 1.3 of Module 1. Included by least-squares.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Least squares chooses the line that makes the sum of squared vertical distances (residuals) as small as possible. When the assumptions hold, it is the best linear unbiased estimator (BLUE). When the errors are also independent and normally distributed with a common variance, the least squares coefficients are the maximum likelihood estimates. The two methods still estimate $\sigma^2$ differently: SSE/$(n-2)$, which is unbiased, against SSE/$n$ for maximum likelihood.
+:::
+
+There are many ways to draw a straight line through a scatterplot. Linear regression uses **ordinary least squares** (OLS): it chooses the $\hat\beta_0$ and $\hat\beta_1$ that minimise the sum of squared *vertical* distances between each point and the line,
+
+$$
+\text{SSE} = \sum_{i=1}^n (Y_i - \hat Y_i)^2 = \sum_{i=1}^n \left(Y_i - (\hat\beta_0 + \hat\beta_1 x_i)\right)^2 .
+$$
+
+The vertical distances $Y_i - \hat Y_i$ are the **residuals**. In @fig-ols, each residual is drawn as a vertical segment, and the left panel shows a line chosen by eye. Any line other than the least squares line gives a larger sum of squared residuals.
+
+::: {.deriv-link}
+[<span class="deriv-prompt">&gt;_</span> Watch the derivation: how calculus turns "minimise the SSE" into formulas for $\hat\beta_0$ and $\hat\beta_1$, step by step]{.deriv-text} [Open the animation](ols-derivation.html){.deriv-btn target="_blank"}
+:::
+
+```{r}
+#| label: fig-ols
+#| fig-cap: "Residuals are vertical distances from each point to the line (shown for 25 women). The labelled bar is one residual, $\\hat\\varepsilon_i = y_i - \\hat y_i$: observed SBP minus the SBP predicted by the line. Left: a line drawn by eye. Right: the least squares line. The least squares line has the smallest possible sum of squared residuals (SSE) of any straight line."
+#| fig-alt: "Two panels with the same 25 points. Each has a line and vertical segments to each point. The left panel's line is steeper and its SSE is larger than the right panel's."
+#| fig-height: 4.2
+# 25 women, each of a different age, with SBP inside the plotted 100-200 range
+set.seed(1)
+pool <- hers_subset[hers_subset$SBP >= 100 & hers_subset$SBP <= 200, c("age", "SBP")]
+pool <- pool[sample(nrow(pool)), ]
+sm <- head(pool[!duplicated(pool$age), ], 25)
+f_sm <- coef(lm(SBP ~ age, data = sm))
+by_eye <- c(f_sm[1] - 60, f_sm[2] + 1)
+make <- function(cf, lab) {
+  d <- transform(sm, fitted = cf[1] + cf[2] * age)
+  d$panel <- sprintf("%s\nSSE = %s", lab, format(round(sum((d$SBP - d$fitted)^2)), big.mark = ","))
+  d$b0 <- cf[1]; d$b1 <- cf[2]
+  d
+}
+d <- rbind(make(by_eye, "Line drawn by eye"), make(f_sm, "Least squares line"))
+d$panel <- factor(d$panel, levels = unique(d$panel))
+# Label the largest positive residual between ages 60 and 70 in the least squares panel
+ls_panel <- d[d$panel == levels(d$panel)[2] & d$age >= 60 & d$age <= 70, ]
+hl <- ls_panel[which.max(ls_panel$SBP - ls_panel$fitted), ]
+hl_lab <- data.frame(panel = hl$panel, age = hl$age - 0.6,
+                     SBP = hl$fitted + 0.75 * (hl$SBP - hl$fitted),
+                     lab = "hat(epsilon)[i] == y[i] - hat(y)[i]")
+ggplot(d, aes(age, SBP)) +
+  geom_segment(aes(xend = age, yend = fitted), colour = rm1_orange, linewidth = 0.8) +
+  geom_abline(aes(intercept = b0, slope = b1), colour = rm1_green, linewidth = 1.2) +
+  # the labelled residual: thicker bar, darker colour
+  geom_segment(data = hl, aes(xend = age, yend = fitted), colour = "#8a3200", linewidth = 1.8) +
+  geom_point(colour = rm1_blue, size = 2.2) +
+  geom_label(data = hl_lab, aes(label = lab), parse = TRUE, hjust = 1, size = 4.2,
+             colour = "#8a3200", fill = "white", linewidth = 0, label.padding = unit(0.15, "lines")) +
+  geom_text(data = transform(hl, age = age + 0.7), aes(label = "y[i]"), parse = TRUE,
+            hjust = 0, size = 4, colour = rm1_blue) +
+  geom_text(data = transform(hl, age = age + 0.5, SBP = fitted + 5), aes(label = "hat(y)[i]"),
+            parse = TRUE, hjust = 0, size = 4, colour = rm1_green) +
+  geom_point(data = transform(hl, SBP = fitted), shape = 21, fill = "white",
+             colour = rm1_green, size = 2.4, stroke = 1.2) +
+  facet_wrap(~panel) +
+  scale_y_continuous(breaks = seq(100, 200, 20)) +
+  coord_cartesian(ylim = c(100, 200)) +
+  labs(x = "Age (years)", y = "SBP (mmHg)")
+```
+
+::::: {.activity .try-it}
+### Try it: drag the points {#try-it}
+
+In the first plot, the red line is the least squares line for 30 women from the HERS sample. **Drag** any point and the line, equation and sum of squared residuals (SSE) update instantly. **Click** an empty spot to add a point, and **double-click** a point to remove it.
+
+Things to try:
+
+- Drag a point at the far left or right up and down, then do the same with a point in the middle. Points at the extremes of age pull the line much more. This is why we need to be careful with outliers (Module 3).
+- In the second plot, **Fit your own line**, 30 other women from the HERS sample are shown without a fitted line. Drag the two handles to make the SSE as small as you can, then reveal the least squares line and compare.
+
+{{< include _ols-widget.qmd >}}
+:::::
+
+### Why least squares? BLUE
+
+When the regression assumptions hold (more on this in Module 2), the least squares estimator is **BLUE**, the *Best Linear Unbiased Estimator*. The result is the **Gauss–Markov theorem**. BLUE needs errors with mean zero and a common variance that are uncorrelated with each other; it does not need normality.
+
+When the errors are also independent and **normally distributed** with a common variance, the least squares estimates of $\beta_0$ and $\beta_1$ are identical to the maximum likelihood estimates: maximising the normal likelihood means minimising the sum of squared residuals. The estimates of the error variance $\sigma^2$ are **not** the same. Regression software reports $\hat\sigma^2 = \text{SSE}/(n-2)$, which is unbiased; maximum likelihood gives $\text{SSE}/n$, which is slightly too small on average. The difference is negligible in large samples ([Module 5.7](../05-multiple-regression-theory/likelihood.qmd) shows why).
+
+::: {.callout-note collapse="true"}
+## What "best", "linear" and "unbiased" mean
+
+- **Unbiased**: over many repetitions of sampling and fitting the model, the estimates average out to the true population value, $\text{E}(\hat\beta_1) = \beta_1$. Unbiasedness says nothing about how much individual estimates vary from sample to sample; that is precision.
+- **Linear**: the estimator can be written as a linear combination of the observations, $\sum_{i=1}^n a_i Y_i$, with weights $a_i$ chosen so that $\text{E}(\sum a_i Y_i) = \beta_1$. Linear estimators were easy to compute when computing power was limited.
+- **Best**: among all linear unbiased estimators, least squares has the smallest variance. It is the most precise, or most *efficient*.
+
+**Seeing "unbiased" with a simulation**
+
+"Unbiased" is a statement about what would happen **if we could repeat the study many times**. In real life we run the study once, get one sample and one estimate, and never learn the true $\beta_1$. So we cannot check unbiasedness with real data. A simulation gets round this: we build a situation where we *do* know the true value, and then repeat the study as often as we like. The figure below shows the result. Here is what we did, step by step. The R code below does all three steps, and its comments mark each one.
+
+```{r}
+#| label: sampling-sim
+# Step 1: the full HERS study plays the role of the population
+hf <- hers_full[complete.cases(hers_full[, c("age", "SBP")]), ]  # women with both SBP and age
+true_b <- coef(lm(SBP ~ age, data = hf))   # "true" intercept and slope
+n_s <- round(0.1 * nrow(hf))              # size of each sample: 10% of the women
+
+# Steps 2 and 3: draw a random sample, fit the line, keep the two
+# coefficients; replicate() does this 200 times
+set.seed(2025)                            # same random samples every time the page is built
+sims <- t(replicate(200, coef(lm(SBP ~ age, data = hf[sample(nrow(hf), n_s), ]))))
+sims <- data.frame(b0 = sims[, 1], b1 = sims[, 2])  # one row per sample
+
+# average of the 200 estimated slopes, and how much they vary (SD)
+c(average = mean(sims$b1), SD = sd(sims$b1))
+```
+
+**Step 1. Pretend the whole HERS study is the population.** HERS enrolled `r format(nrow(hf), big.mark = ",")` women with SBP and age recorded. For this exercise, we treat these women as *everyone* we could ever study. Fitting the regression to all of them gives a slope of `r num(true_b[2], 2)` mmHg per year. Because these women are the whole population, this is the **true slope** $\beta_1$ for the exercise: the number every study we simulate is trying to estimate. (HERS is of course itself a sample of a much larger population. Pretending it is the population is what lets us know the answer in advance.)
+
+**Step 2. Run one small study.** Pick `r n_s` women at random (10% of the population) and fit the regression to them only. This is what a real, smaller study would do. Our first sample gave $\hat\beta_1 =$ `r num(sims$b1[1], 2)` mmHg per year, not `r num(true_b[2], 2)`. The difference is not a mistake: a different set of women gives a slightly different line, purely by chance.
+
+**Step 3. Repeat the study 200 times.** Draw a new random 10% sample, fit the line, record the slope, and do it again, 200 times in all. We now have 200 estimates of the same true slope. Their histogram approximates the **sampling distribution** of $\hat\beta_1$: the values the estimate can take, and how often, if the study is repeated over and over.
+
+```{r}
+#| label: sampling-plots
+#| echo: !expr "!is_pdf()"   # figure code only on the web page, like other figures
+#| fig-alt: "Left panel shows a fan of thin grey lines around a thick green line. Right panel is a histogram of slopes centred on a dashed vertical line, with an orange line for the average almost on top of it."
+#| fig-height: 4
+#| layout-ncol: 2
+#| fig-width: 5
+# Left: one thin grey line per sample, the population line on top
+ggplot() +
+  geom_abline(data = sims, aes(intercept = b0, slope = b1), colour = rm1_grey, alpha = 0.25) +
+  geom_abline(intercept = true_b[1], slope = true_b[2], colour = rm1_green, linewidth = 1.5) +
+  scale_x_continuous(limits = c(45, 80)) + scale_y_continuous(limits = c(110, 160)) +
+  labs(x = "Age (years)", y = "Mean SBP (mmHg)", title = "200 sample regression lines")
+# Right: histogram of the 200 slopes, their average (orange) and the true slope
+# (dashed, drawn on top so it stays visible when the two almost coincide)
+ggplot(sims, aes(b1)) +
+  geom_histogram(bins = 25, fill = rm1_green, colour = "white") +
+  geom_vline(xintercept = mean(sims$b1), colour = rm1_orange, linewidth = 1) +
+  geom_vline(xintercept = true_b[2], linetype = "dashed", linewidth = 1) +
+  labs(x = "Estimated slope (mmHg per year)", y = "Number of samples",
+       title = "Sampling distribution of the slope")
+```
+
+*Left: least squares lines from 200 random 10% samples of the HERS study (thin lines), with the line from all 2,763 women (thick). Right: the 200 estimated slopes. The dashed line is the true (full-study) slope and the orange line is the average of the 200 estimates. The estimates scatter on both sides of the true slope, and their average almost coincides with it: least squares is unbiased.*
+
+**How to read the figure.** In the left panel, each thin grey line is the answer one small study would have reported. They fan out around the thick line for the whole population: some steeper, some flatter, none systematically on one side. The right panel shows the same thing for the slope alone, as a histogram of the 200 estimates.
+
+- **Where the histogram is centred tells us about bias.** The estimates fall on both sides of the true slope (dashed line), and their average, `r num(mean(sims$b1), 2)` mmHg per year (orange line), sits almost on top of the true `r num(true_b[2], 2)`. That is what $\text{E}(\hat\beta_1) = \beta_1$ means: least squares does not tend to over- or underestimate. The small gap that remains is noise from stopping at 200 repetitions; with more repetitions the average gets closer still. A *biased* method would give a histogram centred away from the dashed line, and repeating the study more often would never fix that.
+- **How wide the histogram is tells us about precision.** Unbiased does **not** mean that any one study gets the right answer. Individual estimates ranged from `r num(min(sims$b1), 2)` to `r num(max(sims$b1), 2)` mmHg per year, and their standard deviation was `r num(sd(sims$b1), 2)`. A researcher who happened to draw one of the extreme samples would be quite far off, even though the method is unbiased.
+
+That spread is exactly what the **standard error** of the slope measures. In practice we have only one sample and cannot repeat the study, but regression software estimates the width of this histogram from that one sample, and reports it as the standard error (see *Reading the output* below). For samples of `r n_s` women it comes out close to the `r num(sd(sims$b1), 2)` we see here.
+:::
+
+### Fitting the line in R and Stata {#fit-in-software}
+
+In practice the software does the least squares calculation. Here is the model for `r dataset("hers_subset")` (click the name to see what is in it): systolic blood pressure (SBP) on age in 276 women. R and Stata read the same file, and these are the results in the reading.
+
+::: {.column-margin .reading}
+**Reading:** [Book sections 3.3.5 to 3.3.9 (pp. 39–42)](https://ebookcentral.proquest.com/lib/usyd/reader.action?docID=973179&ppg=60&c=UERG). Standard errors, hypothesis tests, confidence intervals and $R^2$.
+:::
+
+<!-- Pop-up with the original description of this reading (web page only;
+     quiz.js adds a "More about this reading" button to the reading box above) -->
+::: {.content-visible when-format="html"}
+::: {.reading-popup data-title="Book Chapter 3. Sections 3.3.5 to 3.3.9 (pages 39–42)"}
+The reading describes the basic properties of regression coefficients, including their standard error, hypothesis testing, confidence intervals, and their involvement in the calculation of $R^2$.
+:::
+:::
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the data straight from the course data repository
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# Fit the simple linear regression: SBP (outcome) on age (covariate)
+lm.hers <- lm(SBP ~ age, data = hers_subset)
+
+# Estimates, standard errors, t-tests, residual SD and R-squared
+summary(lm.hers)
+
+# 95% confidence intervals for the intercept and the slope
+confint(lm.hers)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* Fit the simple linear regression: SBP (outcome) on age (covariate)
+regress SBP age
+```
+:::
+
+### Reading the output {#read-output}
+
+R and Stata lay the results out differently, but they report the same numbers. For each coefficient:
+
+| What | R (`summary`, `confint`) | Stata (`regress`) | SBP on age |
+|------|-----------------|-------------------|------------|
+| Estimate $\hat\beta_0$, $\hat\beta_1$ | `Estimate` | `Coefficient` | intercept 93.9, slope 0.64 mmHg per year |
+| Standard error | `Std. Error` | `Std. err.` | slope: 0.19 |
+| $t$-statistic for $H_0: \beta = 0$ (estimate / SE) | `t value` | `t` | slope: 3.42 |
+| Two-sided p-value | Pr(>&#124;t&#124;) | P>&#124;t&#124; | slope: 0.001 |
+| 95% confidence interval | `confint()` | `[95% conf. interval]` | slope: 0.27 to 1.01 |
+
+And for the model as a whole:
+
+- **Residual standard deviation** $\hat\sigma = \sqrt{\text{SSE}/(n-2)}$, the typical distance of a woman's SBP from the line: R's `Residual standard error` and Stata's `Root MSE`, 19.8 mmHg on $n - 2 = 274$ degrees of freedom.
+- **$R^2$**, the proportion of the variation in SBP explained by age: 0.04 (`Multiple R-squared`, `R-squared`).
+- The **F-test** of the whole model. With one covariate it is the same test as the $t$-test of the slope ($F = t^2 = 3.42^2 = 11.7$, same p-value).
+
+The 95% confidence interval for the slope is $\hat\beta_1 \pm t_{n-2,\,0.975} \times \text{SE}(\hat\beta_1) = 0.641 \pm 1.969 \times 0.187$. The intercept is the estimated mean SBP at age 0, far outside the data (ages 45 to 79), so its test and interval have no practical meaning here.
+
+### Video: Regression in Stata and R
+
+::: {.say-it}
+**Write:** Mean SBP was 0.64 mmHg higher for each additional year of age (95% CI 0.27 to 1.01).
+
+**Not:** SBP rises by 0.64 mmHg each year as a woman ages. These are different women, each measured once.
+:::
+
+Watch the lecture for your software (or both). It shows how to fit a simple linear regression, interpret the output, and calculate confidence and prediction intervals (Section 1.4).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{=html}
+<div class="ratio ratio-16x9">
+<iframe src="https://sydney.instructuremedia.com/embed/8d25c66e-8446-42aa-8794-444b9438d115" title="Regression in R" allowfullscreen></iframe>
+</div>
+```
+
+## Stata
+
+```{=html}
+<div class="ratio ratio-16x9">
+<iframe src="https://sydney.instructuremedia.com/embed/ffe05595-d38b-441b-914b-f80c0c563e61" title="Regression in Stata" allowfullscreen></iframe>
+</div>
+```
+:::
+
+::: {.callout-tip collapse="true"}
+## Interpretation of results
+
+In this sample of post-menopausal women with coronary heart disease, there was strong evidence that age is associated with SBP (p < 0.001). Mean SBP was 0.64 mmHg higher for each additional year of age (95% CI: 0.27 to 1.01 mmHg). This compares women of different ages; it does not show how SBP changes as one woman gets older. Age explains only a small proportion of the variability in SBP ($R^2 = 0.04$).
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+cat("\n\n**Q.** ", "What does ordinary least squares minimise?", quiz_mcq(c("The sum of the absolute vertical distances from the points to the line", answer = "The sum of the squared vertical distances from the points to the line", "The sum of the squared perpendicular distances from the points to the line"), c("That is least absolute deviations (median regression), a different method.", "SSE $= \\sum (Y_i - \\hat Y_i)^2$. Vertical, because we are predicting $Y$ from $x$.", "Perpendicular distances treat $x$ and $Y$ symmetrically (orthogonal regression). Least squares uses vertical distances.")), sep = "")
+cat("\n\n**Q.** ", "The least squares slope is **unbiased**. What does that mean?", quiz_mcq(c("Every sample gives exactly the true slope $\\beta_1$", answer = "Over many repeated samples, the estimates average out to $\\beta_1$", "It has the smallest possible variance"), c("Estimates vary from sample to sample, as the histogram of 200 samples shows.", "$\\text{E}(\\hat\\beta_1) = \\beta_1$. How much they vary around $\\beta_1$ is a separate question: precision, measured by the standard error.", "That is the \"best\" in BLUE, a different property.")), sep = "")
+cat("\n\n**Q.** ", "In the drag-the-points widget, which points pull the fitted line the most when you move them up or down?", quiz_mcq(c("Points near the middle of the age range", answer = "Points at the extremes of the age range", "Points with the largest SBP, wherever they are"), c("Moving a central point mostly shifts the line up or down a little; it barely changes the slope.", "Points far from $\\bar x$ act like the end of a lever. Module 3 calls this leverage.", "What matters is how far the point is from the mean of $x$, not the size of its $Y$ value.")), sep = "")
+
+q2b <- c("Each woman's SBP rises by 0.64 mmHg every year", answer = "Mean SBP is 0.64 mmHg higher in women who are one year older", "Age explains 64% of the variation in SBP")
+why2b <- c("The slope compares means of groups of women; R² is the proportion of variation explained.", "Each woman was measured once, so the model compares the mean SBP of different women of different ages.", "The slope compares means of groups of women; R² is the proportion of variation explained.")
+cat("\n\n**Q.** ", "The estimated slope is 0.64 mmHg per year. Which statement is correct?", quiz_mcq(q2b, why2b), sep = "")
+
+cat("\n\n**Q.** ", "The estimated slope is 0.64 mmHg per year of age. By how much does the estimated mean SBP of women aged 65 exceed that of women aged 55? Give mmHg to one decimal place.", " ", quiz_num(6.4, tol = 0.05, why = "Ten years at 0.64 mmHg per year: $10 \\times 0.64 = 6.4$ mmHg. The intercept cancels in the difference."), sep = "")
+cat("\n\n**Q.** ", "The model of SBP on age has $R^2 = 0.04$. What does this mean?", quiz_mcq(c(answer = "Age explains about 4% of the variation in SBP between women", "The slope is 0.04 mmHg per year", "There is no evidence of an association between age and SBP"), c("$R^2$ is the proportion of the variance of the outcome explained by the model. A significant slope can still explain little of the variation.", "The slope is 0.64 mmHg per year. $R^2$ has no units.", "The p-value is below 0.001: strong evidence of an association. $R^2$ measures how much variation is explained, not the strength of evidence.")), sep = "")
+cat("\n\n**Q.** ", "The 95% confidence interval for the slope is 0.27 to 1.01 mmHg per year. What does it tell you about the p-value for $H_0: \\beta_1 = 0$?", quiz_mcq(c(answer = "It is below 0.05", "It is above 0.05", "Nothing: the interval and the p-value are unrelated"), c("The interval excludes 0, so the two-sided test at the 5% level rejects $\\beta_1 = 0$. The output gives p < 0.001.", "A 95% CI that excludes 0 goes with p < 0.05.", "They come from the same estimate and standard error. A 95% CI contains exactly the null values not rejected at the 5% level.")), sep = "")
+```
+:::::

@@ -1,0 +1,508 @@
+<!-- Section 3.2 of Module 3: Outliers and influential observations. Included by measures.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+**Leverage** $h_i$ measures how far $x_i$ is from the other $x$ values. **DFBETA** is the change in a coefficient when observation $i$ is deleted. **Cook's distance** $D_i$ combines leverage and the residual into one number for the overall influence of observation $i$.
+:::
+
+::: {.column-margin .reading}
+**Reading:** [Book section 4.7.4, "Outlying, high leverage, and influential points" (pp. 124–128)](https://ebookcentral.proquest.com/lib/usyd/reader.action?docID=973179&ppg=144&c=UERG), which adds DFBETA plots. It appears after multiple regression (Module 4) is introduced, but only a few parts refer to more than one covariate.
+:::
+
+<!-- Pop-up with the original description of this reading (web page only;
+     quiz.js adds a "More about this reading" button to the reading box above) -->
+::: {.content-visible when-format="html"}
+::: {.reading-popup data-title="Book Chapter 4. Outlying, high leverage, and influential points, section 4.7.4 (pages 124–128)"}
+This reading supplements the notes with emphasis on the DFBETA plots. Note that this subsection appears in the book after the extension of simple linear regression to the use of multiple independent variables (covariates) in the regression model, which we have not yet covered (Module 4). However, there are only a few references to the multiple linear regression case.
+:::
+:::
+
+Several measures can be used to identify outliers and measure the influence of a data point. We use a tiny simulated dataset with 10 observations, where the 10th value of $x$ was chosen to be far from the others to illustrate these measures.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| fig-height: 4
+#| out-width: "60%"
+set.seed(1011)                    # makes the random numbers reproducible
+x <- rnorm(9)                     # 9 values from a standard normal
+x[10] <- 5                        # a 10th value far from the others
+y <- rnorm(10, 0.5 + 2 * x, 1)    # y = 0.5 + 2x + normal error (SD 1)
+
+lmodel <- lm(y ~ x)               # fit the least squares line
+plot(x, y)                        # plot the data
+abline(lmodel, col = "red")       # add the fitted line
+```
+
+## Stata
+
+::: {.content-visible when-format="html"}
+```{=html}
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="kw">clear</span></span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="kw">set</span> <span class="dv">seed</span> 1011                     <span class="co">// makes the random numbers reproducible</span></span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="kw">set</span> <span class="kw">obs</span> 10                        <span class="co">// 10 observations</span></span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> id = <span class="dt">_n</span>                  <span class="co">// an id for each observation</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> x = rnormal()            <span class="co">// values from a standard normal</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="kw">replace</span> x = 5 <span class="kw">in</span> 10               <span class="co">// a 10th value far from the others</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> <span class="fu">y</span> = rnormal(0.5 + 2*x, 1) <span class="co">// y = 0.5 + 2x + normal error (SD 1)</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="kw">regress</span> <span class="fu">y</span> x                       <span class="co">// fit the least squares line</span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="kw">twoway</span> (<span class="kw">scatter</span> <span class="fu">y</span> x) (<span class="kw">lfit</span> <span class="fu">y</span> x)   <span class="co">// plot the data and the fitted line</span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>## Number <span class="kw">of</span> observations (_N) was 0, now 10.</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a>## (1 <span class="fu">real</span> change made)</span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a>##       Source |       SS           df       MS      Number <span class="kw">of</span> <span class="kw">obs</span>   =        10</span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------   <span class="fu">F</span>(1, 8)         =     52.69</span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a>##        Model |  86.4227998         1  86.4227998   Prob &gt; <span class="fu">F</span>        =    0.0001</span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a>##     Residual |  13.1226538         8  1.64033173   R-squared       =    0.8682</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------   Adj R-squared   =    0.8517</span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a>##        Total |  99.5454536         9   11.060606   Root MSE        =    1.2808</span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb2-26"><a href="#cb2-26" aria-hidden="true" tabindex="-1"></a>## ------------------------------------------------------------------------------</span>
+<span id="cb2-27"><a href="#cb2-27" aria-hidden="true" tabindex="-1"></a>##            <span class="fu">y</span> | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</span>
+<span id="cb2-28"><a href="#cb2-28" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------------------------------------</span>
+<span id="cb2-29"><a href="#cb2-29" aria-hidden="true" tabindex="-1"></a>##            x |    1.98254   .2731326     7.26   0.000     1.352695    2.612385</span>
+<span id="cb2-30"><a href="#cb2-30" aria-hidden="true" tabindex="-1"></a>##        <span class="dt">_cons</span> |    .516953    .477044     1.08   0.310    -.5831126    1.617018</span>
+<span id="cb2-31"><a href="#cb2-31" aria-hidden="true" tabindex="-1"></a>## ------------------------------------------------------------------------------</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+```
+:::
+
+::: {.content-visible when-format="typst"}
+```stata
+clear
+set seed 1011                     // makes the random numbers reproducible
+set obs 10                        // 10 observations
+generate id = _n                  // an id for each observation
+generate x = rnormal()            // values from a standard normal
+replace x = 5 in 10               // a 10th value far from the others
+generate y = rnormal(0.5 + 2*x, 1) // y = 0.5 + 2x + normal error (SD 1)
+
+regress y x                       // fit the least squares line
+twoway (scatter y x) (lfit y x)   // plot the data and the fitted line
+## Number of observations (_N) was 0, now 10.
+## 
+## 
+## 
+## (1 real change made)
+## 
+## 
+## 
+##       Source |       SS           df       MS      Number of obs   =        10
+## -------------+----------------------------------   F(1, 8)         =     52.69
+##        Model |  86.4227998         1  86.4227998   Prob > F        =    0.0001
+##     Residual |  13.1226538         8  1.64033173   R-squared       =    0.8682
+## -------------+----------------------------------   Adj R-squared   =    0.8517
+##        Total |  99.5454536         9   11.060606   Root MSE        =    1.2808
+## 
+## ------------------------------------------------------------------------------
+##            y | Coefficient  Std. err.      t    P>|t|     [95% conf. interval]
+## -------------+----------------------------------------------------------------
+##            x |    1.98254   .2731326     7.26   0.000     1.352695    2.612385
+##        _cons |    .516953    .477044     1.08   0.310    -.5831126    1.617018
+## ------------------------------------------------------------------------------
+```
+:::
+
+Stata's random number generator is different from R's, so the numbers in Stata will not match the R output on this page, but the pattern is the same: observation 10 stands out.
+:::
+
+### Leverage
+
+The *leverage* of observation $i$ in simple linear regression measures how far an observation's covariate values are from the centre of all the $x$ values. It doesn't use $y$ at all, so it shows how much **potential** the observation $i$ has to pull the fitted line toward itself. It is given by the formula:
+
+$$
+h_i = \frac{1}{n} + \frac{(x_i - \bar x)^2}{\sum_{j=1}^n (x_j - \bar x)^2}.
+$$
+
+It depends only on the $x$ values, not on $Y$. It is smallest, $1/n$, for a point at $x_i = \bar x$, and it can be at most 1. The leverages always add up to the number of coefficients $p$ ($p = 2$ in simple linear regression), so their average is $p/n$. A common rule of thumb flags points with $h_i > 2p/n$, which is $4/n$ here.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+hatvalues(lmodel)                 # leverage of each observation
+# the same, from the formula above
+1/10 + (x - mean(x))^2 / sum((x - mean(x))^2)
+```
+
+## Stata
+
+::: {.content-visible when-format="html"}
+```{=html}
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> lev, <span class="kw">leverage</span>             <span class="co">// leverage of each observation</span></span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>* the same, from the formula above</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">summarize</span> x               <span class="co">// stores the mean and SD of x in r()</span></span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> lev_manual = 1/<span class="fu">r</span>(<span class="kw">N</span>) + (x - <span class="fu">r</span>(<span class="kw">mean</span>))^2 / (<span class="fu">r</span>(Var) * (<span class="fu">r</span>(<span class="kw">N</span>) - 1))</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a><span class="ot">list</span> id x lev lev_manual, sep(0)</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>##      | id           x        lev   lev_ma~<span class="ot">l</span> |</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>##      |--------------------------------------|</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>##   1. |  1    .8897727   .1000498   .1000498 |</span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>##   2. |  2    .0675149   .1332746   .1332746 |</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>##   3. |  3    .1199856   .1293175   .1293175 |</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>##   4. |  4    .1817483   .1249804   .1249804 |</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a>##   5. |  5    1.257954   .1051064   .1051064 |</span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>##   6. |  6   -.2278177    .160219    .160219 |</span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>##   7. |  7   -.1390651   .1512879   .1512879 |</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>##   8. |  8    .3885022   .1129868   .1129868 |</span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>##   9. |  9     1.69015   .1267743   .1267743 |</span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>##  10. | 10           5   .8560032   .8560032 |</span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>##      +--------------------------------------+</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+```
+:::
+
+::: {.content-visible when-format="typst"}
+```stata
+predict lev, leverage             // leverage of each observation
+
+* the same, from the formula above
+quietly summarize x               // stores the mean and SD of x in r()
+generate lev_manual = 1/r(N) + (x - r(mean))^2 / (r(Var) * (r(N) - 1))
+list id x lev lev_manual, sep(0)
+##      | id           x        lev   lev_ma~l |
+##      |--------------------------------------|
+##   1. |  1    .8897727   .1000498   .1000498 |
+##   2. |  2    .0675149   .1332746   .1332746 |
+##   3. |  3    .1199856   .1293175   .1293175 |
+##   4. |  4    .1817483   .1249804   .1249804 |
+##   5. |  5    1.257954   .1051064   .1051064 |
+##   6. |  6   -.2278177    .160219    .160219 |
+##   7. |  7   -.1390651   .1512879   .1512879 |
+##   8. |  8    .3885022   .1129868   .1129868 |
+##   9. |  9     1.69015   .1267743   .1267743 |
+##  10. | 10           5   .8560032   .8560032 |
+##      +--------------------------------------+
+```
+:::
+:::
+
+Observation 10 has leverage `r sprintf("%.2f", h10)`, close to the maximum of 1, far above $4/n = 0.4$. All the others are between 0.10 and 0.17.
+
+### DFBETA: how much does each coefficient change?
+
+Fit the regression $n$ times, leaving out one observation each time, and record **how much each coefficient changes**. The difference between the estimate from all the data and the estimate without observation $i$ is called **DFBETA**:
+
+$$
+\text{DFBETA}_{1,i} = \hat\beta_1 - \hat\beta_{1(-i)},
+$$
+
+where $\hat\beta_{1(-i)}$ is the slope estimated without observation $i$ (and the same for $\beta_0$).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+dfbeta(lmodel)                    # DFBETA for the intercept and slope
+
+# check observation 10 by hand: full estimates minus estimates without it
+coef(lm(y ~ x)) - coef(lm(y[-10] ~ x[-10]))
+```
+
+## Stata
+
+Stata has no built-in command for the unstandardised DFBETA, so the code below refits the model without each observation in turn.
+
+::: {.content-visible when-format="html"}
+```{=html}
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">regress</span> <span class="fu">y</span> x</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a><span class="fu">scalar</span> b0_full = _b[<span class="dt">_cons</span>]        <span class="co">// intercept from all the data</span></span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a><span class="fu">scalar</span> b1_full = _b[x]            <span class="co">// slope from all the data</span></span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> dfb0 = .</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a><span class="kw">generate</span> dfb1 = .</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a><span class="kw">forvalues</span> i = 1/<span class="ot">`=_N'</span> {</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>    <span class="kw">quietly</span> <span class="kw">regress</span> <span class="fu">y</span> x <span class="kw">if</span> id != <span class="ot">`i'</span>            <span class="co">// leave out observation i</span></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a>    <span class="kw">quietly</span> <span class="kw">replace</span> dfb0 = b0_full - _b[<span class="dt">_cons</span>] <span class="kw">in</span> <span class="ot">`i'</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>    <span class="kw">quietly</span> <span class="kw">replace</span> dfb1 = b1_full - _b[x]     <span class="kw">in</span> <span class="ot">`i'</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a><span class="ot">list</span> id dfb0 dfb1, sep(0)</span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>## (10 <span class="fu">missing</span> <span class="kw">values</span> generated)</span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>## (10 <span class="fu">missing</span> <span class="kw">values</span> generated)</span>
+<span id="cb6-16"><a href="#cb6-16" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb6-17"><a href="#cb6-17" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb6-18"><a href="#cb6-18" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb6-19"><a href="#cb6-19" aria-hidden="true" tabindex="-1"></a>##      +----------------------------+</span>
+<span id="cb6-20"><a href="#cb6-20" aria-hidden="true" tabindex="-1"></a>##      | id        dfb0        dfb1 |</span>
+<span id="cb6-21"><a href="#cb6-21" aria-hidden="true" tabindex="-1"></a>##      |----------------------------|</span>
+<span id="cb6-22"><a href="#cb6-22" aria-hidden="true" tabindex="-1"></a>##   1. |  1    .0285816   -.0004244 |</span>
+<span id="cb6-23"><a href="#cb6-23" aria-hidden="true" tabindex="-1"></a>##   2. |  2    .0635384   -.0181877 |</span>
+<span id="cb6-24"><a href="#cb6-24" aria-hidden="true" tabindex="-1"></a>##   3. |  3    .0604326    -.016505 |</span>
+<span id="cb6-25"><a href="#cb6-25" aria-hidden="true" tabindex="-1"></a>##   4. |  4    .0916491    -.023562 |</span>
+<span id="cb6-26"><a href="#cb6-26" aria-hidden="true" tabindex="-1"></a>##   5. |  5    .0027993    .0004964 |</span>
+<span id="cb6-27"><a href="#cb6-27" aria-hidden="true" tabindex="-1"></a>##   6. |  6   -.3485724    .1230088 |</span>
+<span id="cb6-28"><a href="#cb6-28" aria-hidden="true" tabindex="-1"></a>##   7. |  7   -.3177898    .1061628 |</span>
+<span id="cb6-29"><a href="#cb6-29" aria-hidden="true" tabindex="-1"></a>##   8. |  8    .2352551   -.0466999 |</span>
+<span id="cb6-30"><a href="#cb6-30" aria-hidden="true" tabindex="-1"></a>##   9. |  9    .0944892    .0486345 |</span>
+<span id="cb6-31"><a href="#cb6-31" aria-hidden="true" tabindex="-1"></a>##  10. | 10    .3829395   -.9983445 |</span>
+<span id="cb6-32"><a href="#cb6-32" aria-hidden="true" tabindex="-1"></a>##      +----------------------------+</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+```
+:::
+
+::: {.content-visible when-format="typst"}
+```stata
+quietly regress y x
+scalar b0_full = _b[_cons]        // intercept from all the data
+scalar b1_full = _b[x]            // slope from all the data
+
+generate dfb0 = .
+generate dfb1 = .
+forvalues i = 1/`=_N' {
+    quietly regress y x if id != `i'            // leave out observation i
+    quietly replace dfb0 = b0_full - _b[_cons] in `i'
+    quietly replace dfb1 = b1_full - _b[x]     in `i'
+}
+list id dfb0 dfb1, sep(0)
+## (10 missing values generated)
+## 
+## (10 missing values generated)
+## 
+## 
+## 
+##      +----------------------------+
+##      | id        dfb0        dfb1 |
+##      |----------------------------|
+##   1. |  1    .0285816   -.0004244 |
+##   2. |  2    .0635384   -.0181877 |
+##   3. |  3    .0604326    -.016505 |
+##   4. |  4    .0916491    -.023562 |
+##   5. |  5    .0027993    .0004964 |
+##   6. |  6   -.3485724    .1230088 |
+##   7. |  7   -.3177898    .1061628 |
+##   8. |  8    .2352551   -.0466999 |
+##   9. |  9    .0944892    .0486345 |
+##  10. | 10    .3829395   -.9983445 |
+##      +----------------------------+
+```
+:::
+:::
+
+Without observation 10 the slope changes by `r sprintf("%.2f", dfb10[2])`, from `r sprintf("%.2f", coef(lmodel)[2])` to `r sprintf("%.2f", coef(lmodel)[2] - dfb10[2])`.
+
+DFBETA is in the units of the coefficient, so whether a change is large depends on the scale of the data. The **standardised** version, DFBETAS, divides it by the standard error of the coefficient (estimated without observation $i$). It tells you by how many standard errors the coefficient moves when the observation is left out. Common cut-offs are $|\text{DFBETAS}| > 1$ in small datasets and $|\text{DFBETAS}| > 2/\sqrt{n}$ in large ones (Belsley, Kuh and Welsch, 1980).
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+dfbetas(lmodel)                   # standardised DFBETA
+```
+
+## Stata
+
+::: {.content-visible when-format="html"}
+```{=html}
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">regress</span> <span class="fu">y</span> x</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a><span class="kw">dfbeta</span>                            <span class="co">// creates _dfbeta_1, the standardised DFBETA for x</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a><span class="ot">list</span> id _dfbeta_1, sep(0)</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>## Generating DFBETA <span class="kw">variable</span> ...</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a>##     _dfbeta_1: DFBETA x</span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a>##      +----------------+</span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>##      | id   _dfbeta_1 |</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>##      |----------------|</span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>##   1. |  1   -.0014574 |</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a>##   2. |  2   -.0627431 |</span>
+<span id="cb8-14"><a href="#cb8-14" aria-hidden="true" tabindex="-1"></a>##   3. |  3   -.0569127 |</span>
+<span id="cb8-15"><a href="#cb8-15" aria-hidden="true" tabindex="-1"></a>##   4. |  4   -.0820419 |</span>
+<span id="cb8-16"><a href="#cb8-16" aria-hidden="true" tabindex="-1"></a>##   5. |  5    .0017001 |</span>
+<span id="cb8-17"><a href="#cb8-17" aria-hidden="true" tabindex="-1"></a>##   6. |  6    .5239667 |</span>
+<span id="cb8-18"><a href="#cb8-18" aria-hidden="true" tabindex="-1"></a>##   7. |  7    .4384975 |</span>
+<span id="cb8-19"><a href="#cb8-19" aria-hidden="true" tabindex="-1"></a>##   8. |  8   -.1846272 |</span>
+<span id="cb8-20"><a href="#cb8-20" aria-hidden="true" tabindex="-1"></a>##   9. |  9    .1784969 |</span>
+<span id="cb8-21"><a href="#cb8-21" aria-hidden="true" tabindex="-1"></a>##  10. | 10   -4.140455 |</span>
+<span id="cb8-22"><a href="#cb8-22" aria-hidden="true" tabindex="-1"></a>##      +----------------+</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+```
+:::
+
+::: {.content-visible when-format="typst"}
+```stata
+quietly regress y x
+dfbeta                            // creates _dfbeta_1, the standardised DFBETA for x
+list id _dfbeta_1, sep(0)
+## Generating DFBETA variable ...
+## 
+##     _dfbeta_1: DFBETA x
+## 
+## 
+##      +----------------+
+##      | id   _dfbeta_1 |
+##      |----------------|
+##   1. |  1   -.0014574 |
+##   2. |  2   -.0627431 |
+##   3. |  3   -.0569127 |
+##   4. |  4   -.0820419 |
+##   5. |  5    .0017001 |
+##   6. |  6    .5239667 |
+##   7. |  7    .4384975 |
+##   8. |  8   -.1846272 |
+##   9. |  9    .1784969 |
+##  10. | 10   -4.140455 |
+##      +----------------+
+```
+:::
+:::
+
+Observation 10 moves the slope by `r sprintf("%.2f", abs(dfs10[2]))` standard errors, above the cut-off of 1 for a dataset this small, so it is influential for the slope.
+
+### Cook's distance
+
+Cook's distance summarises how much **all the fitted values** change when observation $i$ is removed:
+
+$$
+D_i = \frac{\sum_{j=1}^n \big(\hat Y_j - \hat Y_{j(-i)}\big)^2}{p\,\hat\sigma^2}
+\;=\; \frac{r_i^2}{p}\cdot\frac{h_i}{1 - h_i},
+$$
+
+where $\hat Y_{j(-i)}$ is the fitted value for observation $j$ from the model without observation $i$, $p = 2$ is the number of coefficients, and $r_i$ is the standardised residual. The second form shows that Cook's distance is large when the residual is large **and** the leverage is high. A common rule of thumb flags $D_i > 4/n$; a stricter one flags $D_i > 1$.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+cooks.distance(lmodel)            # Cook's distance
+
+# influence.measures() gives DFBETAS, Cook's distance (cook.d), leverage (hat)
+# and more in one table, and marks the values that exceed common cut-offs
+influence.measures(lmodel)
+```
+
+## Stata
+
+::: {.content-visible when-format="html"}
+```{=html}
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a><span class="kw">quietly</span> <span class="kw">regress</span> <span class="fu">y</span> x</span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a><span class="kw">predict</span> cooksd, cooksd            <span class="co">// Cook's distance</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a><span class="ot">list</span> id cooksd, sep(0)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>##      | id     cooksd |</span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a>##      |---------------|</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a>##   1. |  1   .0024235 |</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a>##   2. |  2     .00888 |</span>
+<span id="cb10-8"><a href="#cb10-8" aria-hidden="true" tabindex="-1"></a>##   3. |  3   .0080535 |</span>
+<span id="cb10-9"><a href="#cb10-9" aria-hidden="true" tabindex="-1"></a>##   4. |  4   .0186161 |</span>
+<span id="cb10-10"><a href="#cb10-10" aria-hidden="true" tabindex="-1"></a>##   5. |  5    .000034 |</span>
+<span id="cb10-11"><a href="#cb10-11" aria-hidden="true" tabindex="-1"></a>##   6. |  6   .2698209 |</span>
+<span id="cb10-12"><a href="#cb10-12" aria-hidden="true" tabindex="-1"></a>##   7. |  7   .2228213 |</span>
+<span id="cb10-13"><a href="#cb10-13" aria-hidden="true" tabindex="-1"></a>##   8. |  8   .1271682 |</span>
+<span id="cb10-14"><a href="#cb10-14" aria-hidden="true" tabindex="-1"></a>##   9. |  9   .0750629 |</span>
+<span id="cb10-15"><a href="#cb10-15" aria-hidden="true" tabindex="-1"></a>##  10. | 10   7.563721 |</span>
+<span id="cb10-16"><a href="#cb10-16" aria-hidden="true" tabindex="-1"></a>##      +---------------+</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+</details>
+</div>
+```
+:::
+
+::: {.content-visible when-format="typst"}
+```stata
+quietly regress y x
+predict cooksd, cooksd            // Cook's distance
+list id cooksd, sep(0)
+##      | id     cooksd |
+##      |---------------|
+##   1. |  1   .0024235 |
+##   2. |  2     .00888 |
+##   3. |  3   .0080535 |
+##   4. |  4   .0186161 |
+##   5. |  5    .000034 |
+##   6. |  6   .2698209 |
+##   7. |  7   .2228213 |
+##   8. |  8   .1271682 |
+##   9. |  9   .0750629 |
+##  10. | 10   7.563721 |
+##      +---------------+
+```
+:::
+:::
+
+Observation 10 has $D_{10} = `r sprintf("%.2f", cd10)`$, above $4/n = 0.4$. It deserves a closer look.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: the measures side by side {#try-measures}
+
+This is the 10-point dataset above. The orange point is the one left out: the dashed line is the fit without it. Pick a measure to see it for every observation on the right, and drag any point on the left to see how the measures respond. The numbers for the original data match the R output above.
+
+{{< include _measures-widget.qmd >}}
+
+Things to try:
+
+- With **Leverage** shown, drag observation 10 straight up and down. Its leverage does not change, because $h_i$ depends only on $x$. Now drag it left towards $\bar x$ and watch $h_{10}$ fall towards $1/n = 0.1$, while the other leverages rise: they always add up to 2.
+- Drag observation 10 onto the dashed line (the fit without it). It keeps its leverage of 0.86, but DFBETA, DFBETAS and Cook's distance all drop to about zero: a high-leverage point that agrees with the rest of the data is not influential.
+- Drag observation 10 down to about $y = 3$, well below the line, and show **Cook's distance**. Its residual and its leverage are now both large, so Cook's distance is far above 1 and the slope moves by almost 10 standard errors.
+- Drag observation 10 to the middle of the $x$ values, a few units above the line. It becomes an outlier ($|r| > 2$), but its leverage is small, so DFBETAS for the slope is close to 0.
+- Show **Cook's distance** and click each bar in the right panel in turn. The orange segments on the left are the changes in the fitted values that Cook's distance adds up.
+:::::
+
+::::: {.activity .quick-check}
+### Quick check {#test-yourself}
+
+```{r}
+#| echo: false
+#| results: asis
+q4 <- c("Its standardised residual", answer = "Its leverage", "Its Cook's distance")
+why4 <- c("The residual is the vertical distance from the line, so it changes as the point moves up.",
+          "Leverage depends only on the $x$ values, and moving the point straight up does not change its $x$.",
+          "Cook's distance combines the residual and the leverage. The residual changes, so Cook's distance changes too.")
+cat("**1.** You move a point straight up, away from the fitted line, without changing its $x$ value. Which of these stays the same?", quiz_mcq(q4, why4))
+
+cat("\n\n**2.** In a simple linear regression ($p = 2$), an observation has leverage $h = 0.5$ and standardised residual $r = 2$. What is its Cook's distance?",
+    quiz_num(2, tol = 0.01,
+             why = "$D = \\dfrac{r^2}{p}\\cdot\\dfrac{h}{1-h} = \\dfrac{4}{2}\\cdot\\dfrac{0.5}{0.5} = 2$, well above both cut-offs (4/n and 1)."))
+
+q6 <- c("Without observation 10, the slope is about one standard error smaller",
+        answer = "Without observation 10, the slope is about one standard error larger",
+        "Without observation 10, the slope changes by 1.04 units of $y$ per unit of $x$")
+why6 <- c("Check the sign. DFBETA is $\\hat\\beta_1 - \\hat\\beta_{1(-i)}$, so a negative value means the slope without the observation is the larger one.",
+          sprintf("DFBETA $= \\hat\\beta_1 - \\hat\\beta_{1(-i)}$ is negative, so the slope goes up without observation 10 (from %s to %s), and DFBETAS says by about one standard error.",
+                  num(coef(lmodel)[2], 2), num(coef(lmodel)[2] - dfb10[2], 2)),
+          "That would be DFBETA. DFBETAS is divided by the standard error, so it counts standard errors, not units.")
+cat(sprintf("\n\n**3.** In the example above, DFBETAS for the slope of observation 10 is $%s$. What does this mean?", num(dfs10[2], 2)), quiz_mcq(q6, why6))
+
+q7 <- c("Observation A: $h = 0.10$, $r = 3.0$",
+        "Observation B: $h = 0.80$, $r = 0.3$",
+        answer = "Observation C: $h = 0.40$, $r = 2.0$")
+why7 <- c("A has the largest residual, but its leverage is low: $D = \\tfrac{9}{2}\\cdot\\tfrac{0.10}{0.90} = 0.50$.",
+          "B has the highest leverage, but it is close to the line: $D = \\tfrac{0.09}{2}\\cdot\\tfrac{0.80}{0.20} = 0.18$.",
+          "C is moderately unusual in both $x$ and $Y$: $D = \\tfrac{4}{2}\\cdot\\tfrac{0.40}{0.60} = 1.33$. Influence needs both leverage and a large residual.")
+cat("\n\n**4.** Three observations from the same simple linear regression. Which has the largest Cook's distance?", quiz_mcq(q7, why7))
+```
+:::::

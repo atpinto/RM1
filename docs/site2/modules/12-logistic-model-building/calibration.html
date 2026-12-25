@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>12.4 Calibration | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="12" data-page="calibration">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="prediction-explanation.html">12.1 Explain or predict?</a><a href="seven-steps.html">12.2 Seven steps</a><a href="optimism.html">12.3 Optimism</a><a href="calibration.html" class="on" aria-current="page">12.4 Calibration</a><a href="explanation.html">12.5 Models to explain</a><a href="exercises.html">12.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html" class="on"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="calibration"><div class="crumb"><a href="index.html">Module 12: Building and validating models</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/12-logistic-model-building/_calibration.qmd">Quarto source</a></div></div><div class="sh"><h2><small>12.4</small>Calibration</h2><div class="key"><p>A calibration plot compares predicted probabilities with observed proportions across the range of risk, ideally in validation data. Summarise it with the <strong>calibration-in-the-large</strong> (are predictions too high or too low on average? ideal 0) and the <strong>calibration slope</strong> (are they too extreme or too modest? ideal 1).</p></div></div><div class="row"><div class="tx"><p><em>“Successful modeling of a complex data set is part science, part statistical methods, and part experience and common sense.”</em> That is Hosmer, Lemeshow and Sturdivant (2013), in <em>Applied Logistic Regression</em>, and it applies to any model. Model building has attracted a lot of controversy and still does. This last week revisits Week 8 for logistic regression and adds the tools you need to build and validate a prediction model.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="video-2-calibration">Video 2: calibration</h3><p>A model can discriminate well and still predict the wrong risks (Week 11). Poorly calibrated risks mislead patients and clinicians, so a prediction model must be checked over the whole range of predicted values: perhaps the WCGS model is right for men at low risk but not for those at high risk. Calibration plots are also affected by optimism, so draw them on validation data. Cross-validation is awkward here (there is no simple way to combine 10 calibration plots), so we use the split sample.</p></div><div class="stackd"><div class="lecv"><div data-l="r"><figure class="vid"><iframe src="https://www.youtube.com/embed/mFZSkriV6Gc" title="Calibration plots, R" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Calibration plots, R</strong><span>Lecture video</span></figcaption></figure></div><div data-l="stata" hidden><figure class="vid"><iframe src="https://www.youtube.com/embed/blw8FfWCrts" title="Calibration plots, Stata" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Calibration plots, Stata</strong><span>Lecture video</span></figcaption></figure></div></div></div></div><div class="row blk"><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Calibration of the development-set model in the validation half</i>
+vld$lp &lt;- qlogis(vld$pred)                         <i> # predicted log-odds</i>
+
+<i># calibration-in-the-large: intercept with the predicted log-odds as an offset (ideal 0)</i>
+coef(glm(chd69 ~ offset(lp), family = binomial, data = vld))
+<b>(Intercept) </b>
+<b> 0.05808732</b>
+<i># calibration slope: coefficient of the predicted log-odds (ideal 1)</i>
+coef(glm(chd69 ~ lp, family = binomial, data = vld))["lp"]
+<b>       lp </b>
+<b>0.8273923</b>
+
+<i># observed vs predicted in 10 groups of predicted risk</i>
+g &lt;- cut(vld$pred, quantile(vld$pred, 0:10 / 10), include.lowest = TRUE)
+cbind(predicted = tapply(vld$pred, g, mean), observed = tapply(vld$chd69, g, mean))
+<b>                  predicted   observed</b>
+<b>[0.00477,0.0194] 0.01460324 0.01290323</b>
+<b>(0.0194,0.0274]  0.02361261 0.02597403</b>
+<b>(0.0274,0.0349]  0.03105577 0.04516129</b>
+<b>(0.0349,0.0458]  0.04033066 0.03246753</b>
+<b>(0.0458,0.0577]  0.05135632 0.03870968</b>
+<b>(0.0577,0.0715]  0.06492757 0.11038961</b>
+<b>(0.0715,0.0926]  0.08076636 0.09090909</b>
+<b>(0.0926,0.119]   0.10477342 0.11612903</b>
+<b>(0.119,0.17]     0.14241688 0.18831169</b>
+<b>(0.17,0.533]     0.24655245 0.18064516</b>
+
+<i># rms draws the plot with a smoother and grouped points. Its "Slope" is the</i>
+<i># calibration slope; its "Intercept" is estimated together with the slope, so it is</i>
+<i># not the calibration-in-the-large computed above</i>
+library(rms)
+val.prob(vld$pred, vld$chd69, g = 10)
+<b>          Dxy       C (ROC)            R2             D      D:Chi-sq </b>
+<b> 4.254308e-01  7.127154e-01  8.893197e-02  3.915093e-02  6.148819e+01 </b>
+<b>          D:p             U      U:Chi-sq           U:p             Q </b>
+<b> 4.440892e-15  5.983949e-04  2.924520e+00  2.317120e-01  3.855254e-02 </b>
+<b>        Brier     Intercept         Slope          Emax           E90 </b>
+<b> 7.434799e-02 -3.210949e-01  8.273923e-01  2.092361e-01  3.659046e-02 </b>
+<b>         Eavg           S:z           S:p </b>
+<b> 1.635106e-02  1.130602e+00  2.582225e-01</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* the split-sample example again (the cross-validation code reloaded the data):</i>
+<i>* fitted = predictions from the development fit</i>
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+drop if missing(chd69, age, chol, sbp, bmi, smoke) | chol &gt;= 645
+set seed 1001
+gen val = runiform() &lt; 0.5                        <i> // 0 = development, 1 = validation</i>
+quietly logistic chd69 age chol sbp bmi smoke if val == 0
+predict fitted, pr
+
+<i>* install pmcalplot once with: ssc install pmcalplot</i>
+<i>* (the first time you run it, it installs the package it needs, running)</i>
+pmcalplot fitted chd69 if val == 0, ci          <i> // apparent: development set</i>
+pmcalplot fitted chd69 if val == 1, ci          <i> // validation set: the one we want</i>
+<i>* groups defined by clinical risk thresholds, useful for decision making</i>
+pmcalplot fitted chd69 if val == 1, cut(.05 .10 .15 .20) ci
+<b>(13 observations deleted)</b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b>Binary option selected: Calibration plot for logistic prediction model displaying...</b>
+<b></b>
+<b>Binary option selected: Calibration plot for logistic prediction model displaying...</b>
+<b></b>
+<b>Binary option selected: Calibration plot for logistic prediction model displaying...</b>
+<b></b>
+<b>WARNING: Do not use the cut-point option unless the model has prespecified clinicall</b>
+<b>&gt; y relevant cut-points.</b></pre></div></div></div></div><div class="row blk solo"><div class="stackd"><figure class="fig" id="fig-cal"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Ten points close to the dashed diagonal up to a predicted risk of about 0.15, then one point at predicted 0.25 with observed 0.18, below the line. A green smoother follows the points. Rug marks along the bottom." height="1140" loading="lazy" src="calibration_files/figure-html/fig-cal-1.png" width="2100"/></button></div><figcaption><strong>Figure 12.1</strong> Calibration of the CHD model in the validation half: observed proportion against mean predicted probability in tenths of predicted risk (points with 95% CIs), a smoother through the individual outcomes (green), and the line of perfect calibration (dashed). Ticks at the bottom show the predicted risks of men with (up) and without (down) CHD.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">sm &lt;- as.data.frame(lowess(vld$pred, vld$chd69, iter = 0)); names(sm) &lt;- c("pred", "obs")
+ggplot(calg, aes(pred, obs)) + geom_abline(linetype = "dashed", colour = "grey50") +
+  geom_line(data = sm, colour = rm1_green, linewidth = 1) +
+  geom_errorbar(aes(ymin = lo, ymax = hi), width = 0, colour = rm1_blue, alpha = 0.6) + geom_point(colour = rm1_blue, size = 2.8) +
+  geom_rug(data = vld[vld$chd69 == 0, ], aes(pred), inherit.aes = FALSE, sides = "b", alpha = 0.15, colour = rm1_blue) +
+  geom_rug(data = vld[vld$chd69 == 1, ], aes(pred), inherit.aes = FALSE, sides = "t", alpha = 0.3, colour = rm1_orange) +
+  coord_cartesian(xlim = c(0, 0.4), ylim = c(0, 0.4)) +
+  labs(x = "Predicted probability (development model)", y = "Observed proportion with CHD")</pre></details></figure></div></div><div class="row r2"><div class="tx stackd0"><p>The plot is close to the diagonal, except in the highest tenth of risk, where the model overestimates CHD (the 95% CI just reaches the line). The calibration-in-the-large is 0.06, close to 0: on average the predictions are about right and the calibration slope is 0.83: the predictions are a little too extreme, the usual sign of mild overfitting. In external validation we’d fit the model to all the WCGS data and draw the plot in the new data.</p><p>What if calibration is poor? This happens most often in external validation, for example when the baseline risk in the new population is higher. There is no single fix. The options are, in increasing order of change: re-estimate the intercept (recalibration-in-the-large); re-estimate the intercept and a common slope applied to the linear predictor (logistic recalibration); re-estimate some or all coefficients; or build a different model. The Steyerberg and Vergouwe reading discusses these.</p></div><div class="stackd"><div class="readb"><b>Optional reading</b><p>Van Calster B et al. (2019). Calibration: the Achilles heel of predictive analytics. <em>BMC Medicine</em> 17: 230. <a href="https://doi.org/10.1186/s12916-019-1466-7">DOI: 10.1186/s12916-019-1466-7</a>. Clear examples and plots of the levels of calibration.</p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>In external validation the calibration slope is 0.7. What does that mean?</p><label data-ok="0" data-k="1"><input type="radio" name="q12-7" value="1"><span>The predictions are too high on average</span></label><label data-ok="1" data-k="2"><input type="radio" name="q12-7" value="2"><span>The predictions are too extreme: too low for low-risk and too high for high-risk patients</span></label><label data-ok="0" data-k="3"><input type="radio" name="q12-7" value="3"><span>The model discriminates poorly</span></label><template><span data-k="1">Too high on average shows up as a negative calibration-in-the-large, not a slope below 1.</span><span data-k="2">A slope below 1 means the observed log-odds change less than the predicted ones: the model spreads the predictions too far, the signature of overfitting.</span><span data-k="3">Discrimination is measured by the AUC; the slope is about calibration.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>In a new population the calibration-in-the-large is <span class="math inline">\(-0.4\)</span>. What does that mean, and what is the simplest fix?</p><label data-ok="1" data-k="1"><input type="radio" name="q12-8" value="1"><span>The predictions are too high on average; re-estimate the intercept</span></label><label data-ok="0" data-k="2"><input type="radio" name="q12-8" value="2"><span>The predictions are too low on average; re-estimate all the coefficients</span></label><label data-ok="0" data-k="3"><input type="radio" name="q12-8" value="3"><span>The model discriminates poorly; build a new model</span></label><template><span data-k="1">A negative value means fewer events than predicted. Recalibration-in-the-large re-estimates the intercept only.</span><span data-k="2">A negative value means the predictions are too high, and the intercept alone is the smallest change.</span><span data-k="3">Calibration-in-the-large is about the average level of the risks, not discrimination.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="optimism.html"><small>Previous</small>12.3 Optimism and internal validation</a><a class="nt" href="explanation.html"><small>Next</small>12.5 Building models to explain</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

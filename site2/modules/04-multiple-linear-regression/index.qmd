@@ -1,0 +1,175 @@
+---
+title: "Module 4: Multiple linear regression"
+subtitle: "Week 4"
+engine: knitr
+webr:
+  packages: []
+format:
+  live-html:
+    body-classes: qc-popups   # quick checks open in pop-ups (quiz.js)
+    theme: [cosmo, ../../rm1.scss]
+    grid: {sidebar-width: 230px, body-width: 1200px, margin-width: 220px, gutter-width: 1rem}
+    toc: false
+    code-fold: true
+    code-summary: "Show the code"
+    fig-align: center
+    lightbox: auto
+    css: ../../quiz.css
+    fig-cap-location: margin
+    include-after-body: [../../_progress.html, ../../quiz.js]
+    format-links: [typst]   # quiz.js labels it "Download the notes (PDF)"
+  # Printable notes (index.pdf), linked from the page; see README.md "PDF notes".
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/rm1-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(patchwork))
+
+# §1: glucose and exercise in women without diabetes (book Tables 4.1 and 4.2).
+# drinkany has 2 blank values in the CSV: na.strings turns them into NA.
+hers <- read.csv(paste0(data_url, "hersdata.csv"), na.strings = c("", "NA"))
+hers_nd <- subset(hers, diabetes == "no")
+fit_crude <- lm(glucose ~ exercise, data = hers_nd)
+fit_adj   <- lm(glucose ~ exercise + age + drinkany + BMI, data = hers_nd)
+fit_bmi   <- lm(glucose ~ exercise + BMI, data = hers_nd)
+ci_crude  <- confint(fit_crude)
+ci_adj    <- confint(fit_adj)
+bmi_ex    <- tapply(hers_nd$BMI, hers_nd$exercise, mean, na.rm = TRUE)
+
+# §2–§5: SBP in the HERS subset, physical activity in its natural order with
+# "about as active" as the reference group
+hers_subset <- read.csv(paste0(data_url, "hers_subset.csv"))
+pa_levels <- c("about as active", "much less active", "somewhat less active",
+               "somewhat more active", "much more active")
+hers_subset$physact <- factor(hers_subset$physact, levels = pa_levels)
+fit_sbp <- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+b   <- coef(fit_sbp)
+ci  <- confint(fit_sbp)
+fit_sbp0 <- lm(SBP ~ age + BMI + drinkany, data = hers_subset)
+aov_pa <- anova(fit_sbp0, fit_sbp)
+fit_age <- lm(SBP ~ age, data = hers_subset)
+# §4: much more active minus much less active
+L <- c(0, 0, 0, 0, -1, 0, 0, 1)
+est_L <- sum(L * b)
+se_L  <- sqrt(drop(t(L) %*% vcov(fit_sbp) %*% L))
+tq    <- qt(0.975, fit_sbp$df.residual)
+p_L   <- 2 * pt(-abs(est_L / se_L), fit_sbp$df.residual)
+f2 <- function(v) sprintf("%.2f", v)
+f1 <- function(v) num(v, 1)
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[4] in design/;
+     the text and the alternative text for screen readers are here. Not in the PDF. -->
+::: {.opening-picture alt="Fasting glucose against BMI for 2032 women without diabetes, coloured by exercise." modes="crude: Compare the groups | adj: Compare at the same BMI"}
+2032 women without diabetes. Those who [**exercise**]{.co} have lower glucose than those who [**don't**]{.cp}. But they also have a lower BMI. How much of the gap is really exercise?
+:::
+
+::::: {.week-plan .week-plan-text}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this week you should be able to:
+
+1. Explain the effects of uncontrolled confounding, and how regression controls it by holding other factors constant
+2. Formulate a multiple linear regression model and interpret its parameters
+3. Formulate and test hypotheses about linear combinations of regression parameters
+4. Use residuals to check the assumptions of a multiple linear regression
+
+::::
+
+:::: {.plan-activities}
+## This week's activities
+
+Work through these in order. Tick them off as you go.
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Video 1: Confounding | [4.1](confounding.qmd) | 1 |
+| ☐ | Try it: confounding explorer | [4.1](confounding.qmd#try-confounding) | 1 |
+| ☐ | Video 2: Multiple linear regression (R or Stata) | [4.2](mlr.qmd) | 2 |
+| ☐ | Reading: Book sections 4.1–4.3.2 (pp. 69–81) | [4.2](mlr.qmd), [4.3](categorical.qmd) | 1, 2 |
+| ☐ | Practice in your browser | [4.6](exercises.qmd#practice-in-your-browser) | 2, 3 |
+| ☐ | Homework | [4.6](exercises.qmd#homework) | 2, 3, 4 |
+| ☐ | Live tutorial and discussion | Canvas | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+"Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
+
+::: {.subpage-list}
+1. [**4.1** Confounding](confounding.qmd)
+2. [**4.2** The multiple linear regression model](mlr.qmd)
+3. [**4.3** Categorical covariates with more than two categories](categorical.qmd)
+4. [**4.4** Linear combinations of coefficients](lincom.qmd)
+5. [**4.5** Checking the assumptions](checking.qmd)
+6. [**4.6** Exercises and homework](exercises.qmd)
+:::
+
+Start with 4.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 6 sections in one document.
+
+```{=html}
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"confounding": "confounding.html", "try-confounding": "confounding.html#try-confounding", "fig-confounding": "confounding.html#fig-confounding", "mlr": "mlr.html", "categorical": "categorical.html", "fig-physact": "categorical.html#fig-physact", "lincom": "lincom.html", "checking": "checking.html", "fig-resid": "checking.html#fig-resid", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercise": "exercises.html#homework", "homework": "exercises.html#homework"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
+```
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 4.1 Confounding {#confounding}
+
+{{< include _confounding.qmd >}}
+
+## 4.2 The multiple linear regression model {#mlr}
+
+{{< include _mlr.qmd >}}
+
+## 4.3 Categorical covariates with more than two categories {#categorical}
+
+{{< include _categorical.qmd >}}
+
+## 4.4 Linear combinations of coefficients {#lincom}
+
+{{< include _lincom.qmd >}}
+
+## 4.5 Checking the assumptions {#checking}
+
+{{< include _checking.qmd >}}
+
+## 4.6 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

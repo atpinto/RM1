@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>7.5 The bootstrap | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="7" data-page="bootstrap">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="non-linear.html">7.1 Why curves</a><a href="polynomials.html">7.2 Polynomials</a><a href="splines.html">7.3 Splines</a><a href="fractional-polynomials.html">7.4 Fractional polynomials</a><a href="bootstrap.html" class="on" aria-current="page">7.5 The bootstrap</a><a href="exercises.html">7.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html" class="on"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="bootstrap"><div class="crumb"><a href="index.html">Module 7: Non-linear effects</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/07-non-linear-effects/_bootstrap.qmd">Quarto source</a></div></div><div class="sh"><h2><small>7.5</small>The bootstrap</h2><div class="key"><p>The <strong>bootstrap</strong> estimates the sampling distribution of an estimate by resampling the data. Draw <span class="math inline">\(n\)</span> rows <em>with replacement</em>, refit the model, record the estimate, and repeat 1000 or more times. The SD of the estimates is a standard error; their 2.5th and 97.5th percentiles give a 95% confidence interval. No normality assumption is needed.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="video-the-bootstrap-and-heteroscedasticity">Video: the bootstrap and heteroscedasticity</h3><div class="readb"><b>Reading</b><p>Book section 3.6 (pp. 62–63), on the bootstrap.</p><details><summary>About this reading</summary><p>Read this short introduction to the different bootstrap CIs that are routinely available in Stata and R, namely the <em>normal approximation</em>, the <em>percentile</em> method and the <em>bias-corrected and accelerated</em> (BCa) approach.</p></details></div></div><div class="stackd"><div class="lecv"><div data-l="r"><figure class="vid"><iframe src="https://www.youtube.com/embed/68fndnP_PV0" title="The bootstrap and heteroscedasticity in R" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>The bootstrap and heteroscedasticity in R</strong><span>Lecture video</span></figcaption></figure></div><div data-l="stata" hidden><figure class="vid"><iframe src="https://www.youtube.com/embed/2PWYd8fWniw" title="The bootstrap and heteroscedasticity in Stata" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>The bootstrap and heteroscedasticity in Stata</strong><span>Lecture video</span></figcaption></figure></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>The confidence intervals from <code>lm</code> and <code>regress</code> rely on the residuals being normal, or on the sample being large enough for the central limit theorem to rescue us (Module 1). You met the bootstrap in PSI. It replaces the theory with computing: if the sample is a fair picture of the population, then drawing new samples from the sample mimics drawing new samples from the population. Resampling whole rows (<strong>case resampling</strong>) keeps each person’s outcome and covariates together.</p></div><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/bootstrap.jpg" src="../../videos/bootstrap.mp4"><track kind="captions" src="../../videos/bootstrap.vtt" srclang="en" label="English" default></video><figcaption><strong>The bootstrap in 30 seconds</strong><span>27 seconds</span></figcaption></figure></div></div><div class="row blk solo"><div class="stackd"><figure class="fig" id="fig-boot-idea"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Diagram: the original sample of n people, three arrows to bootstrap resamples where some people repeat, each giving a slope estimate, which together form a histogram." height="780" loading="lazy" src="bootstrap_files/figure-html/fig-boot-idea-1.png" width="2100"/></button></div><figcaption><strong>Figure 7.6</strong> The bootstrap in four steps. Each resample has the same size as the data, so some people appear several times and others not at all.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">set.seed(3)
+ids &lt;- 1:8
+rs &lt;- lapply(1:3, function(i) sort(sample(ids, replace = TRUE)))
+lab &lt;- c(paste(ids, collapse = " "), sapply(rs, paste, collapse = " "))
+box &lt;- data.frame(x = c(1, 3, 3, 3), y = c(2, 3.2, 2, 0.8), lab = lab,
+                  head = c("Original sample", "Resample 1", "Resample 2", "Resample 3"))
+ggplot() +
+  geom_segment(data = box[2:4, ], aes(x = 1.55, y = 2, xend = 2.4, yend = y), arrow = arrow(length = unit(2, "mm")), colour = rm1_grey) +
+  geom_segment(data = box[2:4, ], aes(x = 3.6, y = y, xend = 4.35, yend = 2), arrow = arrow(length = unit(2, "mm")), colour = rm1_grey) +
+  geom_label(data = box, aes(x, y, label = paste0(head, "\n", lab)), size = 3.2, label.padding = unit(3, "mm"),
+             fill = c("#e8f0f8", rep("#fdf0e6", 3))) +
+  annotate("label", x = 5, y = 2, label = "Refit each one\n→ 1000 slopes\n→ SE and CI", size = 3.2, fill = "#eef3e6") +
+  xlim(0.3, 5.7) + ylim(0.3, 3.7) + theme_void()</pre></details></figure></div></div><div class="row"><div class="try" id="try-bootstrap"><header>Try it: the bootstrap explorer</header><div class="in"><div class="intro"><p>Forty people, with errors that are skewed and get larger with <span class="math inline">\(x\)</span>, so the usual assumptions fail. Each press draws resamples and refits the line. Hollow dots were not drawn in the latest resample; bigger dots were drawn more than once.</p></div><div class="embed"><div aria-label="Bootstrap explorer" class="bw" role="group">
+<div class="bw-panels">
+<div><svg aria-label="Scatter plot with the original fitted line (dashed) and the latest bootstrap line (orange)" data-b="data" role="img" viewbox="0 0 330 260"></svg>
+<div class="bw-cap">Dashed: fit to the original sample. Orange: fit to the latest resample.</div></div>
+<div><svg aria-label="Histogram of bootstrap slopes" data-b="hist" role="img" viewbox="0 0 330 260"></svg>
+<div class="bw-cap">Bootstrap slopes. Blue lines: percentile 95% CI.</div></div>
+</div>
+<div class="bw-btns">Draw:
+    <button data-k="1" type="button">1 resample</button>
+<button data-k="10" type="button">10</button>
+<button data-k="100" type="button">100</button>
+<button data-k="1000" type="button">1000</button>
+<button data-b="reset" type="button">↺ start again</button>
+</div>
+<div class="bw-out" data-b="out"></div>
+</div><script src="../../assets/boot-widget.js"></script><p>Things to try:</p><ul>
+<li>Draw one resample at a time and watch which points repeat. The orange line wobbles around the dashed one.</li>
+<li>Draw 1000. Compare the bootstrap SE with the model-based SE. Here the bootstrap SE is larger, because the model-based SE assumes constant variance.</li>
+<li>Start again and draw 1000 more. The interval changes a little: that is Monte Carlo error, which shrinks as the number of resamples grows.</li>
+</ul></div></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-hdl-cholesterol-in-hers">Example: HDL cholesterol in HERS</h3><p>The book’s example models HDL cholesterol (mg/dL) in the 2021 women without diabetes in <button class="chip" data-dlg="ds-hersdata">hersdata.csv</button> with complete data, with BMI, age and alcohol use (<code>drinkany</code>) as covariates. The residuals are somewhat skewed, so we check the confidence intervals with the bootstrap.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">library(boot)
+hers &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+
+<i># Women without diabetes, complete cases on the variables we need</i>
+<i># (resampling rows with missing values would change n from sample to sample)</i>
+hers.nd &lt;- na.omit(subset(hers, diabetes == "no")[, c("HDL", "BMI", "age", "drinkany")])
+fit.hdl &lt;- lm(HDL ~ BMI + age + drinkany, data = hers.nd)
+confint(fit.hdl)
+<b>                 2.5 %     97.5 %</b>
+<b>(Intercept) 39.6773895 53.6871162</b>
+<b>BMI         -0.5156793 -0.2916924</b>
+<b>age          0.1228974  0.2944643</b>
+<b>drinkanyyes  3.3492220  5.6557867</b>
+
+<i># The statistic: refit on the rows in i and return the coefficients</i>
+coefs &lt;- function(data, i) coef(lm(HDL ~ BMI + age + drinkany, data = data[i, ]))
+
+set.seed(12345)                      <i> # for reproducible resamples</i>
+b &lt;- boot(hers.nd, coefs, R = 1000)
+b                                     # bootstrap SEs in the "std. error" column
+<b></b>
+<b>ORDINARY NONPARAMETRIC BOOTSTRAP</b>
+<b></b>
+<b></b>
+<b>Call:</b>
+<b>boot(data = hers.nd, statistic = coefs, R = 1000)</b>
+<b></b>
+<b></b>
+<b>Bootstrap Statistics :</b>
+<b>      original       bias    std. error</b>
+<b>t1* 46.6822529  0.158427276  3.52017942</b>
+<b>t2* -0.4036859 -0.002597273  0.05521970</b>
+<b>t3*  0.2086808 -0.001452314  0.04406714</b>
+<b>t4*  4.5025044 -0.002314543  0.59314727</b>
+
+<i># 95% CIs for the BMI coefficient (index = 2: the second coefficient)</i>
+boot.ci(b, index = 2, type = c("norm", "perc"))
+<b>BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS</b>
+<b>Based on 1000 bootstrap replicates</b>
+<b></b>
+<b>CALL : </b>
+<b>boot.ci(boot.out = b, type = c("norm", "perc"), index = 2)</b>
+<b></b>
+<b>Intervals : </b>
+<b>Level      Normal             Percentile     </b>
+<b>95%   (-0.5093, -0.2929 )   (-0.5130, -0.2940 )  </b>
+<b>Calculations and Intervals on Original Scale</b>
+<i># BCa needs an extra step when R is smaller than n (jackknife influence values)</i>
+boot.ci(b, index = 2, type = "bca", L = empinf(b, index = 2, type = "jack"))
+<b>BOOTSTRAP CONFIDENCE INTERVAL CALCULATIONS</b>
+<b>Based on 1000 bootstrap replicates</b>
+<b></b>
+<b>CALL : </b>
+<b>boot.ci(boot.out = b, type = "bca", index = 2, L = empinf(b, </b>
+<b>    index = 2, type = "jack"))</b>
+<b></b>
+<b>Intervals : </b>
+<b>Level       BCa          </b>
+<b>95%   (-0.5078, -0.2854 )  </b>
+<b>Calculations and Intervals on Original Scale</b>
+
+hist(b$t[, 2], breaks = 30, main = "Bootstrap distribution", xlab = "BMI coefficient")</pre><div class="wh"><img alt="" height="1350" loading="lazy" src="bootstrap_files/figure-html/unnamed-chunk-2-1.png" width="2100"/></div></div><div data-l="stata" hidden><pre class="" tabindex="0">use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+keep if diabetes == 0
+regress HDL BMI age i.drinkany
+
+<i>* The bootstrap prefix resamples rows, refits and collects the coefficients</i>
+bootstrap, reps(1000) seed(12345): regress HDL BMI age i.drinkany
+
+<i>* Normal, percentile and BCa intervals</i>
+estat bootstrap, all
+<b>(731 observations deleted)</b>
+<b></b>
+<b></b>
+<b>      Source |       SS           df       MS      Number of obs   =     2,021</b>
+<b>-------------+----------------------------------   F(3, 2017)      =     46.91</b>
+<b>       Model |  24006.0684         3  8002.02279   Prob &gt; F        =    0.0000</b>
+<b>    Residual |  344071.218     2,017  170.585631   R-squared       =    0.0652</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0638</b>
+<b>       Total |  368077.286     2,020  182.216478   Root MSE        =    13.061</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>         HDL | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         BMI |  -.4036859   .0571063    -7.07   0.000    -.5156793   -.2916924</b>
+<b>         age |   .2086808   .0437416     4.77   0.000     .1228974    .2944643</b>
+<b>             |</b>
+<b>    drinkany |</b>
+<b>        yes  |   4.502504   .5880671     7.66   0.000     3.349222    5.655787</b>
+<b>       _cons |   46.68225   3.571831    13.07   0.000     39.67739    53.68712</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b>(running regress on estimation sample)</b>
+<b></b>
+<b>Bootstrap replications (1,000): .........10.........20.........30.........40........</b>
+<b>&gt; .50.........60.........70.........80.........90.........100.........110.........12</b>
+<b>&gt; 0.........130.........140.........150.........160.........170.........180.........</b>
+<b>&gt; 190.........200.........210.........220.........230.........240.........250.......</b>
+<b>&gt; ..260.........270.........280.........290.........300.........310.........320.....</b>
+<b>&gt; ....330.........340.........350.........360.........370.........380.........390...</b>
+<b>&gt; ......400.........410.........420.........430.........440.........450.........460.</b>
+<b>&gt; ........470.........480.........490.........500.........510.........520.........53</b>
+<b>&gt; 0.........540.........550.........560.........570.........580.........590.........</b>
+<b>&gt; 600.........610.........620.........630.........640.........650.........660.......</b>
+<b>&gt; ..670.........680.........690.........700.........710.........720.........730.....</b>
+<b>&gt; ....740.........750.........760.........770.........780.........790.........800...</b>
+<b>&gt; ......810.........820.........830.........840.........850.........860.........870.</b>
+<b>&gt; ........880.........890.........900.........910.........920.........930.........94</b>
+<b>&gt; 0.........950.........960.........970.........980.........990.........1,000 done</b>
+<b></b>
+<b>Linear regression                                      Number of obs =   2,021</b>
+<b>                                                       Replications  =   1,000</b>
+<b>                                                       Wald chi2(3)  =  122.77</b>
+<b>                                                       Prob &gt; chi2   =  0.0000</b>
+<b>                                                       R-squared     =  0.0652</b>
+<b>                                                       Adj R-squared =  0.0638</b>
+<b>                                                       Root MSE      = 13.0608</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>             |   Observed   Bootstrap                         Normal-based</b>
+<b>         HDL | coefficient  std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         BMI |  -.4036859   .0548886    -7.35   0.000    -.5112656   -.2961062</b>
+<b>         age |   .2086808   .0430616     4.85   0.000     .1242817      .29308</b>
+<b>             |</b>
+<b>    drinkany |</b>
+<b>        yes  |   4.502504   .5957828     7.56   0.000     3.334792    5.670217</b>
+<b>       _cons |   46.68225   3.455292    13.51   0.000     39.91001     53.4545</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b>Linear regression                               Number of obs     =      2,021</b>
+<b>                                                Replications      =       1000</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>             |    Observed               Bootstrap</b>
+<b>         HDL | coefficient       Bias    std. err.  [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         BMI |  -.40368587  -.0038854    .0548886   -.5112656  -.2961062   (N)</b>
+<b>             |                                      -.5188768  -.2992493   (P)</b>
+<b>             |                                       -.507547  -.2924751  (BC)</b>
+<b>         age |   .20868084  -.0009771   .04306157    .1242817     .29308   (N)</b>
+<b>             |                                        .117856   .2910675   (P)</b>
+<b>             |                                       .1173203   .2900742  (BC)</b>
+<b> 0b.drinkany |           0          0           0           0          0   (N)</b>
+<b>             |                                              0          0   (P)</b>
+<b>             |                                              .          .  (BC)</b>
+<b>  1.drinkany |   4.5025044   .0024019   .59578279    3.334792   5.670217   (N)</b>
+<b>             |                                       3.368253   5.692966   (P)</b>
+<b>             |                                       3.405528   5.748656  (BC)</b>
+<b>       _cons |   46.682253   .1759177   3.4552918    39.91001    53.4545   (N)</b>
+<b>             |                                       40.42489   54.07221   (P)</b>
+<b>             |                                       39.84275   53.29212  (BC)</b>
+<b>------------------------------------------------------------------------------</b>
+<b>Key:  N: Normal</b>
+<b>      P: Percentile</b>
+<b>     BC: Bias-corrected</b></pre></div></div></div></div><div class="row blk"><div class="stackd"><figure class="fig" id="tbl-boot"><div class="scroll"><table>
+<thead>
+<tr>
+<th>Method</th>
+<th class="ctr">SE</th>
+<th class="ctr">95% CI</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Model-based (normal theory)</td>
+<td class="ctr">0.0571</td>
+<td class="ctr">-0.516 to -0.292</td>
+</tr>
+<tr>
+<td>Bootstrap, normal</td>
+<td class="ctr">0.0552</td>
+<td class="ctr">-0.509 to -0.293</td>
+</tr>
+<tr>
+<td>Bootstrap, percentile</td>
+<td class="ctr"></td>
+<td class="ctr">-0.513 to -0.294</td>
+</tr>
+<tr>
+<td>Bootstrap, BCa</td>
+<td class="ctr"></td>
+<td class="ctr">-0.508 to -0.285</td>
+</tr>
+</tbody>
+</table></div><figcaption><strong>Table 7.1</strong> Four 95% confidence intervals for the BMI coefficient (mg/dL per kg/m²), estimate −0.404.</figcaption></figure></div></div><div class="row r2"><div class="tx stackd0"><p>All four intervals agree closely: with 2021 women the central limit theorem works well and the mild skewness doesn’t matter. That is a useful result, not a wasted effort: the bootstrap has confirmed the standard analysis. Robust standard errors (Section <a href="../../modules/02-checking-assumptions/other-remedies.html">2.5</a>) give another check that doesn’t assume constant variance: the HC3 standard error of the BMI coefficient is 0.0554, close to both the bootstrap and <code>lm</code>. The bootstrap earns its keep with small samples, strongly skewed errors, or statistics with no standard-error formula (a ratio of two coefficients, a median, the age at which a spline curve peaks).</p><p>Which bootstrap interval? The <strong>percentile</strong> interval is the simplest and doesn’t assume a normal sampling distribution. The <strong>BCa</strong> (bias-corrected and accelerated) interval adjusts the percentiles for bias and skewness and is usually the most accurate. Use at least 1000 resamples for a 95% interval, and set a seed so that your results can be reproduced. Different software or seeds give slightly different numbers.</p></div><div class="stackd"><div class="warn"><b>Watch out</b><p>The bootstrap does not fix every problem. Case resampling still assumes the observations are <strong>independent</strong>, and the estimate itself must make sense: bootstrapping a straight line through curved data gives a precise answer to the wrong question.</p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>How is one bootstrap resample drawn?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-11" value="1"><span>Draw <span class="math inline">\(n\)</span> rows without replacement and refit</span></label><label data-ok="1" data-k="2"><input type="radio" name="q7-11" value="2"><span>Draw <span class="math inline">\(n\)</span> rows with replacement and refit</span></label><label data-ok="0" data-k="3"><input type="radio" name="q7-11" value="3"><span>Draw <span class="math inline">\(n/2\)</span> rows with replacement and refit</span></label><template><span data-k="1">Without replacement you get the original sample back every time (in a different order).</span><span data-k="2">Sampling with replacement from the data mimics sampling from the population.</span><span data-k="3">Resamples must be the same size as the data, otherwise the spread of the estimates is too large.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>You have 1000 bootstrap estimates of a coefficient, sorted from smallest to largest. Which estimate (position in the sorted list) is the lower limit of the percentile 95% CI? Give the nearest whole number.</p><div class="num"><input type="text" inputmode="decimal" id="q7-12" aria-label="Your answer" data-a="25" data-t="1"><button class="btn">Check</button></div><template><span>The lower limit is the 2.5th percentile: 2.5% of 1000 is the 25th value (or between the 25th and 26th, depending on the definition).</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>You bootstrap a regression with 1000 resamples. What does the bootstrap NOT protect you against?</p><label data-ok="0" data-k="1"><input type="radio" name="q7-13" value="1"><span>Non-normal residuals</span></label><label data-ok="1" data-k="2"><input type="radio" name="q7-13" value="2"><span>Observations that are not independent</span></label><label data-ok="0" data-k="3"><input type="radio" name="q7-13" value="3"><span>A statistic with no standard-error formula</span></label><template><span data-k="1">The bootstrap handles non-normality and complex statistics, but case resampling assumes independence.</span><span data-k="2">Resampling individual rows assumes the rows are independent.</span><span data-k="3">The bootstrap handles non-normality and complex statistics, but case resampling assumes independence.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="fractional-polynomials.html"><small>Previous</small>7.4 Fractional polynomials</a><a class="nt" href="exercises.html"><small>Next</small>7.6 Exercises and homework</a></nav></section><dialog class="pop" id="ds-hersdata"><header><strong>HERS — Heart and Estrogen/progestin Replacement Study (full cohort)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hersdata.csv</code>, <code>hersdata.dta</code>, <code>hersdata.xls</code> (same data, three formats)<br/>
+<strong>Dimensions:</strong> 2763 rows × 37 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Baseline data from the Heart and Estrogen/progestin Replacement Study (HERS), a
+randomized, double-blind, placebo-controlled secondary-prevention trial testing
+whether hormone therapy (estrogen + progestin) reduces coronary heart disease
+events in postmenopausal women who already had CHD. This is the dataset used
+throughout Vittinghoff, Glidden, Shiboski &amp; McCulloch, <em>Regression Methods in
+Biostatistics</em>, and is one of the most widely used teaching datasets for linear
+and logistic regression. See also <code>hers_subset.md</code> (a 276-row random subsample)
+and <code>hers_small.md</code> (a 10-row toy subset).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>0 = placebo, 1 = hormone therapy</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age in years</td>
+<td>numeric, 44–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>1 = White, 2 = African American, 3 = Other</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercise ≥3 times/week</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Comparative physical activity</td>
+<td>1 = much less active … 5 = much more active</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>1 = poor … 5 = excellent</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor/fair self-reported health</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious conditions (self-report)</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Anti-hypertensive medication use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Statin use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Oral diabetes medication (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Insulin use (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 37.5–132</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 15.2–54.1</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist/hip ratio</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist at year 1 (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist/hip ratio at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age/10)</td>
+<td>numeric, 4.4–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables suffixed <code>1</code> are the same measurement repeated at the year-1 follow-up visit.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

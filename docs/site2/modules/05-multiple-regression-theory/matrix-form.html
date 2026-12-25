@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>5.1 Regression in matrix form | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="5" data-page="matrix-form">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="matrix-form.html" class="on" aria-current="page">5.1 Matrix form</a><a href="least-squares.html">5.2 Least squares</a><a href="hat-matrix.html">5.3 Hat matrix</a><a href="inference.html">5.4 Inference</a><a href="anova.html">5.5 ANOVA</a><a href="prediction.html">5.6 Prediction</a><a href="likelihood.html">5.7 Likelihood</a><a href="exercises.html">5.8 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html" class="on"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="matrix-form"><div class="crumb"><a href="index.html">Module 5: Multiple regression theory</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/05-multiple-regression-theory/_matrix-form.qmd">Quarto source</a></div></div><div class="sh"><h2><small>5.1</small>Regression in matrix form</h2><div class="key"><p>Stack the <span class="math inline">\(n\)</span> observations on top of each other and the whole model fits in one line: <span class="math inline">\(Y = X\beta + \varepsilon\)</span>. The <strong>design matrix</strong> <span class="math inline">\(X\)</span> has a column of 1s for the intercept and one column per covariate.</p></div></div><div class="row blk"><h3 id="lecture-1">Lecture 1</h3><div class="stackd"><div class="lecv"><div data-l="r"><figure class="vid"><iframe src="https://sydney.instructuremedia.com/embed/50ded7bd-f88c-4931-8a47-750970694ff7" title="Week 5 lecture 1 (R)" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Week 5 lecture 1 (R)</strong><span>Lecture video</span></figcaption></figure></div><div data-l="stata" hidden><figure class="vid"><iframe src="https://sydney.instructuremedia.com/embed/ca1a7448-fc89-4213-8f38-d461beb8391c" title="Week 5 lecture 1 (Stata)" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Week 5 lecture 1 (Stata)</strong><span>Lecture video</span></figcaption></figure></div></div></div></div><div class="row r2"><div class="tx stackd0"><h3 id="notation">Notation</h3><p>Vectors are columns. A vector <span class="math inline">\(a\)</span> of length <span class="math inline">\(n\)</span> has elements <span class="math inline">\(a_1, \dots, a_n\)</span> stacked vertically, and its <strong>transpose</strong> <span class="math inline">\(a'\)</span> (also written <span class="math inline">\(a^T\)</span>) is the row <span class="math inline">\((a_1, \dots, a_n)\)</span>. Capital letters are matrices. Many books print vectors and matrices in bold; we don’t, to keep the notation light.</p><p>The simple linear regression model <span class="math inline">\(y_i = \beta_0 + \beta_1 x_i + \varepsilon_i\)</span> is really <span class="math inline">\(n\)</span> equations, one per person. Written as vectors and matrices:</p><p><span class="math display">\[
+\underbrace{\begin{bmatrix} y_1 \\ y_2 \\ \vdots \\ y_n \end{bmatrix}}_{Y\ (n\times 1)}
+=
+\underbrace{\begin{bmatrix} 1 &amp; x_1 \\ 1 &amp; x_2 \\ \vdots &amp; \vdots \\ 1 &amp; x_n \end{bmatrix}}_{X\ (n\times 2)}
+\underbrace{\begin{bmatrix} \beta_0 \\ \beta_1 \end{bmatrix}}_{\beta\ (2\times 1)}
++
+\underbrace{\begin{bmatrix} \varepsilon_1 \\ \varepsilon_2 \\ \vdots \\ \varepsilon_n \end{bmatrix}}_{\varepsilon\ (n\times 1)}
+\]</span></p></div><div class="stackd"><div class="noteb"><p>The matrix rules used this week, with more detail and practice, are collected in the optional <a href="../../modules/extra-matrix-algebra/index.html">Extra: matrix algebra for statisticians</a>.</p></div></div></div><div class="row r2"><div class="tx stackd0"><p>Each row is one observation. Multiply out row <span class="math inline">\(i\)</span> and you get back <span class="math inline">\(y_i = \beta_0 + \beta_1 x_i + \varepsilon_i\)</span>.</p><p>With <span class="math inline">\(p\)</span> covariates, <span class="math inline">\(X\)</span> just gets more columns. Writing <span class="math inline">\(x_{ij}\)</span> for the value of covariate <span class="math inline">\(j\)</span> for person <span class="math inline">\(i\)</span> (row <span class="math inline">\(i\)</span>, column <span class="math inline">\(j\)</span>):</p><p><span class="math display">\[
+Y = X\beta + \varepsilon, \qquad
+X = \begin{bmatrix} 1 &amp; x_{11} &amp; x_{12} &amp; \cdots &amp; x_{1p} \\ 1 &amp; x_{21} &amp; x_{22} &amp; \cdots &amp; x_{2p} \\ \vdots &amp; \vdots &amp; \vdots &amp; &amp; \vdots \\ 1 &amp; x_{n1} &amp; x_{n2} &amp; \cdots &amp; x_{np} \end{bmatrix},
+\qquad \beta = \begin{bmatrix} \beta_0 \\ \beta_1 \\ \vdots \\ \beta_p \end{bmatrix}.
+\]</span></p><p><span class="math inline">\(X\)</span> is <span class="math inline">\(n \times (p+1)\)</span> and <span class="math inline">\(\beta\)</span> has <span class="math inline">\(p+1\)</span> elements: one intercept and <span class="math inline">\(p\)</span> slopes. The assumptions from Week 1 become one statement about the error vector: <span class="math inline">\(\varepsilon \sim (0, \sigma^2 I_n)\)</span>, meaning every error has mean 0 and variance <span class="math inline">\(\sigma^2\)</span>, and errors of different people are uncorrelated. (<span class="math inline">\(I_n\)</span> is the <span class="math inline">\(n \times n\)</span> identity matrix: 1s on the diagonal, 0s elsewhere.)</p></div><div class="stackd"><figure class="fig" id="fig-design"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="A table of six rows and five columns labelled (Intercept), exerciseyes, age, drinkanyyes and BMI. The intercept column is all 1s, the exercise and drinking columns contain 0s and 1s, and age and BMI contain measured values." height="780" loading="lazy" src="matrix-form_files/figure-html/fig-design-1.png" width="2100"/></button></div><figcaption><strong>Figure 5.1</strong> What R builds from the formula <code>glucose ~ exercise + age + drinkany + BMI</code>: the first six rows of the design matrix <span class="math inline">\(X\)</span> for the glucose example in §2. The binary covariates become 0/1 columns; the column of 1s carries the intercept. The full matrix has one row for each of the 2,028 women.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">xm &lt;- as.data.frame(head(X, 6))
+xm$row &lt;- seq_len(nrow(xm))
+long &lt;- do.call(rbind, lapply(names(xm)[1:5], function(v)
+  data.frame(row = xm$row, col = v, val = xm[[v]])))
+long$col &lt;- factor(long$col, levels = names(xm)[1:5])
+long$lab &lt;- ifelse(long$val %% 1 == 0, sprintf("%.0f", long$val), sprintf("%.1f", long$val))
+long$kind &lt;- ifelse(long$col == "(Intercept)", "1s", ifelse(long$col %in% c("exerciseyes", "drinkanyyes"), "0/1", "measured"))
+ggplot(long, aes(col, -row)) +
+  geom_tile(aes(fill = kind), colour = "white", linewidth = 1.2) +
+  geom_text(aes(label = lab), size = 4.2, family = "mono") +
+  scale_fill_manual(values = c("1s" = "#e9ecef", "0/1" = "#dbe8f3", "measured" = "#eef2e3"), guide = "none") +
+  scale_x_discrete(position = "top") +
+  labs(x = NULL, y = NULL) +
+  theme_void(base_size = 13) +
+  theme(axis.text.x = element_text(face = "bold", family = "mono", size = 11))</pre></details></figure></div></div><div class="row r2"><div class="tx stackd0"><h3 id="by-hand">Regression by hand</h3><p>To see the matrix operations at work, here is a regression on just 7 pairs of values, in <button class="chip" data-dlg="ds-test-data">test_data.csv</button>: <span class="math inline">\(x' = (10, 20, 25, 18, 43, 13, 50)\)</span> and <span class="math inline">\(y' = (100, 130, 125, 98, 149, 89, 149)\)</span>. The full R and Stata code is in the code tabs below.</p><p>Run each step yourself in your browser: edit the code and press <strong>Run Code</strong>. The first run can take a few seconds while R loads. Step 1 runs when the page opens, so the later steps can use <code>X</code> and <code>Y</code>.</p><p><strong>Step 1: the outcome vector and the design matrix.</strong> <span class="math inline">\(Y\)</span> holds the 7 outcomes; <span class="math inline">\(X\)</span> has a column of 1s for the intercept and a column for <span class="math inline">\(x\)</span>.</p></div><div class="stackd"><div class="ex step" data-step="0"><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: Step 1"># Read the 7 (x, y) pairs from the course data repository
+test_data &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv&quot;)
+
+Y &lt;- as.matrix(test_data$yy)      # 7 x 1 column vector
+X &lt;- cbind(1, test_data$xx)       # 7 x 2: column of 1s, then x
+X</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p><strong>Step 2: <span class="math inline">\(X'X\)</span> and its inverse.</strong> In R, <code>t()</code> transposes, <code>%*%</code> multiplies matrices and <code>solve()</code> inverts.</p></div><div class="stackd"><div class="ex step" data-step="1"><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" aria-label="R code: Step 2">XTX &lt;- t(X) %*% X                 # X&#x27;X, a 2 x 2 matrix
+XTX
+invXTX &lt;- solve(XTX)              # (X&#x27;X)^-1
+invXTX
+XTX %*% invXTX                    # check: the 2 x 2 identity matrix</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p><strong>Step 3: the least squares estimates</strong> <span class="math inline">\(\hat\beta = (X'X)^{-1}X'Y\)</span>.</p></div><div class="stackd"><div class="ex step" data-step="2"><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: Step 3">b &lt;- invXTX %*% t(X) %*% Y
+b</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p><strong>Step 4: residuals, MSE and standard errors.</strong> The standard errors are the square roots of the diagonal of MSE <span class="math inline">\(\times (X'X)^{-1}\)</span>.</p></div><div class="stackd"><div class="ex step" data-step="3"><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="4" aria-label="R code: Step 4">e   &lt;- Y - X %*% b                # residuals
+MSE &lt;- sum(e^2) / (nrow(X) - ncol(X))
+MSE
+sqrt(MSE * diag(invXTX))          # SE(b0), SE(b1)</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p><strong>Step 5: compare with <code>lm()</code>.</strong> The estimates and standard errors should match Steps 3 and 4.</p></div><div class="stackd"><div class="ex step" data-step="4"><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="1" aria-label="R code: Step 5">summary(lm(yy ~ xx, data = test_data))$coefficients</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div></div></div></div><div class="row rt"><div class="tx stackd0"><p>You can practise these steps with checked answers in <a href="../../modules/05-multiple-regression-theory/exercises.html#practice-in-your-browser">5.8 Exercises and homework</a>.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Read the 7 (x, y) pairs from the course data repository</i>
+test_data &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv")
+
+<i># Y is a column vector; X has a column of 1s (intercept) and the covariate</i>
+Y &lt;- as.matrix(test_data$yy)
+X &lt;- cbind(1, test_data$xx)
+dim(X)                           <i> # 7 rows, 2 columns</i>
+<b>[1] 7 2</b>
+
+<i># Matrix operations in R:  %*% multiplies,  t() transposes,  solve() inverts</i>
+XTX &lt;- t(X) %*% X                <i> # X'X, a 2 x 2 matrix</i>
+XTX
+<b>     [,1] [,2]</b>
+<b>[1,]    7  179</b>
+<b>[2,]  179 5967</b>
+invXTX &lt;- solve(XTX)             <i> # (X'X)^-1</i>
+b &lt;- invXTX %*% t(X) %*% Y       <i> # least squares estimates (X'X)^-1 X'Y</i>
+b
+<b>          [,1]</b>
+<b>[1,] 82.775802</b>
+<b>[2,]  1.455695</b>
+
+<i># Standard errors: square roots of the diagonal of MSE x (X'X)^-1</i>
+e   &lt;- Y - X %*% b               <i> # residuals</i>
+MSE &lt;- sum(e^2) / (nrow(X) - ncol(X))
+sqrt(MSE * diag(invXTX))
+<b>[1] 9.313880 0.319008</b>
+
+<i># Compare with lm()</i>
+summary(lm(yy ~ xx, data = test_data))$coefficients
+<b>             Estimate Std. Error  t value     Pr(&gt;|t|)</b>
+<b>(Intercept) 82.775802   9.313880 8.887360 0.0003000972</b>
+<b>xx           1.455695   0.319008 4.563192 0.0060392884</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Read the 7 (x, y) pairs from the course data repository</i>
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.dta", clear
+
+generate cons = 1                <i> // column of 1s for the intercept</i>
+mkmat cons xx, matrix(X)         <i> // X: the 1s and the covariate</i>
+mkmat yy, matrix(Y)              <i> // Y: the outcome</i>
+
+matrix XTX = X'*X                <i> // X'X</i>
+matrix list XTX
+matrix invXTX = inv(XTX)         <i> // (X'X)^-1</i>
+matrix b = invXTX*X'*Y           <i> // least squares estimates (X'X)^-1 X'Y</i>
+matrix list b
+
+<i>* Standard errors: square roots of the diagonal of MSE x (X'X)^-1</i>
+matrix e = Y - X*b               <i> // residuals</i>
+matrix SSE = e'*e
+scalar MSE = SSE[1,1] / (rowsof(X) - colsof(X))
+matrix V = MSE * invXTX
+display "SE(b0) = " sqrt(V[1,1]) "   SE(b1) = " sqrt(V[2,2])
+
+<i>* Compare with regress</i>
+regress yy xx
+<b>symmetric XTX[2,2]</b>
+<b>      cons    xx</b>
+<b>cons     7</b>
+<b>  xx   179  5967</b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b>b[2,1]</b>
+<b>             yy</b>
+<b>cons  82.775802</b>
+<b>  xx  1.4556949</b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b>SE(b0) = 9.3138797   SE(b1) = .31900804</b>
+<b></b>
+<b></b>
+<b>      Source |       SS           df       MS      Number of obs   =         7</b>
+<b>-------------+----------------------------------   F(1, 5)         =     20.82</b>
+<b>       Model |  2944.87079         1  2944.87079   Prob &gt; F        =    0.0060</b>
+<b>    Residual |  707.129215         5  141.425843   R-squared       =    0.8064</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.7676</b>
+<b>       Total |        3652         6  608.666667   Root MSE        =    11.892</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>          yy | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>          xx |   1.455695    .319008     4.56   0.006     .6356586    2.275731</b>
+<b>       _cons |    82.7758    9.31388     8.89   0.000     58.83371    106.7179</b>
+<b>------------------------------------------------------------------------------</b></pre><div class="pt"><p>More on matrix expressions in Stata: <a href="https://www.stata.com/manuals/u14.pdf">Stata User’s Guide, chapter 14</a>.</p></div></div></div></div></div><div class="row"><div class="tx"><p>The estimates are <span class="math inline">\(\hat\beta_0 = 82.78\)</span> and <span class="math inline">\(\hat\beta_1 = 1.456\)</span>, the same as <code>lm()</code> or <code>regress</code>.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>The glucose model in §2 has 4 covariates and is fitted to 2,028 women. How many <strong>columns</strong> does its design matrix <span class="math inline">\(X\)</span> have?</p><div class="num"><input type="text" inputmode="decimal" id="q5-1" aria-label="Your answer" data-a="5" data-t="0"><button class="btn">Check</button></div><template><span>One column of 1s for the intercept plus one column per covariate: <span class="math inline">\(p + 1 = 4 + 1 = 5\)</span>. <span class="math inline">\(X\)</span> is <span class="math inline">\(2028 \times 5\)</span>.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Which product is a small square matrix with one row per coefficient?</p><label data-ok="0" data-k="1"><input type="radio" name="q5-2" value="1"><span><span class="math inline">\(XX'\)</span></span></label><label data-ok="1" data-k="2"><input type="radio" name="q5-2" value="2"><span><span class="math inline">\(X'X\)</span></span></label><label data-ok="0" data-k="3"><input type="radio" name="q5-2" value="3"><span>Both: matrix multiplication doesn’t depend on the order</span></label><template><span data-k="1"><span class="math inline">\(X\)</span> is <span class="math inline">\(n\times(p+1)\)</span>, so <span class="math inline">\(XX'\)</span> is <span class="math inline">\(n \times n\)</span>: one row and column per person, not per coefficient.</span><span data-k="2"><span class="math inline">\(X'\)</span> is <span class="math inline">\((p+1)\times n\)</span> and <span class="math inline">\(X\)</span> is <span class="math inline">\(n\times(p+1)\)</span>, so <span class="math inline">\(X'X\)</span> is <span class="math inline">\((p+1)\times(p+1)\)</span>: one row and column per coefficient. For test_data it is <span class="math inline">\(2\times 2\)</span>.</span><span data-k="3">Order matters for matrices: <span class="math inline">\(X'X\)</span> is <span class="math inline">\((p+1)\times(p+1)\)</span> but <span class="math inline">\(XX'\)</span> is <span class="math inline">\(n\times n\)</span>.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="index.html"><small>Previous</small>Module 5: Multiple regression theory</a><a class="nt" href="least-squares.html"><small>Next</small>5.2 Least squares estimates</a></nav></section><dialog class="pop" id="ds-test-data"><header><strong>Tiny toy regression dataset</strong><button data-close>Close</button></header><div class="pb"><p><strong>File:</strong> <code>test_data.dta</code><br/>
+<strong>Dimensions:</strong> 7 rows × 2 columns</p>
+<h3 class="anchored">Description</h3>
+<p>A 7-observation synthetic dataset for demonstrating a simple linear regression
+calculation by hand (slope/intercept, sums of squares) before turning students
+loose on software.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>xx</td>
+<td>Predictor</td>
+<td>numeric, 10–50</td>
+</tr>
+<tr>
+<td>yy</td>
+<td>Outcome</td>
+<td>numeric, 89–149</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {"ex1": {"setup": "test_data <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv\")\nY <- as.matrix(test_data$yy)\nX <- cbind(1, test_data$xx)", "check": "target <- cbind(1, test_data$xx)\nif (is.matrix(.result) && all(dim(.result) == c(7, 2)) && isTRUE(all.equal(unname(.result), unname(target)))) {\n  list(correct = TRUE, message = \"Correct! 7 rows (one per observation) and 2 columns (one per coefficient).\")\n} else {\n  list(correct = FALSE, message = \"The first column should be all 1s and the second the values of xx.\")\n}"}, "ex2": {"setup": "test_data <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv\")\nY <- as.matrix(test_data$yy)\nX <- cbind(1, test_data$xx)", "check": "target <- coef(lm(yy ~ xx, data = test_data))\nif (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(as.vector(.result), unname(target)))) {\n  list(correct = TRUE, message = \"Correct! The same as coef(lm(yy ~ xx)): 82.78 and 1.456.\")\n} else {\n  list(correct = FALSE, message = \"Check the formula: solve(t(X) %*% X) %*% t(X) %*% Y.\")\n}"}, "ex3": {"setup": "test_data <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv\")\nY <- as.matrix(test_data$yy)\nX <- cbind(1, test_data$xx)", "check": "target <- summary(lm(yy ~ xx, data = test_data))$coefficients[, 2]\nif (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(as.vector(.result), unname(target)))) {\n  list(correct = TRUE, message = \"Correct! 9.31 and 0.319, the Std. Error column of summary(lm(yy ~ xx)).\")\n} else {\n  list(correct = FALSE, message = \"Use MSE * solve(t(X) %*% X), then sqrt(diag(...)).\")\n}"}, "ex4": {"setup": "test_data <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/test_data.csv\")\nY <- as.matrix(test_data$yy)\nX <- cbind(1, test_data$xx)", "check": "if (is.numeric(.result) && length(.result) == 1 && abs(.result - 2) < 1e-8) {\n  list(correct = TRUE, message = \"Correct! The leverages add up to 2, the number of columns of X.\")\n} else {\n  list(correct = FALSE, message = \"H is X %*% solve(t(X) %*% X) %*% t(X).\")\n}"}}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

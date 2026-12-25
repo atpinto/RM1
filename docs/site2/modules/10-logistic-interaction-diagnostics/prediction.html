@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>10.2 Predicted probabilities | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="10" data-page="prediction">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="interaction.html">10.1 Interaction</a><a href="prediction.html" class="on" aria-current="page">10.2 Predicted probabilities</a><a href="diagnostics.html">10.3 Diagnostics</a><a href="exercises.html">10.4 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html" class="on"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="prediction"><div class="crumb"><a href="index.html">Module 10: Logistic: interaction and diagnostics</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/10-logistic-interaction-diagnostics/_prediction.qmd">Quarto source</a></div></div><div class="sh"><h2><small>10.2</small>Predicted probabilities</h2><div class="key"><p>The predicted probability for covariates <span class="math inline">\(x\)</span> is <span class="math inline">\(\hat p = e^{x'\hat\beta}/(1 + e^{x'\hat\beta})\)</span>. For a confidence interval, compute the CI for the linear predictor <span class="math inline">\(x'\hat\beta\)</span> (the log-odds) and back-transform its limits. Don’t compute <span class="math inline">\(\hat p \pm 1.96\,\text{SE}(\hat p)\)</span>, which can stray outside 0 and 1.</p></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Write <span class="math inline">\(x_i = (1, x_{1i}, \dots, x_{pi})'\)</span> for the covariates of person <span class="math inline">\(i\)</span>, with a leading 1 for the intercept. The model is <span class="math inline">\(\text{logit}\,p_i = x_i'\beta\)</span>, so plugging in the estimates gives <span class="math display">\[
+\hat p_i = \frac{\exp(x_i'\hat\beta)}{1 + \exp(x_i'\hat\beta)},
+\]</span> which is always between 0 and 1. The same formula gives the predicted probability for a new person with covariates <span class="math inline">\(x_\text{new}\)</span>.</p></div><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/ci-backtransform.jpg" src="../../videos/ci-backtransform.mp4"><track kind="captions" src="../../videos/ci-backtransform.vtt" srclang="en" label="English" default></video><figcaption><strong>Build the interval on the log-odds</strong><span>37 seconds</span></figcaption></figure></div></div><div class="row rt"><div class="tx stackd0"><p>As an example, we predict the probability of CHD from age, cholesterol, SBP, BMI, smoking and behaviour pattern, for a man aged 40 with BMI 25 kg/m², cholesterol 400 mg/dL, SBP 130 mmHg, who doesn’t smoke and has type B behaviour. The model is refitted on the original scales to make the new values easy to enter.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">vars &lt;- c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")
+wcgs1 &lt;- na.omit(wcgs[, vars])
+wcgs1 &lt;- wcgs1[wcgs1$chol &lt; 645, ]
+fit.p &lt;- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+
+<i># Predicted probabilities for everyone in the data</i>
+wcgs1$p.hat &lt;- predict(fit.p, type = "response")
+
+<i># A new man: predict on the log-odds ("link") scale with its SE ...</i>
+new &lt;- data.frame(age = 40, bmi = 25, chol = 400, sbp = 130, smoke = 0, dibpat = 0)
+lp &lt;- predict(fit.p, new, type = "link", se.fit = TRUE)
+ci.link &lt;- lp$fit + c(0, -1.96, 1.96) * lp$se.fit
+<i># ... then back-transform the estimate and the limits with plogis() (the inverse logit)</i>
+plogis(ci.link)
+<b>[1] 0.13305183 0.07875639 0.21600251</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat) | chol &gt;= 645
+logistic chd69 age chol sbp bmi smoke dibpat
+
+<i>* Predicted probabilities for everyone in the data</i>
+predict p_hat, pr
+
+<i>* A new man: margins gives the probability; its CI is computed on the</i>
+<i>* probability scale, so use predict(xb) and transform the limits instead</i>
+margins, at(age = 40 bmi = 25 chol = 400 sbp = 130 smoke = 0 dibpat = 0) predict(xb)
+<i>* then: display invlogit(estimate), invlogit(lower), invlogit(upper)</i>
+<b>(13 observations deleted)</b>
+<b></b>
+<b></b>
+<b>Logistic regression                                     Number of obs =  3,141</b>
+<b>                                                        LR chi2(6)    = 184.34</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -794.92603                             Pseudo R2     = 0.1039</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>       chd69 | Odds ratio   Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         age |    1.06231   .0127148     5.05   0.000     1.037679    1.087525</b>
+<b>        chol |   1.010698   .0015431     6.97   0.000     1.007678    1.013727</b>
+<b>         sbp |   1.018232   .0041955     4.38   0.000     1.010042    1.026488</b>
+<b>         bmi |   1.056485   .0280297     2.07   0.038     1.002952    1.112876</b>
+<b>       smoke |   1.829162   .2580698     4.28   0.000     1.387265    2.411822</b>
+<b>      dibpat |   2.006855   .2897341     4.82   0.000     1.512259    2.663212</b>
+<b>       _cons |   4.69e-06   4.60e-06   -12.49   0.000     6.84e-07    .0000321</b>
+<b>------------------------------------------------------------------------------</b>
+<b>Note: _cons estimates baseline odds.</b>
+<b></b>
+<b></b>
+<b></b>
+<b>Adjusted predictions                                     Number of obs = 3,141</b>
+<b>Model VCE: OIM</b>
+<b></b>
+<b>Expression: Linear prediction (log odds), predict(xb)</b>
+<b>At: age    =  40</b>
+<b>    chol   = 400</b>
+<b>    sbp    = 130</b>
+<b>    bmi    =  25</b>
+<b>    smoke  =   0</b>
+<b>    dibpat =   0</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>             |            Delta-method</b>
+<b>             |     Margin   std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>       _cons |   -1.87424    .298533    -6.28   0.000    -2.459354   -1.289126</b>
+<b>------------------------------------------------------------------------------</b></pre></div></div></div></div><div class="row"><div class="tx"><p>The predicted probability is 0.133 (95% CI 0.079 to 0.216). The interval is wide and asymmetric because a cholesterol of 400 is far above most men in the study, where the model has less information.</p></div></div><div class="row"><div class="try" id="try-predict"><header>Try it: the predicted probability explorer</header><div class="in"><div class="intro"><p>This uses the model above, including its variance–covariance matrix, to compute the predicted probability and its 95% CI for any profile. The curve shows the probability against age for the profile you choose; the orange dot and bar are the current age.</p></div><div class="plain"><div data-w="risk"></div><p>Things to try:</p><ul>
+<li>Start with the example man (age 40, cholesterol 400). Bring cholesterol down to 220, a typical value. The interval narrows: the model has more information near the middle of the data.</li>
+<li>Tick <strong>Smoker</strong> and <strong>Type A behaviour</strong>. The curve moves up by the same amount on the log-odds scale, which is not the same amount on the probability scale.</li>
+<li>Compare the CI for the log-odds (symmetric) with the CI for the probability (asymmetric near 0).</li>
+</ul></div></div></div></div><div class="row r2 mid"><div class="tx stackd0"><p>How well a model predicts (discrimination and calibration) is the topic of Weeks 11 and 12.</p></div><div class="stackd"><div class="warn"><b>Watch out: predictions from case–control studies</b><p>Logistic regression can analyse a case–control study, but there the proportion of cases is fixed by the design (50% with one control per case), so the intercept, and hence the predicted probabilities, don’t apply to the population. Only odds ratios can be estimated from a case–control design.</p></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>The linear predictor for a patient is <span class="math inline">\(x'\hat\beta = -2\)</span>. What is the predicted probability? Give three decimal places.</p><div class="num"><input type="text" inputmode="decimal" id="q10-3" aria-label="Your answer" data-a="0.119" data-t="0.001"><button class="btn">Check</button></div><template><span><span class="math inline">\(\hat p = e^{-2}/(1 + e^{-2}) = 0.1353/1.1353 = 0.119\)</span>.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Why compute the CI for a predicted probability on the log-odds scale and back-transform?</p><label data-ok="0" data-k="1"><input type="radio" name="q10-4" value="1"><span>Because it is quicker</span></label><label data-ok="1" data-k="2"><input type="radio" name="q10-4" value="2"><span>Because the limits then always lie between 0 and 1</span></label><label data-ok="0" data-k="3"><input type="radio" name="q10-4" value="3"><span>Because the probability scale has no standard error</span></label><template><span data-k="1">Think about what happens to p +/- 1.96 SE when p is close to 0.</span><span data-k="2">The log-odds scale is unbounded, so a symmetric interval there maps to a valid, asymmetric interval for the probability.</span><span data-k="3">Think about what happens to p +/- 1.96 SE when p is close to 0.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="interaction.html"><small>Previous</small>10.1 Interaction</a><a class="nt" href="diagnostics.html"><small>Next</small>10.3 Residuals and diagnostics</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/data.js"></script><script src="../../design/data2.js"></script><script src="../../design/widgets9.js"></script><script src="../../design/widgets2.js"></script><script src="../../design/app.js"></script>
+</body></html>

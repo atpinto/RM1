@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>2.3 Binary covariates and the t-test | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="2" data-page="binary">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="assumptions.html">2.1 The four assumptions</a><a href="worked-example.html">2.2 In practice</a><a href="binary.html" class="on" aria-current="page">2.3 Binary covariates</a><a href="transformations.html">2.4 Transformations</a><a href="other-remedies.html">2.5 Non-constant variance</a><a href="exercises.html">2.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html" class="on"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="binary"><div class="crumb"><a href="index.html">Module 2: Checking assumptions</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/02-checking-assumptions/_binary.qmd">Quarto source</a></div></div><div class="sh"><h2><small>2.3</small>Binary covariates and the t-test</h2><div class="key"><p>Module 1 (1.5) showed that with a covariate coded 0 and 1, the intercept <span class="math inline">\(\hat\beta_0\)</span> is the mean of the group coded 0 and the slope <span class="math inline">\(\hat\beta_1\)</span> is the difference in means. Now that we have the assumptions from 2.1, we can see what the rest of the output means: the regression gives the <strong>same standard error, 95% CI and <span class="math inline">\(p\)</span>-value as the two-sample <span class="math inline">\(t\)</span>-test that assumes equal variances</strong>. The reason is that the regression’s assumptions, applied to two groups, <em>are</em> that <span class="math inline">\(t\)</span>-test’s assumptions.</p></div></div><div class="row"><div class="tx"><p>In <a href="../../modules/01-simple-linear-regression/binary.html">1.5</a> we fitted SBP on diabetes and read off the two group means. That part was arithmetic and needed no assumptions. The standard error, confidence interval and <span class="math inline">\(p\)</span>-value are a different matter: they are only valid when the assumptions of <a href="../../modules/02-checking-assumptions/assumptions.html">2.1</a> hold. This section looks at those assumptions when the covariate is binary, and at why they make the regression match a familiar test.</p></div></div><div class="row blk solo"><h3 id="video-binary-covariates">Video: Binary covariates</h3><div class="stackd"><figure class="vid"><iframe src="https://www.youtube.com/embed/BENjkcPL5uo" title="Binary covariates in linear regression" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Binary covariates in linear regression</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row r2"><div class="tx stackd0"><h3 id="the-assumptions-with-two-groups">The assumptions with two groups</h3><p>With a 0/1 covariate, each of the four assumptions from 2.1 becomes a statement about the two groups:</p></div><div class="stackd"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Regression assumption (2.1)</th>
+<th>With a 0/1 covariate it means</th>
+<th>Two-sample <span class="math inline">\(t\)</span>-test (equal variances)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Linearity</td>
+<td>Nothing: any two group means can be joined by a straight line</td>
+<td>(no equivalent needed)</td>
+</tr>
+<tr>
+<td>Independence</td>
+<td>The women are independent of each other</td>
+<td>Independent observations</td>
+</tr>
+<tr>
+<td>Equal variance: one <span class="math inline">\(\sigma^2\)</span> for everyone</td>
+<td>Same spread of <span class="math inline">\(Y\)</span> in both groups</td>
+<td>Equal variances in the two groups</td>
+</tr>
+<tr>
+<td>Normality of the errors</td>
+<td><span class="math inline">\(Y\)</span> roughly normal <em>within each group</em></td>
+<td>Normal outcome in each group</td>
+</tr>
+</tbody>
+</table></div></div></div><div class="row"><div class="tx"><p>The last three rows match line by line. That is why the two analyses agree.</p></div></div><div class="row"><div class="try" id="try-ttest"><header>Try it: regression and the <span class="math inline">\(t\)</span>-test side by side</header><div class="in"><div class="intro"><p>This simulates the SBP of women with and without diabetes and analyses the same data twice: as a regression on the 0/1 diabetes indicator and as a two-sample <span class="math inline">\(t\)</span>-test. Numbers that match have the same colour. Move the sliders, or press <strong>New sample</strong> for fresh data from the same population.</p></div><div class="embed"><div aria-label="Simulation: regression on a 0/1 covariate next to the two-sample t-test" class="ttw" role="group">
+<div class="ttw-ctl">
+<label><span>True difference in mean SBP (diabetes − no diabetes): <b data-v="diff"></b> mmHg</span>
+<input data-t="diff" max="20" min="0" step="1" type="range" value="5"/></label>
+<label><span>SD of SBP with diabetes: <b data-v="sd1"></b> mmHg (no diabetes: 19)</span>
+<input data-t="sd1" max="40" min="8" step="1" type="range" value="19"/></label>
+<label><span>Women without diabetes: <b data-v="n0"></b></span>
+<input data-t="n0" max="200" min="10" step="5" type="range" value="80"/></label>
+<label><span>Women with diabetes: <b data-v="n1"></b></span>
+<input data-t="n1" max="100" min="5" step="5" type="range" value="20"/></label>
+</div>
+<div class="ttw-btns"><button data-b="new" type="button">New sample</button>
+<span>Matching numbers have the same colour.</span></div>
+<div class="ttw-grid">
+<svg aria-label="Simulated SBP in the two groups, with the group means (black) and the regression line joining them (red)" role="img"></svg>
+<div class="ttw-outs">
+<pre aria-live="polite" class="ttw-out" data-o="lm"></pre>
+<pre aria-live="polite" class="ttw-out" data-o="tt"></pre>
+</div>
+</div>
+</div><script src="../../assets/ttest-widget.js"></script><p>Things to try:</p><ol type="1">
+<li>Compare the slope for <code>diabetesyes</code> with the difference in means from the <span class="math inline">\(t\)</span>-test. Why does one have the opposite sign? (R’s <code>t.test()</code> subtracts the second group from the first.)</li>
+<li>Check that the standard error, <span class="math inline">\(t\)</span> value (apart from its sign), degrees of freedom, <span class="math inline">\(p\)</span>-value and 95% CI agree in every sample.</li>
+<li>Move the SD in the diabetes group well away from 19. The regression and the <span class="math inline">\(t\)</span>-test still agree with each other, even though the equal-variance assumption they share is now wrong. Which assumption from the table above is now broken, and what does that mean for the standard error both of them report?</li>
+<li>Set the true difference to 0 and press <strong>New sample</strong> several times. How often is <span class="math inline">\(p &lt; 0.05\)</span>?</li>
+</ol></div></div></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-blood-pressure-and-diabetes-again">Example: blood pressure and diabetes, again</h3><p>We fit the same regression as in 1.5, the SBP of the women in <button class="chip" data-dlg="ds-hers-subset">hers_subset.csv</button> on diabetes, and this time also run the two-sample <span class="math inline">\(t\)</span>-test.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Read the data straight from the course data repository</i>
+hers_subset &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+<i># Mean, SD and number of women in each group (the SDs matter now)</i>
+tapply(hers_subset$SBP, hers_subset$diabetes, mean)
+<b>      no      yes </b>
+<b>133.8168 141.5765</b>
+tapply(hers_subset$SBP, hers_subset$diabetes, sd)
+<b>      no      yes </b>
+<b>18.68275 22.46870</b>
+table(hers_subset$diabetes)
+<b></b>
+<b> no yes </b>
+<b>191  85</b>
+
+<i># Regression of SBP on diabetes. diabetes is text ("no"/"yes"), so R</i>
+<i># creates the 0/1 indicator diabetesyes itself, with "no" as the reference</i>
+lm.dm &lt;- lm(SBP ~ diabetes, data = hers_subset)
+summary(lm.dm)
+<b></b>
+<b>Call:</b>
+<b>lm(formula = SBP ~ diabetes, data = hers_subset)</b>
+<b></b>
+<b>Residuals:</b>
+<b>    Min      1Q  Median      3Q     Max </b>
+<b>-54.576 -13.576  -2.817  14.243  56.424 </b>
+<b></b>
+<b>Coefficients:</b>
+<b>            Estimate Std. Error t value Pr(&gt;|t|)    </b>
+<b>(Intercept)  133.817      1.441  92.840  &lt; 2e-16 ***</b>
+<b>diabetesyes    7.760      2.597   2.988  0.00307 ** </b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b>
+<b></b>
+<b>Residual standard error: 19.92 on 274 degrees of freedom</b>
+<b>Multiple R-squared:  0.03155,    Adjusted R-squared:  0.02801 </b>
+<b>F-statistic: 8.926 on 1 and 274 DF,  p-value: 0.003066</b>
+confint(lm.dm)
+<b>                2.5 %    97.5 %</b>
+<b>(Intercept) 130.97920 136.65431</b>
+<b>diabetesyes   2.64656  12.87287</b>
+
+<i># The same comparison as a two-sample t-test assuming equal variances</i>
+t.test(SBP ~ diabetes, data = hers_subset, var.equal = TRUE)
+<b></b>
+<b> Two Sample t-test</b>
+<b></b>
+<b>data:  SBP by diabetes</b>
+<b>t = -2.9876, df = 274, p-value = 0.003066</b>
+<b>alternative hypothesis: true difference in means between group no and group yes is not equal to 0</b>
+<b>95 percent confidence interval:</b>
+<b> -12.87287  -2.64656</b>
+<b>sample estimates:</b>
+<b> mean in group no mean in group yes </b>
+<b>         133.8168          141.5765</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Read the data straight from the course data repository</i>
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+<i>* Mean, SD and number of women in each group</i>
+<i>* (diabetes is coded 0 = no, 1 = yes)</i>
+tabstat SBP, by(diabetes) statistics(mean sd n)
+
+<i>* Regression of SBP on diabetes. i. tells Stata that diabetes is</i>
+<i>* categorical; the lowest value (0 = no) is the reference group</i>
+regress SBP i.diabetes
+
+<i>* The same comparison as a two-sample t-test assuming equal variances</i>
+ttest SBP, by(diabetes)
+<b>Summary for variables: SBP</b>
+<b>Group variable: diabetes (diabetes)</b>
+<b></b>
+<b>diabetes |      Mean        SD         N</b>
+<b>---------+------------------------------</b>
+<b>      no |  133.8168  18.68275       191</b>
+<b>     yes |  141.5765   22.4687        85</b>
+<b>---------+------------------------------</b>
+<b>   Total |  136.2065  20.20506       276</b>
+<b>----------------------------------------</b>
+<b></b>
+<b></b>
+<b>      Source |       SS           df       MS      Number of obs   =       276</b>
+<b>-------------+----------------------------------   F(1, 274)       =      8.93</b>
+<b>       Model |  3541.88893         1  3541.88893   Prob &gt; F        =    0.0031</b>
+<b>    Residual |  108725.339       274  396.807808   R-squared       =    0.0315</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0280</b>
+<b>       Total |  112267.228       275  408.244466   Root MSE        =     19.92</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>         SBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>    diabetes |</b>
+<b>        yes  |   7.759717   2.597278     2.99   0.003      2.64656    12.87287</b>
+<b>       _cons |   133.8168   1.441363    92.84   0.000     130.9792    136.6543</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b>Two-sample t test with equal variances</b>
+<b>------------------------------------------------------------------------------</b>
+<b>Variable |     Obs        Mean    Std. err.   Std. dev.   [95% conf. interval]</b>
+<b>---------+--------------------------------------------------------------------</b>
+<b>      no |     191    133.8168    1.351836    18.68275    131.1502    136.4833</b>
+<b>     yes |      85    141.5765    2.437072     22.4687    136.7301    146.4229</b>
+<b>---------+--------------------------------------------------------------------</b>
+<b>Combined |     276    136.2065    1.216202    20.20506    133.8123    138.6008</b>
+<b>---------+--------------------------------------------------------------------</b>
+<b>    diff |           -7.759717    2.597278               -12.87287    -2.64656</b>
+<b>------------------------------------------------------------------------------</b>
+<b>    diff = mean(no) - mean(yes)                                   t =  -2.9876</b>
+<b>H0: diff = 0                                     Degrees of freedom =      274</b>
+<b></b>
+<b>    Ha: diff &lt; 0                 Ha: diff != 0                 Ha: diff &gt; 0</b>
+<b> Pr(T &lt; t) = 0.0015         Pr(|T| &gt; |t|) = 0.0031          Pr(T &gt; t) = 0.9985</b></pre></div></div></div></div><div class="row"><div class="tx"><p>As in 1.5, <span class="math inline">\(\hat\beta_0 = 134\)</span> mmHg is the mean SBP of the women without diabetes and <span class="math inline">\(\hat\beta_1 = 7.8\)</span> mmHg is the difference in means (95% CI 2.6 to 12.9 mmHg, p = 0.003).</p></div></div><div class="row r2"><div class="tx"><h3 id="same-answer-as-the-t-test">Same answer as the t-test</h3><p>The <code>t.test</code> (or <code>ttest</code>) output gives the same difference, the same 95% CI and the same <span class="math inline">\(p\)</span>-value as the regression, and <span class="math inline">\(t = 2.99\)</span> (the sign depends only on which group is subtracted from which). This is no coincidence. Regression assumes one error variance <span class="math inline">\(\sigma^2\)</span> for everyone, so its standard error for <span class="math inline">\(\hat\beta_1\)</span> is <span class="math inline">\(\hat\sigma\sqrt{1/n_0 + 1/n_1}\)</span>, where <span class="math inline">\(\hat\sigma\)</span> is the residual standard deviation: the pooled SD of the two groups. That is exactly the standard error of the pooled two-sample <span class="math inline">\(t\)</span>-test, with the same <span class="math inline">\(n - 2\)</span> degrees of freedom.</p></div><div class="tx"><h3 id="checking-the-assumptions-with-a-binary-covariate">Checking the assumptions with a binary covariate</h3><p>The tools from 2.1 and 2.2 still work, and some become simpler:</p><ul>
+<li><strong>Equal variance</strong>: compare the group standard deviations or box plots (as in this module’s homework). A residual vs fitted plot is just two vertical strips, one per group, and they should have about the same height. When the spreads differ a lot, the CI and <span class="math inline">\(p\)</span>-value from the regression (and from the equal-variance <span class="math inline">\(t\)</span>-test) can be misleading; <a href="../../modules/02-checking-assumptions/transformations.html">2.4</a> and <a href="../../modules/02-checking-assumptions/other-remedies.html">2.5</a> cover what to do.</li>
+<li><strong>Normality</strong>: a normal quantile plot of the residuals checks normality within the groups, since each residual is a woman’s SBP minus her group’s mean.</li>
+<li><strong>Independence</strong> comes from the design, as always. Two measurements on the same woman (before and after, say) would need a paired analysis instead.</li>
+<li><strong>Linearity</strong> needs no check.</li>
+</ul></div></div><div class="row"><div class="tx"><h3 id="coding">Coding</h3><p>How the 0/1 coding affects the coefficients (which group is the reference, what happens with codes 1 and 2) is in <a href="../../modules/01-simple-linear-regression/binary.html">1.5</a>. The <span class="math inline">\(t\)</span>-test comparison does not depend on it: swapping the reference group only flips the sign of <span class="math inline">\(\hat\beta_1\)</span> and <span class="math inline">\(t\)</span>.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>In a residual vs fitted plot for a regression on a 0/1 covariate, what would suggest the equal-variance assumption fails?</p><label data-ok="0" data-k="1"><input type="radio" name="q2-9" value="1"><span>A curved pattern in the residuals</span></label><label data-ok="1" data-k="2"><input type="radio" name="q2-9" value="2"><span>Two vertical strips of residuals with clearly different heights</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-9" value="3"><span>Two vertical strips centred at different heights</span></label><template><span data-k="1">With only two values of <span class="math inline">\(x\)</span> there is nothing to curve: linearity holds automatically.</span><span data-k="2">Each strip is one group’s residuals. Different spreads mean different variances, so the pooled SE (and the equal-variance <span class="math inline">\(t\)</span>-test) is not appropriate.</span><span data-k="3">Residuals are centred at zero in both groups by construction, because each group’s fitted value is its own mean.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>A regression with a single binary covariate gives the same <span class="math inline">\(p\)</span>-value as:</p><label data-ok="0" data-k="1"><input type="radio" name="q2-10" value="1"><span>A <span class="math inline">\(t\)</span>-test that allows a different variance in each group</span></label><label data-ok="1" data-k="2"><input type="radio" name="q2-10" value="2"><span>The two-sample <span class="math inline">\(t\)</span>-test that assumes equal variances</span></label><label data-ok="0" data-k="3"><input type="radio" name="q2-10" value="3"><span>A paired <span class="math inline">\(t\)</span>-test</span></label><template><span data-k="1">Regression assumes one <span class="math inline">\(\sigma^2\)</span> for all observations, so its standard error is the pooled one, not one built from two separate variances.</span><span data-k="2">Linear regression assumes one error variance for everyone, so its standard error is <span class="math inline">\(\hat\sigma\sqrt{1/n_1 + 1/n_0}\)</span> with the pooled <span class="math inline">\(\hat\sigma\)</span>: exactly the equal-variance <span class="math inline">\(t\)</span>-test.</span><span data-k="3">A paired test is for two measurements on the same person. Here each woman is in only one group.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="worked-example.html"><small>Previous</small>2.2 Checking assumptions in practice</a><a class="nt" href="transformations.html"><small>Next</small>2.4 Transformations</a></nav></section><dialog class="pop" id="ds-hers-subset"><header><strong>HERS — random 10% subsample (n=276)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.csv</code>, <code>hers_subset_old.dta</code><br/>
+<strong>Dimensions:</strong> 276 rows × 37 variables (the <code>.csv</code> also has an unnamed first column holding the row number 1–276)</p>
+<h3 class="anchored">Description</h3>
+<p>This is a 10% random sample of HERS: 276 of the 2,763 women in the Heart and
+Estrogen/progestin Replacement Study. HERS was a randomised, double-blind, placebo-controlled
+trial of hormone therapy (estrogen plus progestin) for preventing further
+coronary heart disease events in postmenopausal women with established coronary
+disease. The full cohort is described in <code>hersdata.md</code>. The sample was drawn in
+Stata from <code>hersdata.dta</code> with <code>set seed 90896</code> followed by <code>sample 10</code>, so the
+same 276 women can be reproduced from the full data. It is used in
+<em>Regression Methods in Biostatistics</em> (Vittinghoff et al.) and in RM1 for
+examples where the full dataset would be unwieldy.</p>
+<p><code>hers_subset_old</code> is an earlier extract with the same women and values.</p>
+<p>In the <code>.csv</code>, categorical variables are stored as text labels (for example
+<code>HT</code> is <code>"placebo"</code> or <code>"hormone therapy"</code>, not 0/1), so compare against the
+label in R: <code>hers_subset$HT == "hormone therapy"</code>. The <code>.dta</code> stores the same
+variables as numeric codes with value labels attached. Missing values are <code>NA</code>
+in the <code>.csv</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Values below are as stored in <code>hers_subset.csv</code>. Ranges are the observed
+minimum and maximum in this sample.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values (in the .csv)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>"placebo", "hormone therapy"</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 45–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>"White", "African American", "Other"</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercises at least 3 times a week</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Physical activity compared with women the same age</td>
+<td>"much less active", "somewhat less active", "about as active", "somewhat more active", "much more active"</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>"poor", "fair", "good", "very good", "excellent" (1 missing)</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor or fair self-reported health</td>
+<td>"no", "yes" (1 missing)</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious medical conditions (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Takes antihypertensive medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Takes a statin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Takes oral diabetes medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Takes insulin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 43–127</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 18.0–46.5</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric, 59–139.7</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist-to-hip ratio</td>
+<td>numeric, 0.63–1.14</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dL)</td>
+<td>numeric, 62–264</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric, 43.1–116 (13 missing)</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1 (kg/m²)</td>
+<td>numeric, 18.1–45.0 (13 missing)</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist circumference at year 1 (cm)</td>
+<td>numeric, 62–135.8 (13 missing)</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist-to-hip ratio at year 1</td>
+<td>numeric, 0.70–1.11 (13 missing)</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1 (mg/dL)</td>
+<td>numeric, 42–409 (13 missing)</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dL)</td>
+<td>numeric, 110–437</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dL)</td>
+<td>numeric, 49.8–365.2 (1 missing)</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dL)</td>
+<td>numeric, 26–119 (1 missing)</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dL)</td>
+<td>numeric, 40–332</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 92–411 (13 missing)</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 34.6–237.6 (14 missing)</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 22–88 (14 missing)</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1 (mg/dL)</td>
+<td>numeric, 45–675 (13 missing)</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 87–198</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure (mmHg)</td>
+<td>numeric, 51–100</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age / 10)</td>
+<td>numeric, 4.5–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables ending in <code>1</code> are the same measurement repeated at the year-1
+follow-up visit; the 13–14 missing values are women without a year-1
+measurement.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

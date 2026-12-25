@@ -1,0 +1,155 @@
+<!-- Section 6.5 of Module 6: Interaction and collinearity. Included by exercises.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser and check your answers. Then do the homework in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R in your browser, so you don't need anything installed. Edit the code and press **Run Code** to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+hers <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+hers$BMIc <- hers$BMI - mean(hers$BMI, na.rm = TRUE)   # BMI centred at its mean
+lungfun <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lungfun.csv")
+```
+
+The full HERS data are loaded as `hers`, with BMI centred at its mean in `BMIc`. The children's lung function data are loaded as `lungfun`.
+
+#### Exercise 1: fit an interaction
+
+Fit the model from the notes: LDL on statins, BMIc and their interaction, adjusted for age, nonwhite, smoking and drinkany. Show the coefficients.
+
+```{webr}
+#| exercise: ex1
+fit <- lm(LDL ~ statins ______ BMIc + age + nonwhite + smoking + drinkany, data = hers)
+coef(fit)
+```
+
+::: {.hint exercise="ex1"}
+statins * BMIc gives statins + BMIc + statins:BMIc
+:::
+
+::: {.solution exercise="ex1"}
+```r
+fit <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+coef(fit)
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+target <- coef(lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers))
+if (is.numeric(.result) && length(.result) == length(target) && isTRUE(all.equal(sort(unname(.result)), sort(unname(target))))) {
+  list(correct = TRUE, message = sprintf("Correct! The interaction coefficient is %.2f.", target["statinsyes:BMIc"]))
+} else {
+  list(correct = FALSE, message = "Use statins * BMIc to include both covariates and their product.")
+}
+```
+
+#### Exercise 2: the BMI slope in statin users
+
+Calculate the estimated BMI slope **for statin users**.
+
+```{webr}
+#| exercise: ex2
+fit <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+b <- coef(fit)
+b["BMIc"] + b["______"]
+```
+
+::: {.hint exercise="ex2"}
+For statin users the slope is beta_BMIc + beta_statins:BMIc. The interaction coefficient is called "statinsyes:BMIc".
+:::
+
+::: {.solution exercise="ex2"}
+```r
+fit <- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
+b <- coef(fit)
+b["BMIc"] + b["statinsyes:BMIc"]
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+b <- coef(lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers))
+target <- unname(b["BMIc"] + b["statinsyes:BMIc"])
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! %.2f mg/dL per kg/m2: almost no association between BMI and LDL in statin users.", target))
+} else {
+  list(correct = FALSE, message = "Add the interaction coefficient to the BMIc coefficient.")
+}
+```
+
+#### Exercise 3: a variance inflation factor by hand
+
+In `lungfun`, compute the VIF of height (`ht`): regress `ht` on the other covariates (`age`, `wt`, `armsp`, `ulna`, `farm`) and use $\text{VIF} = 1/(1 - R^2)$.
+
+```{webr}
+#| exercise: ex3
+r2 <- summary(lm(ht ~ age + wt + armsp + ulna + farm, data = lungfun))$r.squared
+______
+```
+
+::: {.hint exercise="ex3"}
+The VIF is 1 / (1 - r2)
+:::
+
+::: {.solution exercise="ex3"}
+```r
+r2 <- summary(lm(ht ~ age + wt + armsp + ulna + farm, data = lungfun))$r.squared
+1 / (1 - r2)
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- 1 / (1 - summary(lm(ht ~ age + wt + armsp + ulna + farm, data = lungfun))$r.squared)
+if (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! VIF = %.1f: the standard error of the height coefficient is inflated about %.1f times. Try the same for armsp.", target, sqrt(target)))
+} else {
+  list(correct = FALSE, message = "Compute 1 / (1 - r2).")
+}
+```
+
+### Homework {#homework}
+
+[]{#independent-exercises}<!-- old anchor, kept for existing links -->
+
+**Exercise 1: collinearity in lung function**
+
+Forced expiratory volume in one second (FEV1, in litres) is one of the most important measures of lung function in children with asthma and other respiratory diseases. `r dataset("lungfun")` has FEV1 (`fev1`) for 212 children, with their age (`age`, years), weight (`wt`, kg), height (`ht`, cm), arm span (`armsp`, cm: the distance between the fingertips with arms outstretched), ulna length (`ulna`, cm: the main bone of the forearm) and forearm length (`farm`, cm: elbow to fingertip). `idnum` is an identification number.
+
+1. Fit a regression of `fev1` on all the other variables except `idnum`.
+2. Describe any collinearity you find, using correlations and VIFs.
+3. How would you recommend dealing with it? Fit the model you recommend.
+
+**Exercise 2: more interactions** (optional)
+
+Use `r dataset("hersdata", label = "hersdata.csv")` to explore other interactions with LDL as the outcome, for example between statins and smoking, or between statins and age. Is there evidence of interaction? Write out the regression equation and interpret each parameter.
+
+Post your findings on the discussion board.
+
+### Summary
+
+::: {.callout-tip}
+### This week's key concepts
+
+1. There is interaction (effect modification) between two covariates when the effect of one depends on the level of the other.
+2. Test it by adding the product of the two covariates; the test of interaction is the test of the product's coefficient. If a covariate has more than two categories, the interaction has several coefficients: test them together with an $F$-test.
+3. With an interaction in the model, the coefficients of the two covariates are effects at the value 0 of the other covariate. Centre continuous covariates so that 0 is meaningful, and report the effect in each group or at chosen values using linear combinations.
+4. Collinearity occurs when covariates are so strongly associated with each other that their separate effects can't be estimated precisely.
+5. Collinearity inflates standard errors and makes coefficients unstable, but doesn't bias them or necessarily harm predictions. Detect it with correlations and VIFs.
+6. Deal with collinearity according to the purpose of the model: keep it for prediction; for interpretation, choose or combine covariates on subject-matter grounds; accept it for squares and interactions, and for essential confounders.
+:::
+
+### Live tutorial and discussion
+
+The live tutorial is your chance to ask your instructor questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.

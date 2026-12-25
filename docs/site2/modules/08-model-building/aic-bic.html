@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>8.2 R², adjusted R², AIC and BIC | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="8" data-page="aic-bic">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="nested.html">8.1 Comparing models</a><a href="aic-bic.html" class="on" aria-current="page">8.2 R², AIC and BIC</a><a href="overfitting.html">8.3 Overfitting</a><a href="prediction.html">8.4 Prediction</a><a href="exposure.html">8.5 One exposure</a><a href="several.html">8.6 Several predictors</a><a href="exercises.html">8.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html" class="on"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="aic-bic"><div class="crumb"><a href="index.html">Module 8: Model building</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/08-model-building/_aic-bic.qmd">Quarto source</a></div></div><div class="sh"><h2><small>8.2</small>R², adjusted R², AIC and BIC</h2><div class="key"><p><span class="math inline">\(R^2\)</span> never goes down when you add a covariate, so it always favours the bigger model. <strong>Adjusted <span class="math inline">\(R^2\)</span></strong>, <strong>AIC</strong> and <strong>BIC</strong> penalise extra parameters. Higher adjusted <span class="math inline">\(R^2\)</span> is better; <strong>lower</strong> AIC and BIC are better. BIC’s penalty is stricter, so it favours simpler models.</p></div></div><div class="row r2"><div class="tx"><h3 id="r2"><span class="math inline">\(R^2\)</span></h3><p>You met the coefficient of determination in Week 1: the proportion of the variability of the outcome explained by the model, <span class="math display">\[
+R^2 = \frac{\text{Model sum of squares}}{\text{Total sum of squares}} = 1 - \frac{\text{Residual sum of squares}}{\text{Total sum of squares}}.
+\]</span> It is a natural measure of fit, but a poor tool for choosing between models: adding any covariate, even pure noise, lowers the residual sum of squares a little and so raises <span class="math inline">\(R^2\)</span>. Used for comparison it leads to <strong>overfitted</strong> models, which describe the noise in this sample as well as the signal. <span class="math inline">\(R^2\)</span> is only fair for comparing models with the same number of parameters.</p></div><div class="tx"><h3 id="adjusted-r2">Adjusted <span class="math inline">\(R^2\)</span></h3><p>The adjusted <span class="math inline">\(R^2\)</span> divides each sum of squares by its degrees of freedom: <span class="math display">\[
+\text{adjusted } R^2 = 1 - \frac{\text{Residual sum of squares}/(n - p)}{\text{Total sum of squares}/(n - 1)},
+\]</span> where <span class="math inline">\(n\)</span> is the number of observations and <span class="math inline">\(p\)</span> the number of regression coefficients, including the intercept. It rises only if a new covariate reduces the residual sum of squares by enough to pay for the degree of freedom it uses. Both <span class="math inline">\(R^2\)</span> and adjusted <span class="math inline">\(R^2\)</span> are printed by <code>summary(lm(...))</code> in R and by <code>regress</code> in Stata.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="aic-and-bic">AIC and BIC</h3><p>The <strong>Akaike information criterion</strong> measures fit by the maximised likelihood of the model, <span class="math inline">\(\mathcal{L}\)</span>, instead of a sum of squares, and adds a penalty of 2 for each parameter: <span class="math display">\[
+\text{AIC} = -2\log\mathcal{L} + 2k,
+\]</span> where <span class="math inline">\(k\)</span> is the number of estimated parameters. Because it is based on the likelihood, AIC works for any model fitted by maximum likelihood, including the logistic regressions of Weeks 9–12. The <strong>Bayesian information criterion</strong> has a penalty of <span class="math inline">\(\log n\)</span> per parameter: <span class="math display">\[
+\text{BIC} = -2\log\mathcal{L} + k\log n.
+\]</span> Since <span class="math inline">\(\log n &gt; 2\)</span> whenever <span class="math inline">\(n \ge 8\)</span>, BIC penalises complexity more than AIC, and more so in larger samples. Both are “smaller is better”, and both can be negative: <span class="math inline">\(-250\)</span> is better than <span class="math inline">\(-240\)</span>.</p></div><div class="stackd"><details class="deep"><summary>Counting parameters</summary><div><p>For a linear regression R’s <code>AIC()</code> and <code>BIC()</code> count the <span class="math inline">\(p\)</span> regression coefficients <strong>and</strong> the residual variance <span class="math inline">\(\sigma^2\)</span>, so <span class="math inline">\(k = p + 1\)</span>. Stata’s <code>estat ic</code> counts only the coefficients. The values differ by a constant (2 for AIC), which cancels when you compare models fitted in the same software. Never compare AIC values across packages, or between models fitted to different observations or different outcomes (<code>thick</code> and <code>logthick</code>, for example).</p></div></details><a class="lec" href="aic-derivation.html"><i></i><span><strong>Watch the derivation</strong><br><small>From the normal likelihood of a linear regression to <span class="math inline">\(\text{AIC} = n\log(\text{RSS}/n) + \text{constant} + 2k\)</span>, run on the triceps data</small></span></a></div></div><div class="row r2"><div class="tx stackd0"><h3 id="seeing-the-penalties-at-work">Seeing the penalties at work</h3><p>To see why the penalty matters, we took the HERS model for HDL from Week 7 (BMI, age and drinkany, 2021 women without diabetes) and added up to 40 covariates that are pure random noise.</p></div><div class="stackd"><figure class="fig" id="fig-noise"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two panels against the number of noise covariates, 0 to 40. Left: R-squared rises steadily from about 0.065 to 0.082; adjusted R-squared stays near 0.064. Right: AIC rises gently and BIC rises steeply." height="1020" loading="lazy" src="aic-bic_files/figure-html/fig-noise-1.png" width="2100"/></button></div><figcaption><strong>Figure 8.2</strong> Adding covariates that are pure random noise to the HERS model for HDL. <span class="math inline">\(R^2\)</span> creeps up with every one. Adjusted <span class="math inline">\(R^2\)</span> wanders around its starting value. AIC and BIC rise (get worse), BIC faster, because each noise covariate costs more than it explains.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">nl &lt;- rbind(data.frame(j = nz$j, v = nz$R2, m = "R²"), data.frame(j = nz$j, v = nz$adj, m = "adjusted R²"))
+pa &lt;- ggplot(nl, aes(j, v, colour = m)) + geom_line(linewidth = 1.1) + geom_point(size = 1) +
+  scale_colour_manual(values = c(`R²` = rm1_blue, `adjusted R²` = "#6f42c1"), name = NULL) +
+  labs(x = "Number of noise covariates added", y = NULL) + theme(legend.position = "top")
+ic &lt;- rbind(data.frame(j = nz$j, v = nz$AIC - nz$AIC[1], m = "AIC"), data.frame(j = nz$j, v = nz$BIC - nz$BIC[1], m = "BIC"))
+pb &lt;- ggplot(ic, aes(j, v, colour = m)) + geom_hline(yintercept = 0, colour = "grey70") + geom_line(linewidth = 1.1) + geom_point(size = 1) +
+  scale_colour_manual(values = c(AIC = rm1_orange, BIC = rm1_green), name = NULL) +
+  labs(x = "Number of noise covariates added", y = "Change from the model with no noise") + theme(legend.position = "top")
+pa + pb</pre></details></figure></div></div><div class="row r2 mid"><div class="tx stackd0"><p>With 40 useless covariates, <span class="math inline">\(R^2\)</span> went from 0.065 to 0.082, an “improvement” that is entirely noise. AIC went up by 42.4 and BIC by 266.8.</p></div><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/r2-noise.jpg" src="../../videos/r2-noise.mp4"><track kind="captions" src="../../videos/r2-noise.vtt" srclang="en" label="English" default></video><figcaption><strong>Why R² never goes down</strong><span>29 seconds</span></figcaption></figure></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-how-many-knots-for-the-triceps-spline">Example: how many knots for the triceps spline?</h3><p>In Week 7 we used 4 knots for the triceps data. Splines with different numbers of knots put the knots in different places, so they are not nested and the <span class="math inline">\(F\)</span>-test can’t compare them. AIC and BIC can.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">library(rms)
+triceps &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv")
+
+<i># Fit splines with 3 to 7 knots and compare them (smaller is better)</i>
+for (k in 3:7) {
+  fit &lt;- ols(logthick ~ rcs(age, k), data = triceps)
+  cat(k, "knots:  AIC =", round(AIC(fit), 1), "  BIC =", round(BIC(fit), 1), "\n")
+}
+<b>3 knots:  AIC = 661.9   BIC = 681.1 </b>
+<b>4 knots:  AIC = 483.4   BIC = 507.4 </b>
+<b>5 knots:  AIC = 498.7   BIC = 527.5 </b>
+<b>6 knots:  AIC = 468.9   BIC = 502.5 </b>
+<b>7 knots:  AIC = 467.1   BIC = 505.5</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.dta", clear
+
+<i>* Fit splines with 3 to 7 knots and compare them (smaller is better)</i>
+forvalues k = 3/7 {
+    capture drop age_spl*
+    mkspline age_spl = age, cubic nknots(`k')
+    quietly regress logthick age_spl*
+    display "`k' knots"
+    estat ic
+}
+<b>&gt; ar</b>
+<b></b>
+<b>3 knots</b>
+<b></b>
+<b>Akaike's information criterion and Bayesian information criterion</b>
+<b></b>
+<b>-----------------------------------------------------------------------------</b>
+<b>       Model |          N   ll(null)  ll(model)      df        AIC        BIC</b>
+<b>-------------+---------------------------------------------------------------</b>
+<b>           . |        892  -508.4449  -326.9465       3   659.8929   674.2733</b>
+<b>-----------------------------------------------------------------------------</b>
+<b>Note: BIC uses N = number of observations. See [R] IC note.</b>
+<b>4 knots</b>
+<b></b>
+<b>Akaike's information criterion and Bayesian information criterion</b>
+<b></b>
+<b>-----------------------------------------------------------------------------</b>
+<b>       Model |          N   ll(null)  ll(model)      df        AIC        BIC</b>
+<b>-------------+---------------------------------------------------------------</b>
+<b>           . |        892  -508.4449  -236.7476       4   481.4951    500.669</b>
+<b>-----------------------------------------------------------------------------</b>
+<b>Note: BIC uses N = number of observations. See [R] IC note.</b>
+<b>5 knots</b>
+<b></b>
+<b>Akaike's information criterion and Bayesian information criterion</b>
+<b></b>
+<b>-----------------------------------------------------------------------------</b>
+<b>       Model |          N   ll(null)  ll(model)      df        AIC        BIC</b>
+<b>-------------+---------------------------------------------------------------</b>
+<b>           . |        892  -508.4449  -243.4393       5   496.8785   520.8459</b>
+<b>-----------------------------------------------------------------------------</b>
+<b>Note: BIC uses N = number of observations. See [R] IC note.</b>
+<b>6 knots</b>
+<b></b>
+<b>Akaike's information criterion and Bayesian information criterion</b>
+<b></b>
+<b>-----------------------------------------------------------------------------</b>
+<b>       Model |          N   ll(null)  ll(model)      df        AIC        BIC</b>
+<b>-------------+---------------------------------------------------------------</b>
+<b>           . |        892  -508.4449    -227.43       6   466.8601   495.6209</b>
+<b>-----------------------------------------------------------------------------</b>
+<b>Note: BIC uses N = number of observations. See [R] IC note.</b>
+<b>7 knots</b>
+<b></b>
+<b>Akaike's information criterion and Bayesian information criterion</b>
+<b></b>
+<b>-----------------------------------------------------------------------------</b>
+<b>       Model |          N   ll(null)  ll(model)      df        AIC        BIC</b>
+<b>-------------+---------------------------------------------------------------</b>
+<b>           . |        892  -508.4449  -225.5633       7   465.1267    498.681</b>
+<b>-----------------------------------------------------------------------------</b>
+<b>Note: BIC uses N = number of observations. See [R] IC note.</b></pre></div></div></div></div><div class="row blk"><div class="stackd"><figure class="fig" id="tbl-knots"><div class="scroll"><table>
+
+<thead>
+<tr>
+<th>Model</th>
+<th class="n">Coefficients</th>
+<th class="n"><span class="math inline">\(R^2\)</span></th>
+<th class="n">Adjusted <span class="math inline">\(R^2\)</span></th>
+<th class="n">AIC</th>
+<th class="n">BIC</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Straight line</td>
+<td class="n">2</td>
+<td class="n">0.334</td>
+<td class="n">0.333</td>
+<td class="n">660.8</td>
+<td class="n">675.1</td>
+</tr>
+<tr>
+<td>3 knots</td>
+<td class="n">3</td>
+<td class="n">0.334</td>
+<td class="n">0.333</td>
+<td class="n">661.9</td>
+<td class="n">681.1</td>
+</tr>
+<tr>
+<td>4 knots</td>
+<td class="n">4</td>
+<td class="n">0.456</td>
+<td class="n">0.454</td>
+<td class="n">483.4</td>
+<td class="n">507.4</td>
+</tr>
+<tr>
+<td>5 knots</td>
+<td class="n">5</td>
+<td class="n">0.448</td>
+<td class="n">0.446</td>
+<td class="n">498.7</td>
+<td class="n">527.5</td>
+</tr>
+<tr>
+<td>6 knots</td>
+<td class="n">6</td>
+<td class="n">0.467</td>
+<td class="n">0.464</td>
+<td class="n">468.9</td>
+<td class="n"><strong>502.5</strong></td>
+</tr>
+<tr>
+<td>7 knots</td>
+<td class="n">7</td>
+<td class="n"><strong>0.470</strong></td>
+<td class="n"><strong>0.466</strong></td>
+<td class="n"><strong>467.1</strong></td>
+<td class="n">505.5</td>
+</tr>
+</tbody>
+</table></div><figcaption><strong>Table 8.1</strong> Comparing a straight line and splines with 3 to 7 knots (default locations) for log triceps thickness. Best value in each column in bold.</figcaption></figure></div></div><div class="row"><div class="try"><header>Try it: How many knots?</header><div class="in" data-w="knots"></div></div></div><div class="row"><div class="tx"><p>Three things stand out. Five knots fit <em>worse</em> than four, even by <span class="math inline">\(R^2\)</span>: the knots move when their number changes, so more knots doesn’t guarantee a better fit. AIC prefers 7 knots and BIC 6, but the gain over 4 knots is small next to the huge gain from 3 to 4. And the criteria disagree, which is normal. Rather than picking the minimum mechanically, plot the competing curves: if they tell the same story (here they do), choose the simpler model.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>You want to compare a model with age in 5 categories against one with a 4-knot spline in age. What should you use?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-3" value="1"><span><span class="math inline">\(R^2\)</span>, because it measures how much variability each model explains</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-3" value="2"><span>AIC or BIC, because the models are not nested</span></label><label data-ok="0" data-k="3"><input type="radio" name="q8-3" value="3"><span>An <span class="math inline">\(F\)</span>-test of the categorised model against the spline</span></label><template><span data-k="1"><span class="math inline">\(R^2\)</span> favours whichever model has more parameters, regardless of whether they are needed.</span><span data-k="2">Neither model is a special case of the other. AIC and BIC compare non-nested models fitted to the same data.</span><span data-k="3">The <span class="math inline">\(F\)</span>-test needs one model to be the other with some terms removed.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Two non-nested models fitted to the same data have these AICs. Which is preferred?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-4" value="1"><span>Model 1, AIC = 1012.4</span></label><label data-ok="1" data-k="2"><input type="radio" name="q8-4" value="2"><span>Model 2, AIC = 1005.9</span></label><label data-ok="0" data-k="3"><input type="radio" name="q8-4" value="3"><span>They are equivalent because both AICs are about 1000</span></label><template><span data-k="1">Larger AIC is worse.</span><span data-k="2">Smaller AIC is better. A difference of about 6.5 is meaningful; differences under 2 are usually treated as negligible.</span><span data-k="3">Only differences in AIC matter, and 6.5 is a clear difference.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="2"><p>You add a covariate that is pure noise to a linear regression. What happens to R-squared?</p><label data-ok="0" data-k="1"><input type="radio" name="q8-5" value="1"><span>It goes down</span></label><label data-ok="0" data-k="2"><input type="radio" name="q8-5" value="2"><span>It stays exactly the same</span></label><label data-ok="1" data-k="3"><input type="radio" name="q8-5" value="3"><span>It goes up a little (or, very rarely, stays the same)</span></label><template><span data-k="1">Least squares can always set the new coefficient to 0, so the fit can’t get worse.</span><span data-k="2">Least squares can always set the new coefficient to 0, so the fit can’t get worse.</span><span data-k="3">The residual sum of squares can’t increase when a covariate is added, so R-squared can’t fall.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="nested.html"><small>Previous</small>8.1 Choosing a model, and comparing nested models</a><a class="nt" href="overfitting.html"><small>Next</small>8.3 Overfitting</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/data.js"></script><script src="../../design/data2.js"></script><script src="../../design/widgets9.js"></script><script src="../../design/widgets2.js"></script><script src="../../design/app.js"></script>
+</body></html>

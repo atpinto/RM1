@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>11.1 More diagnostic tools | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="11" data-page="diagnostics">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="diagnostics.html" class="on" aria-current="page">11.1 More diagnostics</a><a href="linearity.html">11.2 Checking linearity</a><a href="roc.html">11.3 ROC curves</a><a href="calibration.html">11.4 Calibration</a><a href="exercises.html">11.5 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html" class="on"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="diagnostics"><div class="crumb"><a href="index.html">Module 11: Logistic: linearity, ROC, calibration</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/11-logistic-linearity-roc/_diagnostics.qmd">Quarto source</a></div></div><div class="sh"><h2><small>11.1</small>More diagnostic tools</h2><div class="key"><p>A <strong>dfbeta</strong> measures how much one coefficient changes, in standard errors, when one observation is left out. There is one dfbeta per coefficient per observation, so it tells you <em>which</em> estimate an influential observation is pulling on.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="video-1-diagnostics-and-linearity">Video 1: diagnostics and linearity</h3><p>Residuals, leverage and Cook’s distance (Week 10) aren’t the only diagnostic tools. As in linear regression (Week 3), you can compute dfbetas for each coefficient: <span class="math display">\[
+\text{dfbeta}_{ij} = \frac{\hat\beta_j - \hat\beta_{j(i)}}{\text{SE}(\hat\beta_j)},
+\]</span> where <span class="math inline">\(\hat\beta_{j(i)}\)</span> is the estimate with observation <span class="math inline">\(i\)</span> left out. In logistic regression these are computed with a one-step approximation rather than by refitting the model <span class="math inline">\(n\)</span> times, so they are fast to get.</p><p>We go back to the book’s final model for CHD in <button class="chip" data-dlg="ds-wcgs">wcgs.csv</button>, but this time we <strong>keep</strong> man 12237, whose cholesterol was recorded as 645 mg/dL (16.7 mmol/L).</p></div><div class="stackd"><div class="lecv"><div data-l="r"><figure class="vid"><iframe src="https://www.youtube.com/embed/JEaqK_18Qow" title="Diagnostics and linearity in logistic regression, R" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Diagnostics and linearity in logistic regression, R</strong><span>Lecture video</span></figcaption></figure></div><div data-l="stata" hidden><figure class="vid"><iframe src="https://www.youtube.com/embed/pk3aENLqU3o" title="Diagnostics and linearity in logistic regression, Stata" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Diagnostics and linearity in logistic regression, Stata</strong><span>Lecture video</span></figcaption></figure></div></div></div></div><div class="row blk"><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">wcgs &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+<i># centre at the sample means and rescale, as in the book</i>
+wcgs$age_10  &lt;- (wcgs$age - mean(wcgs$age)) / 10
+wcgs$bmi_10  &lt;- (wcgs$bmi - mean(wcgs$bmi)) / 10
+wcgs$sbp_50  &lt;- (wcgs$sbp - mean(wcgs$sbp)) / 50
+wcgs$chol_50 &lt;- (wcgs$chol - mean(wcgs$chol, na.rm = TRUE)) / 50
+vars &lt;- c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat",
+          "age_10", "bmi_10", "chol_50", "sbp_50")
+wcgs3 &lt;- na.omit(wcgs[, vars])         <i> # complete cases: man 12237 is still in</i>
+wcgs3$bmichol &lt;- wcgs3$bmi_10 * wcgs3$chol_50
+wcgs3$bmisbp  &lt;- wcgs3$bmi_10 * wcgs3$sbp_50
+
+out5 &lt;- glm(chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp,
+            family = binomial, data = wcgs3)
+dfb &lt;- dfbetas(out5)                    <i> # one column per coefficient</i>
+dim(dfb)
+<b>[1] 3142    9</b>
+
+<i># The man with the largest dfbeta for the BMI x cholesterol interaction</i>
+i &lt;- which.max(abs(dfb[, "bmichol"]))
+wcgs3[i, c("id", "chol", "bmi")]
+<b>        id chol      bmi</b>
+<b>1356 12237  645 30.12857</b>
+round(dfb[i, c("chol_50", "bmichol")], 2)
+<b>chol_50 bmichol </b>
+<b>   0.25    0.82</b>
+c(cooks.distance(out5)[i], hatvalues(out5)[i])
+<b>     1356      1356 </b>
+<b>0.1068157 0.2966866</b>
+
+par(mfrow = c(1, 2))
+plot(dfb[, "chol_50"], ylab = "dfbeta for chol_50")
+plot(dfb[, "bmichol"], ylab = "dfbeta for bmi x chol")</pre><div class="wh"><img alt="" height="1350" loading="lazy" src="diagnostics_files/figure-html/unnamed-chunk-1-1.png" width="2100"/></div></div><div data-l="stata" hidden><pre class="" tabindex="0">use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+<i>* centre at the sample means and rescale, as in the book</i>
+foreach v in age bmi sbp chol {
+    quietly summarize `v'
+    gen `v'_c = `v' - r(mean)
+}
+gen age10 = age_c/10
+gen bmi10 = bmi_c/10
+gen chol50 = chol_c/50
+gen sbp50 = sbp_c/50
+gen bmichol = bmi10*chol50
+gen bmisbp = bmi10*sbp50
+drop if missing(chd69, age, bmi, chol, sbp, smoke, dibpat)  <i> // n = 3142, man 12237 kept</i>
+
+logistic chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp, coef
+<i>* ldfbeta creates one variable DF&lt;name&gt; per coefficient</i>
+<i>* Install it once (remove the * at the start of the next line):</i>
+<i>* net install ldfbeta, from(https://stats.oarc.ucla.edu/stat/stata/ado/analysis)</i>
+ldfbeta
+gen index = _n
+scatter DFchol50 index, name(g1) mlabel(id)
+scatter DFbmicho index, name(g2) mlabel(id)
+graph combine g1 g2
+<b>(12 missing values generated)</b>
+<b></b>
+<b></b>
+<b></b>
+<b>(12 missing values generated)</b>
+<b></b>
+<b></b>
+<b>(12 missing values generated)</b>
+<b></b>
+<b></b>
+<b>(12 observations deleted)</b>
+<b></b>
+<b></b>
+<b>Logistic regression                                     Number of obs =  3,142</b>
+<b>                                                        LR chi2(8)    = 200.57</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -789.31393                             Pseudo R2     = 0.1127</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>       chd69 | Coefficient  Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>       age10 |   .5914968   .1200155     4.93   0.000     .3562708    .8267229</b>
+<b>      chol50 |   .5948921   .0766471     7.76   0.000     .4446665    .7451177</b>
+<b>       sbp50 |   1.009179   .2065092     4.89   0.000     .6044284    1.413929</b>
+<b>       bmi10 |   1.010222    .300945     3.36   0.001      .420381    1.600064</b>
+<b>       smoke |   .5947879   .1406769     4.23   0.000     .3190663    .8705096</b>
+<b>      dibpat |   .7221468   .1448671     4.98   0.000     .4382124    1.006081</b>
+<b>     bmichol |  -.6920674   .2439215    -2.84   0.005    -1.170145     -.21399</b>
+<b>      bmisbp |  -1.395698   .6280649    -2.22   0.026    -2.626683   -.1647136</b>
+<b>       _cons |  -3.411467   .1501942   -22.71   0.000    -3.705842   -3.117092</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b>DFage10:   DFbeta(age10)</b>
+<b>DFchol50:  DFbeta(chol50)</b>
+<b>DFsbp50:   DFbeta(sbp50)</b>
+<b>DFbmi10:   DFbeta(bmi10)</b>
+<b>DFsmoke:   DFbeta(smoke)</b>
+<b>DFdibpat:  DFbeta(dibpat)</b>
+<b>DFbmicho:  DFbeta(bmichol)</b>
+<b>DFbmisbp:  DFbeta(bmisbp)</b></pre></div></div></div></div><div class="row blk solo"><div class="stackd"><figure class="fig" id="fig-dfbeta"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Two scatter plots of dfbeta against observation number. Nearly all points lie between -0.25 and 0.25. One point, labelled 12237, is at about 0.38 for cholesterol and 1.26 for the interaction." height="960" loading="lazy" src="diagnostics_files/figure-html/fig-dfbeta-1.png" width="2100"/></button></div><figcaption><strong>Figure 11.1</strong> dfbetas for the cholesterol coefficient and for the BMI × cholesterol interaction, with man 12237 (cholesterol 645 mg/dL) kept in the data. He stands out on both, and is extreme for the interaction.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">pdf1 &lt;- function(col, lab) {
+  ggplot(dfbD, aes(idx, .data[[col]])) + geom_point(size = 0.6, alpha = 0.5, colour = rm1_blue) +
+    geom_point(data = dfbD[iout, ], colour = rm1_orange, size = 2.5) +
+    geom_text(data = dfbD[iout, ], aes(label = id), colour = rm1_orange, hjust = 1.2, size = 3.3) +
+    labs(x = "Observation number", y = lab)
+}
+pdf1("chol_50", "dfbeta for chol_50") + pdf1("bmichol", "dfbeta for bmi × chol")</pre></details></figure></div></div><div class="row r2 mid"><div class="tx stackd0"><p>Man 12237 has the largest dfbeta on both plots: 0.25 for cholesterol and 0.82 for the interaction, when nearly everyone else is within ±0.25. Leaving him out moves the interaction coefficient by more than one standard error, from -0.69 to -0.89. Cook’s distance and leverage pick him out too (Cook’s D = 0.107, leverage = 0.297), which is the book’s justification for removing him. A cholesterol of 645 mg/dL is possible (familial hypercholesterolaemia) but would be a striking value in a cohort of employed men, so checking the original record is the first step.</p></div><div class="stackd"><details class="deep"><summary>Collinearity</summary><div><p>Collinearity arises in logistic regression for the same reasons as in linear regression (Week 6), and is diagnosed the same way. In R, <code>car::vif()</code> works on a <code>glm</code> fit and gives generalised VIFs when a covariate has several terms. In Stata, <code>estat vif</code> works only after <code>regress</code>; you can run it after fitting the same covariates with <code>regress</code>, since the VIF depends only on the covariates, or install <code>collin</code> (<code>net install collin</code>). The interpretation is unchanged.</p></div></details></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>For one man, the dfbeta for the BMI × cholesterol interaction is 1.2. What does that mean?</p><label data-ok="1" data-k="1"><input type="radio" name="q11-1" value="1"><span>Leaving him out moves that coefficient by about 1.2 standard errors</span></label><label data-ok="0" data-k="2"><input type="radio" name="q11-1" value="2"><span>His predicted probability changes by 1.2</span></label><label data-ok="0" data-k="3"><input type="radio" name="q11-1" value="3"><span>All the coefficients change by 1.2</span></label><template><span data-k="1">A dfbeta is the change in one coefficient, in standard errors, when that observation is removed.</span><span data-k="2">That would be a change in a fitted value, and a probability can’t change by more than 1.</span><span data-k="3">There is one dfbeta per coefficient; this one is about the interaction only.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>A diagnostic flags a man whose cholesterol is recorded as 645 mg/dL. What is the first step?</p><label data-ok="0" data-k="1"><input type="radio" name="q11-2" value="1"><span>Delete him</span></label><label data-ok="1" data-k="2"><input type="radio" name="q11-2" value="2"><span>Check the original record</span></label><label data-ok="0" data-k="3"><input type="radio" name="q11-2" value="3"><span>Keep him without comment</span></label><template><span data-k="1">Influence alone is no reason to delete; first find out whether the value is correct.</span><span data-k="2">The value is possible but striking, so check it; then decide, and report a sensitivity analysis.</span><span data-k="3">Readers should know that one man drives an estimate.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="index.html"><small>Previous</small>Module 11: Logistic: linearity, ROC, calibration</a><a class="nt" href="linearity.html"><small>Next</small>11.2 Checking linearity</a></nav></section><dialog class="pop" id="ds-wcgs"><header><strong>WCGS — Western Collaborative Group Study</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>wcgs.csv</code>, <code>wcgs.dta</code><br/>
+<strong>Dimensions:</strong> 3154 rows × 18–19 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Data from the Western Collaborative Group Study, a classic prospective cohort
+study of coronary heart disease (CHD) risk factors in healthy middle-aged
+working men, famous for establishing the "Type A behaviour pattern" as a risk
+factor for CHD. Also used extensively in Vittinghoff et al., <em>Regression
+Methods in Biostatistics</em>, to teach logistic regression.</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Subject ID</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 39–59</td>
+</tr>
+<tr>
+<td>height</td>
+<td>Height (inches)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (lbs)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>bmi</td>
+<td>Body mass index</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>sbp</td>
+<td>Systolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>dbp</td>
+<td>Diastolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>chol</td>
+<td>Cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>ncigs</td>
+<td>Cigarettes smoked per day</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>smoke</td>
+<td>Current smoker</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>arcus</td>
+<td>Corneal arcus senilis present</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>behpat / behpat_type</td>
+<td>Behaviour pattern (4-level)</td>
+<td>A1, A2, B3, B4</td>
+</tr>
+<tr>
+<td>dibpat / dibpat_type</td>
+<td>Dichotomized behaviour pattern</td>
+<td>Type A, Type B</td>
+</tr>
+<tr>
+<td>agec / agec_type</td>
+<td>Age category</td>
+<td>bands, e.g. 35-40 … 56-60</td>
+</tr>
+<tr>
+<td>chd69</td>
+<td>CHD event by end of follow-up (1969)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+</tbody>
+</table></div>
+<p><code>behpat</code>/<code>dibpat</code> and <code>agec</code> are the numeric codes underlying the <code>_type</code> label
+columns.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

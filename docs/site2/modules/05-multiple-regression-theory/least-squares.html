@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>5.2 Least squares estimates | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="5" data-page="least-squares">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="matrix-form.html">5.1 Matrix form</a><a href="least-squares.html" class="on" aria-current="page">5.2 Least squares</a><a href="hat-matrix.html">5.3 Hat matrix</a><a href="inference.html">5.4 Inference</a><a href="anova.html">5.5 ANOVA</a><a href="prediction.html">5.6 Prediction</a><a href="likelihood.html">5.7 Likelihood</a><a href="exercises.html">5.8 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html" class="on"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="least-squares"><div class="crumb"><a href="index.html">Module 5: Multiple regression theory</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/05-multiple-regression-theory/_least-squares.qmd">Quarto source</a></div></div><div class="sh"><h2><small>5.2</small>Least squares estimates</h2><div class="key"><p>Minimising the sum of squared residuals gives the <strong>normal equations</strong> <span class="math inline">\(X'X\hat\beta = X'Y\)</span>, so <span class="math inline">\(\hat\beta = (X'X)^{-1}X'Y\)</span>. The same formula works for one covariate or twenty.</p></div></div><div class="row"><div class="tx txw"><p>Least squares chooses <span class="math inline">\(\beta_0, \beta_1, \dots, \beta_p\)</span> to make the sum of squared residuals as small as possible:</p><p><span class="math display">\[
+S(\beta) = \sum_{i=1}^n \big[y_i - (\beta_0 + \beta_1 x_{i1} + \dots + \beta_p x_{ip})\big]^2 = (Y - X\beta)'(Y - X\beta) = Y'Y - 2Y'X\beta + \beta'X'X\beta.
+\]</span></p><p><span class="math inline">\(S\)</span> is a single number computed from vectors and matrices. To minimise it we set its derivative with respect to <span class="math inline">\(\beta\)</span> to zero.</p></div></div><div class="row"><div class="tx txw"><h3 id="differentiating-with-respect-to-a-vector">Differentiating with respect to a vector</h3><p>For a function <span class="math inline">\(g(\beta)\)</span> that returns a single number, <span class="math inline">\(\partial g / \partial \beta\)</span> is the column vector of partial derivatives, one for each element of <span class="math inline">\(\beta\)</span>. Two rules are all we need:</p><p><span class="math display">\[
+\frac{\partial (a'\beta)}{\partial \beta} =
+\begin{bmatrix} \partial(a'\beta)/\partial\beta_0 \\ \vdots \\ \partial(a'\beta)/\partial\beta_p \end{bmatrix}
+= \begin{bmatrix} a_0 \\ \vdots \\ a_p \end{bmatrix} = a,
+\qquad
+\frac{\partial (\beta'A\beta)}{\partial \beta} = (A + A')\beta = 2A\beta \ \text{ if } A \text{ is symmetric.}
+\]</span></p><p>The first is easy to check: <span class="math inline">\(a'\beta = a_0\beta_0 + \dots + a_p\beta_p\)</span>, and its derivative with respect to <span class="math inline">\(\beta_j\)</span> is <span class="math inline">\(a_j\)</span>. The second takes more algebra.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="the-normal-equations">The normal equations</h3><p>Applying the two rules with <span class="math inline">\(a = X'Y\)</span> and <span class="math inline">\(A = X'X\)</span> (which is symmetric):</p><p><span class="math display">\[
+\frac{\partial S}{\partial \beta} = -2X'Y + 2X'X\beta = 0
+\quad\Longrightarrow\quad
+X'X\hat\beta = X'Y
+\quad\Longrightarrow\quad
+\hat\beta = (X'X)^{-1}X'Y.
+\]</span></p><p><span class="math inline">\(X'X\hat\beta = X'Y\)</span> are called the <strong>normal equations</strong>. Their solution is the least squares estimate, provided <span class="math inline">\((X'X)^{-1}\)</span> exists. With <span class="math inline">\(p = 1\)</span> it gives exactly the formulas for <span class="math inline">\(\hat\beta_0\)</span> and <span class="math inline">\(\hat\beta_1\)</span> from Week 1.</p></div><div class="stackd"><a class="lec" href="matrix-derivation.html"><i></i><span><strong>Watch the derivation</strong><br><small>From the sum of squares to <span class="math inline">\(\hat\beta = (X'X)^{-1}X'Y\)</span>, run on the 7-point example, then on to <span class="math inline">\(\text{var}(\hat\beta)\)</span> and the hat matrix</small></span></a><details class="deep"><summary>When does <span class="math inline">\((X'X)^{-1}\)</span> exist?</summary><div><p><span class="math inline">\(X'X\)</span> has an inverse when it is <strong>non-singular</strong>. That happens when both of these hold:</p><ol type="1">
+<li>There are at least as many observations as coefficients: <span class="math inline">\(n \ge p + 1\)</span>. (To estimate <span class="math inline">\(\sigma^2\)</span> as well you need <span class="math inline">\(n &gt; p + 1\)</span>.)</li>
+<li>The columns of <span class="math inline">\(X\)</span> are <strong>linearly independent</strong>: no column is an exact linear combination of the others. Including weight in kg <em>and</em> weight in pounds breaks this rule, and so does including an indicator for every category of a categorical variable together with the intercept.</li>
+</ol><p>When the columns are almost, but not exactly, linearly dependent, the inverse exists but is unstable and the standard errors are large. That is <strong>collinearity</strong>, the topic of Week 6.</p></div></details></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-glucose-in-women-without-diabetes">Example: glucose in women without diabetes</h3><p>The <a href="https://ebookcentral.proquest.com/lib/usyd/reader.action?docID=973179&amp;ppg=92&amp;c=UERG">book (Table 4.2, p. 72)</a> models fasting glucose in the 2028 women without diabetes in <button class="chip" data-dlg="ds-hersdata">hersdata.csv</button> who have complete data, with exercise, age, any alcohol use and BMI as covariates. We get the estimates from the matrix formula and check them against <code>lm()</code> or <code>regress</code>.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Read the full HERS data. drinkany has two blank values: na.strings</i>
+<i># makes them missing (NA) instead of a third category ""</i>
+hers &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
+                 na.strings = c("", "NA"))
+
+<i># Women without diabetes, keeping complete cases for the model variables.</i>
+<i># The matrix calculation needs this step; lm() drops missing values itself.</i>
+hers_nd &lt;- subset(hers, diabetes == "no")
+hers_nd &lt;- na.omit(hers_nd[, c("glucose", "exercise", "age", "drinkany", "BMI")])
+
+<i># The usual fit</i>
+fit &lt;- lm(glucose ~ exercise + age + drinkany + BMI, data = hers_nd)
+summary(fit)
+<b></b>
+<b>Call:</b>
+<b>lm(formula = glucose ~ exercise + age + drinkany + BMI, data = hers_nd)</b>
+<b></b>
+<b>Residuals:</b>
+<b>    Min      1Q  Median      3Q     Max </b>
+<b>-47.560  -6.400  -0.886   5.496  32.060 </b>
+<b></b>
+<b>Coefficients:</b>
+<b>            Estimate Std. Error t value Pr(&gt;|t|)    </b>
+<b>(Intercept) 78.96239    2.59284  30.454   &lt;2e-16 ***</b>
+<b>exerciseyes -0.95044    0.42873  -2.217   0.0267 *  </b>
+<b>age          0.06355    0.03139   2.024   0.0431 *  </b>
+<b>drinkanyyes  0.68026    0.42196   1.612   0.1071    </b>
+<b>BMI          0.48924    0.04155  11.774   &lt;2e-16 ***</b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b>
+<b></b>
+<b>Residual standard error: 9.389 on 2023 degrees of freedom</b>
+<b>Multiple R-squared:  0.07197,    Adjusted R-squared:  0.07013 </b>
+<b>F-statistic: 39.22 on 4 and 2023 DF,  p-value: &lt; 2.2e-16</b>
+
+<i># The same estimates from the matrix formula</i>
+X &lt;- model.matrix(fit)           <i> # design matrix: 1s, 0/1 indicators, age, BMI</i>
+Y &lt;- hers_nd$glucose
+dim(X)
+<b>[1] 2028    5</b>
+b &lt;- solve(t(X) %*% X) %*% t(X) %*% Y
+t(b)
+<b>     (Intercept) exerciseyes        age drinkanyyes      BMI</b>
+<b>[1,]    78.96239   -0.950441 0.06354948   0.6802641 0.489242</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Read the full HERS data from the course data repository</i>
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
+
+<i>* The usual fit</i>
+regress glucose exercise age drinkany BMI if diabetes == 0
+
+<i>* The same estimates from the matrix formula. Keep the women in the model:</i>
+<i>* no diabetes and no missing values (st_data would keep incomplete rows)</i>
+keep if diabetes == 0
+drop if missing(glucose, exercise, age, drinkany, BMI)
+generate cons = 1
+<i>* Lines that start with mata: use Mata, Stata's matrix language</i>
+mata: X = st_data(., "cons exercise age drinkany BMI")
+mata: Y = st_data(., "glucose")
+mata: b = invsym(X'*X)*X'*Y
+mata: b                           <i> // in the order of the columns of X</i>
+<b>      Source |       SS           df       MS      Number of obs   =     2,028</b>
+<b>-------------+----------------------------------   F(4, 2023)      =     39.22</b>
+<b>       Model |  13828.8486         4  3457.21214   Prob &gt; F        =    0.0000</b>
+<b>    Residual |  178319.973     2,023  88.1463042   R-squared       =    0.0720</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0701</b>
+<b>       Total |  192148.822     2,027  94.7946828   Root MSE        =    9.3886</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>     glucose | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>    exercise |   -.950441     .42873    -2.22   0.027    -1.791239   -.1096426</b>
+<b>         age |   .0635495   .0313911     2.02   0.043     .0019872    .1251118</b>
+<b>    drinkany |   .6802641   .4219569     1.61   0.107    -.1472514     1.50778</b>
+<b>         BMI |    .489242   .0415528    11.77   0.000     .4077512    .5707328</b>
+<b>       _cons |   78.96239   2.592844    30.45   0.000     73.87747    84.04732</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b>(731 observations deleted)</b>
+<b></b>
+<b>(4 observations deleted)</b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b>                  1</b>
+<b>    +----------------+</b>
+<b>  1 |   78.96239394  |</b>
+<b>  2 |  -.9504409572  |</b>
+<b>  3 |   .0635494837  |</b>
+<b>  4 |    .680264132  |</b>
+<b>  5 |   .4892419809  |</b>
+<b>    +----------------+</b></pre><div class="pt"><p>The 7-point example used <code>mkmat</code> and <code>matrix</code>. Here <span class="math inline">\(X\)</span> has 2,028 rows, and Stata/BE limits those matrices to 800 rows, so the code uses Mata, which has no such limit.</p></div></div></div></div></div><div class="row"><div class="tx"><p>Software doesn’t actually compute <span class="math inline">\((X'X)^{-1}\)</span> to fit a regression. It solves the normal equations with numerical methods (such as the QR decomposition) that are faster and less affected by rounding error. The formula is for understanding, not for computing.</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>Which pair of covariates makes <span class="math inline">\((X'X)^{-1}\)</span> impossible to compute?</p><label data-ok="0" data-k="1"><input type="radio" name="q5-3" value="1"><span>Age and age squared</span></label><label data-ok="1" data-k="2"><input type="radio" name="q5-3" value="2"><span>Height in cm and height in metres</span></label><label data-ok="0" data-k="3"><input type="radio" name="q5-3" value="3"><span>Weight and BMI</span></label><template><span data-k="1">Age squared is a function of age, but not a <em>linear</em> one, so the columns are linearly independent and <span class="math inline">\((X'X)^{-1}\)</span> exists. Quadratic terms come in Week 7.</span><span data-k="2">Height in metres is height in cm divided by 100, so one column of <span class="math inline">\(X\)</span> is an exact multiple of another. <span class="math inline">\(X'X\)</span> is singular and has no inverse.</span><span data-k="3">Weight and BMI are strongly correlated but neither is an exact linear combination of the other (BMI also depends on height), so <span class="math inline">\((X'X)^{-1}\)</span> exists. Expect collinearity, though: Week 6.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>A model has 3 covariates and an intercept. What is the dimension of X’X?</p><label data-ok="0" data-k="1"><input type="radio" name="q5-4" value="1"><span>n x n</span></label><label data-ok="1" data-k="2"><input type="radio" name="q5-4" value="2"><span>4 x 4</span></label><label data-ok="0" data-k="3"><input type="radio" name="q5-4" value="3"><span>3 x 3</span></label><template><span data-k="1">X has n rows and 4 columns (intercept plus 3 covariates), so X’X is 4 x 4.</span><span data-k="2">Right: one row and column per coefficient, including the intercept.</span><span data-k="3">X has n rows and 4 columns (intercept plus 3 covariates), so X’X is 4 x 4.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="matrix-form.html"><small>Previous</small>5.1 Regression in matrix form</a><a class="nt" href="hat-matrix.html"><small>Next</small>5.3 Fitted values, residuals and the hat matrix</a></nav></section><dialog class="pop" id="ds-hersdata"><header><strong>HERS — Heart and Estrogen/progestin Replacement Study (full cohort)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hersdata.csv</code>, <code>hersdata.dta</code>, <code>hersdata.xls</code> (same data, three formats)<br/>
+<strong>Dimensions:</strong> 2763 rows × 37 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Baseline data from the Heart and Estrogen/progestin Replacement Study (HERS), a
+randomized, double-blind, placebo-controlled secondary-prevention trial testing
+whether hormone therapy (estrogen + progestin) reduces coronary heart disease
+events in postmenopausal women who already had CHD. This is the dataset used
+throughout Vittinghoff, Glidden, Shiboski &amp; McCulloch, <em>Regression Methods in
+Biostatistics</em>, and is one of the most widely used teaching datasets for linear
+and logistic regression. See also <code>hers_subset.md</code> (a 276-row random subsample)
+and <code>hers_small.md</code> (a 10-row toy subset).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>0 = placebo, 1 = hormone therapy</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age in years</td>
+<td>numeric, 44–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>1 = White, 2 = African American, 3 = Other</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercise ≥3 times/week</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Comparative physical activity</td>
+<td>1 = much less active … 5 = much more active</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>1 = poor … 5 = excellent</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor/fair self-reported health</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious conditions (self-report)</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Anti-hypertensive medication use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Statin use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Oral diabetes medication (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Insulin use (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 37.5–132</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 15.2–54.1</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist/hip ratio</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist at year 1 (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist/hip ratio at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age/10)</td>
+<td>numeric, 4.4–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables suffixed <code>1</code> are the same measurement repeated at the year-1 follow-up visit.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

@@ -1,0 +1,192 @@
+---
+title: "Module 5: Multiple linear regression theory"
+subtitle: "Week 5"
+engine: knitr
+webr:
+  packages: []
+format:
+  live-html:
+    body-classes: qc-popups   # quick checks open in pop-ups (quiz.js)
+    theme: [cosmo, ../../rm1.scss]
+    grid: {sidebar-width: 230px, body-width: 1200px, margin-width: 220px, gutter-width: 1rem}
+    toc: false
+    code-fold: true
+    code-summary: "Show the code"
+    fig-align: center
+    lightbox: auto
+    css: ../../quiz.css
+    fig-cap-location: margin
+    include-after-body: [../../_progress.html, ../../quiz.js]
+    format-links: [typst]   # quiz.js labels it "Download the notes (PDF)"
+  # Printable notes (index.pdf), linked from the page; see README.md "PDF notes".
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/rm1-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages(library(patchwork))
+
+# §1–§2: the 7-point example used for regression "by hand"
+test_data <- read.csv(paste0(data_url, "test_data.csv"))
+X7   <- cbind(1, test_data$xx)
+XtX7 <- crossprod(X7)
+fit7 <- lm(yy ~ xx, data = test_data)
+b7   <- coef(fit7)
+
+# §2–§6: glucose in women without diabetes (HERS, Table 4.2 of the book).
+# drinkany has 2 blank values in the CSV: na.strings turns them into NA.
+hers <- read.csv(paste0(data_url, "hersdata.csv"), na.strings = c("", "NA"))
+hers_nd <- subset(hers, diabetes == "no")
+hers_nd <- na.omit(hers_nd[, c("glucose", "exercise", "age", "drinkany", "BMI")])
+fit <- lm(glucose ~ exercise + age + drinkany + BMI, data = hers_nd)
+b   <- coef(fit)
+n   <- nobs(fit)
+p   <- length(b) - 1
+V   <- vcov(fit)
+se  <- sqrt(diag(V))
+X   <- model.matrix(fit)
+y   <- hers_nd$glucose
+sst <- sum((y - mean(y))^2)
+sse <- sum(resid(fit)^2)
+ssr <- sst - sse
+mse <- sse / (n - p - 1)
+Fst <- (ssr / p) / mse
+r2  <- ssr / sst
+
+# §6: prediction for a 65-year-old who doesn't exercise or drink, BMI 29
+new <- data.frame(exercise = "no", age = 65, drinkany = "no", BMI = 29)
+ci  <- predict(fit, new, interval = "confidence")
+pint <- predict(fit, new, interval = "prediction")
+xs  <- c(1, 0, 65, 0, 29)
+se_mean <- sqrt(drop(t(xs) %*% V %*% xs))
+f2 <- function(v) sprintf("%.2f", v)
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[5] in design/;
+     the text and the alternative text for screen readers are here. Not in the PDF. -->
+::: {.opening-picture alt="The regression equation Y equals X beta plus epsilon drawn as blocks of coloured cells, one row per woman."}
+2028 women, four covariates, one line of algebra: Y = Xβ + ε. Here are the first 24 rows, drawn as they are. Move over a row to read it as one woman's equation.
+:::
+
+::::: {.week-plan .week-plan-text}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this week you should be able to:
+
+1. Use the basic facts of matrix algebra to set up and analyse regression models
+2. Derive the least squares estimator in matrix form and state its properties
+3. Explain how the standard tests in multiple regression come from the partition of the total sum of squares
+4. Derive 95% confidence intervals and 95% prediction intervals in matrix form
+5. Explain the link between least squares and maximum likelihood
+
+This week is more technical than the others. It shows where the results you have been using since Week 1 come from. You won't be asked to reproduce long derivations, but you should be able to follow them, and the matrix formulas will come back in later units.
+
+::::
+
+:::: {.plan-activities}
+## This week's activities
+
+Work through these in order. Tick them off as you go.
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Lecture 1 (R or Stata) | [5.1](matrix-form.qmd) | 1, 2, 3 |
+| ☐ | Regression by hand | [5.1](matrix-form.qmd#by-hand) | 1, 2 |
+| ☐ | Watch the derivation: least squares in matrix form | [5.2](least-squares.qmd) | 2 |
+| ☐ | Lecture 2 (R or Stata) | [5.4](inference.qmd) | 3, 4, 5 |
+| ☐ | Watch the derivation: the sandwich estimator | [5.4](inference.qmd#sandwich) | 2 |
+| ☐ | Practice in your browser | [5.8](exercises.qmd#practice-in-your-browser) | 1, 2, 4 |
+| ☐ | Homework | [5.8](exercises.qmd#homework) | 1, 2, 4 |
+| ☐ | Live tutorial and discussion | Canvas | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+"Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
+:::
+
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
+
+::: {.subpage-list}
+1. [**5.1** Regression in matrix form](matrix-form.qmd)
+2. [**5.2** Least squares estimates](least-squares.qmd)
+3. [**5.3** Fitted values, residuals and the hat matrix](hat-matrix.qmd)
+4. [**5.4** Inference for the coefficients](inference.qmd)
+5. [**5.5** The analysis of variance](anova.qmd)
+6. [**5.6** Prediction: confidence and prediction intervals](prediction.qmd)
+7. [**5.7** Least squares and maximum likelihood](likelihood.qmd)
+8. [**5.8** Exercises and homework](exercises.qmd)
+:::
+
+Start with 5.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 8 sections in one document.
+
+```{=html}
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"matrix-form": "matrix-form.html", "by-hand": "matrix-form.html#by-hand", "fig-design": "matrix-form.html#fig-design", "least-squares": "least-squares.html", "hat-matrix": "hat-matrix.html", "inference": "inference.html", "anova": "anova.html", "fig-sst": "anova.html#fig-sst", "prediction": "prediction.html", "fig-pred": "prediction.html#fig-pred", "likelihood": "likelihood.html", "fig-ml": "likelihood.html#fig-ml", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "independent-exercises": "exercises.html#homework", "homework": "exercises.html#homework"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
+```
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 5.1 Regression in matrix form {#matrix-form}
+
+{{< include _matrix-form.qmd >}}
+
+## 5.2 Least squares estimates {#least-squares}
+
+{{< include _least-squares.qmd >}}
+
+## 5.3 Fitted values, residuals and the hat matrix {#hat-matrix}
+
+{{< include _hat-matrix.qmd >}}
+
+## 5.4 Inference for the coefficients {#inference}
+
+{{< include _inference.qmd >}}
+
+## 5.5 The analysis of variance {#anova}
+
+{{< include _anova.qmd >}}
+
+## 5.6 Prediction: confidence and prediction intervals {#prediction}
+
+{{< include _prediction.qmd >}}
+
+## 5.7 Least squares and maximum likelihood {#likelihood}
+
+{{< include _likelihood.qmd >}}
+
+## 5.8 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

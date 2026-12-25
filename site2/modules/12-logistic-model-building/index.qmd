@@ -1,0 +1,197 @@
+---
+title: "Module 12: Building and validating logistic regression models"
+subtitle: "Week 12"
+engine: knitr
+webr:
+  packages: []
+format:
+  live-html:
+    body-classes: qc-popups   # quick checks open in pop-ups (quiz.js)
+    theme: [cosmo, ../../rm1.scss]
+    grid: {sidebar-width: 230px, body-width: 1200px, margin-width: 220px, gutter-width: 1rem}
+    toc: false
+    code-fold: true
+    code-summary: "Show the code"
+    fig-align: center
+    lightbox: auto
+    css: ../../quiz.css
+    fig-cap-location: margin
+    include-after-body: [../../_progress.html, ../../quiz.js]
+    format-links: [typst]   # quiz.js labels it "Download the notes (PDF)"
+  # Printable notes (index.pdf), linked from the page; see README.md "PDF notes".
+  typst:
+    papersize: a4
+    margin: {x: 2cm, y: 2cm}
+    fontsize: 10.5pt
+    toc: true
+    toc-depth: 2
+    fig-cap-location: bottom
+    filters: [../../_pdf/rm1-pdf.lua]
+---
+
+{{< include ../../_extensions/r-wasm/live/_knitr.qmd >}}
+
+```{r}
+#| label: setup
+#| include: false
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_setup.R"))
+suppressPackageStartupMessages({library(patchwork); library(rms); library(pROC)})
+knitr::opts_chunk$set(message = FALSE)
+f2 <- function(x) sprintf("%.2f", x); f3 <- function(x) sprintf("%.3f", x)
+fci <- function(r) { ci <- ci.auc(r); sprintf("%.3f (95%% CI %.2f to %.2f)", ci[2], ci[1], ci[3]) }
+
+wcgs <- read.csv(paste0(data_url, "wcgs.csv"))
+w1 <- na.omit(wcgs[, c("age", "chol", "sbp", "bmi", "smoke", "chd69")]); w1 <- w1[w1$chol < 645, ]
+n1 <- nrow(w1)
+fml <- chd69 ~ age + chol + sbp + bmi + smoke
+
+# §3 split sample
+set.seed(1001); w1$val <- rbinom(n1, 1, 0.5)
+dev <- w1[w1$val == 0, ]; vld <- w1[w1$val == 1, ]
+fit.dev <- glm(fml, family = binomial, data = dev)
+vld$pred <- predict(fit.dev, vld, type = "response")
+roc_dev <- roc(dev$chd69, fitted(fit.dev), quiet = TRUE)
+roc_val <- roc(vld$chd69, vld$pred, quiet = TRUE)
+fit.all <- glm(fml, family = binomial, data = w1)
+roc_all <- roc(w1$chd69, fitted(fit.all), quiet = TRUE)
+
+# §3 10-fold cross-validation
+set.seed(1001)
+fold <- integer(n1)
+for (y in 0:1) { i <- which(w1$chd69 == y); fold[i] <- sample(rep(1:10, length.out = length(i))) }
+cvp <- numeric(n1); fold_auc <- numeric(10)
+for (k in 1:10) {
+  f <- glm(fml, family = binomial, data = w1[fold != k, ])
+  cvp[fold == k] <- predict(f, w1[fold == k, ], type = "response")
+  fold_auc[k] <- auc(roc(w1$chd69[fold == k], cvp[fold == k], quiet = TRUE))
+}
+roc_cv <- roc(w1$chd69, cvp, quiet = TRUE)
+
+# §3 bootstrap optimism
+dd <- datadist(w1); options(datadist = "dd")
+L <- lrm(fml, data = w1, x = TRUE, y = TRUE)
+set.seed(1001); vb <- validate(L, B = 200)
+auc_boot <- 0.5 + vb["Dxy", "index.corrected"] / 2
+
+# §4 calibration in the validation half
+vld$lp <- qlogis(vld$pred)
+cal_large <- coef(glm(chd69 ~ offset(lp), family = binomial, data = vld))[1]
+cal_slope <- coef(glm(chd69 ~ lp, family = binomial, data = vld))[2]
+vld$g <- cut(vld$pred, quantile(vld$pred, 0:10 / 10), include.lowest = TRUE)
+calg <- do.call(rbind, lapply(split(vld, vld$g), function(d) {
+  o <- mean(d$chd69); data.frame(pred = mean(d$pred), obs = o, n = nrow(d),
+    lo = max(0, o - 1.96 * sqrt(o * (1 - o) / nrow(d))), hi = o + 1.96 * sqrt(o * (1 - o) / nrow(d)))
+}))
+
+# optimism explorer data
+sim_json <- paste(readLines("optimism-sim.json", warn = FALSE), collapse = "")
+```
+
+<!-- The interactive picture at the top of the web page. The drawing is START[12] in design/;
+     the text and the alternative text for screen readers are here. Not in the PDF. -->
+::: {.opening-picture alt="Sixty models, each drawn as a line from its AUC in its own data down to its AUC in new data. Almost every line falls." modes="100: 100 men | 300: 300 men | 1000: 1000 men"}
+60 studies, each building the same kind of CHD model. The left end of each line is the AUC on the [**data that built it**]{.cp}. The right end is the AUC in [**men it never saw**]{.co}.
+:::
+
+::::: {.week-plan .week-plan-text}
+
+:::: {.plan-objectives}
+## Learning objectives
+
+By the end of this week you should be able to:
+
+1. Explain the difference between models built to explain and models built to predict, using the bias–variance decomposition
+2. Describe the steps in developing and validating a clinical prediction model
+3. Explain optimism, and correct for it with split-sample validation, cross-validation or the bootstrap
+4. Draw and interpret a calibration plot, with the calibration intercept and slope
+5. Apply the model-building principles of the course to explanatory logistic regression
+
+::::
+
+:::: {.plan-activities}
+## This week's activities
+
+Work through these in order. Tick them off as you go.
+
+| | Activity | Where | Objectives |
+|-|----------|-------|:----------:|
+| ☐ | Watch the derivation: bias, variance and prediction error | [12.1](prediction-explanation.qmd) | 1 |
+| ☐ | Reading: Steyerberg and Vergouwe (2014) | [12.2](seven-steps.qmd) | 2, 3, 4 |
+| ☐ | Video 1: optimism and cross-validation | [12.3](optimism.qmd) | 3 |
+| ☐ | Try it: the optimism explorer | [12.3](optimism.qmd#try-optimism) | 3 |
+| ☐ | Video 2: calibration | [12.4](calibration.qmd) | 4 |
+| ☐ | Try it: propensity score matching (optional) | [12.5](explanation.qmd) | 5 |
+| ☐ | Practice in your browser | [12.6](exercises.qmd#practice-in-your-browser) | 3, 4 |
+| ☐ | Homework | [12.6](exercises.qmd#homework) | 3, 4 |
+| ☐ | Live tutorial and discussion | Canvas | All |
+
+::::
+
+:::::
+
+::: {.column-margin}
+"Book" in these notes means *Regression Methods in Biostatistics: Linear, Logistic, Survival, and Repeated Measures Models*, Vittinghoff et al., 2nd edition.
+:::
+
+*"Successful modeling of a complex data set is part science, part statistical methods, and part experience and common sense."* That is Hosmer, Lemeshow and Sturdivant (2013), in *Applied Logistic Regression*, and it applies to any model. Model building has attracted a lot of controversy and still does. This last week revisits Week 8 for logistic regression and adds the tools you need to build and validate a prediction model.
+
+::: {.content-visible when-format="html"}
+## The notes for this week {.unnumbered}
+
+::: {.subpage-list}
+1. [**12.1** Explanation or prediction?](prediction-explanation.qmd)
+2. [**12.2** How to build a prediction model](seven-steps.qmd)
+3. [**12.3** Optimism and internal validation](optimism.qmd)
+4. [**12.4** Calibration](calibration.qmd)
+5. [**12.5** Building models to explain](explanation.qmd)
+6. [**12.6** Exercises and homework](exercises.qmd)
+:::
+
+Start with 12.1 and use the **Next** link at the bottom of each page, or jump to a section from the menu on the left. The quick checks and the dataset pop-ups are on each section's page. The PDF above has all 6 sections in one document.
+
+```{=html}
+<script>
+// Old links to sections of the former single-page module (e.g. from Canvas)
+// go to the section's own page.
+(function () {
+  var moved = {"prediction-explanation": "prediction-explanation.html", "seven-steps": "seven-steps.html", "optimism": "optimism.html", "try-optimism": "optimism.html#try-optimism", "calibration": "calibration.html", "fig-cal": "calibration.html#fig-cal", "explanation": "explanation.html", "exercises": "exercises.html", "practice-in-your-browser": "exercises.html#practice-in-your-browser", "investigation": "exercises.html#homework", "homework": "exercises.html#homework", "practice-calibration": "exercises.html#homework"};
+  var h = location.hash.slice(1);
+  if (moved[h]) location.replace(moved[h]);
+})();
+</script>
+```
+:::
+
+<!-- The PDF (index.pdf) is the whole module in one document: -->
+::: {.content-visible when-format="typst"}
+## 12.1 Explanation or prediction? {#prediction-explanation}
+
+{{< include _prediction-explanation.qmd >}}
+
+## 12.2 How to build a prediction model {#seven-steps}
+
+{{< include _seven-steps.qmd >}}
+
+## 12.3 Optimism and internal validation {#optimism}
+
+{{< include _optimism.qmd >}}
+
+## 12.4 Calibration {#calibration}
+
+{{< include _calibration.qmd >}}
+
+## 12.5 Building models to explain {#explanation}
+
+{{< include _explanation.qmd >}}
+
+## 12.6 Exercises and homework {#exercises}
+
+{{< include _exercises.qmd >}}
+
+```{r}
+#| echo: false
+#| results: asis
+# PDF appendix: quick-check answers and the data dictionaries
+dataset_modals()
+```
+:::

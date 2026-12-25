@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>4.1 Confounding | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="4" data-page="confounding">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="confounding.html" class="on" aria-current="page">4.1 Confounding</a><a href="mlr.html">4.2 The model</a><a href="categorical.html">4.3 Categorical covariates</a><a href="lincom.html">4.4 Linear combinations</a><a href="checking.html">4.5 Checking assumptions</a><a href="exercises.html">4.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html" class="on"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="confounding"><div class="crumb"><a href="index.html">Module 4: Multiple linear regression</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/04-multiple-linear-regression/_confounding.qmd">Quarto source</a></div></div><div class="sh"><h2><small>4.1</small>Confounding</h2><div class="key"><p>A <strong>confounder</strong> is associated with both the exposure and the outcome, and is not on the causal path between them. Ignoring it mixes its effect into the estimated effect of the exposure. Adding it to the regression compares people with the <strong>same</strong> value of the confounder.</p></div></div><div class="row"><div class="tx"><p>Until now each model had one covariate. Most real questions involve more. The main reason in health research is <strong>confounding</strong>: a comparison between exposed and unexposed people is distorted when the groups also differ in some other factor that affects the outcome.</p></div></div><div class="row blk solo"><h3 id="video-confounding">Video: Confounding</h3><div class="stackd"><figure class="vid"><iframe src="https://sydney.instructuremedia.com/embed/cb97015d-c2ca-4cb1-a646-a2ffc9a5e485" title="Week 4 video 1: confounding" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Week 4 video 1: confounding</strong><span>Lecture video</span></figcaption></figure></div></div><div class="row r2"><div class="tx stackd0"><h3 id="example-does-exercise-lower-glucose">Example: does exercise lower glucose?</h3><p>In the 2032 women without diabetes in <button class="chip" data-dlg="ds-hersdata">hersdata.csv</button>, those who exercised at least three times a week had a mean fasting glucose 1.7 mg/dL lower than those who didn’t (95% CI 0.8 to 2.6 mg/dL lower). But women who exercise also differ in other ways. On average they had a lower BMI (26.7 vs 28.4 kg/m²), and BMI is strongly associated with glucose. Part of the crude difference may be a BMI difference in disguise.</p></div><div class="stackd"><figure class="fig" id="fig-confounding"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Scatterplot of glucose against BMI with blue points for no exercise and orange for exercise. Two parallel rising lines, orange slightly below blue. At the right edge two diamonds show the group means, further apart than the lines." height="1380" loading="lazy" src="confounding_files/figure-html/fig-confounding-1.png" width="2100"/></button></div><figcaption><strong>Figure 4.1</strong> Glucose against BMI in women without diabetes, by exercise. The lines are the fitted model <code>glucose ~ exercise + BMI</code>: two parallel lines, because the model assumes the same BMI slope in both groups. The vertical gap between them is the exercise difference <strong>at the same BMI</strong> (adjusted). The diamonds at the right are the crude group means; they differ by more, because the women who exercise also sit further to the left (lower BMI).</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">cf &lt;- coef(fit_bmi)
+d &lt;- subset(hers_nd, !is.na(BMI) &amp; !is.na(glucose))
+mg &lt;- tapply(d$glucose, d$exercise, mean)
+ggplot(d, aes(BMI, glucose, colour = exercise)) +
+  geom_point(alpha = 0.25, size = 1.2) +
+  geom_abline(intercept = cf[1], slope = cf[3], colour = rm1_blue, linewidth = 1.3) +
+  geom_abline(intercept = cf[1] + cf[2], slope = cf[3], colour = rm1_orange, linewidth = 1.3) +
+  annotate("point", x = 51.5, y = mg[["no"]], shape = 23, size = 4.5, fill = rm1_blue, colour = "white") +
+  annotate("point", x = 51.5, y = mg[["yes"]], shape = 23, size = 4.5, fill = rm1_orange, colour = "white") +
+  annotate("text", x = 51.5, y = 113, label = "crude\nmeans", size = 3.4, colour = "grey30") +
+  scale_colour_manual(values = c(no = rm1_blue, yes = rm1_orange), labels = c("No exercise", "Exercise"), name = NULL) +
+  coord_cartesian(xlim = c(16, 53), ylim = c(70, 125)) +
+  labs(x = expression("BMI (kg/m"^2*")"), y = "Fasting glucose (mg/dL)") +
+  theme(legend.position = "top")</pre></details></figure></div></div><div class="row r2"><div class="tx stackd0"><p>After adjusting for age, alcohol use and BMI, the difference shrinks to 1.0 mg/dL (95% CI 0.1 to 1.8 mg/dL lower): about 44% smaller than the crude difference. Some of the crude association was due to confounding, mainly by BMI. Some remains after adjustment. These are the book’s Tables 4.1 and 4.2.</p><p>Adjustment can only deal with confounders that were measured, and measured well. And a variable that lies on the causal path (exercise → lower weight → lower glucose) is a <strong>mediator</strong>, not a confounder: adjusting for it removes part of the effect you are trying to estimate. Whether BMI here is a confounder, a mediator or both is a question about the science, not the data. Your epidemiology unit covers this in more depth.</p><div class="say"><b>How to say it</b><p><b>Write</b><span>At the same age, alcohol use and BMI, women who exercised had a mean glucose 1.0 mg/dL lower (95% CI 0.1 to 1.8).</span></p><p class=no><b>Not</b><span>Exercise lowers glucose by 1.0 mg/dL.</span></p></div></div><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/confounding.jpg" src="../../videos/confounding.mp4"><track kind="captions" src="../../videos/confounding.vtt" srclang="en" label="English" default></video><figcaption><strong>The same comparison, at the same BMI</strong><span>30 seconds</span></figcaption></figure></div></div><div class="row"><div class="try" id="try-confounding"><header>Try it: confounding explorer</header><div class="in"><div class="intro"><p>Each dot is a person. The confounder <span class="math inline">\(Z\)</span> affects who is exposed (orange) and the outcome <span class="math inline">\(Y\)</span>. The two parallel lines are the regression of <span class="math inline">\(Y\)</span> on <span class="math inline">\(X\)</span> and <span class="math inline">\(Z\)</span>: the green bracket between them is the <strong>adjusted</strong> estimate. The dashed lines and the bars at the right are the crude group means: the red bracket is the <strong>crude</strong> difference. The scale under the plot puts the true effect (ring), the adjusted and the crude estimates side by side; the red arrow is the bias from confounding.</p></div><div class="embed"><div aria-label="Confounding explorer" class="cw" role="group">
+<svg aria-label="Outcome against the confounder, coloured by exposure, with two parallel fitted lines, and a scale comparing the true, crude and adjusted effects" role="img" viewbox="0 0 640 420"></svg>
+<div class="cw-legend"><span><i style="background:#0072B2"></i>Not exposed (X = 0)</span><span><i style="background:#D55E00"></i>Exposed (X = 1)</span></div>
+<div class="cw-ctl">
+<label>Z → X: how much Z changes who is exposed <span data-show="zx"></span><input data-c="zx" max="5" min="-5" step="0.1" type="range" value="3"/></label>
+<label>Z → Y: effect of Z on the outcome <span data-show="zy"></span><input data-c="zy" max="5" min="-5" step="0.1" type="range" value="4"/></label>
+<label>X → Y: true effect of the exposure <span data-show="bx"></span><input data-c="bx" max="3" min="-3" step="0.1" type="range" value="0"/></label>
+</div>
+<div class="cw-out" data-c="out"></div>
+<div class="cw-btns">Presets:
+    <button data-preset='{"zx":3,"zy":4,"bx":0}' type="button">An effect out of nothing</button>
+<button data-preset='{"zx":3,"zy":-4,"bx":2}' type="button">A real effect hidden</button>
+<button data-preset='{"zx":0,"zy":4,"bx":2}' type="button">Z unrelated to X</button>
+<button data-preset='{"zx":3,"zy":0,"bx":2}' type="button">Z unrelated to Y</button>
+</div>
+</div><script src="../../assets/mlr-widgets.js"></script><p>Things to try:</p><ul>
+<li><strong>An effect out of nothing.</strong> The exposure does nothing (true effect 0), but people with high <span class="math inline">\(Z\)</span> are more often exposed and have higher <span class="math inline">\(Y\)</span>. The crude difference is about 6; the adjusted estimate is close to 0.</li>
+<li><strong>A real effect hidden.</strong> Now <span class="math inline">\(Z\)</span> lowers <span class="math inline">\(Y\)</span>. The exposure truly raises <span class="math inline">\(Y\)</span> by 2, yet the exposed group has the <em>lower</em> mean: the crude difference has the wrong sign. Adjusting for <span class="math inline">\(Z\)</span> recovers the effect of 2.</li>
+<li>Set either arrow from <span class="math inline">\(Z\)</span> to 0. The crude and adjusted estimates agree: a variable must be related to <strong>both</strong> exposure and outcome to confound.</li>
+</ul></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>For a variable to confound the association between an exposure and an outcome, it must be…</p><label data-ok="0" data-k="1"><input type="radio" name="q4-1" value="1"><span>associated with the outcome only</span></label><label data-ok="1" data-k="2"><input type="radio" name="q4-1" value="2"><span>associated with both the exposure and the outcome, and not on the causal path between them</span></label><label data-ok="0" data-k="3"><input type="radio" name="q4-1" value="3"><span>strongly associated with the exposure, whatever its link with the outcome</span></label><template><span data-k="1">If it is unrelated to the exposure, the exposed and unexposed groups don’t differ in it, so it can’t distort the comparison.</span><span data-k="2">That is the definition. In the explorer, setting either arrow from <span class="math inline">\(Z\)</span> to 0 makes the crude and adjusted estimates agree.</span><span data-k="3">A variable unrelated to the outcome can’t distort the exposure-outcome association.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Suppose exercise lowers glucose only by lowering weight (exercise → BMI → glucose). What does adjusting for BMI do to the exercise coefficient?</p><label data-ok="0" data-k="1"><input type="radio" name="q4-2" value="1"><span>It removes confounding and gives the total effect of exercise</span></label><label data-ok="1" data-k="2"><input type="radio" name="q4-2" value="2"><span>It removes the part of the effect that goes through BMI, which is the effect you wanted</span></label><label data-ok="0" data-k="3"><input type="radio" name="q4-2" value="3"><span>Nothing: adjustment can only reduce bias</span></label><template><span data-k="1">BMI would be a mediator here, not a confounder.</span><span data-k="2">Adjusting for a mediator blocks the path you are trying to estimate, so the coefficient moves towards 0.</span><span data-k="3">Adjusting for the wrong variable can introduce bias, as here.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="index.html"><small>Previous</small>Module 4: Multiple linear regression</a><a class="nt" href="mlr.html"><small>Next</small>4.2 The multiple linear regression model</a></nav></section><dialog class="pop" id="ds-hersdata"><header><strong>HERS — Heart and Estrogen/progestin Replacement Study (full cohort)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hersdata.csv</code>, <code>hersdata.dta</code>, <code>hersdata.xls</code> (same data, three formats)<br/>
+<strong>Dimensions:</strong> 2763 rows × 37 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Baseline data from the Heart and Estrogen/progestin Replacement Study (HERS), a
+randomized, double-blind, placebo-controlled secondary-prevention trial testing
+whether hormone therapy (estrogen + progestin) reduces coronary heart disease
+events in postmenopausal women who already had CHD. This is the dataset used
+throughout Vittinghoff, Glidden, Shiboski &amp; McCulloch, <em>Regression Methods in
+Biostatistics</em>, and is one of the most widely used teaching datasets for linear
+and logistic regression. See also <code>hers_subset.md</code> (a 276-row random subsample)
+and <code>hers_small.md</code> (a 10-row toy subset).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>0 = placebo, 1 = hormone therapy</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age in years</td>
+<td>numeric, 44–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>1 = White, 2 = African American, 3 = Other</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercise ≥3 times/week</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Comparative physical activity</td>
+<td>1 = much less active … 5 = much more active</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>1 = poor … 5 = excellent</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor/fair self-reported health</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious conditions (self-report)</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Anti-hypertensive medication use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Statin use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Oral diabetes medication (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Insulin use (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 37.5–132</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 15.2–54.1</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist/hip ratio</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist at year 1 (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist/hip ratio at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age/10)</td>
+<td>numeric, 4.4–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables suffixed <code>1</code> are the same measurement repeated at the year-1 follow-up visit.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

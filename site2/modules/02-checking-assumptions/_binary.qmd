@@ -1,0 +1,132 @@
+<!-- Section 2.3 of Module 2: Checking assumptions (was 3.1 until Dec 2026). Included by binary.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Module 1 (1.5) showed that with a covariate coded 0 and 1, the intercept $\hat\beta_0$ is the mean of the group coded 0 and the slope $\hat\beta_1$ is the difference in means. Now that we have the assumptions from 2.1, we can see what the rest of the output means: the regression gives the **same standard error, 95% CI and $p$-value as the two-sample $t$-test that assumes equal variances**. The reason is that the regression's assumptions, applied to two groups, *are* that $t$-test's assumptions.
+:::
+
+In [1.5](../01-simple-linear-regression/binary.qmd) we fitted SBP on diabetes and read off the two group means. That part was arithmetic and needed no assumptions. The standard error, confidence interval and $p$-value are a different matter: they are only valid when the assumptions of [2.1](assumptions.qmd) hold. This section looks at those assumptions when the covariate is binary, and at why they make the regression match a familiar test.
+
+### Video: Binary covariates
+
+{{< video https://www.youtube.com/embed/BENjkcPL5uo title="Binary covariates in linear regression" aspect-ratio="16x9" >}}
+
+### The assumptions with two groups
+
+With a 0/1 covariate, each of the four assumptions from 2.1 becomes a statement about the two groups:
+
+| Regression assumption (2.1) | With a 0/1 covariate it means | Two-sample $t$-test (equal variances) |
+|---|---|---|
+| Linearity | Nothing: any two group means can be joined by a straight line | (no equivalent needed) |
+| Independence | The women are independent of each other | Independent observations |
+| Equal variance: one $\sigma^2$ for everyone | Same spread of $Y$ in both groups | Equal variances in the two groups |
+| Normality of the errors | $Y$ roughly normal *within each group* | Normal outcome in each group |
+
+The last three rows match line by line. That is why the two analyses agree.
+
+::::: {.activity .try-it .column-page-right}
+### Try it: regression and the $t$-test side by side {#try-ttest}
+
+This simulates the SBP of women with and without diabetes and analyses the same data twice: as a regression on the 0/1 diabetes indicator and as a two-sample $t$-test. Numbers that match have the same colour. Move the sliders, or press **New sample** for fresh data from the same population.
+
+{{< include _ttest-widget.qmd >}}
+
+Things to try:
+
+1. Compare the slope for `diabetesyes` with the difference in means from the $t$-test. Why does one have the opposite sign? (R's `t.test()` subtracts the second group from the first.)
+2. Check that the standard error, $t$ value (apart from its sign), degrees of freedom, $p$-value and 95% CI agree in every sample.
+3. Move the SD in the diabetes group well away from 19. The regression and the $t$-test still agree with each other, even though the equal-variance assumption they share is now wrong. Which assumption from the table above is now broken, and what does that mean for the standard error both of them report?
+4. Set the true difference to 0 and press **New sample** several times. How often is $p < 0.05$?
+:::::
+
+### Example: blood pressure and diabetes, again
+
+We fit the same regression as in 1.5, the SBP of the women in `r dataset("hers_subset")` on diabetes, and this time also run the two-sample $t$-test.
+
+::: {.panel-tabset group="language"}
+## R
+
+```{r}
+#| code-fold: false
+#| collapse: true
+# Read the data straight from the course data repository
+hers_subset <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+# Mean, SD and number of women in each group (the SDs matter now)
+tapply(hers_subset$SBP, hers_subset$diabetes, mean)
+tapply(hers_subset$SBP, hers_subset$diabetes, sd)
+table(hers_subset$diabetes)
+
+# Regression of SBP on diabetes. diabetes is text ("no"/"yes"), so R
+# creates the 0/1 indicator diabetesyes itself, with "no" as the reference
+lm.dm <- lm(SBP ~ diabetes, data = hers_subset)
+summary(lm.dm)
+confint(lm.dm)
+
+# The same comparison as a two-sample t-test assuming equal variances
+t.test(SBP ~ diabetes, data = hers_subset, var.equal = TRUE)
+```
+
+## Stata
+
+```{stata}
+*| collectcode: true
+*| collapse: true
+* Read the data straight from the course data repository
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+* Mean, SD and number of women in each group
+* (diabetes is coded 0 = no, 1 = yes)
+tabstat SBP, by(diabetes) statistics(mean sd n)
+
+* Regression of SBP on diabetes. i. tells Stata that diabetes is
+* categorical; the lowest value (0 = no) is the reference group
+regress SBP i.diabetes
+
+* The same comparison as a two-sample t-test assuming equal variances
+ttest SBP, by(diabetes)
+```
+:::
+
+As in 1.5, $\hat\beta_0 = `r num(b_dm[1], 0)`$ mmHg is the mean SBP of the women without diabetes and $\hat\beta_1 = `r num(b_dm[2], 1)`$ mmHg is the difference in means (95% CI `r num(ci_dm[2, 1], 1)` to `r num(ci_dm[2, 2], 1)` mmHg, `r p_is(p_dm)`).
+
+### Same answer as the t-test
+
+The `t.test` (or `ttest`) output gives the same difference, the same 95% CI and the same $p$-value as the regression, and $t = `r sprintf("%.2f", summary(fit_dm)$coefficients[2, 3])`$ (the sign depends only on which group is subtracted from which). This is no coincidence. Regression assumes one error variance $\sigma^2$ for everyone, so its standard error for $\hat\beta_1$ is $\hat\sigma\sqrt{1/n_0 + 1/n_1}$, where $\hat\sigma$ is the residual standard deviation: the pooled SD of the two groups. That is exactly the standard error of the pooled two-sample $t$-test, with the same $n - 2$ degrees of freedom.
+
+### Checking the assumptions with a binary covariate
+
+The tools from 2.1 and 2.2 still work, and some become simpler:
+
+- **Equal variance**: compare the group standard deviations or box plots (as in this module's homework). A residual vs fitted plot is just two vertical strips, one per group, and they should have about the same height. When the spreads differ a lot, the CI and $p$-value from the regression (and from the equal-variance $t$-test) can be misleading; [2.4](transformations.qmd) and [2.5](other-remedies.qmd) cover what to do.
+- **Normality**: a normal quantile plot of the residuals checks normality within the groups, since each residual is a woman's SBP minus her group's mean.
+- **Independence** comes from the design, as always. Two measurements on the same woman (before and after, say) would need a paired analysis instead.
+- **Linearity** needs no check.
+
+### Coding
+
+How the 0/1 coding affects the coefficients (which group is the reference, what happens with codes 1 and 2) is in [1.5](../01-simple-linear-regression/binary.qmd). The $t$-test comparison does not depend on it: swapping the reference group only flips the sign of $\hat\beta_1$ and $t$.
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q2 <- c("A curved pattern in the residuals",
+        answer = "Two vertical strips of residuals with clearly different heights",
+        "Two vertical strips centred at different heights")
+why2 <- c("With only two values of $x$ there is nothing to curve: linearity holds automatically.",
+          "Each strip is one group's residuals. Different spreads mean different variances, so the pooled SE (and the equal-variance $t$-test) is not appropriate.",
+          "Residuals are centred at zero in both groups by construction, because each group's fitted value is its own mean.")
+cat("**6.** In a residual vs fitted plot for a regression on a 0/1 covariate, what would suggest the equal-variance assumption fails?", quiz_mcq(q2, why2))
+
+q3 <- c("A $t$-test that allows a different variance in each group",
+        answer = "The two-sample $t$-test that assumes equal variances",
+        "A paired $t$-test")
+why3 <- c("Regression assumes one $\\sigma^2$ for all observations, so its standard error is the pooled one, not one built from two separate variances.",
+          "Linear regression assumes one error variance for everyone, so its standard error is $\\hat\\sigma\\sqrt{1/n_1 + 1/n_0}$ with the pooled $\\hat\\sigma$: exactly the equal-variance $t$-test.",
+          "A paired test is for two measurements on the same person. Here each woman is in only one group.")
+cat("\n\n**7.** A regression with a single binary covariate gives the same $p$-value as:", quiz_mcq(q3, why3))
+```
+:::::

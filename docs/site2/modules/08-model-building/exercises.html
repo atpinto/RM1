@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>8.7 Exercises and homework | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="8" data-page="exercises">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="nested.html">8.1 Comparing models</a><a href="aic-bic.html">8.2 R², AIC and BIC</a><a href="overfitting.html">8.3 Overfitting</a><a href="prediction.html">8.4 Prediction</a><a href="exposure.html">8.5 One exposure</a><a href="several.html">8.6 Several predictors</a><a href="exercises.html" class="on" aria-current="page">8.7 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html" class="on"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="exercises"><div class="crumb"><a href="index.html">Module 8: Model building</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/08-model-building/_exercises.qmd">Quarto source</a></div></div><div class="sh"><h2><small>8.7</small>Exercises and homework</h2><div class="key"><p>Start with the short practice exercises, which run in your browser and check your answers. Then do the homework in R or Stata. Solutions are released at the end of the week.</p></div></div><div class="row"><div class="tx"><h3 id="practice-in-your-browser">Practice in your browser</h3><p>These exercises run R in your browser, so you don’t need anything installed. Edit the code and press <strong>Run Code</strong> to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.</p><p>The triceps data are loaded as <code>triceps</code> (<code>age</code>, <code>thick</code>, <code>logthick</code>), and the <code>rms</code> package is loaded so that <code>rcs()</code> works inside <code>lm()</code>.</p></div></div><div class="row r2"><div class="ex" data-ex="ex1"><h3>Adjusted R-squared by hand</h3><p>For the straight-line model <code>logthick ~ age</code>, compute the adjusted <span class="math inline">\(R^2\)</span> from its formula, <span class="math inline">\(1 - \dfrac{\text{RSS}/(n - p)}{\text{TSS}/(n - 1)}\)</span>, where <span class="math inline">\(p = 2\)</span> (intercept and slope).</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" aria-label="R code: Adjusted R-squared by hand">fit &lt;- lm(logthick ~ age, data = triceps)
+n &lt;- nrow(triceps)
+rss &lt;- sum(residuals(fit)^2)
+tss &lt;- sum((triceps$logthick - mean(triceps$logthick))^2)
+1 - (rss / (n - ______)) / (tss / (n - 1))</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">p = 2 coefficients, so the residual degrees of freedom are n - 2</template><template class="s"><pre class="sol">fit &lt;- lm(logthick ~ age, data = triceps)
+n &lt;- nrow(triceps)
+rss &lt;- sum(residuals(fit)^2)
+tss &lt;- sum((triceps$logthick - mean(triceps$logthick))^2)
+1 - (rss / (n - 2)) / (tss / (n - 1))</pre></template></div><div class="ex" data-ex="ex2"><h3>AIC by hand</h3><p>R’s <code>AIC()</code> for a linear regression is <span class="math inline">\(n\log(\text{RSS}/n) + n(\log 2\pi + 1) + 2k\)</span>, where <span class="math inline">\(k\)</span> counts the coefficients <strong>and</strong> <span class="math inline">\(\sigma\)</span>. Compute it for the straight-line model.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="5" aria-label="R code: AIC by hand">fit &lt;- lm(logthick ~ age, data = triceps)
+n &lt;- nrow(triceps)
+rss &lt;- sum(residuals(fit)^2)
+k &lt;- ______
+n * log(rss / n) + n * (log(2 * pi) + 1) + 2 * k</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">2 coefficients (intercept and slope) + sigma = 3 parameters</template><template class="s"><pre class="sol">fit &lt;- lm(logthick ~ age, data = triceps)
+n &lt;- nrow(triceps)
+rss &lt;- sum(residuals(fit)^2)
+k &lt;- 3
+n * log(rss / n) + n * (log(2 * pi) + 1) + 2 * k</pre></template></div><div class="ex" data-ex="ex3"><h3>How many knots?</h3><p>Compute BIC for splines with 3, 4, 5 and 6 knots and return the four values as a vector. Which number of knots does BIC prefer?</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="4" aria-label="R code: How many knots?">sapply(3:6, function(k) {
+  fit &lt;- lm(logthick ~ rcs(age, k), data = triceps)
+  ______(fit)
+})</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">BIC(fit) gives the Bayesian information criterion</template><template class="s"><pre class="sol">sapply(3:6, function(k) {
+  fit &lt;- lm(logthick ~ rcs(age, k), data = triceps)
+  BIC(fit)
+})</pre></template></div></div><div class="row"><div class="tx"><h3 id="homework">Homework: how many knots?</h3><p><span id="independent-exercise"></span></p><p>In Week 7 you modelled HDL as a non-linear function of BMI in <button class="chip" data-dlg="ds-hersdata">hersdata.csv</button>, adjusted for age, nonwhite, smoking and drinkany.</p><ol type="1">
+<li>Using the women with complete data on these variables, fit models with BMI as: a straight line; a quadratic; restricted cubic splines with 3, 4, 5 and 6 knots at the default locations; and 4 categories (cut at 25, 30 and 35 kg/m², the usual WHO categories).</li>
+<li>For each model, report the number of coefficients, <span class="math inline">\(R^2\)</span>, adjusted <span class="math inline">\(R^2\)</span>, AIC and BIC.</li>
+<li>Which pairs of models could you compare with an <span class="math inline">\(F\)</span>-test? Do one such test.</li>
+<li>Which model would you choose, and why? Plot the fitted curves of your top two models together. Do they tell a different story?</li>
+</ol></div></div><div class="row hd"><h3 id="summary">Summary</h3></div><div class="row"><div class="keys"><h3>This week’s key concepts</h3><ol type="1">
+<li><span class="math inline">\(F\)</span>-tests and likelihood ratio tests compare nested models only.</li>
+<li><span class="math inline">\(R^2\)</span> always increases with more covariates, so it can’t choose between models of different sizes. Adjusted <span class="math inline">\(R^2\)</span> (higher is better), AIC and BIC (lower is better) penalise extra parameters; BIC penalises more and favours simpler models. AIC and BIC also compare non-nested models fitted to the same observations.</li>
+<li>Models judged on the data used to fit them are optimistic; the more complex the model, the more it overfits.</li>
+<li>How you build a model depends on its purpose: prediction (minimise error in new data), estimating one exposure’s effect (adjust for confounders chosen a priori, not mediators), or exploring several predictors (fit plausible candidates, report honestly).</li>
+<li>Don’t use automatic stepwise selection. Be able to justify the inclusion or exclusion of every covariate, using subject-matter knowledge as well as statistics.</li>
+</ol></div></div><div class="row"><div class="tx"><h3 id="live-tutorial-and-discussion">Live tutorial and discussion</h3><p>The live tutorial is your chance to ask your instructor questions about the course and learn about biostatistics in practice. Please attend when you can. If you can’t, the recording will be on Canvas.</p></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="several.html"><small>Previous</small>8.6 Understanding several predictors</a><a class="nt" href="../09-logistic-regression/index.html"><small>Next</small>Module 9: Logistic regression</a></nav></section><dialog class="pop" id="ds-hersdata"><header><strong>HERS — Heart and Estrogen/progestin Replacement Study (full cohort)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hersdata.csv</code>, <code>hersdata.dta</code>, <code>hersdata.xls</code> (same data, three formats)<br/>
+<strong>Dimensions:</strong> 2763 rows × 37 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Baseline data from the Heart and Estrogen/progestin Replacement Study (HERS), a
+randomized, double-blind, placebo-controlled secondary-prevention trial testing
+whether hormone therapy (estrogen + progestin) reduces coronary heart disease
+events in postmenopausal women who already had CHD. This is the dataset used
+throughout Vittinghoff, Glidden, Shiboski &amp; McCulloch, <em>Regression Methods in
+Biostatistics</em>, and is one of the most widely used teaching datasets for linear
+and logistic regression. See also <code>hers_subset.md</code> (a 276-row random subsample)
+and <code>hers_small.md</code> (a 10-row toy subset).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>0 = placebo, 1 = hormone therapy</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age in years</td>
+<td>numeric, 44–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>1 = White, 2 = African American, 3 = Other</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercise ≥3 times/week</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Comparative physical activity</td>
+<td>1 = much less active … 5 = much more active</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>1 = poor … 5 = excellent</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor/fair self-reported health</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious conditions (self-report)</td>
+<td>0/1</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Anti-hypertensive medication use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Statin use</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Oral diabetes medication (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Insulin use (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 37.5–132</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 15.2–54.1</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist/hip ratio</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist at year 1 (cm)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist/hip ratio at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dl)</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age/10)</td>
+<td>numeric, 4.4–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables suffixed <code>1</code> are the same measurement repeated at the year-1 follow-up visit.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": ["rms"], "live": "", "ex": {"ex1": {"setup": "library(rms)        # rcs() for restricted cubic splines (works inside lm())\n\ntriceps <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv\")", "check": "target <- summary(lm(logthick ~ age, data = triceps))$adj.r.squared\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-8) {\n  list(correct = TRUE, message = sprintf(\"Correct! %.4f, the same as summary(fit)$adj.r.squared.\", target))\n} else {\n  list(correct = FALSE, message = \"Divide the RSS by n - 2.\")\n}"}, "ex2": {"setup": "library(rms)        # rcs() for restricted cubic splines (works inside lm())\n\ntriceps <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv\")", "check": "target <- AIC(lm(logthick ~ age, data = triceps))\nif (is.numeric(.result) && length(.result) == 1 && abs(.result - target) < 1e-6) {\n  list(correct = TRUE, message = sprintf(\"Correct! %.1f, the same as AIC(fit).\", target))\n} else {\n  list(correct = FALSE, message = \"k is the number of coefficients plus 1 for sigma: k = 3.\")\n}"}, "ex3": {"setup": "library(rms)        # rcs() for restricted cubic splines (works inside lm())\n\ntriceps <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/triceps.csv\")", "check": "target <- sapply(3:6, function(k) BIC(lm(logthick ~ rcs(age, k), data = triceps)))\nif (is.numeric(.result) && length(.result) == 4 && max(abs(.result - target)) < 1e-6) {\n  list(correct = TRUE, message = sprintf(\"Correct! BIC is smallest with %d knots (%.1f). Four knots (%.1f) is close, and far better than 3.\", (3:6)[which.min(target)], min(target), target[2]))\n} else {\n  list(correct = FALSE, message = \"Replace the blank with BIC.\")\n}"}}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

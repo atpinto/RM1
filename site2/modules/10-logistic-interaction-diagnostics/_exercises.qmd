@@ -1,0 +1,166 @@
+<!-- Section 10.4 of Module 10: Logistic regression: interaction, prediction and diagnostics. Included by exercises.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser and check your answers. Then do the homework in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R in your browser, so you don't need anything installed. Edit the code and press **Run Code** to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.
+
+```{webr}
+#| setup: true
+#| exercise: [ex1, ex2, ex3]
+wcgs <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.csv")
+wcgs$bage_50 <- as.numeric(wcgs$age >= 50)
+# complete cases without the cholesterol outlier
+wcgs1 <- na.omit(wcgs[, c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "dibpat")])
+wcgs1 <- wcgs1[wcgs1$chol < 645, ]
+```
+
+The WCGS data are loaded as `wcgs`, with `bage_50` (1 = aged 50 or over). `wcgs1` holds the complete cases without the cholesterol outlier.
+
+#### Exercise 1: the OR for arcus in older men
+
+Fit the interaction model `chd69 ~ arcus * bage_50` and compute the odds ratio for arcus in men aged 50 or over, $e^{\beta_1 + \beta_3}$.
+
+```{webr}
+#| exercise: ex1
+fit <- glm(chd69 ~ arcus * bage_50, family = binomial, data = wcgs)
+b <- coef(fit)
+exp(b["arcus"] + b["______"])
+```
+
+::: {.hint exercise="ex1"}
+The interaction coefficient is called "arcus:bage_50"
+:::
+
+::: {.solution exercise="ex1"}
+```r
+fit <- glm(chd69 ~ arcus * bage_50, family = binomial, data = wcgs)
+b <- coef(fit)
+exp(b["arcus"] + b["arcus:bage_50"])
+```
+:::
+
+```{webr}
+#| exercise: ex1
+#| check: true
+b <- coef(glm(chd69 ~ arcus * bage_50, family = binomial, data = wcgs))
+target <- unname(exp(b["arcus"] + b["arcus:bage_50"]))
+if (is.numeric(.result) && length(.result) == 1 && abs(unname(.result) - target) < 1e-6) {
+  list(correct = TRUE, message = sprintf("Correct! OR = %.2f in men aged 50+, against %.2f in younger men: the interaction multiplies the OR by exp(beta3) = %.2f.", target, exp(b["arcus"]), exp(b["arcus:bage_50"])))
+} else {
+  list(correct = FALSE, message = "Add the interaction coefficient, arcus:bage_50, before exponentiating.")
+}
+```
+
+#### Exercise 2: a predicted probability with its CI
+
+For a man aged 40 with BMI 25, cholesterol 400, SBP 130, a non-smoker with type B behaviour, compute the predicted probability of CHD and its 95% CI. Return a vector of three numbers: estimate, lower, upper.
+
+```{webr}
+#| exercise: ex2
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+new <- data.frame(age = 40, bmi = 25, chol = 400, sbp = 130, smoke = 0, dibpat = 0)
+lp <- predict(fit, new, type = "link", se.fit = TRUE)
+ci <- lp$fit + c(0, -1.96, 1.96) * lp$se.fit
+______(ci)
+```
+
+::: {.hint exercise="ex2"}
+plogis() is the inverse logit: it turns log-odds into probabilities
+:::
+
+::: {.solution exercise="ex2"}
+```r
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+new <- data.frame(age = 40, bmi = 25, chol = 400, sbp = 130, smoke = 0, dibpat = 0)
+lp <- predict(fit, new, type = "link", se.fit = TRUE)
+ci <- lp$fit + c(0, -1.96, 1.96) * lp$se.fit
+plogis(ci)
+```
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+if (is.numeric(.result) && length(.result) == 3 && max(abs(.result - c(0.13305, 0.07876, 0.21600))) < 1e-4) {
+  list(correct = TRUE, message = "Correct! 0.133 (95% CI 0.079 to 0.216). Back-transforming the CI of the log-odds keeps it inside 0 and 1.")
+} else {
+  list(correct = FALSE, message = "Back-transform all three numbers with plogis().")
+}
+```
+
+#### Exercise 3: who is most influential?
+
+Fit the same model and find the `id` of the man with the largest Cook's distance.
+
+```{webr}
+#| exercise: ex3
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+cd <- ______(fit)
+wcgs1$id[which.max(cd)]
+```
+
+::: {.hint exercise="ex3"}
+cooks.distance(fit) works for glm fits too
+:::
+
+::: {.solution exercise="ex3"}
+```r
+fit <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+cd <- cooks.distance(fit)
+wcgs1$id[which.max(cd)]
+```
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+fit0 <- glm(chd69 ~ age + chol + sbp + bmi + smoke + dibpat, family = binomial, data = wcgs1)
+target <- wcgs1$id[which.max(cooks.distance(fit0))]
+if (is.numeric(.result) && length(.result) == 1 && .result == target) {
+  r <- wcgs1[wcgs1$id == target, ]
+  list(correct = TRUE, message = sprintf("Correct! Man %d: chd69 = %d, age %d, BMI %.1f, cholesterol %d, SBP %d. Check his record, then refit without him to see whether anything changes.", target, r$chd69, r$age, r$bmi, r$chol, r$sbp))
+} else {
+  list(correct = FALSE, message = "Use cooks.distance(fit).")
+}
+```
+
+### Homework {#homework}
+
+[]{#independent-exercises}<!-- old anchor, kept for existing links -->
+
+**Exercise 1: an interaction between age and arcus**
+
+Read Book section 5.2.4 (pp. 163–165). Using `r dataset("wcgs")`:
+
+1. Fit a logistic regression of `chd69` on `age`, `arcus` and their interaction, and reproduce the book's output.
+2. What is the association between age and CHD in men **without** arcus? Give the OR per year, its 95% CI and an interpretation.
+3. What is the association between age and CHD in men **with** arcus? Give the OR, its 95% CI and an interpretation. Is the interaction needed?
+4. How do you interpret the coefficient of `arcus` in this model? Is it a useful quantity? How could you make it more useful?
+
+**Exercise 2: predicted probabilities**
+
+Using the model `chd69 ~ age + chol + sbp + bmi + smoke + dibpat` from §2:
+
+1. Calculate the predicted probability of CHD, with its 95% CI, for a man aged 50 with BMI 27, cholesterol 200, SBP 150, who smokes and has type B behaviour.
+2. Plot the predicted probability of CHD against age (39 to 59) for this profile, with its 95% confidence band. (In R, predict on a grid of ages with `se.fit = TRUE`; in Stata, use `margins, at(age = (39(1)59) ...) predict(xb)` and `marginsplot`.)
+3. Draw the same plot for a non-smoker with the other characteristics unchanged, and show the two side by side.
+
+### Summary
+
+::: {.callout-tip}
+### This week's key concepts
+
+1. An interaction in logistic regression is a product term on the log-odds scale. It acts multiplicatively on odds ratios; report the OR in each subgroup with a CI from a linear combination.
+2. Predicted probabilities and their 95% CIs can be calculated for any covariate pattern: compute the CI on the log-odds scale and back-transform.
+3. Pearson and deviance residuals extend residuals to logistic regression, but they are not normally distributed, and large values are expected for events with small predicted probabilities.
+4. Leverage and Cook's distance (Pregibon's dbeta in Stata) identify influential observations. Check them for errors and refit without them to see whether the conclusions change.
+:::
+
+### Live tutorial and discussion
+
+The live tutorial is your chance to ask your instructor questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.

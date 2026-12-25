@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interaction in logistic regression · RM1 Module 10</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; interaction.or()&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#interaction">&larr; back to Module 10, §1</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* Interaction between two binary covariates in logistic regression: additive
+   on the log-odds scale, multiplicative on the odds ratio scale.
+   Numbers: WCGS, CHD by arcus and age 50+. */
+const STEPS = [
+  [ ["c", "> loading model: WCGS, x₁ = arcus, x₂ = age 50 or over ..."],
+    ["e", "logit p = β₀ + β₁x₁ + β₂x₂ + β₃x₁x₂"],
+    ["e", "β̂₀ = −2.883   β̂₁ = 0.648   β̂₂ = 0.893   β̂₃ = −0.592"],
+    ["c", "> goal: the odds ratio for arcus in each age group."] ],
+
+  [ ["h", "// STEP 1 · log-odds in the four groups"],
+    ["e", "age < 50, no arcus:    β₀                 = −2.883"],
+    ["e", "age < 50, arcus:       β₀ + β₁            = −2.235"],
+    ["e", "age ≥ 50, no arcus:    β₀ + β₂            = −1.990"],
+    ["e", "age ≥ 50, arcus:       β₀ + β₁ + β₂ + β₃  = −1.934"],
+    ["c", "// four groups, four parameters: the fitted probabilities equal the observed proportions"] ],
+
+  [ ["h", "// STEP 2 · the arcus effect within each age group (log-odds scale)"],
+    ["e", "age < 50:   (β₀ + β₁) − β₀                     = β₁"],
+    ["e", "age ≥ 50:   (β₀ + β₁ + β₂ + β₃) − (β₀ + β₂)    = β₁ + β₃"],
+    ["r", "β₃ = the difference between the two log ORs: additive on the log-odds scale", true] ],
+
+  [ ["h", "// STEP 3 · exponentiate"],
+    ["e", "OR(arcus | age < 50) = exp(β₁)       = exp(0.648)  = 1.91"],
+    ["e", "OR(arcus | age ≥ 50) = exp(β₁ + β₃)  = exp(0.056)  = 1.06"],
+    ["r", "exp(β₁ + β₃) = exp(β₁) × exp(β₃):   1.06 = 1.91 × 0.553", true],
+    ["c", "// the interaction multiplies the OR: effect modification is multiplicative on the OR scale"] ],
+
+  [ ["h", "// STEP 4 · a 95% CI for β₁ + β₃"],
+    ["e", "var(β̂₁ + β̂₃) = var(β̂₁) + var(β̂₃) + 2 cov(β̂₁, β̂₃)"],
+    ["c", "// the same linear combination idea as Weeks 4 and 6: lincom in Stata, glht in R"],
+    ["r", "OR(arcus | age ≥ 50) = 1.06,  95% CI 0.71 to 1.58", true] ],
+
+  [ ["h", "// STEP 5 · test of interaction"],
+    ["e", "H₀: β₃ = 0  ⇔  same OR for arcus in both age groups"],
+    ["e", "Wald z = −0.592 / 0.272 = −2.17,   p = 0.030"],
+    ["c", "// with a multi-category covariate, test all the product terms together with an LRT"] ],
+
+  [ ["c", ""],
+    ["c", "> derivation complete. add on the log-odds scale, multiply on the odds scale."] ]
+];
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>

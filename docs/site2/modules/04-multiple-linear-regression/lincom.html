@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>4.4 Linear combinations of coefficients | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="4" data-page="lincom">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="confounding.html">4.1 Confounding</a><a href="mlr.html">4.2 The model</a><a href="categorical.html">4.3 Categorical covariates</a><a href="lincom.html" class="on" aria-current="page">4.4 Linear combinations</a><a href="checking.html">4.5 Checking assumptions</a><a href="exercises.html">4.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html" class="on"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="lincom"><div class="crumb"><a href="index.html">Module 4: Multiple linear regression</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/04-multiple-linear-regression/_lincom.qmd">Quarto source</a></div></div><div class="sh"><h2><small>4.4</small>Linear combinations of coefficients</h2><div class="key"><p>Any comparison that can be written as a sum of coefficients times constants, <span class="math inline">\(a'\beta\)</span>, can be estimated with a standard error, confidence interval and <span class="math inline">\(p\)</span>-value: <code>lincom</code> in Stata, <code>glht()</code> in R.</p></div></div><div class="row rt"><div class="tx stackd0"><p>The model compares each activity category with the reference. Suppose we want to compare the much more active with the much less active. Since <span class="math inline">\(\beta_7 = \mu_{\text{MMA}} - \mu_{\text{ref}}\)</span> and <span class="math inline">\(\beta_4 = \mu_{\text{MLA}} - \mu_{\text{ref}}\)</span>, the reference mean cancels:</p><p><span class="math display">\[
+\beta_7 - \beta_4 = \mu_{\text{MMA}} - \mu_{\text{MLA}}.
+\]</span></p><p>The estimate is easy: <span class="math inline">\(-5.5 - (-3.1) = -2.4\)</span> mmHg. Its standard error is not <span class="math inline">\(\text{SE}(\hat\beta_7) + \text{SE}(\hat\beta_4)\)</span>; it needs the covariance between the two estimates (Week 5 shows why). Software does this for you.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">library(multcomp)                <i> # for glht()</i>
+
+<i># One row with one entry per coefficient, in the order of coef(lm.multiple):</i>
+<i># (Intercept) age BMI drinkany MLA SLA SMA MMA  -&gt;  -1 x MLA + 1 x MMA</i>
+names(coef(lm.multiple))
+<b>[1] "(Intercept)"                 "age"                        </b>
+<b>[3] "BMI"                         "drinkanyyes"                </b>
+<b>[5] "physactmuch less active"     "physactsomewhat less active"</b>
+<b>[7] "physactsomewhat more active" "physactmuch more active"</b>
+comparison &lt;- matrix(c(0, 0, 0, 0, -1, 0, 0, 1), nrow = 1)
+lincom &lt;- glht(lm.multiple, linfct = comparison)
+summary(lincom)                  <i> # estimate, SE and p-value</i>
+<b></b>
+<b>  Simultaneous Tests for General Linear Hypotheses</b>
+<b></b>
+<b>Fit: lm(formula = SBP ~ age + BMI + drinkany + physact, data = hers_subset)</b>
+<b></b>
+<b>Linear Hypotheses:</b>
+<b>       Estimate Std. Error t value Pr(&gt;|t|)</b>
+<b>1 == 0   -2.391      5.577  -0.429    0.668</b>
+<b>(Adjusted p values reported -- single-step method)</b>
+confint(lincom)                  <i> # 95% CI</i>
+<b></b>
+<b>  Simultaneous Confidence Intervals</b>
+<b></b>
+<b>Fit: lm(formula = SBP ~ age + BMI + drinkany + physact, data = hers_subset)</b>
+<b></b>
+<b>Quantile = 1.9689</b>
+<b>95% family-wise confidence level</b>
+<b> </b>
+<b></b>
+<b>Linear Hypotheses:</b>
+<b>       Estimate lwr      upr     </b>
+<b>1 == 0  -2.3914 -13.3720   8.5891</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">quietly regress SBP age BMI i.drinkany ib3.physact
+<i>* n.physact is the coefficient of category n: 5 = much more, 1 = much less active</i>
+lincom 5.physact - 1.physact
+<b> ( 1)  - 1.physact + 5.physact = 0</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>         SBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>         (1) |  -2.391424   5.577128    -0.43   0.668    -13.37198    8.589133</b>
+<b>------------------------------------------------------------------------------</b></pre></div></div></div></div><div class="row"><div class="tx"><p>Holding age, BMI and alcohol use constant, the much more active women had a mean SBP 2.4 mmHg lower than the much less active (95% CI from 13.4 mmHg lower to 8.6 mmHg higher, p = 0.67). The interval is wide and includes 0: no evidence of a difference. (Only 21 women were much less active and 35 much more active.)</p></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>Which combination gives the adjusted difference in mean SBP between the much more active and the <strong>somewhat more</strong> active?</p><label data-ok="0" data-k="1"><input type="radio" name="q4-7" value="1"><span><span class="math inline">\(\beta_6 + \beta_7\)</span></span></label><label data-ok="1" data-k="2"><input type="radio" name="q4-7" value="2"><span><span class="math inline">\(\beta_7 - \beta_6\)</span></span></label><label data-ok="0" data-k="3"><input type="radio" name="q4-7" value="3"><span><span class="math inline">\(\beta_7 - \beta_6 - \beta_0\)</span></span></label><template><span data-k="1">Adding them gives the sum of two differences from the reference, which isn’t a comparison of two groups.</span><span data-k="2"><span class="math inline">\(\beta_7 - \beta_6 = (\mu_{\text{MMA}} - \mu_{\text{ref}}) - (\mu_{\text{SMA}} - \mu_{\text{ref}}) = \mu_{\text{MMA}} - \mu_{\text{SMA}}\)</span>. In Stata: <code>lincom 5.physact - 4.physact</code>.</span><span data-k="3">The intercept is not involved: the reference mean cancels in the difference.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Using the estimates above, what is the estimated difference in mean SBP between the somewhat more active and the somewhat less active (somewhat more minus somewhat less)? Give one decimal place.</p><div class="num"><input type="text" inputmode="decimal" id="q4-8" aria-label="Your answer" data-a="1.5" data-t="0.06"><button class="btn">Check</button></div><template><span><span class="math inline">\(\hat\beta_6 - \hat\beta_5 = -0.1 - (-1.6) = 1.5\)</span> mmHg. To get its CI you would use <code>lincom 4.physact - 2.physact</code> or <code>glht</code>.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="categorical.html"><small>Previous</small>4.3 Categorical covariates with more than two categories</a><a class="nt" href="checking.html"><small>Next</small>4.5 Checking the assumptions</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

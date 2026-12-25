@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>4.2 The multiple linear regression model | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="4" data-page="mlr">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="confounding.html">4.1 Confounding</a><a href="mlr.html" class="on" aria-current="page">4.2 The model</a><a href="categorical.html">4.3 Categorical covariates</a><a href="lincom.html">4.4 Linear combinations</a><a href="checking.html">4.5 Checking assumptions</a><a href="exercises.html">4.6 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html" class="on"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="mlr"><div class="crumb"><a href="index.html">Module 4: Multiple linear regression</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/04-multiple-linear-regression/_mlr.qmd">Quarto source</a></div></div><div class="sh"><h2><small>4.2</small>The multiple linear regression model</h2><div class="key"><p>With several covariates, each slope is the difference in the mean outcome for a one-unit difference in that covariate, <strong>holding the other covariates constant</strong>. That “holding constant” is what adjusts for confounding.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="video-multiple-linear-regression">Video: Multiple linear regression</h3><div class="readb"><b>Reading</b><p>Book sections 4.1 to 4.2.1.1 (pp. 69–73) on confounding and its adjustment, and 4.2.2 to 4.2.3 (pp. 73–75) on the variance of the coefficients, confidence intervals and <span class="math inline">\(R^2\)</span>.</p><details><summary>About this reading</summary><p><strong>Sections 4.1 to 4.2.1.1 (pages 69–73).</strong> This reading supplements the two lectures by providing some examples of confounding, and how this is adjusted for in multiple linear regression.</p>
+<p><strong>Sections 4.2.2 to 4.2.3 (pages 73–75).</strong> This reading reinforces the content from Lecture 2 on the important output generated from multiple linear regressions, including the variance of regression coefficients, confidence intervals, and measures of goodness of fit with <span class="math inline">\(R^2\)</span>.</p></details></div></div><div class="stackd"><div class="lecv"><div data-l="r"><figure class="vid"><iframe src="https://sydney.instructuremedia.com/embed/c5e9e31a-9cad-47cc-8d3c-c69f2993ae15" title="Week 4 video 2: multiple linear regression in R" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Week 4 video 2: multiple linear regression in R</strong><span>Lecture video</span></figcaption></figure></div><div data-l="stata" hidden><figure class="vid"><iframe src="https://sydney.instructuremedia.com/embed/23c852e9-6f9c-4402-8a10-97a47b69dbc8" title="Week 4 video 2: multiple linear regression in Stata" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Week 4 video 2: multiple linear regression in Stata</strong><span>Lecture video</span></figcaption></figure></div></div></div></div><div class="row"><div class="tx txw"><p>The model with <span class="math inline">\(p\)</span> covariates is</p><p><span class="math display">\[
+Y_i = \beta_0 + \beta_1 x_{i1} + \beta_2 x_{i2} + \dots + \beta_p x_{ip} + \varepsilon_i, \qquad \varepsilon_i \sim N(0, \sigma^2),
+\]</span></p><p>with the same four assumptions as before (linearity, independence, equal variance, normality), now about the errors given <strong>all</strong> the covariates.</p><ul>
+<li><span class="math inline">\(\beta_0\)</span> is the mean outcome when every covariate equals 0 (meaningful only if 0 is a sensible value for all of them).</li>
+<li><span class="math inline">\(\beta_j\)</span> is the difference in the mean outcome for a one-unit difference in <span class="math inline">\(x_j\)</span>, <strong>when all the other covariates are held fixed</strong>. Each slope is an <em>adjusted</em> or <em>partial</em> effect.</li>
+</ul><p>The estimates come from least squares, as before. Week 5 shows how in matrix form.</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-sbp-age-bmi-alcohol-and-physical-activity">Example: SBP, age, BMI, alcohol and physical activity</h3><p>We return to SBP in <button class="chip" data-dlg="ds-hers-subset">hers_subset.csv</button> and add BMI, any alcohol use (<code>drinkany</code>) and physical activity (<code>physact</code>, 5 categories) to age:</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Read the data straight from the course data repository</i>
+hers_subset &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv")
+
+<i># physact is text. Put its categories in their natural order, with</i>
+<i># "about as active" first so that it is the reference group (as in Stata below)</i>
+hers_subset$physact &lt;- factor(hers_subset$physact,
+  levels = c("about as active", "much less active", "somewhat less active",
+             "somewhat more active", "much more active"))
+
+<i># Several covariates: separate them with +</i>
+lm.multiple &lt;- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+summary(lm.multiple)
+<b></b>
+<b>Call:</b>
+<b>lm(formula = SBP ~ age + BMI + drinkany + physact, data = hers_subset)</b>
+<b></b>
+<b>Residuals:</b>
+<b>    Min      1Q  Median      3Q     Max </b>
+<b>-53.190 -14.050  -2.257  13.858  61.159 </b>
+<b></b>
+<b>Coefficients:</b>
+<b>                            Estimate Std. Error t value Pr(&gt;|t|)    </b>
+<b>(Intercept)                 84.16584   14.86302   5.663 3.83e-08 ***</b>
+<b>age                          0.68075    0.19039   3.576 0.000415 ***</b>
+<b>BMI                          0.34596    0.22419   1.543 0.123979    </b>
+<b>drinkanyyes                 -3.71715    2.45377  -1.515 0.130984    </b>
+<b>physactmuch less active     -3.09206    4.86161  -0.636 0.525309    </b>
+<b>physactsomewhat less active -1.57486    3.73468  -0.422 0.673593    </b>
+<b>physactsomewhat more active -0.08198    3.00415  -0.027 0.978249    </b>
+<b>physactmuch more active     -5.48348    3.95433  -1.387 0.166685    </b>
+<b>---</b>
+<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b>
+<b></b>
+<b>Residual standard error: 19.78 on 268 degrees of freedom</b>
+<b>Multiple R-squared:  0.06628,    Adjusted R-squared:  0.04189 </b>
+<b>F-statistic: 2.718 on 7 and 268 DF,  p-value: 0.009724</b>
+confint(lm.multiple)
+<b>                                  2.5 %      97.5 %</b>
+<b>(Intercept)                  54.9027060 113.4289776</b>
+<b>age                           0.3058957   1.0555995</b>
+<b>BMI                          -0.0954443   0.7873636</b>
+<b>drinkanyyes                  -8.5482722   1.1139755</b>
+<b>physactmuch less active     -12.6638586   6.4797472</b>
+<b>physactsomewhat less active  -8.9278976   5.7781819</b>
+<b>physactsomewhat more active  -5.9967253   5.8327632</b>
+<b>physactmuch more active     -13.2689900   2.3020311</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Read the data straight from the course data repository</i>
+use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta", clear
+
+<i>* physact is coded 1 = much less active ... 5 = much more active.</i>
+<i>* i. makes it categorical; ib3. makes category 3 (about as active) the reference</i>
+codebook physact
+regress SBP age BMI i.drinkany ib3.physact
+<b>physact                                                comparative physical activity</b>
+<b>------------------------------------------------------------------------------------</b>
+<b></b>
+<b>                  Type: Numeric (byte)</b>
+<b>                 Label: physact</b>
+<b></b>
+<b>                 Range: [1,5]                         Units: 1</b>
+<b>         Unique values: 5                         Missing .: 0/276</b>
+<b></b>
+<b>            Tabulation: Freq.   Numeric  Label</b>
+<b>                           21         1  much less active</b>
+<b>                           42         2  somewhat less active</b>
+<b>                           91         3  about as active</b>
+<b>                           87         4  somewhat more active</b>
+<b>                           35         5  much more active</b>
+<b></b>
+<b></b>
+<b>      Source |       SS           df       MS      Number of obs   =       276</b>
+<b>-------------+----------------------------------   F(7, 268)       =      2.72</b>
+<b>       Model |  7440.99084         7  1062.99869   Prob &gt; F        =    0.0097</b>
+<b>    Residual |  104826.237       268  391.142677   R-squared       =    0.0663</b>
+<b>-------------+----------------------------------   Adj R-squared   =    0.0419</b>
+<b>       Total |  112267.228       275  408.244466   Root MSE        =    19.777</b>
+<b></b>
+<b>-----------------------------------------------------------------------------------</b>
+<b>              SBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</b>
+<b>------------------+----------------------------------------------------------------</b>
+<b>              age |   .6807476   .1903908     3.58   0.000     .3058957      1.0556</b>
+<b>              BMI |   .3459596   .2241932     1.54   0.124    -.0954443    .7873636</b>
+<b>                  |</b>
+<b>         drinkany |</b>
+<b>             yes  |  -3.717148   2.453773    -1.51   0.131    -8.548272    1.113975</b>
+<b>                  |</b>
+<b>          physact |</b>
+<b>much less active  |  -3.092056   4.861608    -0.64   0.525    -12.66386    6.479747</b>
+<b>somewhat less ..  |  -1.574858   3.734678    -0.42   0.674    -8.927898    5.778182</b>
+<b>somewhat more ..  |   -.081981   3.004154    -0.03   0.978    -5.996725    5.832763</b>
+<b>much more active  |  -5.483479   3.954334    -1.39   0.167    -13.26899    2.302031</b>
+<b>                  |</b>
+<b>            _cons |   84.16584   14.86302     5.66   0.000     54.90271     113.429</b>
+<b>-----------------------------------------------------------------------------------</b></pre></div></div></div></div><div class="row"><div class="tx"><p><strong>Interpretation.</strong> Holding BMI, alcohol use and physical activity constant, mean SBP was 0.68 mmHg higher for each additional year of age (95% CI 0.31 to 1.06 mmHg). On its own, age had a slope of 0.64 mmHg per year (Module 1), so adjusting for these factors changed the age estimate very little: they don’t confound the association between age and SBP much in this sample. Women who drank alcohol had a mean SBP 3.7 mmHg lower than those who didn’t, at the same age, BMI and activity level (95% CI -8.5 to 1.1 mmHg), with no clear evidence of a difference.</p><p><span class="math inline">\(R^2 = 0.07\)</span>: the model explains about 7% of the variation in SBP. <span class="math inline">\(R^2\)</span> never decreases when a covariate is added, even a useless one. The <strong>adjusted <span class="math inline">\(R^2\)</span></strong> (0.04 here) includes a penalty for the number of covariates. Neither tells you whether the model is right.</p></div></div><div class="row"><div class="tx"><h3 id="try-it-one-continuous-and-one-binary-covariate">Try it: one continuous and one binary covariate</h3><p>With one continuous covariate and one binary covariate (and no interaction), the model is two <strong>parallel lines</strong>, one for each group: the binary coefficient is the vertical gap between them and the continuous coefficient is their common slope. Change the correlation between the two covariates, the <span class="math inline">\(R^2\)</span> and the sample size, and watch the fitted lines.</p></div></div><div class="row"><iframe class="sim" src="https://atpinto.github.io/MultipleLinearRegression/cont_bin.html" title="One continuous and one binary covariate (interactive simulation)" loading="lazy" style="height:860px"></iframe></div><div class="row"><p class="sim-open"><a href="https://atpinto.github.io/MultipleLinearRegression/cont_bin.html" rel="noopener" target="_blank">Open the simulation full screen ↗</a></p></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>How do you interpret the age coefficient in the model above?</p><label data-ok="0" data-k="1"><input type="radio" name="q4-3" value="1"><span>Each woman’s SBP rises by 0.68 mmHg per year</span></label><label data-ok="1" data-k="2"><input type="radio" name="q4-3" value="2"><span>Among women with the same BMI, alcohol use and activity level, mean SBP is 0.68 mmHg higher per extra year of age</span></label><label data-ok="0" data-k="3"><input type="radio" name="q4-3" value="3"><span>Age explains 68% of the variation in SBP</span></label><template><span data-k="1">Each woman was measured once, so the model compares different women of different ages, not changes within a woman.</span><span data-k="2">That is the adjusted interpretation: the comparison holds the other covariates fixed. (The estimate is 0.68.)</span><span data-k="3">The proportion of variation explained is <span class="math inline">\(R^2\)</span>, 0.07 for the whole model.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Which of these could <strong>not</strong> confound the association between exercise and glucose?</p><label data-ok="0" data-k="1"><input type="radio" name="q4-4" value="1"><span>Smoking: smokers exercise less and smoking affects glucose</span></label><label data-ok="1" data-k="2"><input type="radio" name="q4-4" value="2"><span>Hair colour: unrelated to exercise, but suppose it was associated with glucose</span></label><label data-ok="0" data-k="3"><input type="radio" name="q4-4" value="3"><span>Age: older women exercise less and have higher glucose</span></label><template><span data-k="1">Smoking could be associated with both exercise and glucose, so it is a potential confounder.</span><span data-k="2">A confounder must be associated with the exposure as well as the outcome. A variable unrelated to exercise can’t distort the exercise comparison (try it in the explorer: set Z → X to 0).</span><span data-k="3">Age is associated with both, so it is a potential confounder. That is why it is in the book’s model.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="confounding.html"><small>Previous</small>4.1 Confounding</a><a class="nt" href="categorical.html"><small>Next</small>4.3 Categorical covariates with more than two categories</a></nav></section><dialog class="pop" id="ds-hers-subset"><header><strong>HERS — random 10% subsample (n=276)</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>hers_subset.csv</code>, <code>hers_subset.dta</code>, <code>hers_subset_old.csv</code>, <code>hers_subset_old.dta</code><br/>
+<strong>Dimensions:</strong> 276 rows × 37 variables (the <code>.csv</code> also has an unnamed first column holding the row number 1–276)</p>
+<h3 class="anchored">Description</h3>
+<p>This is a 10% random sample of HERS: 276 of the 2,763 women in the Heart and
+Estrogen/progestin Replacement Study. HERS was a randomised, double-blind, placebo-controlled
+trial of hormone therapy (estrogen plus progestin) for preventing further
+coronary heart disease events in postmenopausal women with established coronary
+disease. The full cohort is described in <code>hersdata.md</code>. The sample was drawn in
+Stata from <code>hersdata.dta</code> with <code>set seed 90896</code> followed by <code>sample 10</code>, so the
+same 276 women can be reproduced from the full data. It is used in
+<em>Regression Methods in Biostatistics</em> (Vittinghoff et al.) and in RM1 for
+examples where the full dataset would be unwieldy.</p>
+<p><code>hers_subset_old</code> is an earlier extract with the same women and values.</p>
+<p>In the <code>.csv</code>, categorical variables are stored as text labels (for example
+<code>HT</code> is <code>"placebo"</code> or <code>"hormone therapy"</code>, not 0/1), so compare against the
+label in R: <code>hers_subset$HT == "hormone therapy"</code>. The <code>.dta</code> stores the same
+variables as numeric codes with value labels attached. Missing values are <code>NA</code>
+in the <code>.csv</code>.</p>
+<h3 class="anchored">Data dictionary</h3>
+<p>Values below are as stored in <code>hers_subset.csv</code>. Ranges are the observed
+minimum and maximum in this sample.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values (in the .csv)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>HT</td>
+<td>Random assignment to hormone therapy</td>
+<td>"placebo", "hormone therapy"</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Age (years)</td>
+<td>numeric, 45–79</td>
+</tr>
+<tr>
+<td>raceth</td>
+<td>Race/ethnicity</td>
+<td>"White", "African American", "Other"</td>
+</tr>
+<tr>
+<td>nonwhite</td>
+<td>Non-white race/ethnicity</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>smoking</td>
+<td>Current smoker</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>drinkany</td>
+<td>Any current alcohol consumption</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>exercise</td>
+<td>Exercises at least 3 times a week</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>physact</td>
+<td>Physical activity compared with women the same age</td>
+<td>"much less active", "somewhat less active", "about as active", "somewhat more active", "much more active"</td>
+</tr>
+<tr>
+<td>globrat</td>
+<td>Self-reported overall health</td>
+<td>"poor", "fair", "good", "very good", "excellent" (1 missing)</td>
+</tr>
+<tr>
+<td>poorfair</td>
+<td>Poor or fair self-reported health</td>
+<td>"no", "yes" (1 missing)</td>
+</tr>
+<tr>
+<td>medcond</td>
+<td>Other serious medical conditions (self-report)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>htnmeds</td>
+<td>Takes antihypertensive medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>statins</td>
+<td>Takes a statin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>diabetes</td>
+<td>Diabetes</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>dmpills</td>
+<td>Takes oral diabetes medication</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>insulin</td>
+<td>Takes insulin</td>
+<td>"no", "yes"</td>
+</tr>
+<tr>
+<td>weight</td>
+<td>Weight (kg)</td>
+<td>numeric, 43–127</td>
+</tr>
+<tr>
+<td>BMI</td>
+<td>Body mass index (kg/m²)</td>
+<td>numeric, 18.0–46.5</td>
+</tr>
+<tr>
+<td>waist</td>
+<td>Waist circumference (cm)</td>
+<td>numeric, 59–139.7</td>
+</tr>
+<tr>
+<td>WHR</td>
+<td>Waist-to-hip ratio</td>
+<td>numeric, 0.63–1.14</td>
+</tr>
+<tr>
+<td>glucose</td>
+<td>Fasting glucose (mg/dL)</td>
+<td>numeric, 62–264</td>
+</tr>
+<tr>
+<td>weight1</td>
+<td>Weight at year 1 (kg)</td>
+<td>numeric, 43.1–116 (13 missing)</td>
+</tr>
+<tr>
+<td>BMI1</td>
+<td>BMI at year 1 (kg/m²)</td>
+<td>numeric, 18.1–45.0 (13 missing)</td>
+</tr>
+<tr>
+<td>waist1</td>
+<td>Waist circumference at year 1 (cm)</td>
+<td>numeric, 62–135.8 (13 missing)</td>
+</tr>
+<tr>
+<td>WHR1</td>
+<td>Waist-to-hip ratio at year 1</td>
+<td>numeric, 0.70–1.11 (13 missing)</td>
+</tr>
+<tr>
+<td>glucose1</td>
+<td>Fasting glucose at year 1 (mg/dL)</td>
+<td>numeric, 42–409 (13 missing)</td>
+</tr>
+<tr>
+<td>tchol</td>
+<td>Total cholesterol (mg/dL)</td>
+<td>numeric, 110–437</td>
+</tr>
+<tr>
+<td>LDL</td>
+<td>LDL cholesterol (mg/dL)</td>
+<td>numeric, 49.8–365.2 (1 missing)</td>
+</tr>
+<tr>
+<td>HDL</td>
+<td>HDL cholesterol (mg/dL)</td>
+<td>numeric, 26–119 (1 missing)</td>
+</tr>
+<tr>
+<td>TG</td>
+<td>Triglycerides (mg/dL)</td>
+<td>numeric, 40–332</td>
+</tr>
+<tr>
+<td>tchol1</td>
+<td>Total cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 92–411 (13 missing)</td>
+</tr>
+<tr>
+<td>LDL1</td>
+<td>LDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 34.6–237.6 (14 missing)</td>
+</tr>
+<tr>
+<td>HDL1</td>
+<td>HDL cholesterol at year 1 (mg/dL)</td>
+<td>numeric, 22–88 (14 missing)</td>
+</tr>
+<tr>
+<td>TG1</td>
+<td>Triglycerides at year 1 (mg/dL)</td>
+<td>numeric, 45–675 (13 missing)</td>
+</tr>
+<tr>
+<td>SBP</td>
+<td>Systolic blood pressure (mmHg)</td>
+<td>numeric, 87–198</td>
+</tr>
+<tr>
+<td>DBP</td>
+<td>Diastolic blood pressure (mmHg)</td>
+<td>numeric, 51–100</td>
+</tr>
+<tr>
+<td>age10</td>
+<td>Age in decades (age / 10)</td>
+<td>numeric, 4.5–7.9</td>
+</tr>
+</tbody>
+</table></div>
+<p>Variables ending in <code>1</code> are the same measurement repeated at the year-1
+follow-up visit; the 13–14 missing values are women without a year-1
+measurement.</p></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

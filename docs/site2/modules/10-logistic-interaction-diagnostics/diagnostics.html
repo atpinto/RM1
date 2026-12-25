@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>10.3 Residuals and diagnostics | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="10" data-page="diagnostics">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="interaction.html">10.1 Interaction</a><a href="prediction.html">10.2 Predicted probabilities</a><a href="diagnostics.html" class="on" aria-current="page">10.3 Diagnostics</a><a href="exercises.html">10.4 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html" class="on"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="diagnostics"><div class="crumb"><a href="index.html">Module 10: Logistic: interaction and diagnostics</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/10-logistic-interaction-diagnostics/_diagnostics.qmd">Quarto source</a></div></div><div class="sh"><h2><small>10.3</small>Residuals and diagnostics</h2><div class="key"><p>Pearson and deviance residuals extend residuals to logistic regression, but with a 0/1 outcome they are not normal and fall into two bands. Use them, with leverage and Cook’s distance, to find observations that fit badly or influence the estimates; then check the data, and refit without them to see if the conclusions change.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="video-2-residuals-and-other-diagnostic-tools">Video 2: residuals and other diagnostic tools</h3><div class="readb"><b>Reading</b><p>Book pp. 175–176, on residuals and influence in logistic regression.</p></div></div><div class="stackd"><div class="lecv"><div data-l="r"><figure class="vid"><iframe src="https://www.youtube.com/embed/DwCJ2VOy-PI" title="Diagnostics for logistic regression, R" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Diagnostics for logistic regression, R</strong><span>Lecture video</span></figcaption></figure></div><div data-l="stata" hidden><figure class="vid"><iframe src="https://www.youtube.com/embed/Guv1oBHQlUk" title="Diagnostics for logistic regression, Stata" loading="lazy" allow="fullscreen; encrypted-media; picture-in-picture" allowfullscreen></iframe><figcaption><strong>Diagnostics for logistic regression, Stata</strong><span>Lecture video</span></figcaption></figure></div></div></div></div><div class="row"><div class="tx"><h3 id="which-assumptions">Which assumptions?</h3><p>Logistic regression has fewer assumptions to check than linear regression. There is no error term, so nothing needs to be normal and there is no separate variance to be constant: for a binary outcome the variance <span class="math inline">\(p(1 - p)\)</span> is fixed by the mean. What remains:</p><ul>
+<li><strong>Independence</strong> of the observations, a matter of design (clustered data need the methods of later units).</li>
+<li><strong>Linearity</strong> of continuous covariates on the log-odds scale: Week 11.</li>
+<li><strong>No unduly influential observations</strong>: this section.</li>
+</ul></div></div><div class="row r2"><div class="tx stackd0"><h3 id="residuals">Residuals</h3><p>The <strong>Pearson residual</strong> standardises the difference between the outcome and its predicted probability by the standard deviation of a binary variable: <span class="math display">\[
+r_{P,i} = \frac{y_i - \hat p_i}{\sqrt{\hat p_i(1 - \hat p_i)}}.
+\]</span> The <strong>deviance residual</strong> <span class="math inline">\(r_{D,i}\)</span> measures each observation’s contribution to the model’s deviance, <span class="math inline">\(-2\log\mathcal{L}\)</span>; maximum likelihood minimises the sum of the <em>squared</em> deviance residuals, just as least squares minimises the sum of squared residuals. Both are available in any package. Because <span class="math inline">\(y_i\)</span> is 0 or 1, each kind of residual takes only two possible values for a given <span class="math inline">\(\hat p_i\)</span>: the residuals form two bands, one for events and one for non-events.</p><p>The book’s final model for CHD includes age, cholesterol, SBP, BMI, smoking, behaviour pattern and two interactions (BMI × cholesterol and BMI × SBP), with the continuous covariates centred and rescaled.</p></div><div class="stackd"><figure class="vid"><video controls playsinline preload="none" poster="../../videos/two-bands.jpg" src="../../videos/two-bands.mp4"><track kind="captions" src="../../videos/two-bands.vtt" srclang="en" label="English" default></video><figcaption><strong>Why the residuals form two bands</strong><span>37 seconds</span></figcaption></figure></div></div><div class="row blk"><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Centre and rescale as in the book, then the complete cases without the outlier</i>
+wcgs2 &lt;- wcgs
+wcgs2$age_10  &lt;- (wcgs2$age - mean(wcgs2$age)) / 10
+wcgs2$bmi_10  &lt;- (wcgs2$bmi - mean(wcgs2$bmi)) / 10
+wcgs2$sbp_50  &lt;- (wcgs2$sbp - mean(wcgs2$sbp)) / 50
+wcgs2$chol_50 &lt;- (wcgs2$chol - mean(wcgs2$chol, na.rm = TRUE)) / 50
+wcgs2 &lt;- na.omit(wcgs2[, c(vars, "age_10", "bmi_10", "sbp_50", "chol_50")])
+wcgs2 &lt;- wcgs2[wcgs2$chol &lt; 645, ]
+wcgs2$bmichol &lt;- wcgs2$bmi_10 * wcgs2$chol_50
+wcgs2$bmisbp  &lt;- wcgs2$bmi_10 * wcgs2$sbp_50
+
+fit3 &lt;- glm(chd69 ~ age_10 + chol_50 + sbp_50 + bmi_10 + smoke + dibpat + bmichol + bmisbp,
+            family = binomial, data = wcgs2)
+
+wcgs2$res  &lt;- residuals(fit3, type = "pearson")  <i> # Pearson residuals</i>
+wcgs2$dev  &lt;- residuals(fit3, type = "deviance") <i> # deviance residuals</i>
+wcgs2$p    &lt;- fitted(fit3)                       <i> # predicted probabilities</i>
+wcgs2$lev  &lt;- hatvalues(fit3)                    <i> # leverage</i>
+wcgs2$cd   &lt;- cooks.distance(fit3)               <i> # Cook's distance</i>
+
+<i># The observations with the largest Cook's distance</i>
+head(wcgs2[order(-wcgs2$cd), c("id", "chd69", "age", "bmi", "chol", "sbp", "smoke", "cd", "lev")], 4)
+<b>        id chd69 age      bmi chol sbp smoke         cd         lev</b>
+<b>2734 10078     1  43 38.94737  188 166     0 0.04384756 0.033022199</b>
+<b>712  12453     0  47 11.19061  188 196     1 0.02739327 0.269896352</b>
+<b>599  12281     1  48 29.85652  308 186     1 0.01286758 0.038937547</b>
+<b>2119 10196     1  52 19.22490  298 102     1 0.01260601 0.009212782</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/wcgs.dta", clear
+<i>* centre at the sample means and rescale</i>
+foreach v in age bmi sbp chol {
+    quietly summarize `v'
+    gen `v'_c = `v' - r(mean)
+}
+gen age10 = age_c/10
+gen bmi10 = bmi_c/10
+gen chol50 = chol_c/50
+gen sbp50 = sbp_c/50
+gen bmichol = bmi10*chol50
+gen bmisbp = bmi10*sbp50
+drop if chol &gt;= 645                   <i> // the outlier, and the missing cholesterol values</i>
+
+logistic chd69 age10 chol50 sbp50 bmi10 smoke dibpat bmichol bmisbp, coef
+predict p, pr
+predict resP, residuals               <i> // Pearson residuals</i>
+predict dv, deviance
+predict hat, hat                      <i> // leverage</i>
+predict db, dbeta                     <i> // Pregibon's influence measure, similar to Cook's D</i>
+gsort -db
+list id db chd69 age bmi chol sbp smoke in 1/4
+<b>(12 missing values generated)</b>
+<b></b>
+<b></b>
+<b></b>
+<b>(12 missing values generated)</b>
+<b></b>
+<b></b>
+<b>(12 missing values generated)</b>
+<b></b>
+<b></b>
+<b>(13 observations deleted)</b>
+<b></b>
+<b></b>
+<b>Logistic regression                                     Number of obs =  3,141</b>
+<b>                                                        LR chi2(8)    = 198.15</b>
+<b>                                                        Prob &gt; chi2   = 0.0000</b>
+<b>Log likelihood = -788.01957                             Pseudo R2     = 0.1117</b>
+<b></b>
+<b>------------------------------------------------------------------------------</b>
+<b>       chd69 | Coefficient  Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
+<b>-------------+----------------------------------------------------------------</b>
+<b>       age10 |   .5949712   .1201093     4.95   0.000     .3595612    .8303812</b>
+<b>      chol50 |    .575713   .0777901     7.40   0.000     .4232471    .7281788</b>
+<b>       sbp50 |   1.019647   .2066016     4.94   0.000     .6147155    1.424579</b>
+<b>       bmi10 |   1.048839   .2998179     3.50   0.000     .4612064    1.636471</b>
+<b>       smoke |   .6061928   .1410534     4.30   0.000     .3297331    .8826525</b>
+<b>      dibpat |   .7234267   .1448997     4.99   0.000     .4394284    1.007425</b>
+<b>     bmichol |  -.8896929   .2746472    -3.24   0.001    -1.427992   -.3513942</b>
+<b>      bmisbp |  -1.503455   .6318153    -2.38   0.017     -2.74179   -.2651194</b>
+<b>       _cons |  -3.416061    .150472   -22.70   0.000    -3.710981   -3.121141</b>
+<b>------------------------------------------------------------------------------</b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b></b>
+<b>     +----------------------------------------------------------------+</b>
+<b>     |    id         db   chd69   age        bmi   chol   sbp   smoke |</b>
+<b>     |----------------------------------------------------------------|</b>
+<b>  1. | 10078    .394628       1    43   38.94737    188   166       0 |</b>
+<b>  2. | 12453   .2465397       0    47   11.19061    188   196       1 |</b>
+<b>  3. | 12281   .1158082       1    48   29.85652    308   186       1 |</b>
+<b>  4. | 10196   .1134538       1    52    19.2249    298   102       1 |</b>
+<b>     +----------------------------------------------------------------+</b></pre></div></div></div></div><div class="row blk solo"><div class="stackd"><figure class="fig" id="fig-diag"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Left: a scatter of Pearson residuals against observation number with a dense band just below zero and a sparse band from 1 to 8.6. Right: Cook's distance against predicted probability, mostly below 0.01, with two points at about 0.044 and 0.027 labelled with their ids." height="1020" loading="lazy" src="diagnostics_files/figure-html/fig-diag-1.png" width="2100"/></button></div><figcaption><strong>Figure 10.2</strong> Diagnostics for the book’s final model. Left: Pearson residuals in data order; the two bands are men with CHD (top) and without (bottom). Large positive residuals are men who had CHD despite a low predicted probability, and are expected with a binary outcome. Right: Cook’s distance against the predicted probability; two men stand out (labelled by id).</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">w2$idx &lt;- seq_len(nrow(w2))
+pa &lt;- ggplot(w2, aes(idx, res, colour = factor(chd69))) + geom_hline(yintercept = 0, colour = "grey50") +
+  geom_point(size = 0.7, alpha = 0.6) + scale_colour_manual(values = c(`0` = rm1_blue, `1` = rm1_orange), labels = c("No CHD", "CHD"), name = NULL) +
+  labs(x = "Observation number", y = "Pearson residual") + theme(legend.position = "top")
+pb &lt;- ggplot(w2, aes(p, cd, colour = factor(chd69))) + geom_point(size = 0.9, alpha = 0.6) +
+  geom_text(data = top, aes(label = id), colour = "grey20", hjust = -0.2, size = 3.2) +
+  scale_colour_manual(values = c(`0` = rm1_blue, `1` = rm1_orange), labels = c("No CHD", "CHD"), name = NULL) +
+  labs(x = "Predicted probability", y = "Cook's distance") + theme(legend.position = "top")
+pa + pb</pre></details></figure></div></div><div class="row"><div class="tx"><p>Several Pearson residuals are well above 2, and that is normal here: a man with a predicted probability of 0.02 who has a CHD event has a residual of <span class="math inline">\((1 - 0.02)/\sqrt{0.02 \times 0.98} = 7\)</span>. The Pearson residuals are standardised by the SD of <span class="math inline">\(y_i\)</span>, not to have variance 1 like studentised residuals.</p></div></div><div class="row"><div class="try"><header>Try it: One man's residual</header><div class="in" data-w="res1"></div></div></div><div class="row"><div class="tx"><p>Two men stand out on Cook’s distance. Man 10078 had CHD, didn’t smoke, had a BMI of 38.9 kg/m² (very obese) and a cholesterol below average (188 mg/dL). Man 12453 did not have CHD, smoked, had an SBP of 196 mmHg and a recorded BMI of 11.2 kg/m². That BMI is implausibly low for a working adult and is probably a recording error; it also gives him the highest leverage in the data (0.270). In practice you would check the original records. Refitting without man 10078 moves the BMI × SBP interaction from -1.50 to -1.75, and the other coefficients very little: neither man changes the conclusions.</p></div></div><div class="row"><div class="try"><header>Try it: Find an influential man, remove him, refit</header><div class="in" data-w="infl"></div></div></div><div class="row blk solo"><h3 id="normal-quantile-plots-dont-work-here">Normal quantile plots don’t work here</h3><div class="stackd"><figure class="fig" id="fig-qq"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Left: a quantile plot with two separate curved segments far from the line. Right: points lying along the straight line." height="960" loading="lazy" src="diagnostics_files/figure-html/fig-qq-1.png" width="2100"/></button></div><figcaption><strong>Figure 10.3</strong> Left: a normal quantile plot of the Pearson residuals is two broken curves, one for each outcome, because the outcome is binary. It says nothing about the fit. Right: randomised quantile residuals (Dunn and Smyth) spread each residual randomly within the range its 0/1 outcome allows; if the model is right they are exactly standard normal, and here they are.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">qa &lt;- ggplot(w2, aes(sample = res)) + stat_qq(size = 0.7, colour = rm1_blue) + stat_qq_line(colour = "grey40") +
+  labs(title = "Pearson residuals", x = "Normal quantiles", y = "Sample quantiles")
+qb &lt;- ggplot(w2, aes(sample = rq)) + stat_qq(size = 0.7, colour = rm1_green) + stat_qq_line(colour = "grey40") +
+  labs(title = "Randomised quantile residuals", x = "Normal quantiles", y = "Sample quantiles")
+qa + qb</pre></details></figure></div></div><div class="row"><div class="try"><header>Try it: Normal quantile plots don't work here</header><div class="in" data-w="qq"></div></div></div><div class="row rt"><div class="tx stackd0"><p>Randomised quantile residuals are built into the <code>gamlss</code> package in R, which you will meet in RM2 (<code>plot()</code> of a <code>gamlss</code> fit with <code>family = BI</code> shows them). For a logistic regression they are simple enough to compute by hand:</p></div><div class="stackd"><div class="code"><header><span>R</span><button>Copy</button></header><pre class="" tabindex="0"><i># For y = 1, draw u between P(Y = 0) = 1 - p and 1; for y = 0, between 0 and 1 - p</i>
+p &lt;- fitted(fit3)
+u &lt;- ifelse(wcgs2$chd69 == 1, runif(length(p), 1 - p, 1), runif(length(p), 0, 1 - p))
+qqnorm(qnorm(u)); qqline(qnorm(u))</pre></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>A normal quantile plot of the Pearson residuals from a logistic regression shows two separate curves. What does that tell you?</p><label data-ok="0" data-k="1"><input type="radio" name="q10-5" value="1"><span>The model fits badly, because the residuals should be normal</span></label><label data-ok="1" data-k="2"><input type="radio" name="q10-5" value="2"><span>Nothing in particular: residuals from a binary outcome form two groups</span></label><label data-ok="0" data-k="3"><input type="radio" name="q10-5" value="3"><span>There is an interaction that the model has missed</span></label><template><span data-k="1">Pearson and deviance residuals from a logistic regression aren’t expected to be normal.</span><span data-k="2">Each residual can take only two values for a given <span class="math inline">\(\hat p\)</span>, so the quantile plot breaks into two pieces whatever the fit.</span><span data-k="3">The broken pattern comes from the binary outcome, not from a missing term.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>A Pearson residual of 6 in a logistic regression means…</p><label data-ok="0" data-k="1"><input type="radio" name="q10-6" value="1"><span>a data error</span></label><label data-ok="1" data-k="2"><input type="radio" name="q10-6" value="2"><span>an event in someone with a low predicted probability</span></label><label data-ok="0" data-k="3"><input type="radio" name="q10-6" value="3"><span>the model is wrong</span></label><template><span data-k="1">Work out (y - p)/sqrt(p(1 - p)) for y = 1 and p = 0.03.</span><span data-k="2">(1 - p)/sqrt(p(1 - p)) is large when p is small; with many people some such events are expected.</span><span data-k="3">Work out (y - p)/sqrt(p(1 - p)) for y = 1 and p = 0.03.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="prediction.html"><small>Previous</small>10.2 Predicted probabilities</a><a class="nt" href="exercises.html"><small>Next</small>10.4 Exercises and homework</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/data.js"></script><script src="../../design/data2.js"></script><script src="../../design/widgets9.js"></script><script src="../../design/widgets2.js"></script><script src="../../design/app.js"></script>
+</body></html>

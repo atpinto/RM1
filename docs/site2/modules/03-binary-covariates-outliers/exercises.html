@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>3.5 Exercises and homework | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="3" data-page="exercises">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="unusual.html">3.1 Outlier, leverage, influence</a><a href="measures.html">3.2 Measures</a><a href="plots.html">3.3 Diagnostic plots</a><a href="what-to-do.html">3.4 What to do</a><a href="exercises.html" class="on" aria-current="page">3.5 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html" class="on"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="exercises"><div class="crumb"><a href="index.html">Module 3: Outliers and influential observations</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/03-binary-covariates-outliers/_exercises.qmd">Quarto source</a></div></div><div class="sh"><h2><small>3.5</small>Exercises and homework</h2><div class="key"><p>Start with the short practice exercises, which run in your browser. Then do the homework in R or Stata. Solutions are released at the end of the week.</p></div></div><div class="row"><div class="tx"><h3 id="practice-in-your-browser">Practice in your browser</h3><p>These exercises run R in your browser, so you don’t need anything installed. Edit the code and press <strong>Run Code</strong> to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.</p><p>has the birth weights (<code>bwt</code>, in grams) of 189 babies and information about their mothers, including the mother’s age (<code>age</code>, in years).</p><button class="chip" data-dlg="ds-lowbwt">lowbwt.csv</button></div></div><div class="row r2"><div class="ex" data-ex="ex2"><h3>Find the most influential observation</h3><p>Fit the regression of <code>bwt</code> on <code>age</code> (mother’s age), then find the row number of the observation with the largest Cook’s distance.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="2" aria-label="R code: Find the most influential observation">fit &lt;- lm(bwt ~ age, data = lowbwt)
+which.max(______(fit))</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h">The function that computes Cook's distance is <code>cooks.distance()</code>.</template><template class="s"><pre class="sol">which.max(cooks.distance(fit))</pre><p>Row 130: a 45-year-old mother whose baby weighed 4990 g, the oldest mother and the heaviest baby in the data.</p></template></div><div class="ex" data-ex="ex3"><h3>Sensitivity analysis</h3><p>Refit the model without that observation and compare the slopes.</p><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="3" aria-label="R code: Sensitivity analysis">fit_all &lt;- lm(bwt ~ age, data = lowbwt)
+fit_without &lt;- lm(bwt ~ age, data = lowbwt[-______, ])
+c(all = coef(fit_all)[2], without = coef(fit_without)[2])</textarea><div class="btns"><button data-r="run" class="go">Run Code</button><button data-r="h">Hint</button><button data-r="s">Solution</button><button data-r="x">Start over</button></div><div class="rout" aria-live="polite"></div><div class="res" aria-live="polite"></div><template class="h"><code>lowbwt[-130, ]</code> is the data without row 130.</template><template class="s"><pre class="sol">fit_without &lt;- lm(bwt ~ age, data = lowbwt[-130, ])</pre><p>The slope drops from about 12.4 g per year to 4.3 g per year: one mother out of 189 accounts for about two-thirds of it.</p></template></div></div><div class="row"><div class="tx"><h3 id="homework">Homework</h3><p><span id="independent-exercise"></span></p><button class="chip" data-dlg="ds-lowbwt">lowbwt.csv</button><p>comes from a study of risk factors for low birth weight (less than 2500 g).</p><ol type="1">
+<li>Fit a linear regression of birth weight (<code>bwt</code>) on mother’s age (<code>age</code>). Check the assumptions and interpret the results.</li>
+<li>Look for outliers and influential observations. How do the results change if you exclude them? What would you report?</li>
+</ol><p>Discuss your answers on the discussion board.</p></div></div><div class="row hd"><h3 id="summary">Summary</h3></div><div class="row"><div class="keys"><h3>This week’s key concepts</h3><ol type="1">
+<li><strong>Outliers</strong> have large residuals: they are unusual in <span class="math inline">\(Y\)</span>.</li>
+<li><strong>High-leverage points</strong> have unusual covariate values: they are unusual in <span class="math inline">\(x\)</span>. The exact formula for leverage matters less than understanding how such points can affect the regression.</li>
+<li>The residual vs leverage plot shows which observations may be influential:
+<ul>
+<li>outliers with low leverage mainly shift the line up or down (the intercept);</li>
+<li>high-leverage points that are not outliers change little, but can make the slope look more precise than the rest of the data justify;</li>
+<li>points that are outliers <strong>and</strong> have high leverage can change both the intercept and the slope.</li>
+</ul></li>
+<li>When influential observations are found, check them, and use a sensitivity analysis (results with and without them) to show how much they matter.</li>
+</ol></div></div><div class="row"><div class="tx"><h3 id="live-tutorial-and-discussion">Live tutorial and discussion</h3><p>The live tutorial is your chance to ask your instructor questions about the course and learn about biostatistics in practice. Please attend when you can. If you can’t, the recording will be on Canvas.</p></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="what-to-do.html"><small>Previous</small>3.4 What to do about influential points</a><a class="nt" href="../04-multiple-linear-regression/index.html"><small>Next</small>Module 4: Multiple linear regression</a></nav></section><dialog class="pop" id="ds-lowbwt"><header><strong>Low birth weight</strong><button data-close>Close</button></header><div class="pb"><p><strong>Files:</strong> <code>lowbwt.csv</code>, <code>lowbwt.dta</code><br/>
+<strong>Dimensions:</strong> 189 rows × 11 columns</p>
+<h3 class="anchored">Description</h3>
+<p>Births at Baystate Medical Center, Springfield, Massachusetts, in 1986, from a
+study of risk factors for giving birth to a low birth weight baby (less than
+2500 g). Published in Hosmer, Lemeshow and Sturdivant, <em>Applied Logistic
+Regression</em>. Used in RM1 for linear regression of birth weight (<code>bwt</code>) and for
+logistic regression of low birth weight (<code>low</code>).</p>
+<h3 class="anchored">Data dictionary</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Description</th>
+<th>Type / values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>id</td>
+<td>Identification code</td>
+<td>numeric</td>
+</tr>
+<tr>
+<td>low</td>
+<td>Low birth weight (bwt &lt; 2500 g)</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>age</td>
+<td>Mother's age (years)</td>
+<td>numeric, 14–45</td>
+</tr>
+<tr>
+<td>lwt</td>
+<td>Mother's weight at last menstrual period (pounds)</td>
+<td>numeric, 80–250</td>
+</tr>
+<tr>
+<td>race</td>
+<td>Mother's race</td>
+<td>1 = white, 2 = black, 3 = other</td>
+</tr>
+<tr>
+<td>smoke</td>
+<td>Smoked during pregnancy</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>ptl</td>
+<td>Number of previous premature labours</td>
+<td>numeric, 0–3</td>
+</tr>
+<tr>
+<td>ht</td>
+<td>History of hypertension</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>ui</td>
+<td>Uterine irritability</td>
+<td>0 = no, 1 = yes</td>
+</tr>
+<tr>
+<td>ftv</td>
+<td>Number of physician visits in the first trimester</td>
+<td>numeric, 0–6</td>
+</tr>
+<tr>
+<td>bwt</td>
+<td>Birth weight (grams)</td>
+<td>numeric, 709–4990</td>
+</tr>
+</tbody>
+</table></div></div></dialog>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {"ex2": {"setup": "lowbwt <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv\")", "check": "if (is.numeric(.result) && length(.result) == 1 && unname(.result) == 130) {\n  list(correct = TRUE, message = \"Correct! Row 130. Look at lowbwt[130, ] to see why.\")\n} else {\n  list(correct = FALSE, message = \"Use which.max(cooks.distance(fit)).\")\n}"}, "ex3": {"setup": "lowbwt <- read.csv(\"https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv\")", "check": "target <- c(coef(lm(bwt ~ age, data = lowbwt))[2], coef(lm(bwt ~ age, data = lowbwt[-130, ]))[2])\nif (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(unname(.result), unname(target)))) {\n  list(correct = TRUE, message = \"Correct! One mother out of 189 accounts for about two-thirds of the slope.\")\n} else {\n  list(correct = FALSE, message = \"Remove row 130 with lowbwt[-130, ].\")\n}"}}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+</body></html>

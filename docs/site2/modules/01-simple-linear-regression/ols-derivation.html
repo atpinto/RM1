@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deriving the least squares estimators · RM1 Module 1</title>
+<link rel="stylesheet" href="../../assets/matrix-derive.css">
+</head>
+<body>
+<canvas id="rain" aria-hidden="true"></canvas>
+
+<div class="shell">
+  <header>
+    <span>&gt; least_squares.derive()&nbsp; <span id="stepno"></span></span>
+    <a href="index.html#least-squares">&larr; back to Module 1, §3</a>
+  </header>
+
+  <div id="term" role="log" aria-live="polite"></div>
+
+  <footer>
+    <button id="play" type="button">❚❚ pause</button>
+    <button id="next" type="button">next step ▸</button>
+    <button id="all" type="button">show all</button>
+    <button id="restart" type="button">↺ restart</button>
+    <label>speed <input id="speed" type="range" min="1" max="5" value="3"></label>
+    <span class="keys">space: pause · →: next · r: restart</span>
+  </footer>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   The derivation. Each step is a list of lines:
+   c = comment, h = step heading, e = equation (decoded), r = result.
+   box: true draws a glowing frame around a result block.
+   HERS numbers come from hers_subset (n = 276): mean age 66.02,
+   mean SBP 136.21, Sxy = 7168.76, Sxx = 11181.87.
+------------------------------------------------------------------- */
+const STEPS = [
+  [ ["c", "> loading model ..."],
+    ["e", "E(Y | x) = β₀ + β₁x"],
+    ["c", "> unknown: β₀, β₁   data: (x₁,y₁), ..., (xₙ,yₙ)"] ],
+
+  [ ["h", "// STEP 1 · the quantity to minimise"],
+    ["c", "// for any candidate line b₀ + b₁x, add up the squared residuals"],
+    ["e", "SSE(b₀, b₁) = Σ (yᵢ − b₀ − b₁xᵢ)²"],
+    ["c", "// least squares: choose the b₀, b₁ that make SSE smallest"] ],
+
+  [ ["h", "// STEP 2 · differentiate with respect to b₀, set to 0"],
+    ["e", "∂SSE/∂b₀ = −2 Σ (yᵢ − b₀ − b₁xᵢ) = 0"] ],
+
+  [ ["h", "// STEP 3 · solve for b₀"],
+    ["e", "Σ yᵢ = n·b₀ + b₁ Σ xᵢ"],
+    ["c", "// divide by n"],
+    ["e", "ȳ = b₀ + b₁ x̄"],
+    ["r", "β̂₀ = ȳ − β̂₁ x̄", true],
+    ["c", "// so the fitted line always passes through (x̄, ȳ)"] ],
+
+  [ ["h", "// STEP 4 · differentiate with respect to b₁, set to 0"],
+    ["e", "∂SSE/∂b₁ = −2 Σ xᵢ (yᵢ − b₀ − b₁xᵢ) = 0"],
+    ["e", "Σ xᵢyᵢ = b₀ Σ xᵢ + b₁ Σ xᵢ²"] ],
+
+  [ ["h", "// STEP 5 · substitute b₀ = ȳ − b₁x̄   (and Σ xᵢ = n·x̄)"],
+    ["e", "Σ xᵢyᵢ = (ȳ − b₁x̄)·n·x̄ + b₁ Σ xᵢ²"],
+    ["e", "Σ xᵢyᵢ − n·x̄·ȳ = b₁ (Σ xᵢ² − n·x̄²)"] ],
+
+  [ ["h", "// STEP 6 · solve for b₁"],
+    ["r", "        Σ (xᵢ − x̄)(yᵢ − ȳ)       Sxy\nβ̂₁  =  ───────────────────  =  ───\n           Σ (xᵢ − x̄)²          Sxx", true],
+    ["c", "// numerator: how x and y move together; denominator: spread of x"] ],
+
+  [ ["h", "// STEP 7 · check it is a minimum, not a maximum"],
+    ["e", "∂²SSE/∂b₀² = 2n > 0"],
+    ["e", "det(Hessian) = 4n Σ (xᵢ − x̄)² > 0"],
+    ["c", "> both positive: SSE is a bowl, the stationary point is its bottom  ✓"] ],
+
+  [ ["h", "// STEP 8 · run it on hers_subset (n = 276), x = age, y = SBP"],
+    ["e", "x̄ = 66.02        ȳ = 136.21"],
+    ["e", "Sxy = 7168.76    Sxx = 11181.87"],
+    ["r", "β̂₁ = 7168.76 / 11181.87 = 0.641", true],
+    ["r", "β̂₀ = 136.21 − 0.641 × 66.02 = 93.88", true],
+    ["c", "> lm(SBP ~ age):  (Intercept) 93.88   age 0.641   ✓ match"] ],
+
+  [ ["c", ""],
+    ["c", "> derivation complete. mean SBP rises 0.64 mmHg per year of age."] ]
+];
+
+</script>
+<script src="../../assets/matrix-derive.js"></script>
+</body>
+</html>

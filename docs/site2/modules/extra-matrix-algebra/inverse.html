@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>2 Inverse, determinant, rank and trace | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="0" data-page="inverse">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="basics.html">1 Vectors and matrices</a><a href="inverse.html" class="on" aria-current="page">2 Inverse, rank, trace</a><a href="special.html">3 Special matrices</a><a href="expectation.html">4 Expected values</a><a href="variance.html">5 Variance</a><a href="quadratic.html">6 Quadratic forms</a><a href="mvn.html">7 Multivariate normal</a><a href="calculus.html">8 Differentiation</a><a href="summary-table.html">9 Summary table</a><a href="exercises.html">10 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html" class="on"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="inverse"><div class="crumb"><a href="index.html">Matrix algebra for statisticians</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/extra-matrix-algebra/_inverse.qmd">Quarto source</a></div></div><div class="sh"><h2><small>2</small>Inverse, determinant, rank and trace</h2><div class="key"><p>A square matrix <span class="math inline">\(A\)</span> has an <strong>inverse</strong> <span class="math inline">\(A^{-1}\)</span>, with <span class="math inline">\(AA^{-1} = A^{-1}A = I\)</span>, exactly when its columns are linearly independent. That is the same as <span class="math inline">\(\det(A) \neq 0\)</span> and as <span class="math inline">\(A\)</span> having full <strong>rank</strong>.</p></div></div><div class="row r2"><div class="tx"><h3 id="the-identity-diagonal-and-symmetric-matrices">The identity, diagonal and symmetric matrices</h3><p>The <strong>identity matrix</strong> <span class="math inline">\(I_n\)</span> has 1s on the diagonal and 0s elsewhere; <span class="math inline">\(IA = AI = A\)</span> for any <span class="math inline">\(A\)</span> of compatible size. A <strong>diagonal</strong> matrix <span class="math inline">\(D = \text{diag}(d_1, \dots, d_n)\)</span> has zeros off the diagonal. A square matrix is <strong>symmetric</strong> when <span class="math inline">\(A' = A\)</span>. <span class="math inline">\(X'X\)</span> is always symmetric, because <span class="math inline">\((X'X)' = X'(X')' = X'X\)</span>, and so is every variance-covariance matrix.</p></div><div class="tx"><h3 id="the-inverse">The inverse</h3><p>For a <span class="math inline">\(2 \times 2\)</span> matrix there is a formula worth remembering:</p><p><span class="math display">\[
+\begin{bmatrix} a &amp; b \\ c &amp; d \end{bmatrix}^{-1} = \frac{1}{ad - bc} \begin{bmatrix} d &amp; -b \\ -c &amp; a \end{bmatrix},
+\]</span></p><p>which exists only when <span class="math inline">\(ad - bc \neq 0\)</span>. For larger matrices we let the computer do it. The rules to know:</p><p><span class="math display">\[
+(AB)^{-1} = B^{-1}A^{-1}, \qquad (A')^{-1} = (A^{-1})', \qquad (kA)^{-1} = \tfrac{1}{k}A^{-1}, \qquad \text{diag}(d_1, \dots, d_n)^{-1} = \text{diag}(1/d_1, \dots, 1/d_n).
+\]</span></p><p>The inverse of a symmetric matrix is symmetric. Matrices that aren’t square have no inverse: you can’t write <span class="math inline">\(\hat\beta = X^{-1}Y\)</span>, which is why least squares goes through the square matrix <span class="math inline">\(X'X\)</span>.</p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="the-determinant">The determinant</h3><p><span class="math inline">\(\det(A)\)</span>, also written <span class="math inline">\(|A|\)</span>, is a single number computed from a square matrix. For <span class="math inline">\(2 \times 2\)</span> it is <span class="math inline">\(ad - bc\)</span>. Geometrically, <span class="math inline">\(|\det(A)|\)</span> is the factor by which <span class="math inline">\(A\)</span> stretches areas (volumes, in more dimensions): the columns of <span class="math inline">\(A\)</span> span a parallelogram whose area is <span class="math inline">\(|\det(A)|\)</span> (<a class="quarto-xref" href="#fig-det">Figure 2</a>). When the columns point in the same direction the parallelogram is flat, the determinant is zero and <span class="math inline">\(A\)</span> has no inverse. Useful rules: <span class="math inline">\(\det(AB) = \det(A)\det(B)\)</span>, <span class="math inline">\(\det(A') = \det(A)\)</span>, <span class="math inline">\(\det(A^{-1}) = 1/\det(A)\)</span>, and <span class="math inline">\(\det(kA) = k^n\det(A)\)</span> for <span class="math inline">\(n \times n\)</span> <span class="math inline">\(A\)</span>.</p></div><div class="stackd"><figure class="fig" id="fig-det"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Three panels. Each shows two arrows from the origin and the parallelogram they span. In the first the arrows are far apart and the area is 5; in the second they are close and the area is 1; in the third they lie on the same line and the shape is flat, labelled determinant 0, singular." height="900" loading="lazy" src="inverse_files/figure-html/fig-det-1.png" width="2100"/></button></div><figcaption><strong>Figure 2</strong> The determinant as an area. The columns of each matrix are drawn as arrows from the origin; the shaded parallelogram they span has area <span class="math inline">\(|\det|\)</span>. Left: independent columns, determinant 5. Middle: the columns are closer to each other, the area shrinks to 1. Right: the second column is twice the first, the parallelogram collapses to a line and the matrix has no inverse.</figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">par_df &lt;- function(M, lab) {
+  a &lt;- M[, 1]; b &lt;- M[, 2]
+  list(poly = data.frame(x = c(0, a[1], a[1] + b[1], b[1]), y = c(0, a[2], a[2] + b[2], b[2]), lab = lab),
+       arr  = data.frame(x = 0, y = 0, xe = c(a[1], b[1]), ye = c(a[2], b[2]), col = c("column 1", "column 2"), lab = lab))
+}
+mats &lt;- list(matrix(c(2, 1, 1, 3), 2), matrix(c(2, 1, 3, 2), 2), matrix(c(1, 1, 2, 2), 2))
+labs &lt;- sprintf("det = %g%s", sapply(mats, det) |&gt; round(), c("", "", ": singular"))
+labs &lt;- paste0(c("[2 1; 1 3]", "[2 3; 1 2]", "[1 2; 1 2]"), "   ", labs)
+pp &lt;- lapply(seq_along(mats), function(i) par_df(mats[[i]], labs[i]))
+poly &lt;- do.call(rbind, lapply(pp, `[[`, "poly")); arr &lt;- do.call(rbind, lapply(pp, `[[`, "arr"))
+poly$lab &lt;- factor(poly$lab, levels = labs); arr$lab &lt;- factor(arr$lab, levels = labs)
+ggplot() +
+  geom_polygon(data = poly, aes(x, y), fill = "#637238", alpha = .18, colour = "#637238") +
+  geom_segment(data = arr, aes(x, y, xend = xe, yend = ye, colour = col), linewidth = 1.1,
+               arrow = arrow(length = unit(.18, "cm"))) +
+  scale_colour_manual(values = c("#0072B2", "#D55E00"), name = NULL) +
+  facet_wrap(~lab) + coord_fixed(xlim = c(0, 5), ylim = c(0, 5)) +
+  labs(x = NULL, y = NULL) + theme_minimal(base_size = 12) + theme(legend.position = "bottom")</pre></details></figure></div></div><div class="row"><div class="tx"><h3 id="rank-and-linear-independence">Rank and linear independence</h3><p>The <strong>rank</strong> of a matrix is the number of linearly independent columns (which always equals the number of linearly independent rows). An <span class="math inline">\(n \times c\)</span> matrix with <span class="math inline">\(n \ge c\)</span> has <strong>full column rank</strong> when <span class="math inline">\(\text{rank} = c\)</span>. For a design matrix this is the condition from Module 5: no column of <span class="math inline">\(X\)</span> is a linear combination of the others. Then <span class="math inline">\(\text{rank}(X'X) = \text{rank}(X) = p + 1\)</span> and <span class="math inline">\((X'X)^{-1}\)</span> exists. Exact collinearity drops the rank; near-collinearity keeps full rank but makes <span class="math inline">\(\det(X'X)\)</span> close to zero and the inverse unstable (Module 6).</p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="the-trace">The trace</h3><p>The <strong>trace</strong> of a square matrix is the sum of its diagonal elements, <span class="math inline">\(\text{tr}(A) = \sum_i a_{ii}\)</span>. It is linear, <span class="math inline">\(\text{tr}(A + B) = \text{tr}(A) + \text{tr}(B)\)</span> and <span class="math inline">\(\text{tr}(kA) = k\,\text{tr}(A)\)</span>, and it has one property that does a surprising amount of work:</p><p><span class="math display">\[
+\text{tr}(AB) = \text{tr}(BA) \quad \text{whenever both products exist}, \qquad \text{so } \text{tr}(ABC) = \text{tr}(CAB) = \text{tr}(BCA).
+\]</span></p><p><span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> need not be square, only <span class="math inline">\(AB\)</span> and <span class="math inline">\(BA\)</span>. A <span class="math inline">\(1 \times 1\)</span> matrix is its own trace, so <span class="math inline">\(a'b = \text{tr}(a'b) = \text{tr}(ba')\)</span>. §6 uses exactly this.</p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">A &lt;- matrix(c(2, 1, 1, 3), 2)
+solve(A)                <i> # the inverse</i>
+<b>     [,1] [,2]</b>
+<b>[1,]  0.6 -0.2</b>
+<b>[2,] -0.2  0.4</b>
+A %*% solve(A)          <i> # the identity, up to rounding</i>
+<b>              [,1] [,2]</b>
+<b>[1,]  1.000000e+00    0</b>
+<b>[2,] -5.551115e-17    1</b>
+det(A)                  <i> # 2*3 - 1*1 = 5</i>
+<b>[1] 5</b>
+sum(diag(A))            <i> # the trace (R has no trace() function for matrices)</i>
+<b>[1] 5</b>
+qr(A)$rank              <i> # the rank</i>
+<b>[1] 2</b>
+
+<i># A singular matrix: column 2 is twice column 1</i>
+S &lt;- matrix(c(1, 1, 2, 2), 2)
+det(S)
+<b>[1] 0</b>
+qr(S)$rank
+<b>[1] 1</b>
+try(solve(S))            # fails: "system is exactly singular"
+<b>Error in solve.default(S) : </b>
+<b>  Lapack routine dgesv: system is exactly singular: U[2,2] = 0</b>
+
+<i># tr(AB) = tr(BA) even for non-square A and B</i>
+P &lt;- matrix(1:6, 2)     <i> # 2 x 3</i>
+Q &lt;- matrix(1:6, 3)     <i> # 3 x 2</i>
+c(sum(diag(P %*% Q)), sum(diag(Q %*% P)))
+<b>[1] 86 86</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">mata:
+A = (2, 1 \ 1, 3)
+luinv(A)                <i> // inverse of a general square matrix</i>
+invsym(A)               <i> // faster inverse for a symmetric matrix</i>
+A * luinv(A)            <i> // the identity, up to rounding</i>
+det(A)
+trace(A)
+rank(A)
+
+S = (1, 2 \ 1, 2)       <i> // column 2 is twice column 1</i>
+det(S)
+rank(S)
+luinv(S)                <i> // a matrix of missing values: no inverse</i>
+
+P = (1, 3, 5 \ 2, 4, 6) <i> // 2 x 3</i>
+Q = (1, 4 \ 2, 5 \ 3, 6)<i> // 3 x 2</i>
+trace(P * Q), trace(Q * P)
+end
+<b>------------------------------------------------- mata (type end to exit) ----------</b>
+<b>: A = (2, 1 \ 1, 3)</b>
+<b></b>
+<b>: luinv(A)                 // inverse of a general square matrix</b>
+<b>[symmetric]</b>
+<b>         1     2</b>
+<b>    +-------------+</b>
+<b>  1 |   .6        |</b>
+<b>  2 |  -.2    .4  |</b>
+<b>    +-------------+</b>
+<b></b>
+<b>: invsym(A)                // faster inverse for a symmetric matrix</b>
+<b>[symmetric]</b>
+<b>         1     2</b>
+<b>    +-------------+</b>
+<b>  1 |   .6        |</b>
+<b>  2 |  -.2    .4  |</b>
+<b>    +-------------+</b>
+<b></b>
+<b>: A * luinv(A)             // the identity, up to rounding</b>
+<b>                  1              2</b>
+<b>    +-------------------------------+</b>
+<b>  1 |             1              0  |</b>
+<b>  2 |  -1.11022e-16              1  |</b>
+<b>    +-------------------------------+</b>
+<b></b>
+<b>: det(A)</b>
+<b>  5</b>
+<b></b>
+<b>: trace(A)</b>
+<b>  5</b>
+<b></b>
+<b>: rank(A)</b>
+<b>  2</b>
+<b></b>
+<b>: </b>
+<b>: S = (1, 2 \ 1, 2)        // column 2 is twice column 1</b>
+<b></b>
+<b>: det(S)</b>
+<b>  0</b>
+<b></b>
+<b>: rank(S)</b>
+<b>  1</b>
+<b></b>
+<b>: luinv(S)                 // a matrix of missing values: no inverse</b>
+<b>[symmetric]</b>
+<b>       1   2</b>
+<b>    +---------+</b>
+<b>  1 |  .      |</b>
+<b>  2 |  .   .  |</b>
+<b>    +---------+</b>
+<b></b>
+<b>: </b>
+<b>: P = (1, 3, 5 \ 2, 4, 6)  // 2 x 3</b>
+<b></b>
+<b>: Q = (1, 4 \ 2, 5 \ 3, 6) // 3 x 2</b>
+<b></b>
+<b>: trace(P * Q), trace(Q * P)</b>
+<b>        1    2</b>
+<b>    +-----------+</b>
+<b>  1 |  86   86  |</b>
+<b>    +-----------+</b>
+<b></b>
+<b>: end</b>
+<b>------------------------------------------------------------------------------------</b></pre></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p>What is the (1,1) element of <span class="math inline">\(\begin{bmatrix} 4 &amp; 2 \\ 1 &amp; 3 \end{bmatrix}^{-1}\)</span>? Give two decimal places.</p><div class="num"><input type="text" inputmode="decimal" id="q0-3" aria-label="Your answer" data-a="0.3" data-t="0.005"><button class="btn">Check</button></div><template><span>The determinant is <span class="math inline">\(4 \times 3 - 2 \times 1 = 10\)</span>. The inverse is <span class="math inline">\(\frac{1}{10}\begin{bmatrix} 3 &amp; -2 \\ -1 &amp; 4 \end{bmatrix}\)</span>, so the (1,1) element is <span class="math inline">\(3/10 = 0.30\)</span>.</span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p>Why can’t a regression include weight in kg <em>and</em> weight in pounds?</p><label data-ok="0" data-k="1"><input type="radio" name="q0-4" value="1"><span>The model has too many observations</span></label><label data-ok="1" data-k="2"><input type="radio" name="q0-4" value="2"><span>The rank of <span class="math inline">\(X\)</span> is less than its number of columns, so <span class="math inline">\(X'X\)</span> is singular</span></label><label data-ok="0" data-k="3"><input type="radio" name="q0-4" value="3"><span><span class="math inline">\(X'X\)</span> is not symmetric</span></label><template><span data-k="1">More observations never removes an inverse; too few (<span class="math inline">\(n &lt; p + 1\)</span>) does.</span><span data-k="2">The two weight columns are exact multiples (<span class="math inline">\(\text{lb} = 2.2046 \times \text{kg}\)</span>), so the columns of <span class="math inline">\(X\)</span> are linearly dependent, <span class="math inline">\(\det(X'X) = 0\)</span> and there is no inverse. R reports <code>NA</code> for one coefficient; Stata omits one variable.</span><span data-k="3"><span class="math inline">\(X'X\)</span> is always symmetric.</span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="basics.html"><small>Previous</small>1 Vectors and matrices</a><a class="nt" href="special.html"><small>Next</small>3 Idempotent, projection and positive definite matrices</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
+</body></html>

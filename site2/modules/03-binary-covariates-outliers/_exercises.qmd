@@ -1,0 +1,111 @@
+<!-- Section 3.5 of Module 3: Outliers and influential observations. Included by exercises.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Start with the short practice exercises, which run in your browser. Then do the homework in R or Stata. Solutions are released at the end of the week.
+:::
+
+### Practice in your browser {#practice-in-your-browser}
+
+These exercises run R in your browser, so you don't need anything installed. Edit the code and press **Run Code** to see the output; exercises with a check tell you whether your answer is right. Use the hints if you get stuck. The first run can take a few seconds while R loads in your browser.
+
+```{webr}
+#| setup: true
+#| exercise: [ex2, ex3]
+lowbwt <- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/lowbwt.csv")
+```
+
+`r dataset("lowbwt")` has the birth weights (`bwt`, in grams) of 189 babies and information about their mothers, including the mother's age (`age`, in years).
+
+#### Exercise 1: find the most influential observation
+
+Fit the regression of `bwt` on `age` (mother's age), then find the row number of the observation with the largest Cook's distance.
+
+```{webr}
+#| exercise: ex2
+fit <- lm(bwt ~ age, data = lowbwt)
+which.max(______(fit))
+```
+
+::: {.hint exercise="ex2"}
+The function that computes Cook's distance is `cooks.distance()`.
+:::
+
+::: {.solution exercise="ex2"}
+```r
+which.max(cooks.distance(fit))
+```
+Row 130: a 45-year-old mother whose baby weighed 4990 g, the oldest mother and the heaviest baby in the data.
+:::
+
+```{webr}
+#| exercise: ex2
+#| check: true
+if (is.numeric(.result) && length(.result) == 1 && unname(.result) == 130) {
+  list(correct = TRUE, message = "Correct! Row 130. Look at lowbwt[130, ] to see why.")
+} else {
+  list(correct = FALSE, message = "Use which.max(cooks.distance(fit)).")
+}
+```
+
+#### Exercise 2: sensitivity analysis
+
+Refit the model without that observation and compare the slopes.
+
+```{webr}
+#| exercise: ex3
+fit_all <- lm(bwt ~ age, data = lowbwt)
+fit_without <- lm(bwt ~ age, data = lowbwt[-______, ])
+c(all = coef(fit_all)[2], without = coef(fit_without)[2])
+```
+
+::: {.hint exercise="ex3"}
+`lowbwt[-130, ]` is the data without row 130.
+:::
+
+::: {.solution exercise="ex3"}
+```r
+fit_without <- lm(bwt ~ age, data = lowbwt[-130, ])
+```
+The slope drops from about 12.4 g per year to 4.3 g per year: one mother out of 189 accounts for about two-thirds of it.
+:::
+
+```{webr}
+#| exercise: ex3
+#| check: true
+target <- c(coef(lm(bwt ~ age, data = lowbwt))[2], coef(lm(bwt ~ age, data = lowbwt[-130, ]))[2])
+if (is.numeric(.result) && length(.result) == 2 && isTRUE(all.equal(unname(.result), unname(target)))) {
+  list(correct = TRUE, message = "Correct! One mother out of 189 accounts for about two-thirds of the slope.")
+} else {
+  list(correct = FALSE, message = "Remove row 130 with lowbwt[-130, ].")
+}
+```
+
+### Homework {#homework}
+
+[]{#independent-exercise}<!-- old anchor, kept for existing links -->
+
+`r dataset("lowbwt")` comes from a study of risk factors for low birth weight (less than 2500 g).
+
+1. Fit a linear regression of birth weight (`bwt`) on mother's age (`age`). Check the assumptions and interpret the results.
+2. Look for outliers and influential observations. How do the results change if you exclude them? What would you report?
+
+Discuss your answers on the discussion board.
+
+### Summary
+
+::: {.callout-tip}
+### This week's key concepts
+
+1. **Outliers** have large residuals: they are unusual in $Y$.
+2. **High-leverage points** have unusual covariate values: they are unusual in $x$. The exact formula for leverage matters less than understanding how such points can affect the regression.
+3. The residual vs leverage plot shows which observations may be influential:
+    - outliers with low leverage mainly shift the line up or down (the intercept);
+    - high-leverage points that are not outliers change little, but can make the slope look more precise than the rest of the data justify;
+    - points that are outliers **and** have high leverage can change both the intercept and the slope.
+4. When influential observations are found, check them, and use a sensitivity analysis (results with and without them) to show how much they matter.
+:::
+
+### Live tutorial and discussion
+
+The live tutorial is your chance to ask your instructor questions about the course and learn about biostatistics in practice. Please attend when you can. If you can't, the recording will be on Canvas.

@@ -1,0 +1,51 @@
+<!-- Section 3.4 of Module 3: Outliers and influential observations. Included by what-to-do.qmd (web page) and by
+     index.qmd (PDF notes), so edit the text here, not in those files. -->
+
+::: {.key-idea}
+Never delete an observation just because it is influential. Check it, try to understand it, and do a **sensitivity analysis**: fit the model with and without it, and report both if the conclusions differ.
+:::
+
+A flag from a diagnostic is the start of an investigation, not a verdict.
+
+1. **Check for errors.** Is the value possible? A birth weight of 50 kg or a systolic blood pressure of 15 mmHg is a data entry or coding error. Correct it from the source if you can. If it cannot be corrected, set it to missing and say so.
+2. **Understand it.** A genuine but unusual observation may come from a different population (an adult in a study of children) or reveal that the model is wrong, for example a relationship that curves at high values of $x$. A transformation (Module 2) or a more flexible model (Module 7) may fit all the data.
+3. **Run a sensitivity analysis.** Fit the model with and without the influential observations. If the conclusions are the same, report the analysis of all the data and mention that the results were robust. If they differ, report both and explain why. Readers should be able to see how much the conclusions depend on a few people.
+
+Deleting genuine observations to make the results look better is not acceptable: it biases the estimates and makes the standard errors too small. Methods that are less sensitive to outliers (robust regression) exist but are beyond RM1.
+
+::: {.say-it}
+**Write:** One mother had a large influence on the slope (12.4 g per year with her, 4.3 without). We report both.
+
+**Not:** One outlier was removed to improve the fit.
+:::
+
+::::: {.activity .quick-check}
+### Quick check
+
+```{r}
+#| echo: false
+#| results: asis
+q7 <- c("Delete it: it violates the assumptions",
+        answer = "Check that its values are correct, then compare the results with and without it",
+        "Keep it and say nothing, because removing data is never allowed")
+why7 <- c("Influence is not an assumption violation, and deleting genuine data to change the result biases the analysis.",
+          "That is a sensitivity analysis. If the conclusions are the same, you can be more confident; if they differ, the reader needs to know.",
+          "Keeping it is fine if it is genuine, but readers should know that one observation drives the result.")
+cat("**8.** One patient has a Cook's distance far above the others, and the slope halves without them. What should you do first?", quiz_mcq(q7, why7))
+```
+
+```{r}
+#| echo: false
+#| results: asis
+.qo <- c("Keep it: never change the data", answer = "Set it to missing and say so in the report", "Replace it with the mean SBP")
+.qw <- c("A value that is impossible is an error, not a genuine observation.",
+         "If an impossible value can't be corrected from the source, set it to missing and report it.",
+         "Making up a value hides the problem and understates the uncertainty.")
+cat("\n\n**Q.** ", "A systolic blood pressure of 15 mmHg is recorded, and the original record can't be found. What should you do?", quiz_mcq(.qo, .qw), sep = "")
+.qo <- c("The analysis without the observation, because it fits better", answer = "The analysis of all the data, mentioning that the results were robust to removing it", "Whichever analysis gives the smaller $p$-value")
+.qw <- c("A genuine observation stays in. The sensitivity analysis is reported as a check.",
+         "If the conclusions don't change, report the full analysis and say the sensitivity analysis agreed.",
+         "Choosing the analysis by its result is data dredging.")
+cat("\n\n**Q.** ", "You fit the model with and without an influential observation and the conclusions are the same. What do you report?", quiz_mcq(.qo, .qw), sep = "")
+```
+:::::
