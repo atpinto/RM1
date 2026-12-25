@@ -93,7 +93,7 @@ graph combine g1 g2
 ```{r}
 #| label: fig-dfbeta
 #| fig-cap: "dfbetas for the cholesterol coefficient and for the BMI × cholesterol interaction, with man 12237 (cholesterol 645 mg/dL) kept in the data. He stands out on both, and is extreme for the interaction."
-#| fig-alt: "Two scatter plots of dfbeta against observation number. Nearly all points lie between -0.25 and 0.25. One point, labelled 12237, is at about 0.38 for cholesterol and 1.26 for the interaction."
+#| fig-alt: "Two scatter plots of dfbeta against observation number. Nearly all points lie between -0.25 and 0.25. One point, labelled 12237, is at about 0.25 for cholesterol and 0.82 for the interaction."
 #| fig-height: 3.2
 pdf1 <- function(col, lab) {
   ggplot(dfbD, aes(idx, .data[[col]])) + geom_point(size = 0.6, alpha = 0.5, colour = rm1_blue) +
@@ -104,7 +104,7 @@ pdf1 <- function(col, lab) {
 pdf1("chol_50", "dfbeta for chol_50") + pdf1("bmichol", "dfbeta for bmi × chol")
 ```
 
-Man 12237 has the largest dfbeta on both plots: `r f2(dfbD[iout, "chol_50"])` for cholesterol and `r f2(dfbD[iout, "bmichol"])` for the interaction, when nearly everyone else is within ±0.25. Leaving him out moves the interaction coefficient by more than one standard error, from `r f2(coef(out5)["bmichol"])` to `r f2(coef(out6)["bmichol"])`. Cook's distance and leverage pick him out too (Cook's D = `r f3(cooks.distance(out5)[iout])`, leverage = `r f3(hatvalues(out5)[iout])`), which is the book's justification for removing him. A cholesterol of 645 mg/dL is possible (familial hypercholesterolaemia) but would be a striking value in a cohort of employed men, so checking the original record is the first step.
+Man 12237 has the largest dfbeta on both plots: `r f2(dfbD[iout, "chol_50"])` for cholesterol and `r f2(dfbD[iout, "bmichol"])` for the interaction, when nearly everyone else is within ±0.25. Leaving him out moves the interaction coefficient by about 0.8 of a standard error, from `r f2(coef(out5)["bmichol"])` to `r f2(coef(out6)["bmichol"])`. Cook's distance and leverage pick him out too (Cook's D = `r f3(cooks.distance(out5)[iout])`, leverage = `r f3(hatvalues(out5)[iout])`), which is the book's justification for removing him. A cholesterol of 645 mg/dL is possible (familial hypercholesterolaemia) but would be a striking value in a cohort of employed men, so checking the original record is the first step.
 
 ::: {.callout-note collapse="true" appearance="simple"}
 ## Collinearity
@@ -117,11 +117,11 @@ Collinearity arises in logistic regression for the same reasons as in linear reg
 ```{r}
 #| echo: false
 #| results: asis
-.qo <- c(answer = "Leaving him out moves that coefficient by about 1.2 standard errors", "His predicted probability changes by 1.2", "All the coefficients change by 1.2")
+.qo <- c(answer = "Leaving him out moves that coefficient by about 0.8 of a standard error", "His predicted probability changes by 0.8", "All the coefficients change by 0.8")
 .qw <- c("A dfbeta is the change in one coefficient, in standard errors, when that observation is removed.",
          "That would be a change in a fitted value, and a probability can't change by more than 1.",
          "There is one dfbeta per coefficient; this one is about the interaction only.")
-cat("\n\n**Q.** ", "For one man, the dfbeta for the BMI × cholesterol interaction is 1.2. What does that mean?", quiz_mcq(.qo, .qw), sep = "")
+cat("\n\n**Q.** ", "For one man, the dfbeta for the BMI × cholesterol interaction is 0.8. What does that mean?", quiz_mcq(.qo, .qw), sep = "")
 .qo <- c("Delete him", answer = "Check the original record", "Keep him without comment")
 .qw <- c("Influence alone is no reason to delete; first find out whether the value is correct.",
          "The value is possible but striking, so check it; then decide, and report a sensitivity analysis.",
