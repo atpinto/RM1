@@ -34,7 +34,7 @@ function runR(box,code,say){const go=async()=>{const w=await getR(say);say('Runn
     return out}finally{sh.purge()}};
   const p=rq.then(go);rq=p.catch(()=>{});return p}
 function rlive(root){$$('.ex',root).forEach(box=>{const ta=$('textarea',box),first=ta.value,ro=$('.rout',box),keep=ro.innerHTML,res=$('.res',box);
-  const fit=()=>ta.rows=ta.value.split('\n').length;ta.addEventListener('input',fit);
+  const fit=()=>{ta.rows=ta.value.split('\n').length;if(ta.scrollWidth>ta.clientWidth)ta.rows++}; /* room for the scroll bar */fit();ta.addEventListener('input',fit);
   const run=async()=>{const b=$('[data-r=run]',box);if(b.disabled)return;if(/_{4,}/.test(ta.value)){res.textContent='Replace ______ with your code, then run it.';const i=ta.value.search(/_{4,}/),k=ta.value.slice(i).match(/^_+/)[0].length;ta.focus();ta.setSelectionRange(i,i+k);return}
     b.disabled=true;res.textContent='';try{const o=await runR(box,ta.value,t=>res.textContent=t);ro.innerHTML='';res.textContent='';if(o.text.trim()){const p=document.createElement('pre');p.tabIndex=0;p.textContent=o.text;ro.append(p)}
       for(const im of o.img){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);c.setAttribute('role','img');c.setAttribute('aria-label','Plot made by your code');ro.append(c)}
