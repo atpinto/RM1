@@ -15,3 +15,13 @@ After an external rebuild of the course, run `npm ci --prefix rm1-editor` follow
 The bundled Quarto Live extension is used when indexing other course modules. Markdown-it provides approximate browser previews. The final rendering uses Quarto.
 
 The workflow keeps its original filename so existing bookmarks continue to work. Module folders and lessons are discovered from the course sources and published HTML. Draft solutions and standalone interactive diagrams are excluded. Each draft includes the module folder, page and a source fingerprint. For backwards compatibility, drafts without a module folder are checked against Module 1 only.
+
+## site2
+
+The editor on `site2` looks and works the same but publishes through its own workflow, `.github/workflows/site2-editor.yml` (*Publish RM1 site2 edits*). `site2.mjs` tags the editable passages when the site is built (`site2/_design/redesign.py` calls it) and applies the drafts. It shares `fields.mjs` with `site/`. The page side is `site2/editor/`.
+
+An edit in one version doesn't change the other: `site/` and `site2/` have separate sources.
+
+The workflow uses R 4.6, because `dfbetas()` gives different values for logistic models in Ubuntu's older R. If any R or Stata output on the edited page comes out different from the published page, nothing is published.
+
+Tests, from the repository root: `node --test rm1-editor/site2.test.mjs rm1-editor/model.test.mjs`.

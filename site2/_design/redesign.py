@@ -5,7 +5,7 @@ Python 3.9 or later with Beautiful Soup:  python3 -m pip install beautifulsoup4
 
 It reads the pages in _site/ and writes the finished site to ../docs/site2/. After a render
 of one page it redoes only the module that page belongs to; `--all` redoes everything."""
-import glob, html, json, os, re, shutil, sys
+import glob, html, json, os, re, shutil, subprocess, sys, tempfile
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -28,6 +28,54 @@ def write(f, text):
     os.makedirs(os.path.dirname(f), exist_ok=True)
     with open(f, "w", encoding="utf-8") as h:
         h.write(text)
+
+
+# ---- the lecturer editor (see rm1-editor/README.md) ----------------------------------
+# rm1-editor/site2.mjs tags the passages that can be edited; the tags go through the layout
+# with the text. Without Node or its one package, the pages are built without the editor.
+MARKED = None
+
+
+def mark_passages():
+    global MARKED
+    tool = os.path.join(PROJECT, "..", "rm1-editor")
+    if not (shutil.which("node") and os.path.isdir(os.path.join(tool, "node_modules", "parse5"))):
+        print("  Lecturer editor left out. To include it, install Node, run\n"
+              "      npm ci --prefix rm1-editor\n  in the RM1 folder, then python3 _design/redesign.py --all")
+        return
+    out = tempfile.mkdtemp(prefix="rm1-marked-")
+    env = dict(os.environ)
+    if not shutil.which("pandoc"):                          # Quarto has one
+        q = os.environ.get("QUARTO_BIN_PATH") or os.path.dirname(os.path.realpath(shutil.which("quarto") or ""))
+        env["PATH"] = os.pathsep.join([env.get("PATH", "")] + [os.path.dirname(x) for x in glob.glob(os.path.join(q, "tools", "**", "pandoc*"), recursive=True) if os.path.isfile(x)])
+    r = subprocess.run(["node", os.path.join(tool, "site2.mjs"), "mark", RAW, out], cwd=os.path.join(PROJECT, ".."), env=env)
+    if r.returncode:
+        sys.exit("The lecturer editor could not read the pages (see above).")
+    MARKED = out
+
+
+def raw_page(path):
+    """a page as Quarto made it, with the editor's tags if there are any"""
+    f = os.path.join(MARKED, os.path.relpath(path, RAW)) if MARKED else ""
+    return read(f if f and os.path.exists(f) else path)
+
+
+def attach_editor(page, rel, root):
+    """keeps the passages that are on the finished page and adds the editor's data"""
+    f = os.path.join(MARKED, rel[:-4] + "json") if MARKED else ""
+    if not os.path.exists(f):
+        return re.sub(r'<span data-rm-edit="\d+">', "<span>", page) if MARKED else page
+    data, new = json.loads(read(f)), {}
+    for i in re.findall(r'data-rm-edit="(\d+)"', page):
+        new.setdefault(int(i), len(new))
+    order = sorted(new)                                    # in the order of the source
+    new = {i: k for k, i in enumerate(order)}
+    data["blocks"] = [dict(data["blocks"][i], i=new[i]) for i in order]
+    page = re.sub(r'data-rm-edit="(\d+)"', lambda m: f'data-rm-edit="{new[int(m[1])]}"', page)
+    tail = ('<script id="rm1-data" type="application/json">' + json.dumps(data, ensure_ascii=False).replace("<", "\\u003c")
+            + f'</script><script src="{root}editor/editor.js"></script>\n</body>')
+    page = page.replace("</footer>", ' <a class="rm1-lecturer" href="#edit">Lecturer editor</a></footer>', 1)
+    return page[:page.rindex("</body>")] + tail + page[page.rindex("</body>") + 7:]
 
 
 # ---- the site's structure, from the sidebar in _quarto.yml --------------------------
@@ -155,8 +203,7 @@ def pager(a, b):
 
 # ---- a module: overview page and one page per section --------------------------------
 def content(path):
-    m = B(read(path)).select_one("main#quarto-document-content")
-    return m
+    return B(raw_page(path)).select_one("main#quarto-document-content")
 
 
 def module(m, foot):
@@ -173,7 +220,7 @@ def module(m, foot):
     nav = lambda at: "".join('<a href="%s.html"%s>%s</a>' % (k, ' class="on" aria-current="page"' if k == at else "", t)
                              for k, t in [("index", "Overview")] + [(p["page"], (p["no"] + " " + name(p)).strip()) for p in pages])
     main = M.clean(content(os.path.join(raw, "index.html")))
-    title = inner(B(read(os.path.join(raw, "index.html"))).select_one("h1.title"))
+    title = inner(B(raw_page(os.path.join(raw, "index.html"))).select_one("h1.title"))
     i = MODS.index(m)
     label = lambda x: (f'Module {x["n"]}: ' if x["n"] else "") + x["name"]
     before = (f'../{MODS[i-1]["dir"]}/index.html', label(MODS[i-1])) if i else ("../../index.html", "Unit home")
@@ -206,7 +253,7 @@ def module(m, foot):
         return f'<a class="quarto-xref" href="#{a[1]}">{f[0]} {str(m["n"]) + "." if m["n"] else ""}{f[1]}</a>' if f else a[0]
     for k, (t, body, data) in done.items():
         body = re.sub(r'<a class="quarto-xref"[^>]*href="#([\w-]+)"[^>]*>.*?</a>', number, body, flags=re.S)
-        write(os.path.join(OUT, folder, k + ".html"), shell(t + " | RM1", body, "../../", m, k, nav(k), M.css, data, foot))
+        write(os.path.join(OUT, folder, k + ".html"), attach_editor(shell(t + " | RM1", body, "../../", m, k, nav(k), M.css, data, foot), folder + k + ".html", "../../"))
     print(f'  {m["dir"]}: {len(done)} pages, {M.nf} figures, {getattr(M, "q", 0)} quick-check questions')
 
 
@@ -226,7 +273,7 @@ def home(foot):
     main.select_one("#modules > table").decompose()
     col = "".join(f"<div>{inner(M.tables(s))}</div>" for s in main.select("section.level2") if s.get("id") != "modules")
     body = f'<header class="mast"><h1>{banner}</h1></header><div class="weeks pad">{weeks}</div><div class="pad about row r3">{col}</div>'
-    write(os.path.join(OUT, "index.html"), shell("Regression Modelling for Biostatistics 1", body, "", foot=foot))
+    write(os.path.join(OUT, "index.html"), attach_editor(shell("Regression Modelling for Biostatistics 1", body, "", foot=foot), "index.html", ""))
 
 
 def raw_pages():
@@ -271,6 +318,7 @@ def run():
     if any(os.path.getmtime(f) > os.path.getmtime(os.path.join(OUT, "index.html")) for f in glob.glob(os.path.join(HERE, "*")) + [os.path.join(PROJECT, "_quarto.yml")] if os.path.isfile(f)) if os.path.exists(os.path.join(OUT, "index.html")) else True:
         fresh = pages                                       # the design or the menu has changed
     print("Laying out the pages in docs/site2")
+    mark_passages()
     raw = B(read(os.path.join(RAW, "index.html"))).select_one(".rm1-credits")
     foot = inner(raw) if raw else "Regression Modelling for Biostatistics 1"
     if "index.html" in fresh:
@@ -281,6 +329,8 @@ def run():
     left = [r for r in pages if not os.path.exists(os.path.join(OUT, r))]
     if left:
         print("  not in the menu of _quarto.yml, so not in the site:", *sorted(left))
+    if MARKED:
+        shutil.rmtree(MARKED, ignore_errors=True)
 
 
 run()

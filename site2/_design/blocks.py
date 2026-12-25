@@ -18,6 +18,7 @@ def seconds(vtt):
 def png_size(f):
     with open(f,'rb') as h:b=h.read(24)
     return struct.unpack('>II',b[16:24]) if b[:4]==b'\x89PNG' else None
+def m_new(name):return BeautifulSoup('','html.parser').new_tag(name)
 class Module:
     def __init__(s,n,folder,exercises,project):
         s.n=n;s.dir=folder;s.project=project;s.EX=exercises;s.dlg={};s.figs={};s.nf=s.nt=0;s.css=set()
@@ -27,8 +28,23 @@ class Module:
         for q in('a[aria-hidden=true]','.code-copy-button','.tabset-margin-container','.exercise-loading-indicator','link','header.quarto-title-block','nav','.anchorjs-link'):
             for e in m.select(q):e.decompose()
         for e in m.find_all(True):
-            for a in('data-rm-edit','data-anchor-id','data-quarto-postprocess'):
+            for a in('data-anchor-id','data-quarto-postprocess'):
                 if a in e.attrs:del e[a]
+        # the lecturer editor's tags: a label that the layout moves or drops ("Try it:",
+        # "Reading:") goes in front of the tag; data-rm-cut remembers it
+        for e in m.select('span[data-rm-edit]'):
+            c=[x for x in e.contents if str(x).strip()]
+            if not c:continue
+            if isinstance(c[0],NavigableString):
+                k=re.match(r'\s*(Try it(?: \(optional\))?:|Exercise \d+:)\s*',c[0])
+                if k and len(e.get_text())>k.end():
+                    e.insert_before(NavigableString(k[0]));x=c[0][k.end():];c[0].replace_with(NavigableString(x[:1].upper()+x[1:] if k[1][0]=='E' else x));e['data-rm-cut']=k[1]
+            elif c[0].name=='strong':
+                if len(c)==1:c[0].unwrap();e.wrap(m_new('strong'))
+                elif c[0].get_text().strip().endswith(':'):
+                    e['data-rm-cut']=c[0].get_text().strip();e.insert_before(c[0].extract())
+                    x=e.contents[0]
+                    if isinstance(x,NavigableString) and x[:1]==' ':e.insert_before(NavigableString(' '));x.replace_with(NavigableString(x[1:]))
         for a in m.find_all('a'):
             for k in('data-original-href','target','role'):a.attrs.pop(k,None) if not a.get('href','').startswith('http') else None
         for b in m.select('button.ds-chip'):
@@ -244,7 +260,7 @@ class Module:
             elif 'column-margin' in k:
                 x=s.items(c.find('div') or c);t=''.join(h for q,h in x if q=='T');o+=[('B',h) for q,h in x if q!='T']
                 if t:
-                    t=re.sub(r'<p>\s*<strong>([^<]*?):?</strong>(?=\s*</p>)',r'<b>\1</b><p>',t,count=1).replace('<b></b>','').replace('<p></p>','');rd=re.match(r'<p>\s*<strong>((?:Optional r|R)eading):?</strong>:?\s*',t)
+                    t=re.sub(r'<p>\s*<strong>((?:<span data-rm[^>]*>)?[^<]*?):?((?:</span>)?)</strong>(?=\s*</p>)',r'<b>\1\2</b><p>',t,count=1).replace('<b></b>','').replace('<p></p>','');rd=re.match(r'<p>\s*<strong>((?:Optional r|R)eading):?</strong>:?\s*',t)
                     o.append(('B',f'<div class="readb"><b>{rd[1]}</b><p>{t[rd.end():]}</div>' if rd else f'<div class="noteb">{t}</div>'))
             elif 'deriv-link' in k:
                 a=c.find('a');t=c.select_one('.deriv-text');[x.decompose() for x in t.select('.deriv-prompt')];t=re.sub(r'^\s*Watch the derivation:?\s*','',inner(t));t=t[0].upper()+t[1:] if t[0].isalpha() else t;o.append(('B',f'<a class="lec" href="{a["href"]}"><i></i><span><strong>Watch the derivation</strong><br><small>{t}</small></span></a>'))

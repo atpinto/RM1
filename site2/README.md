@@ -12,6 +12,7 @@ site2/
   modules/NN-name/     index.qmd (overview page and the PDF), one page per section
                        (x.qmd) and its text (_x.qmd), exercises, solutions (drafts)
   videos/              the short concept videos, posters and captions
+  editor/              the page side of the lecturer editor
   design/              style sheet and scripts of the design
   _design/             redesign.py, run by Quarto after rendering (see below)
   _pdf/                filter for the PDF notes
@@ -113,7 +114,21 @@ line and render the module again: a Solutions link appears in the strip at the t
 (voice: Lee), which the home page credits. Check that the ElevenLabs plan it was made on
 allows the way the site is used.
 
-The lecturer editor in `rm1-editor/` works on `site/` only.
+## Lecturer editor
+
+**Lecturer editor**, at the foot of every page, lets someone with write access to the
+repository change text without opening Quarto. It works as on `site/`: click an outlined
+passage, preview, save the draft, then **Publish changes**, which goes through the GitHub
+workflow *Publish RM1 site2 edits*. The workflow changes the `.qmd`, rebuilds the page and
+the module's PDF, and publishes them. See `rm1-editor/README.md`.
+
+The editor's data is put on each page by `_design/redesign.py`, which needs Node and one
+package: run `npm ci --prefix rm1-editor` once in the RM1 folder. Without them the site is
+still built, but without the editor. After editing a `.qmd` by hand, render and push the
+page as well: the editor refuses edits to a page whose source has changed since it was built.
+
+Not editable there: code, figures, tables of activities, section titles (in `_quarto.yml`),
+the titles of videos and interactive boxes, and the text inside the interactive boxes.
 
 ## Rounding
 

@@ -123,7 +123,8 @@ export function identify(sources,html){
   for(const b of rows){
     if(b.mode!=='text')continue
     b.tokens=[]
-    b.value=b.value.replace(/`r [^`]+`|@fig-[\w-]+/g,source=>{
+    // [**log-odds**]{.cl}: the coloured words of site2 stay as they are
+    b.value=b.value.replace(/`r [^`]+`|@fig-[\w-]+|\[[^\]\n]+\]\{\.c\w\d?\}/g,source=>{
       b.tokens.push({source})
       return 'RMLOCK'+b.tokens.length+'X'
     })
@@ -148,6 +149,7 @@ export function identify(sources,html){
           let markup=visible
           if(source.startsWith('@fig-'))markup=inner.match(new RegExp('<a href="#'+source.slice(1)+'" class="quarto-xref">[^<]+</a>'))?.[0]
           else if(source.startsWith('`r dataset('))markup=inner.match(/<button type="button" class="ds-chip"[^>]*>.*?<\/button>/)?.[0]
+          else if(source.startsWith('[')){if(visible!==source.replace(/^\[|\]\{.*$|\*/g,''))return null}
           else if(!/^[−+\d.,%-]+$/.test(visible))return null
           if(!markup)return null
           return {source,markup,visible}

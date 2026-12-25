@@ -1,0 +1,90 @@
+name: Publish RM1 site2 edits
+run-name: RM1 site2 · ${{ github.actor }}
+on:
+  workflow_dispatch:
+    inputs:
+      edits:
+        description: 'Paste the edits copied by the lecturer editor on site2'
+        required: true
+        type: string
+      check_only:
+        description: 'Test the build without publishing'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+concurrency:
+  group: rm1-editor
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'atpinto/RM1'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      # R 4.6, not Ubuntu's R 4.3: dfbetas() for logistic regression was corrected in between
+      - uses: r-lib/actions/setup-r@929c772977a3a13c8733b363bf5a2f685c25dd91 # v2.9.0
+        with:
+          r-version: '4.6'
+          use-public-rspm: true
+      - name: Install Quarto, R packages and the page tools
+        run: |
+          npm ci --prefix rm1-editor --ignore-scripts --no-audit --no-fund
+          curl -fsSL --retry 3 https://github.com/quarto-dev/quarto-cli/releases/download/v1.10.19/quarto-1.10.19-linux-amd64.deb -o /tmp/quarto.deb
+          echo '7f0c4769e7f0e55f50d922f44b18db5118fb388d2b8fd27291fe1f8beafb43eb  /tmp/quarto.deb' | sha256sum --check
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends /tmp/quarto.deb pandoc python3-bs4
+          echo "QUARTO_PYTHON=/usr/bin/python3" >> "$GITHUB_ENV"
+          Rscript -e 'p <- c("ggplot2","knitr","rmarkdown","commonmark","htmltools","gridExtra","patchwork","car","multcomp","rms","boot","sandwich","lmtest","pROC","jsonlite","scales","mvtnorm","MASS","mfp"); install.packages(p); stopifnot(all(p %in% rownames(installed.packages())))'
+      - name: Check edits and rebuild the page, search and the PDF
+        env:
+          RM1_DRAFT: ${{ inputs.edits }}
+        run: node rm1-editor/site2.mjs
+      - name: Commit the reviewed changes
+        if: ${{ !inputs.check_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RM1_DRAFT: ${{ inputs.edits }}
+        run: |
+          set -eu
+          summary=$(node -p "JSON.parse(process.env.RM1_DRAFT).summary")
+          git config user.name "$GITHUB_ACTOR"
+          git config user.email "${GITHUB_ACTOR_ID}+${GITHUB_ACTOR}@users.noreply.github.com"
+          git add -- site2/index.qmd site2/modules docs/site2
+          git commit -m "$summary"
+          git -c credential.helper='!gh auth git-credential' push origin HEAD:refs/heads/main
+          gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds"
+      - name: Verify the live course
+        if: ${{ !inputs.check_only }}
+        env:
+          RM1_DRAFT: ${{ inputs.edits }}
+        run: |
+          slug=$(node -p "JSON.parse(process.env.RM1_DRAFT).slug")
+          module=$(node -p "JSON.parse(process.env.RM1_DRAFT).moduleId")
+          folder="site2/modules/$module"
+          if [ "$module" = home ]; then folder=site2; fi
+          verify_file() {
+            curl -fsSL "https://atpinto.github.io/RM1/$folder/$1?rev=$GITHUB_RUN_ID" -o /tmp/live-file &&
+              cmp -s /tmp/live-file "docs/$folder/$1"
+          }
+          for attempt in {1..60}; do
+            if verify_file "$slug.html" && { [ "$module" = home ] || verify_file index.pdf; }; then
+              echo "Verified the live publication." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 5
+          done
+          echo "::error::Changes reached main but the live files could not be verified."
+          exit 1
