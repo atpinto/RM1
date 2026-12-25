@@ -22,7 +22,7 @@ jobs:
   publish:
     if: github.ref == 'refs/heads/main' && github.repository == 'atpinto/RM1'
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 30
     permissions:
       contents: write
       pages: write
@@ -34,15 +34,19 @@ jobs:
         with:
           node-version: '22'
           package-manager-cache: false
-      - name: Install Quarto, R and editor dependencies
+      # R 4.6, not Ubuntu's R 4.3: dfbetas() for logistic regression was corrected in between
+      - uses: r-lib/actions/setup-r@929c772977a3a13c8733b363bf5a2f685c25dd91 # v2.9.0
+        with:
+          r-version: '4.6'
+          use-public-rspm: true
+      - name: Install Quarto, R packages and editor dependencies
         run: |
           npm ci --prefix rm1-editor --ignore-scripts --no-audit --no-fund
           curl -fsSL --retry 3 https://github.com/quarto-dev/quarto-cli/releases/download/v1.10.19/quarto-1.10.19-linux-amd64.deb -o /tmp/quarto.deb
           echo '7f0c4769e7f0e55f50d922f44b18db5118fb388d2b8fd27291fe1f8beafb43eb  /tmp/quarto.deb' | sha256sum --check
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends /tmp/quarto.deb r-base-core r-cran-ggplot2 r-cran-knitr r-cran-rmarkdown r-cran-commonmark r-cran-htmltools \
-            r-cran-gridextra r-cran-patchwork r-cran-car r-cran-multcomp r-cran-rms r-cran-boot \
-            r-cran-sandwich r-cran-lmtest r-cran-proc r-cran-jsonlite r-cran-scales r-cran-mvtnorm r-cran-mass
+          sudo apt-get install -y --no-install-recommends /tmp/quarto.deb pandoc
+          Rscript -e 'p <- c("ggplot2","knitr","rmarkdown","commonmark","htmltools","gridExtra","patchwork","car","multcomp","rms","boot","sandwich","lmtest","pROC","jsonlite","scales","mvtnorm","MASS","mfp"); install.packages(p); stopifnot(all(p %in% rownames(installed.packages())))'
       - name: Check edits and rebuild HTML, search and the PDF
         env:
           RM1_DRAFT: ${{ inputs.edits }}

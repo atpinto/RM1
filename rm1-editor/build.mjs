@@ -30,16 +30,23 @@ export function preserveStata(site,docs,{folder,pages}){
         while(cell&&!cell.attrs?.some(a=>a.name==='class'&&a.value.split(' ').includes('cell')))cell=cell.parentNode
         if(!cell)throw Error('Cannot locate Stata output in '+slug)
         const {startOffset,endOffset}=cell.sourceCodeLocation
-        cells.push({transcript:text(node).trim(),markup:html.slice(startOffset,endOffset)})
+        // output printed below the commands, not among them
+        const below=[]
+        const collect=n=>{
+          if(n.tagName==='pre'&&n!==node)below.push(text(n).replace(/\s+$/,''))
+          else if(n!==node)for(const c of n.childNodes||[])collect(c)
+        }
+        collect(cell)
+        cells.push({transcript:text(node).trim(),markup:html.slice(startOffset,endOffset),below})
       }
       for(const c of node.childNodes||[])visit(c)
     }
     visit(parse(html,{sourceCodeLocationInfo:true}))
     const updated=original.replace(/^```\{stata\}\n([\s\S]+?)\n```/gm,(_,chunk)=>{
       const commands=chunk.split('\n').filter(l=>!l.startsWith('*|')).join('\n').trim()
-      const {transcript,markup}=cells.shift()||{}
-      if(!commands||!transcript||!(transcript===commands||transcript.startsWith(commands+'\n##'))||transcript.includes('```'))throw Error('Stata transcript does not match '+slug)
-      return ['::: {.content-visible when-format="html"}','```{=html}',markup,'```',':::','','::: {.content-visible when-format="typst"}','```stata',transcript,'```',':::'].join('\n')
+      const {transcript,markup,below=[]}=cells.shift()||{}
+      if(!commands||!transcript||!(transcript===commands||transcript.startsWith(commands+'\n##'))||[transcript,...below].some(v=>v.includes('```')))throw Error('Stata transcript does not match '+slug)
+      return ['::: {.content-visible when-format="html"}','```{=html}',markup,'```',':::','','::: {.content-visible when-format="typst"}','```stata',transcript,'```',...below.flatMap(v=>['','```',v,'```']),':::'].join('\n')
     })
     if(cells.length)throw Error('Unexpected Stata output in '+slug)
     writeFileSync(file,updated)

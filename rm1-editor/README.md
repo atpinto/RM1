@@ -22,6 +22,6 @@ The editor on `site2` looks and works the same but publishes through its own wor
 
 An edit in one version doesn't change the other: `site/` and `site2/` have separate sources.
 
-The workflow uses R 4.6, because `dfbetas()` gives different values for logistic models in Ubuntu's older R. If any R or Stata output on the edited page comes out different from the published page, nothing is published.
+Both workflows use R 4.6, because `dfbetas()` gives different values for logistic models in Ubuntu's older R. On site2, if any R or Stata output on the edited page comes out different from the published page, nothing is published.
 
 Tests, from the repository root: `node --test rm1-editor/site2.test.mjs rm1-editor/model.test.mjs`.
