@@ -1,6 +1,6 @@
 // The lecturer editor for site2 (the full-width version of the course).
 //
-//   node rm1-editor/site2.mjs mark RAW OUT   called by site2/_design/redesign.py: finds the
+//   node rm1-editor/site2.mjs mark RAW OUT   called by site2/_design/redesign.js: finds the
 //                                            editable passages in the pages Quarto made (RAW),
 //                                            and writes marked copies and field lists to OUT
 //   RM1_DRAFT='{...}' node rm1-editor/site2.mjs   applies one draft and rebuilds its page

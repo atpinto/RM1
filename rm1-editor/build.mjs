@@ -2,7 +2,7 @@ import {readFileSync,writeFileSync,existsSync,copyFileSync,mkdirSync,cpSync} fro
 import {resolve,dirname} from 'node:path'
 import {execFile} from 'node:child_process'
 import {promisify} from 'node:util'
-import {parse} from 'parse5'
+import {parse} from './parse5.js'
 export const run=promisify(execFile)
 const read=p=>readFileSync(p,'utf8')
 const text=n=>n.nodeName==='#text'?n.value:(n.childNodes||[]).map(text).join('')

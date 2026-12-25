@@ -145,7 +145,7 @@ if (has_stata) {
 
 # Without Stata: a chunk whose code is unchanged shows the output stored in
 # stata-output.json (collected from a render with Stata, see
-# _design/stata-cache.py); a new or edited chunk is shown as code only.
+# _design/stata-cache.js); a new or edited chunk is shown as code only.
 .stata_store <- local({
   f <- file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "stata-output.json")
   if (!has_stata && file.exists(f)) jsonlite::read_json(f, simplifyVector = TRUE) else list()

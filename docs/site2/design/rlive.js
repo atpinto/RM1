@@ -1,6 +1,6 @@
 /* Live R in the exercises, with webR (R compiled for the browser).
    R loads the first time someone presses Run Code. RX (written into each exercises page by
-   _design/redesign.py from the {webr} cells) holds the set-up code and answer checks. */
+   _design/redesign.js from the {webr} cells) holds the set-up code and answer checks. */
 const WEBR='https://webr.r-wasm.org/v0.6.0/';
 const RL={};
 async function startR(say){

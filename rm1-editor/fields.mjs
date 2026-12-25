@@ -1,4 +1,4 @@
-import {parseFragment,parse} from 'parse5'
+import {parseFragment,parse} from './parse5.js'
 import {execFileSync} from 'node:child_process'
 import {existsSync} from 'node:fs'
 const binary='/Applications/RStudio.app/Contents/Resources/app/quarto/bin/tools/'+(process.arch==='arm64'?'aarch64':'x86_64')+'/pandoc'

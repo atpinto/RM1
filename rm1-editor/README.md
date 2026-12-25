@@ -10,7 +10,9 @@ A successful publishing run confirms the deployed HTML and PDF. If the page chan
 
 The publisher accepts one page per run. Homepage edits update the homepage and search index without rebuilding any module PDFs. It checks the source version and editable field indices and uses Pandoc and Quarto to render the source. It builds in a temporary directory, retaining the existing Stata transcripts when the displayed commands match. It commits the source, HTML, generated assets, search index and edited module’s PDF together. It never force-pushes. The workflow uses its temporary GitHub token only in the publication step.
 
-After an external rebuild of the course, run `npm ci --prefix rm1-editor` followed by `node rm1-editor/run.mjs install` at the repository root with Pandoc on PATH to restore editor metadata. The GitHub workflow also accepts the maintenance input `install` for this operation. The editor is enabled on the course homepage and published module overviews and lessons, including the matrix algebra supplement. A rebuild does not release solutions.
+After an external rebuild of the course, run `node rm1-editor/run.mjs install` at the repository root with Pandoc on PATH to restore editor metadata. The GitHub workflow also accepts the maintenance input `install` for this operation. The editor is enabled on the course homepage and published module overviews and lessons, including the matrix algebra supplement. A rebuild does not release solutions.
+
+The HTML reader, parse5, is bundled as `parse5.js`, so there are no packages to install.
 
 The bundled Quarto Live extension is used when indexing other course modules. Markdown-it provides approximate browser previews. The final rendering uses Quarto.
 
@@ -18,7 +20,7 @@ The workflow keeps its original filename so existing bookmarks continue to work.
 
 ## site2
 
-The editor on `site2` looks and works the same but publishes through its own workflow, `.github/workflows/site2-editor.yml` (*Publish RM1 site2 edits*). `site2.mjs` tags the editable passages when the site is built (`site2/_design/redesign.py` calls it) and applies the drafts. It shares `fields.mjs` with `site/`. The page side is `site2/editor/`.
+The editor on `site2` looks and works the same but publishes through its own workflow, `.github/workflows/site2-editor.yml` (*Publish RM1 site2 edits*). `site2.mjs` tags the editable passages when the site is built (`site2/_design/redesign.js` calls it) and applies the drafts. It shares `fields.mjs` with `site/`. The page side is `site2/editor/`.
 
 An edit in one version doesn't change the other: `site/` and `site2/` have separate sources.
 

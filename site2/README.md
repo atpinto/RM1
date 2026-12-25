@@ -14,7 +14,7 @@ site2/
   videos/              the short concept videos, posters and captions
   editor/              the page side of the lecturer editor
   design/              style sheet and scripts of the design
-  _design/             redesign.py, run by Quarto after rendering (see below)
+  _design/             redesign.js, run by Quarto after rendering (see below)
   _pdf/                filter for the PDF notes
   stata-output.json    Stata output, for computers without Stata
 ```
@@ -24,8 +24,7 @@ site2/
 1. Quarto 1.10 or later, and R with the packages the pages load: ggplot2, knitr,
    rmarkdown, commonmark, htmltools, jsonlite, patchwork, car, multcomp, rms, boot,
    sandwich, lmtest, pROC, mfp, scales, mvtnorm, MASS.
-2. Python 3.9 or later with Beautiful Soup: `python3 -m pip install beautifulsoup4`.
-3. If you have Stata, the Statamarkdown R package, and your Stata path in
+2. If you have Stata, the Statamarkdown R package, and your Stata path in
    `stata_paths` in `_setup.R`.
 
 ## Render
@@ -36,18 +35,19 @@ quarto render                                        # the whole site
 quarto render modules/09-logistic-regression/odds.qmd   # one page
 ```
 
-Quarto builds plain pages in `_site`, then runs `_design/redesign.py`, which lays them out
+Quarto builds plain pages in `_site`, then runs `_design/redesign.js`, which lays them out
 and writes the finished site to `docs/site2`. Commit `site2` and `docs/site2`, and GitHub
-Pages serves it. `quarto preview` shows the plain pages; to look at the finished ones on
-your computer, run `python3 -m http.server -d ../docs/site2` and open
-<http://localhost:8000>.
+Pages serves it. The script runs on the JavaScript engine that comes with Quarto, so there is
+nothing else to install. `quarto preview` shows the plain pages; to look at the finished ones on
+your computer, open `docs/site2/index.html` in a browser (only the search box and the live R
+code need the web version).
 
 `freeze: auto` skips a page whose own `.qmd` hasn't changed. It doesn't notice an edit to
 a partial (`_odds.qmd`), so after editing one, render its page by name as above. For the
 PDF, render the module's `index.qmd` too. To redo everything, delete `_freeze/` first.
 
 After changing only `design/` or `_design/`, there is no need to run R again:
-`python3 _design/redesign.py --all` lays the pages out again from the last render (for
+`quarto run _design/redesign.js --all` lays the pages out again from the last render (for
 `design/`, copy the changed file to `_site/design/` first).
 
 ## Writing a page
@@ -90,7 +90,7 @@ in a module's `index.qmd` is the band at the top of the overview page.
 Colour has one meaning in Modules 9 to 12: `[text]{.cp}` blue is probability, `{.co}`
 orange is odds, `{.cl}` purple is log-odds, `{.cc}` raspberry is an event.
 
-`_design/redesign.py` decides the layout: text sits beside the figure, code or video that
+`_design/layout.js` decides the layout: text sits beside the figure, code or video that
 follows it, long text without a figure runs in two columns, and wide things take the whole
 width. The order of the blocks in the partial is the order on the page.
 
@@ -98,7 +98,7 @@ width. The order of the blocks in the partial is the order on the page.
 
 With Stata, the `{stata}` chunks are run. Without it, a chunk whose code is unchanged shows
 the output stored in `stata-output.json`, and a new or edited chunk shows its code only.
-To refresh the store after a render with Stata, run `python3 _design/stata-cache.py`.
+To refresh the store after a render with Stata, run `quarto run _design/stata-cache.js`.
 
 In `{stata}` chunks, write chunk options with Stata's comment character,
 `*| collapse: true`, not `#|`.
@@ -122,9 +122,8 @@ passage, preview, save the draft, then **Publish changes**, which goes through t
 workflow *Publish RM1 site2 edits*. The workflow changes the `.qmd`, rebuilds the page and
 the module's PDF, and publishes them. See `rm1-editor/README.md`.
 
-The editor's data is put on each page by `_design/redesign.py`, which needs Node and one
-package: run `npm ci --prefix rm1-editor` once in the RM1 folder. Without them the site is
-still built, but without the editor. After editing a `.qmd` by hand, render and push the
+The editor's data is put on each page by `_design/redesign.js`, with the files in
+`rm1-editor/`. Without that folder the site is still built, but without the editor. After editing a `.qmd` by hand, render and push the
 page as well: the editor refuses edits to a page whose source has changed since it was built.
 
 Not editable there: code, figures, tables of activities, section titles (in `_quarto.yml`),
