@@ -53,8 +53,8 @@ function rlive(root){$$('.ex',root).forEach(box=>{const ta=$('textarea',box),fir
       for(const im of o.img){const c=document.createElement('canvas');c.width=im.width;c.height=im.height;c.getContext('2d').drawImage(im,0,0);c.setAttribute('role','img');c.setAttribute('aria-label','Plot made by your code');ro.append(c)}
       if(!o.text.trim()&&!o.img.length)res.textContent='That ran and printed nothing. Type an object’s name on the last line to see it.';
       if(o.ck){const ok=o.ck[0]==='1',m=o.ck.slice(1).replace(/^(Correct!|Not quite\.)\s*/,'');res.innerHTML=`<b class="${ok?'cg':'cc'}">${ok?'Correct.':'Not yet.'}</b> `;res.append(m)}}
-    catch(e){const m=String(e.message||e);if(RL.w){ro.innerHTML='';const p=document.createElement('pre');p.className='er';p.textContent=m;ro.append(p);res.textContent=''}else{
-      res.textContent='R didn’t start. Check your connection and press '+b.textContent+' again.'+' ('+m.slice(0,120)+')'}}
+    catch(e){const m=String(e.message||e);if(RL.w){ro.innerHTML='';const p=document.createElement('pre');p.className='er';p.textContent=m;ro.append(p);res.textContent=''}else{const o=$('template.o',box);if(o)ro.innerHTML=o.innerHTML;
+      res.textContent='R didn’t start. Check your connection and press '+b.textContent+' again.'+(ro.children.length?' This is the output of the original code.':'')+' ('+m.slice(0,120)+')'}}
     b.disabled=false};
   box.addEventListener('click',e=>{const a=e.target.dataset.r;if(a==='run')run();else if(a==='h'||a==='s'){res.innerHTML=$('template.'+a,box).innerHTML;math(res,true)}else if(a==='x'){ta.value=first;fit();ro.innerHTML=keep;res.textContent=''}});
   ta.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();run()}})})}
