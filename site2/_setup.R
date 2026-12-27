@@ -106,25 +106,12 @@ dataset_modals <- function() {
 # A module split into one page per section: each page runs, quietly, the R
 # code of the module's earlier sections (their partials, _<id>.qmd), so the
 # objects they made exist on this page too, as they did on the single page.
+source(file.path(Sys.getenv("QUARTO_PROJECT_DIR", "../.."), "_run-me.R"))
 run_earlier <- function(files) {
   grDevices::pdf(NULL); on.exit(grDevices::dev.off())
-  for (f in files) {
-    L <- readLines(f, warn = FALSE)
-    i <- 1
-    while (i <= length(L)) {
-      if (grepl("^```\\{r[ ,}]", L[i])) {
-        j <- i + 1
-        while (j <= length(L) && !grepl("^```\\s*$", L[j])) j <- j + 1
-        code <- if (j > i + 1) L[(i + 1):(j - 1)] else character()
-        opts <- code[grepl("^#\\|", code)]
-        if (length(code) && !any(grepl("eval:\\s*false", opts)))
-          invisible(utils::capture.output(suppressMessages(suppressWarnings(
-            try(eval(parse(text = code), envir = knitr::knit_global()), silent = TRUE)))))
-        i <- j
-      }
-      i <- i + 1
-    }
-  }
+  for (f in files) for (code in .rm_chunks(f))
+    invisible(utils::capture.output(suppressMessages(suppressWarnings(
+      try(eval(parse(text = code), envir = knitr::knit_global()), silent = TRUE)))))
 }
 
 # ---- Stata ------------------------------------------------------------

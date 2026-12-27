@@ -5,7 +5,7 @@
 // W full width, Q quick check, X exercise, S script, E end of a section. layout.js arranges them.
 import {existsSync,readFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {parse,esc,escAll,Element,Text} from './html.js'
+import {decode,parse,esc,escAll,Element,Text} from './html.js'
 
 const read=f=>readFileSync(f,'utf8')
 const upper=s=>s.slice(0,1).toUpperCase()+s.slice(1)
@@ -136,7 +136,10 @@ export class Module{
   /** R and Stata side by side; the switch at the top of the page chooses */
   tabset(t){
     const names=t.select('.nav-tabs a').map(a=>a.trimmed()),panes=t.select('.tab-pane')
-    if(t.has('run-me'))return this.runMe(names,panes)
+    if(panes.some(p=>p.first('script.run-me')))return ['V','<div class="live">'+names.map((name,i)=>{
+      const l=name.toLowerCase(),head=`<header><span>${name}</span><button>Copy</button></header>`,at=` data-l="${l}"${l!=='r'?' hidden':''}`
+      return panes[i].first('script.run-me')?this.runMe(panes[i],head,at):`<div class="code"${at}>${head}${this.pane(panes[i])}</div>`
+    }).join('')+'</div>']
     let body='',head='';const videos=[]
     for(let i=0;i<Math.min(names.length,panes.length);i++){
       const l=names[i].toLowerCase(),c=this.pane(panes[i]),hidden=l!=='r'?' hidden':''
@@ -147,17 +150,20 @@ export class Module{
     return ['V',`<div class="code"><header>${head}<button>Copy</button></header>${body}</div>`]
   }
 
-  /** a tab set marked .run-me: the R code can be edited and run on the page. The output from
-      the render is kept in a template, shown only if R can't start in the reader's browser */
-  runMe(names,panes){
-    const h=names.map((name,i)=>{
-      const l=name.toLowerCase(),head=`<header><span>${name}</span><button>Copy</button></header>`
-      if(l!=='r')return `<div class="code" data-l="${l}" hidden>${head}${this.pane(panes[i])}</div>`
-      const lines=panes[i].all('pre').flatMap(p=>[...p.text().replace(/\n+$/,'').split('\n'),'']),out=x=>x.startsWith('##')
-      const code=lines.filter(x=>!out(x)).join('\n').replace(/\n{3,}/g,'\n\n').trim(),kept=lines.filter(out).map(x=>x.replace(/^## ?/,'')).join('\n')
-      return `<div class="ex runme" data-l="r"><div class="code">${head}${codeBox(code,'live example')}</div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"></div><template class="o">${esc(kept)}</template></div>`
-    })
-    return ['V',`<div class="live">${h.join('')}</div>`]
+  /** an R example that can be edited and run on the page (#| run-me: true). The output from
+      the render is shown until the reader runs the code */
+  runMe(p,head,lang=''){
+    const code=[];let out='',text=[]
+    const flush=()=>{if(text.join('').trim())out+=`<pre tabindex="0">${text.join('\n')}</pre>`;text=[]}
+    for(const [part,printed,body] of this.pane(p).matchAll(/<pre class="(out)?" tabindex="0">([\s\S]*?)<\/pre>|<div class="(?:wh|pt)">[\s\S]*?<\/div>/g)){
+      if(body===undefined){flush();out+=part;continue}
+      if(printed){text.push(body);continue}
+      if(code.length)code.push('')
+      for(const l of body.split('\n')){const b=l.match(/^<b>(.*)<\/b>$/);if(b)text.push(b[1]);else code.push(l)}
+    }
+    flush()
+    const r=decode(code.join('\n').replace(/<\/?i>/g,'').replace(/\n{3,}/g,'\n\n').trim()),setup=JSON.parse(p.first('script.run-me').text())
+    return `<div class="ex runme"${lang}><div class="code">${head}${codeBox(r,'live example')}</div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite">${out}</div><template class="su">${escAll(setup)}</template></div>`
   }
 
   // ---- videos and simulations -----------------------------------------------------
@@ -215,6 +221,7 @@ export class Module{
   }
   /** a code chunk with what it printed */
   cell(e){
+    if(e.first('script.run-me'))return [['V',`<div class="live">${this.runMe(e,'<header><span>R</span><button>Copy</button></header>')}</div>`]]
     let source=''
     for(const d of e.elements.filter(x=>x.name==='details'&&x.has('code-fold'))){source=this.codeFold(d.find('pre'));d.remove()}
     const code=e.elements.some(x=>x.name==='div'&&x.has('code-copy-outer-scaffold'))
