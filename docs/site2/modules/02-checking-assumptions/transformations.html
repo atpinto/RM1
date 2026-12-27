@@ -10,7 +10,7 @@
 <dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html" class="on"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
 <dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
 <main>
-<section class="s pad" id="transformations"><div class="crumb"><a href="index.html">Module 2: Checking assumptions</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="https://github.com/atpinto/RM1/blob/main/site2/modules/02-checking-assumptions/_transformations.qmd">Quarto source</a></div></div><div class="sh"><h2><small>2.4</small>Transformations</h2><div class="key"><p><span data-rm-edit="0">When the residuals show curvature, fanning or skew, re-expressing the outcome on another scale (<span class="math inline">\(Y^2\)</span>, <span class="math inline">\(\sqrt{Y}\)</span>, <span class="math inline">\(\log Y\)</span>, <span class="math inline">\(-1/Y\)</span>) can fix all three at once. Choose the transformation from the shape of the problem, check the residuals again on the new scale, and remember that the coefficients are now on that scale.</span></p>
+<section class="s pad" id="transformations"><div class="crumb"><a href="index.html">Module 2: Checking assumptions</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="#edit">Lecturer editor</a></div></div><div class="sh"><h2><small>2.4</small>Transformations</h2><div class="key"><p><span data-rm-edit="0">When the residuals show curvature, fanning or skew, re-expressing the outcome on another scale (<span class="math inline">\(Y^2\)</span>, <span class="math inline">\(\sqrt{Y}\)</span>, <span class="math inline">\(\log Y\)</span>, <span class="math inline">\(-1/Y\)</span>) can fix all three at once. Choose the transformation from the shape of the problem, check the residuals again on the new scale, and remember that the coefficients are now on that scale.</span></p>
 <p><span data-rm-edit="1">After logging the outcome, <span class="math inline">\(\log Y = \beta_0 + \beta_1 x\)</span>, the slope acts <strong>multiplicatively</strong>: a one-unit increase in <span class="math inline">\(x\)</span> multiplies the <strong>geometric mean</strong> of <span class="math inline">\(Y\)</span> by <span class="math inline">\(e^{\beta_1}\)</span>. When both are logged, <span class="math inline">\(\log Y = \beta_0 + \beta_1 \log x\)</span>, doubling <span class="math inline">\(x\)</span> multiplies the geometric mean of <span class="math inline">\(Y\)</span> by <span class="math inline">\(2^{\beta_1}\)</span>, and a <span class="math inline">\(k\)</span>-fold change multiplies it by <span class="math inline">\(k^{\beta_1}\)</span>.</span></p></div></div><div class="row r2"><div class="tx stackd0"><div class="readb"><b>Optional reading</b><p><span data-rm-cut="Optional reading:" data-rm-edit="2">Book sections 4.7.5 to 4.7.6 (pp. 128–130), for another way of explaining log-transformed results, as percentage changes.</span></p></div><p><span data-rm-edit="3">Transformations are one remedy for violated assumptions. They help most when the outcome, a covariate, or both are strongly <strong>skewed</strong>, as many clinical measurements are (length of hospital stay, survival times, many serum markers). Skew is not itself a violation, since the assumption is about the residuals, but a skewed outcome often produces non-normal residuals, non-constant variance and a curved relationship all at once.</span></p><details class="src"><summary>Code for this figure</summary><pre tabindex="0">fit_sim &lt;- lm(y ~ x, data = sim)
 ggplot(sim, aes(x, y)) + geom_point(colour = rm1_blue, alpha = 0.6) +
   geom_smooth(method = "lm", formula = y ~ x, se = FALSE, colour = "#c0392b") + labs(y = "Y")
@@ -150,50 +150,49 @@ use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.dta
 <i>* Box-Cox for the regression of triglycerides on BMI (outcome transformed only).</i>
 <i>* The output gives the estimate of lambda (/theta) and likelihood ratio</i>
 <i>* tests of lambda = -1, 0 and 1.</i>
-boxcox TG BMI
-<b>Fitting comparison model</b>
-<b></b>
-<b>Iteration 0:  Log likelihood = -1536.1625  </b>
-<b>Iteration 1:  Log likelihood = -1524.6744  </b>
-<b>Iteration 2:  Log likelihood = -1524.5597  </b>
-<b>Iteration 3:  Log likelihood = -1524.5597  </b>
-<b></b>
-<b>Fitting full model</b>
-<b></b>
-<b>Iteration 0:  Log likelihood = -1533.2753  </b>
-<b>Iteration 1:  Log likelihood =  -1521.464  </b>
-<b>Iteration 2:  Log likelihood = -1521.3376  </b>
-<b>Iteration 3:  Log likelihood = -1521.3376  </b>
-<b></b>
-<b>                                                  Number of obs   =        276</b>
-<b>                                                  LR chi2(1)      =       6.44</b>
-<b>Log likelihood = -1521.3376                       Prob &gt; chi2     =      0.011</b>
-<b> </b>
-<b>------------------------------------------------------------------------------</b>
-<b>          TG | Coefficient  Std. err.      z    P&gt;|z|     [95% conf. interval]</b>
-<b>-------------+----------------------------------------------------------------</b>
-<b>      /theta |   .2962147   .1398542     2.12   0.034     .0221054     .570324</b>
-<b>------------------------------------------------------------------------------</b>
-<b> </b>
-<b>Estimates of scale-variant parameters</b>
-<b>----------------------------</b>
-<b>             | Coefficient</b>
-<b>-------------+--------------</b>
-<b>Notrans      |</b>
-<b>         BMI |   .0471762</b>
-<b>       _cons |   10.46137</b>
-<b>-------------+--------------</b>
-<b>      /sigma |   1.711815</b>
-<b>----------------------------</b>
-<b></b>
-<b>---------------------------------------------------------</b>
-<b>   Test         Restricted     LR statistic</b>
-<b>    H0:       log likelihood       chi2       Prob &gt; chi2</b>
-<b>---------------------------------------------------------</b>
-<b>theta = -1      -1569.3184        95.96           0.000</b>
-<b>theta =  0      -1523.6368         4.60           0.032</b>
-<b>theta =  1      -1533.2753        23.88           0.000</b>
-<b>---------------------------------------------------------</b></pre></div></div><p><span data-rm-edit="61"><em>Box–Cox profile log-likelihood for the regression of triglycerides on BMI. The peak is the estimate of <span class="math inline">\(\lambda\)</span>; the dotted lines mark the 95% confidence interval.</em></span></p><figure class="fig" id=""><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Three normal quantile plots. For TG the points bend away from the line at both ends. For the square root of TG and for log TG the points lie close to the line." height="870" loading="lazy" src="transformations_files/figure-html/tg-qq-1.png" width="2400"/></button></div><details class="src"><summary>Code for this figure</summary><pre tabindex="0">tg_rungs &lt;- list("TG" = identity, "sqrt(TG)" = sqrt, "log(TG)" = log)
+boxcox TG BMI</pre><pre class="out" tabindex="0">Fitting comparison model
+
+Iteration 0:  Log likelihood = -1536.1625  
+Iteration 1:  Log likelihood = -1524.6744  
+Iteration 2:  Log likelihood = -1524.5597  
+Iteration 3:  Log likelihood = -1524.5597  
+
+Fitting full model
+
+Iteration 0:  Log likelihood = -1533.2753  
+Iteration 1:  Log likelihood =  -1521.464  
+Iteration 2:  Log likelihood = -1521.3376  
+Iteration 3:  Log likelihood = -1521.3376  
+
+                                                  Number of obs   =        276
+                                                  LR chi2(1)      =       6.44
+Log likelihood = -1521.3376                       Prob &gt; chi2     =      0.011
+ 
+------------------------------------------------------------------------------
+          TG | Coefficient  Std. err.      z    P&gt;|z|     [95% conf. interval]
+-------------+----------------------------------------------------------------
+      /theta |   .2962147   .1398542     2.12   0.034     .0221054     .570324
+------------------------------------------------------------------------------
+ 
+Estimates of scale-variant parameters
+----------------------------
+             | Coefficient
+-------------+--------------
+Notrans      |
+         BMI |   .0471762
+       _cons |   10.46137
+-------------+--------------
+      /sigma |   1.711815
+----------------------------
+
+---------------------------------------------------------
+   Test         Restricted     LR statistic
+    H0:       log likelihood       chi2       Prob &gt; chi2
+---------------------------------------------------------
+theta = -1      -1569.3184        95.96           0.000
+theta =  0      -1523.6368         4.60           0.032
+theta =  1      -1533.2753        23.88           0.000
+---------------------------------------------------------</pre></div></div><p><span data-rm-edit="61"><em>Box–Cox profile log-likelihood for the regression of triglycerides on BMI. The peak is the estimate of <span class="math inline">\(\lambda\)</span>; the dotted lines mark the 95% confidence interval.</em></span></p><figure class="fig" id=""><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Three normal quantile plots. For TG the points bend away from the line at both ends. For the square root of TG and for log TG the points lie close to the line." height="870" loading="lazy" src="transformations_files/figure-html/tg-qq-1.png" width="2400"/></button></div><details class="src"><summary>Code for this figure</summary><pre tabindex="0">tg_rungs &lt;- list("TG" = identity, "sqrt(TG)" = sqrt, "log(TG)" = log)
 tg_res &lt;- do.call(rbind, lapply(names(tg_rungs), function(nm) {
   r &lt;- rstandard(lm(tg_rungs[[nm]](TG) ~ BMI, data = hers_subset))
   data.frame(rung = nm, r = r)

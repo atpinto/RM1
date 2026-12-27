@@ -124,7 +124,8 @@ allows the way the site is used.
 
 ## Lecturer editor
 
-**Lecturer editor**, at the foot of every page, lets someone with write access to the
+**Lecturer editor**, a button next to "Download the notes (PDF)" and a link at the foot of
+every page, lets someone with write access to the
 repository change text without opening Quarto. It works as on `site/`: click an outlined
 passage, preview, save the draft, then **Publish changes**, which goes through the GitHub
 workflow *Publish RM1 site2 edits*. The workflow changes the `.qmd`, rebuilds the page and
