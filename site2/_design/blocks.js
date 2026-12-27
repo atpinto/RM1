@@ -136,6 +136,7 @@ export class Module{
   /** R and Stata side by side; the switch at the top of the page chooses */
   tabset(t){
     const names=t.select('.nav-tabs a').map(a=>a.trimmed()),panes=t.select('.tab-pane')
+    if(t.has('run-me'))return this.runMe(names,panes)
     let body='',head='';const videos=[]
     for(let i=0;i<Math.min(names.length,panes.length);i++){
       const l=names[i].toLowerCase(),c=this.pane(panes[i]),hidden=l!=='r'?' hidden':''
@@ -144,6 +145,19 @@ export class Module{
     }
     if(videos.length&&videos.every(Boolean))return ['V',`<div class="lecv">${body}</div>`]
     return ['V',`<div class="code"><header>${head}<button>Copy</button></header>${body}</div>`]
+  }
+
+  /** a tab set marked .run-me: the R code can be edited and run on the page. The output from
+      the render is kept in a template, shown only if R can't start in the reader's browser */
+  runMe(names,panes){
+    const h=names.map((name,i)=>{
+      const l=name.toLowerCase(),head=`<header><span>${name}</span><button>Copy</button></header>`
+      if(l!=='r')return `<div class="code" data-l="${l}" hidden>${head}${this.pane(panes[i])}</div>`
+      const lines=panes[i].all('pre').flatMap(p=>[...p.text().replace(/\n+$/,'').split('\n'),'']),out=x=>x.startsWith('##')
+      const code=lines.filter(x=>!out(x)).join('\n').replace(/\n{3,}/g,'\n\n').trim(),kept=lines.filter(out).map(x=>x.replace(/^## ?/,'')).join('\n')
+      return `<div class="ex runme" data-l="r"><div class="code">${head}${codeBox(code,'live example')}</div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"></div><template class="o">${esc(kept)}</template></div>`
+    })
+    return ['V',`<div class="live">${h.join('')}</div>`]
   }
 
   // ---- videos and simulations -----------------------------------------------------

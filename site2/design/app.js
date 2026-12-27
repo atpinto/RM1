@@ -26,7 +26,7 @@ function popups(root){$$('.qc',root).forEach((b,i)=>{const s=b.closest('section.
 let LANG=store.get('lang','r');
 const lang=l=>{LANG=l;$$('[data-l]').forEach(e=>e.hidden=e.dataset.l!==l);$$('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===l));store.set('lang',l)};
 $('#lang').addEventListener('click',e=>{if(e.target.dataset.k)lang(e.target.dataset.k)});
-document.addEventListener('click',e=>{const b=e.target.closest('.code button');if(b)navigator.clipboard.writeText($$('pre:not(.out)',b.closest('.code')).filter(p=>p.offsetParent).map(p=>p.textContent).join('\n\n')).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}).catch(()=>{b.textContent='Select and copy'})});
+document.addEventListener('click',e=>{const b=e.target.closest('.code button');if(b)navigator.clipboard.writeText($$('pre:not(.out),textarea',b.closest('.code')).filter(p=>p.offsetParent).map(p=>p.value??p.textContent).join('\n\n')).then(()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy',1500)}).catch(()=>{b.textContent='Select and copy'})});
 document.addEventListener('play',e=>$$('video').forEach(v=>v!==e.target&&v.pause()),true);
 function activities(root){$$('[data-steps]',root).forEach(u=>{const k='steps-'+u.dataset.steps,s=store.get(k,[]);$$('input',u).forEach((c,i)=>{c.id=k+i;c.checked=!!s[i];c.addEventListener('change',()=>store.set(k,$$('input',u).map(x=>x.checked)))})})}
 

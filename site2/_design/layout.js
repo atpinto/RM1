@@ -4,6 +4,7 @@ const size=h=>[...h.replace(/<(script|style|template)[^>]*>[\s\S]*?<\/\1>/g,'').
 const total=x=>x.reduce((n,[,h])=>n+size(h),0)
 const join=x=>x.map(([,h])=>h).join('')
 const isVideo=h=>h.startsWith('<figure class="vid"')||h.startsWith('<div class="lecv"')
+const isCode=h=>/^<div class="(code|live)"/.test(h)
 const hasVisual=x=>x.some(([k])=>k==='V')
 
 /** Rows are {left, right} (lists of blocks) or {kind: 'W'|'Q'|'X', html}. */
@@ -84,10 +85,10 @@ export function layout(items){
     // no text beside it: two in a row share the width
     if(!l.length||headingOnly(r)){
       const w=join(right)
-      if(next?.left&&!next.left.length&&next.right.length&&!w.slice(0,20).includes('code')){
+      if(next?.left&&!next.left.length&&next.right.length&&!isCode(w)){
         out+=`<div class="row blk">${join(l)}<div class="r2 row">${w}${join(next.right)}</div></div>`+scripts;i+=2;continue
       }
-      const big=w.slice(0,20).includes('class="code"')||w.includes('<table')
+      const big=isCode(w)||w.includes('<table')
       out+=`<div class="row blk${big||w.includes('class="lec')?'':' solo'}">${join(l)}<div class="stackd">${w}</div></div>`+scripts;i++;continue
     }
     // long text: its first part in columns, the last part beside the visual
@@ -96,8 +97,8 @@ export function layout(items){
       while(body.length>1&&n+size(body.at(-1)[1])<1300){tail.unshift(body.pop());n+=size(tail[0][1])}
       if(tail.length&&body.length){out+=`<div class="row blk">${join(head)}<div class="cols">${join(body)}</div></div>`;l=tail}
     }
-    const w=join(right),code=w.slice(0,20).includes('class="code')
-    const shape=(w.slice(0,20).includes('class="code"')||w.includes('class="wh duo'))&&length<700?'rt':'r2'
+    const w=join(right),code=isCode(w)
+    const shape=(isCode(w)||w.includes('class="wh duo'))&&length<700?'rt':'r2'
     const mid=length<620&&l[0][0]!=='H'&&!code&&!w.includes('<table')?' mid':''
     out+=`<div class="row ${shape}${mid}"><div class="tx stackd0">${join(l)}</div><div class="stackd">${w}</div></div>`+scripts;i++
   }
