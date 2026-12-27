@@ -10,44 +10,43 @@
 <dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html" class="on"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
 <dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
 <main>
-<section class="s pad" id="examples"><div class="crumb"><a href="index.html">Module 6: Interaction and collinearity</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>6.2</small>Examples from HERS</h2><div class="key"><p><span data-rm-edit="0">With a binary covariate, an interaction gives each group its own slope (or its own difference). Report the effect <strong>in each group</strong>, using linear combinations of the coefficients.</span></p></div></div><div class="row"><div class="tx"><p><span data-rm-edit="1">Both examples use LDL cholesterol (<code>LDL</code>, mg/dL) in <button class="chip" data-dlg="ds-hersdata">hersdata.csv</button>. They follow the book’s Examples 4.6.1 and 4.6.2. The book uses <code>LDL1</code> (LDL at the first annual visit) in Example 4.6.1, so our numbers for that one differ from the book’s.</span></p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-1-two-binary-covariates"><span data-rm-edit="2">Example 1: two binary covariates</span></h3><p><span data-rm-edit="3">Does the association between statin use and LDL differ between women randomised to hormone therapy (HT) and placebo?</span></p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Read the full HERS data. drinkany has two blank values: na.strings</i>
-<i># makes them missing (NA) instead of a third category ""</i>
-hers &lt;- read.csv("https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv",
-                 na.strings = c("", "NA"))
+<section class="s pad" id="examples"><div class="crumb"><a href="index.html">Module 6: Interaction and collinearity</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>6.2</small>Examples from HERS</h2><div class="key"><p><span data-rm-edit="0">With a binary covariate, an interaction gives each group its own slope (or its own difference). Report the effect <strong>in each group</strong>, using linear combinations of the coefficients.</span></p></div></div><div class="row"><div class="tx"><p><span data-rm-edit="1">Both examples use LDL cholesterol (<code>LDL</code>, mg/dL) in <button class="chip" data-dlg="ds-hersdata">hersdata.csv</button>. They follow the book’s Examples 4.6.1 and 4.6.2. The book uses <code>LDL1</code> (LDL at the first annual visit) in Example 4.6.1, so our numbers for that one differ from the book’s.</span></p></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-1-two-binary-covariates"><span data-rm-edit="2">Example 1: two binary covariates</span></h3><p><span data-rm-edit="3">Does the association between statin use and LDL differ between women randomised to hormone therapy (HT) and placebo?</span></p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="r"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="12" aria-label="R code: live example"># Read the full HERS data. drinkany has two blank values: na.strings
+# makes them missing (NA) instead of a third category &quot;&quot;
+hers &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv&quot;,
+                 na.strings = c(&quot;&quot;, &quot;NA&quot;))
 
-<i># Make placebo the reference group for HT (R's default would be</i>
-<i># "hormone therapy", first in alphabetical order; Stata uses placebo = 0)</i>
-hers$HT &lt;- relevel(factor(hers$HT), ref = "placebo")
+# Make placebo the reference group for HT (R&#x27;s default would be
+# &quot;hormone therapy&quot;, first in alphabetical order; Stata uses placebo = 0)
+hers$HT &lt;- relevel(factor(hers$HT), ref = &quot;placebo&quot;)
 
-lm.ht &lt;- lm(LDL ~ HT * statins, data = hers)  <i> # HT + statins + HT:statins</i>
+lm.ht &lt;- lm(LDL ~ HT * statins, data = hers)   # HT + statins + HT:statins
 summary(lm.ht)
-<b></b>
-<b>Call:</b>
-<b>lm(formula = LDL ~ HT * statins, data = hers)</b>
-<b></b>
-<b>Residuals:</b>
-<b>     Min       1Q   Median       3Q      Max </b>
-<b>-107.064  -24.064   -4.074   19.820  242.602 </b>
-<b></b>
-<b>Coefficients:</b>
-<b>                             Estimate Std. Error t value Pr(&gt;|t|)    </b>
-<b>(Intercept)                  150.7981     1.2576 119.905  &lt; 2e-16 ***</b>
-<b>HThormone therapy              0.6656     1.7646   0.377    0.706    </b>
-<b>statinsyes                   -15.8714     2.0560  -7.720 1.62e-14 ***</b>
-<b>HThormone therapy:statinsyes  -1.9185     2.9310  -0.655    0.513    </b>
-<b>---</b>
-<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b>
-<b></b>
-<b>Residual standard error: 36.95 on 2748 degrees of freedom</b>
-<b>  (11 observations deleted due to missingness)</b>
-<b>Multiple R-squared:  0.04589,    Adjusted R-squared:  0.04485 </b>
-<b>F-statistic: 44.06 on 3 and 2748 DF,  p-value: &lt; 2.2e-16</b>
-confint(lm.ht)
-<b>                                  2.5 %     97.5 %</b>
-<b>(Intercept)                  148.332117 153.264176</b>
-<b>HThormone therapy             -2.794382   4.125587</b>
-<b>statinsyes                   -19.902799 -11.840006</b>
-<b>HThormone therapy:statinsyes  -7.665717   3.828743</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Read the full HERS data from the course data repository</i>
+confint(lm.ht)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">
+Call:
+lm(formula = LDL ~ HT * statins, data = hers)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-107.064  -24.064   -4.074   19.820  242.602 
+
+Coefficients:
+                             Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)                  150.7981     1.2576 119.905  &lt; 2e-16 ***
+HThormone therapy              0.6656     1.7646   0.377    0.706    
+statinsyes                   -15.8714     2.0560  -7.720 1.62e-14 ***
+HThormone therapy:statinsyes  -1.9185     2.9310  -0.655    0.513    
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 36.95 on 2748 degrees of freedom
+  (11 observations deleted due to missingness)
+Multiple R-squared:  0.04589,    Adjusted R-squared:  0.04485 
+F-statistic: 44.06 on 3 and 2748 DF,  p-value: &lt; 2.2e-16
+                                  2.5 %     97.5 %
+(Intercept)                  148.332117 153.264176
+HThormone therapy             -2.794382   4.125587
+statinsyes                   -19.902799 -11.840006
+HThormone therapy:statinsyes  -7.665717   3.828743</pre></div><template class="su"></template></div><div class="code" data-l="stata" hidden><header><span>Stata</span><button>Copy</button></header><pre class="" tabindex="0"><i>* Read the full HERS data from the course data repository</i>
 use "https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.dta", clear
 
 <i>* HT is coded 0 = placebo, 1 = hormone therapy; statins 0 = no, 1 = yes</i>
@@ -78,47 +77,48 @@ ggplot(dm, aes(statins, LDL, colour = HT, group = HT)) +
   geom_line(linewidth = 1.2) + geom_point(size = 3.5) +
   scale_colour_manual(values = c(placebo = rm1_blue, `hormone therapy` = rm1_orange), name = NULL) +
   scale_x_discrete(labels = c(no = "No statins", yes = "Statins")) +
-  labs(x = NULL, y = "Mean LDL (mg/dL)") + theme(legend.position = "top")</pre></details></figure></div></div><div class="row r2 mid"><div class="tx stackd0"><p>In the placebo group, statin users had a mean LDL 15.9 mg/dL lower than non-users. In the HT group the difference was 17.8 mg/dL, the interaction coefficient (-1.9 mg/dL, 95% CI -7.7 to 3.8) being the difference between those two differences. There is no evidence of interaction (p = 0.51). With no evidence of interaction you would usually go back to the model without it, which gives one statin effect and one HT effect.</p><p><span data-rm-edit="6">The signs of the coefficients depend on the reference groups, which is why we made placebo the reference in R, as in Stata. The interaction <span class="math inline">\(p\)</span>-value doesn’t depend on that choice.</span></p></div><div class="stackd"><details class="deep"><summary>Interactions with a covariate that has more than two categories</summary><div><p><span data-rm-edit="7">If one of the covariates has more than two categories, the interaction has several coefficients (one for each product of indicators). To get one <span class="math inline">\(p\)</span>-value for the interaction, compare the models with and without it with an <span class="math inline">\(F\)</span>-test, as for categorical covariates in Week 4: <code>anova(model_without, model_with)</code> in R, or <code>testparm i.x1#i.x2</code> after <code>regress</code> in Stata.</span></p></div></details></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-2-a-binary-and-a-continuous-covariate"><span data-rm-edit="8">Example 2: a binary and a continuous covariate</span></h3><p><span data-rm-edit="9">Does the association between BMI and LDL differ between statin users and non-users? The model adjusts for age, ethnicity (<code>nonwhite</code>), smoking and alcohol use. BMI is <strong>centred</strong> at its mean, 28.6 kg/m², so that <span class="math inline">\(\text{BMIc} = 0\)</span> means an average BMI rather than an impossible BMI of 0.</span></p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0"><i># Centre BMI at its mean (28.58): BMIc = 0 is a woman of average BMI</i>
+  labs(x = NULL, y = "Mean LDL (mg/dL)") + theme(legend.position = "top")</pre></details></figure></div></div><div class="row r2 mid"><div class="tx stackd0"><p>In the placebo group, statin users had a mean LDL 15.9 mg/dL lower than non-users. In the HT group the difference was 17.8 mg/dL, the interaction coefficient (-1.9 mg/dL, 95% CI -7.7 to 3.8) being the difference between those two differences. There is no evidence of interaction (p = 0.51). With no evidence of interaction you would usually go back to the model without it, which gives one statin effect and one HT effect.</p><p><span data-rm-edit="6">The signs of the coefficients depend on the reference groups, which is why we made placebo the reference in R, as in Stata. The interaction <span class="math inline">\(p\)</span>-value doesn’t depend on that choice.</span></p></div><div class="stackd"><details class="deep"><summary>Interactions with a covariate that has more than two categories</summary><div><p><span data-rm-edit="7">If one of the covariates has more than two categories, the interaction has several coefficients (one for each product of indicators). To get one <span class="math inline">\(p\)</span>-value for the interaction, compare the models with and without it with an <span class="math inline">\(F\)</span>-test, as for categorical covariates in Week 4: <code>anova(model_without, model_with)</code> in R, or <code>testparm i.x1#i.x2</code> after <code>regress</code> in Stata.</span></p></div></details></div></div><div class="row rt"><div class="tx stackd0"><h3 id="example-2-a-binary-and-a-continuous-covariate"><span data-rm-edit="8">Example 2: a binary and a continuous covariate</span></h3><p><span data-rm-edit="9">Does the association between BMI and LDL differ between statin users and non-users? The model adjusts for age, ethnicity (<code>nonwhite</code>), smoking and alcohol use. BMI is <strong>centred</strong> at its mean, 28.6 kg/m², so that <span class="math inline">\(\text{BMIc} = 0\)</span> means an average BMI rather than an impossible BMI of 0.</span></p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="r"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="6" aria-label="R code: live example"># Centre BMI at its mean (28.58): BMIc = 0 is a woman of average BMI
 hers$BMIc &lt;- hers$BMI - mean(hers$BMI, na.rm = TRUE)
 
 lm.bmi &lt;- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)
 summary(lm.bmi)
-<b></b>
-<b>Call:</b>
-<b>lm(formula = LDL ~ statins * BMIc + age + nonwhite + smoking + </b>
-<b>    drinkany, data = hers)</b>
-<b></b>
-<b>Residuals:</b>
-<b>     Min       1Q   Median       3Q      Max </b>
-<b>-105.649  -24.061   -3.601   19.862  238.167 </b>
-<b></b>
-<b>Coefficients:</b>
-<b>                Estimate Std. Error t value Pr(&gt;|t|)    </b>
-<b>(Intercept)     162.4052     7.5833  21.416  &lt; 2e-16 ***</b>
-<b>statinsyes      -16.2530     1.4688 -11.066  &lt; 2e-16 ***</b>
-<b>BMIc              0.5821     0.1601   3.636 0.000282 ***</b>
-<b>age              -0.1729     0.1106  -1.563 0.118099    </b>
-<b>nonwhiteyes       4.0728     2.2751   1.790 0.073544 .  </b>
-<b>smokingyes        3.1098     2.1670   1.435 0.151386    </b>
-<b>drinkanyyes      -2.0753     1.4666  -1.415 0.157168    </b>
-<b>statinsyes:BMIc  -0.7019     0.2694  -2.606 0.009215 ** </b>
-<b>---</b>
-<b>Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</b>
-<b></b>
-<b>Residual standard error: 36.8 on 2737 degrees of freedom</b>
-<b>  (18 observations deleted due to missingness)</b>
-<b>Multiple R-squared:  0.05522,    Adjusted R-squared:  0.0528 </b>
-<b>F-statistic: 22.85 on 7 and 2737 DF,  p-value: &lt; 2.2e-16</b>
-confint(lm.bmi)
-<b>                      2.5 %       97.5 %</b>
-<b>(Intercept)     147.5355650 177.27475242</b>
-<b>statinsyes      -19.1330507 -13.37296207</b>
-<b>BMIc              0.2682082   0.89604683</b>
-<b>age              -0.3896608   0.04395564</b>
-<b>nonwhiteyes      -0.3883704   8.53390343</b>
-<b>smokingyes       -1.1393810   7.35901933</b>
-<b>drinkanyyes      -4.9509992   0.80043544</b>
-<b>statinsyes:BMIc  -1.2301462  -0.17374778</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0"><i>* Centre BMI at its mean (28.58): BMIc = 0 is a woman of average BMI</i>
+confint(lm.bmi)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">
+Call:
+lm(formula = LDL ~ statins * BMIc + age + nonwhite + smoking + 
+    drinkany, data = hers)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-105.649  -24.061   -3.601   19.862  238.167 
+
+Coefficients:
+                Estimate Std. Error t value Pr(&gt;|t|)    
+(Intercept)     162.4052     7.5833  21.416  &lt; 2e-16 ***
+statinsyes      -16.2530     1.4688 -11.066  &lt; 2e-16 ***
+BMIc              0.5821     0.1601   3.636 0.000282 ***
+age              -0.1729     0.1106  -1.563 0.118099    
+nonwhiteyes       4.0728     2.2751   1.790 0.073544 .  
+smokingyes        3.1098     2.1670   1.435 0.151386    
+drinkanyyes      -2.0753     1.4666  -1.415 0.157168    
+statinsyes:BMIc  -0.7019     0.2694  -2.606 0.009215 ** 
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 36.8 on 2737 degrees of freedom
+  (18 observations deleted due to missingness)
+Multiple R-squared:  0.05522,    Adjusted R-squared:  0.0528 
+F-statistic: 22.85 on 7 and 2737 DF,  p-value: &lt; 2.2e-16
+                      2.5 %       97.5 %
+(Intercept)     147.5355650 177.27475242
+statinsyes      -19.1330507 -13.37296207
+BMIc              0.2682082   0.89604683
+age              -0.3896608   0.04395564
+nonwhiteyes      -0.3883704   8.53390343
+smokingyes       -1.1393810   7.35901933
+drinkanyyes      -4.9509992   0.80043544
+statinsyes:BMIc  -1.2301462  -0.17374778</pre></div><template class="su">hers &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv&quot;, na.strings = c(&quot;&quot;, 
+    &quot;NA&quot;))
+hers$HT &lt;- relevel(factor(hers$HT), ref = &quot;placebo&quot;)</template></div><div class="code" data-l="stata" hidden><header><span>Stata</span><button>Copy</button></header><pre class="" tabindex="0"><i>* Centre BMI at its mean (28.58): BMIc = 0 is a woman of average BMI</i>
 summarize BMI
 generate BMIc = BMI - r(mean)
 
@@ -163,33 +163,36 @@ regress LDL i.statins##c.BMIc age i.nonwhite i.smoking i.drinkany
 <li><span data-rm-edit="10"><strong><code>statins</code></strong> (<span class="math inline">\(-16.3\)</span>): at the mean BMI (BMIc = 0), statin users had a mean LDL 16.3 mg/dL lower than non-users, with the same age, ethnicity, smoking and alcohol use. Without centring, this coefficient would be the statin difference at a BMI of 0.</span></li>
 <li><span data-rm-edit="11"><strong><code>BMIc</code></strong> (<span class="math inline">\(0.58\)</span>): <strong>among non-users</strong>, mean LDL increased by 0.58 mg/dL per 1 kg/m² of BMI.</span></li>
 <li><span data-rm-edit="12"><strong><code>statins:BMIc</code></strong> (<span class="math inline">\(-0.70\)</span>): the BMI slope is 0.70 mg/dL per kg/m² lower in statin users. Equivalently, the statin difference grows by 0.70 mg/dL for each extra kg/m² of BMI.</span></li>
-</ul><p><span data-rm-edit="13">The BMI slope in statin users is a linear combination, <span class="math inline">\(\beta_{\text{BMIc}} + \beta_{\text{statins:BMIc}} = 0.58 + (-0.70) = -0.12\)</span> mg/dL per kg/m². Its confidence interval needs <code>lincom</code> or <code>glht</code>, as in Week 4:</span></p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">library(multcomp)
-slope_statins &lt;- glht(lm.bmi, linfct = "BMIc + statinsyes:BMIc = 0")
+</ul><p><span data-rm-edit="13">The BMI slope in statin users is a linear combination, <span class="math inline">\(\beta_{\text{BMIc}} + \beta_{\text{statins:BMIc}} = 0.58 + (-0.70) = -0.12\)</span> mg/dL per kg/m². Its confidence interval needs <code>lincom</code> or <code>glht</code>, as in Week 4:</span></p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="r"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="4" aria-label="R code: live example">library(multcomp)
+slope_statins &lt;- glht(lm.bmi, linfct = &quot;BMIc + statinsyes:BMIc = 0&quot;)
 summary(slope_statins)
-<b></b>
-<b>  Simultaneous Tests for General Linear Hypotheses</b>
-<b></b>
-<b>Fit: lm(formula = LDL ~ statins * BMIc + age + nonwhite + smoking + </b>
-<b>    drinkany, data = hers)</b>
-<b></b>
-<b>Linear Hypotheses:</b>
-<b>                            Estimate Std. Error t value Pr(&gt;|t|)</b>
-<b>BMIc + statinsyes:BMIc == 0  -0.1198     0.2207  -0.543    0.587</b>
-<b>(Adjusted p values reported -- single-step method)</b>
-confint(slope_statins)
-<b></b>
-<b>  Simultaneous Confidence Intervals</b>
-<b></b>
-<b>Fit: lm(formula = LDL ~ statins * BMIc + age + nonwhite + smoking + </b>
-<b>    drinkany, data = hers)</b>
-<b></b>
-<b>Quantile = 1.9608</b>
-<b>95% family-wise confidence level</b>
-<b> </b>
-<b></b>
-<b>Linear Hypotheses:</b>
-<b>                            Estimate lwr     upr    </b>
-<b>BMIc + statinsyes:BMIc == 0 -0.1198  -0.5525  0.3129</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">lincom BMIc + 1.statins#c.BMIc
+confint(slope_statins)</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">
+  Simultaneous Tests for General Linear Hypotheses
+
+Fit: lm(formula = LDL ~ statins * BMIc + age + nonwhite + smoking + 
+    drinkany, data = hers)
+
+Linear Hypotheses:
+                            Estimate Std. Error t value Pr(&gt;|t|)
+BMIc + statinsyes:BMIc == 0  -0.1198     0.2207  -0.543    0.587
+(Adjusted p values reported -- single-step method)
+
+  Simultaneous Confidence Intervals
+
+Fit: lm(formula = LDL ~ statins * BMIc + age + nonwhite + smoking + 
+    drinkany, data = hers)
+
+Quantile = 1.9608
+95% family-wise confidence level
+ 
+
+Linear Hypotheses:
+                            Estimate lwr     upr    
+BMIc + statinsyes:BMIc == 0 -0.1198  -0.5525  0.3129</pre></div><template class="su">hers &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hersdata.csv&quot;, na.strings = c(&quot;&quot;, 
+    &quot;NA&quot;))
+hers$HT &lt;- relevel(factor(hers$HT), ref = &quot;placebo&quot;)
+hers$BMIc &lt;- hers$BMI - mean(hers$BMI, na.rm = TRUE)
+lm.bmi &lt;- lm(LDL ~ statins * BMIc + age + nonwhite + smoking + drinkany, data = hers)</template></div><div class="code" data-l="stata" hidden><header><span>Stata</span><button>Copy</button></header><pre class="" tabindex="0">lincom BMIc + 1.statins#c.BMIc
 <b> ( 1)  BMIc + 1.statins#c.BMIc = 0</b>
 <b></b>
 <b>------------------------------------------------------------------------------</b>
@@ -437,6 +440,7 @@ and <code>hers_small.md</code> (a 10-row toy subset).</p>
 </main>
 <footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a> <a class="btn nx rm1-lecturer" href="#edit">Lecturer editor</a></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
-<script id="rm1-data" type="application/json">{"src": "site2/modules/06-interaction-collinearity/_examples.qmd", "slug": "examples", "moduleId": "06-interaction-collinearity", "label": "Module 6", "version": "49204c11635b8170707dd7a858f466a2e5383ee80d4d3d001beaffc498077cd9", "blocks": [{"i": 0, "kind": "Paragraph", "value": "With a binary covariate, an interaction gives each group its own slope (or its own difference). Report the effect **in each group**, using linear combinations of the coefficients.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 195, "end": 374}, {"i": 1, "kind": "Paragraph", "value": "Both examples use LDL cholesterol (`LDL`, mg/dL) in ⟦1: hersdata.csv⟧. They follow the book's Examples 4.6.1 and 4.6.2. The book uses `LDL1` (LDL at the first annual visit) in Example 4.6.1, so our numbers for that one differ from the book's.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 380, "end": 652, "tokens": [{"source": "`r dataset(\"hersdata\", label = \"hersdata.csv\")`", "visible": "hersdata.csv"}]}, {"i": 2, "kind": "Heading", "value": "Example 1: two binary covariates", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 658, "end": 690, "anchor": "example-1-two-binary-covariates"}, {"i": 3, "kind": "Paragraph", "value": "Does the association between statin use and LDL differ between women randomised to hormone therapy (HT) and placebo?", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 692, "end": 808}, {"i": 4, "kind": "Paragraph", "value": "With two binary covariates the model has exactly one parameter per group mean, so the four fitted means are the four observed means:", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 1777, "end": 1909}, {"i": 5, "kind": "Figure caption", "value": "Mean LDL by statin use, separately for women on hormone therapy and placebo (the four fitted means from the interaction model). The lines are almost parallel: statin users have LDL about 16–18 mg/dL lower in both treatment groups.", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 1956, "end": 2186}, {"i": 6, "kind": "Paragraph", "value": "The signs of the coefficients depend on the reference groups, which is why we made placebo the reference in R, as in Stata. The interaction $p$-value doesn't depend on that choice.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 3387, "end": 3567}, {"i": 7, "kind": "Paragraph", "value": "If one of the covariates has more than two categories, the interaction has several coefficients (one for each product of indicators). To get one $p$-value for the interaction, compare the models with and without it with an $F$-test, as for categorical covariates in Week 4: `anova(model_without, model_with)` in R, or `testparm i.x1#i.x2` after `regress` in Stata.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 3692, "end": 4056}, {"i": 8, "kind": "Heading", "value": "Example 2: a binary and a continuous covariate", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 4066, "end": 4112, "anchor": "example-2-a-binary-and-a-continuous-covariate"}, {"i": 9, "kind": "Paragraph", "value": "Does the association between BMI and LDL differ between statin users and non-users? The model adjusts for age, ethnicity (`nonwhite`), smoking and alcohol use. BMI is **centred** at its mean, ⟦1: 28.6⟧ kg/m², so that $\\text{BMIc} = 0$ means an average BMI rather than an impossible BMI of 0.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 4114, "end": 4416, "tokens": [{"source": "`r num(bmi_mean, 1)`", "visible": "28.6"}]}, {"i": 10, "kind": "List item", "value": "**`statins`** ($⟦1: -16.3⟧$): at the mean BMI (BMIc = 0), statin users had a mean LDL ⟦2: 16.3⟧ mg/dL lower than non-users, with the same age, ethnicity, smoking and alcohol use. Without centring, this coefficient would be the statin difference at a BMI of 0.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 5192, "end": 5485, "tokens": [{"source": "`r f1(b2[\"statinsyes\"])`", "visible": "-16.3"}, {"source": "`r f1(abs(b2[\"statinsyes\"]))`", "visible": "16.3"}]}, {"i": 11, "kind": "List item", "value": "**`BMIc`** ($⟦1: 0.58⟧$): **among non-users**, mean LDL increased by ⟦2: 0.58⟧ mg/dL per 1 kg/m² of BMI.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 5488, "end": 5610, "tokens": [{"source": "`r f2(b2[\"BMIc\"])`", "visible": "0.58"}, {"source": "`r f2(b2[\"BMIc\"])`", "visible": "0.58"}]}, {"i": 12, "kind": "List item", "value": "**`statins:BMIc`** ($⟦1: -0.70⟧$): the BMI slope is ⟦2: 0.70⟧ mg/dL per kg/m² lower in statin users. Equivalently, the statin difference grows by ⟦3: 0.70⟧ mg/dL for each extra kg/m² of BMI.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 5613, "end": 5872, "tokens": [{"source": "`r f2(b2[\"statinsyes:BMIc\"])`", "visible": "-0.70"}, {"source": "`r f2(abs(b2[\"statinsyes:BMIc\"]))`", "visible": "0.70"}, {"source": "`r f2(abs(b2[\"statinsyes:BMIc\"]))`", "visible": "0.70"}]}, {"i": 13, "kind": "Paragraph", "value": "The BMI slope in statin users is a linear combination, $\\beta_{\\text{BMIc}} + \\beta_{\\text{statins:BMIc}} = ⟦1: 0.58⟧ + (⟦2: -0.70⟧) = ⟦3: -0.12⟧$ mg/dL per kg/m². Its confidence interval needs `lincom` or `glht`, as in Week 4:", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 5874, "end": 6135, "tokens": [{"source": "`r f2(b2[\"BMIc\"])`", "visible": "0.58"}, {"source": "`r f2(b2[\"statinsyes:BMIc\"])`", "visible": "-0.70"}, {"source": "`r f2(slope_st)`", "visible": "-0.12"}]}, {"i": 14, "kind": "Paragraph", "value": "**Write:** Among non-users, mean LDL was 0.58 mg/dL higher per kg/m² of BMI; among statin users there was no evidence of a change (-0.12, 95% CI -0.55 to 0.31; interaction p = 0.009).", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 6495, "end": 6678}, {"i": 15, "kind": "Paragraph", "value": "**Not:** Statins reduce LDL by 16.3 mg/dL. With an interaction, that is true only at the average BMI.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 6680, "end": 6781}, {"i": 16, "kind": "Paragraph", "value": "Among statin users there was no evidence that LDL changes with BMI: ⟦1: -0.12⟧ mg/dL per kg/m² (95% CI ⟦2: -0.55⟧ to ⟦3: 0.31⟧).", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 6787, "end": 6960, "tokens": [{"source": "`r f2(slope_st)`", "visible": "-0.12"}, {"source": "`r f2(slope_st - tq * se_st)`", "visible": "-0.55"}, {"source": "`r f2(slope_st + tq * se_st)`", "visible": "0.31"}]}, {"i": 17, "kind": "Figure caption", "value": "Fitted mean LDL against BMI for statin users and non-users, for a woman of average age who is white, doesn't smoke and doesn't drink, with 95% confidence bands. The lines are not parallel: the gap between them, the statin difference, widens as BMI increases.", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 7007, "end": 7265}, {"i": 18, "kind": "Heading", "value": "Try it: interaction explorer", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 8513, "end": 8541, "anchor": "try-interaction"}, {"i": 19, "kind": "Paragraph", "value": "The model is $\\text{E}(\\text{LDL}) = \\beta_0 + \\beta_1\\,\\text{BMIc} + \\beta_2\\,\\text{statins} + \\beta_3\\,\\text{BMIc}\\times\\text{statins}$, starting from the HERS estimates (other covariates held at typical values). Change $\\beta_2$ and $\\beta_3$, and move the BMI at which the statin difference is measured.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 8562, "end": 8869}, {"i": 20, "kind": "Paragraph", "value": "Things to try:", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 10646, "end": 10660}, {"i": 21, "kind": "List item", "value": "Press **No interaction**. The lines are parallel: the statin difference is $\\beta_2$ at every BMI.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 10664, "end": 10762}, {"i": 22, "kind": "List item", "value": "Press **HERS estimates** and move the BMI slider. At the mean BMI the difference equals $\\beta_2$; elsewhere it is $\\beta_2 + \\beta_3(\\text{BMI} - \\text{mean})$.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 10765, "end": 10926}, {"i": 23, "kind": "List item", "value": "Press **Crossing lines**. With $\\beta_2 = 0$ there is no statin difference at the mean BMI, yet there are clear differences at low and high BMI, in opposite directions. Reporting \"no effect of statins\" from $\\beta_2$ alone would be wrong.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 10929, "end": 11167}, {"i": 24, "kind": "Quiz", "value": "The difference in LDL between statin users and non-users", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 11837, "end": 11893}, {"i": 25, "kind": "Quiz", "value": "The difference in LDL between statin users and non-users at the mean BMI", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 11914, "end": 11986}, {"i": 26, "kind": "Quiz", "value": "The average statin difference over all BMIs, so no centring was needed", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 11998, "end": 12068}, {"i": 27, "kind": "Quiz", "value": "With an interaction in the model there is no single statin difference: it depends on BMI.", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 12082, "end": 12171}, {"i": 28, "kind": "Quiz", "value": "With BMIc in the interaction, the statin coefficient is the difference when BMIc = 0, which centring made the mean BMI.", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 12185, "end": 12304}, {"i": 29, "kind": "Quiz", "value": "Without centring, the coefficient would be the difference at BMI = 0, a value no one has.", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 12318, "end": 12407}, {"i": 30, "kind": "Quiz", "value": "In Example 2, what does the `statins` coefficient estimate?", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 12426, "end": 12485}]}</script><script src="../../editor/editor.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+<script id="rm1-data" type="application/json">{"src": "site2/modules/06-interaction-collinearity/_examples.qmd", "slug": "examples", "moduleId": "06-interaction-collinearity", "label": "Module 6", "version": "3c0c51f35db35c807bbf3152847d1e9e16406e7d1ea150ba95dd316455d7fb4f", "blocks": [{"i": 0, "kind": "Paragraph", "value": "With a binary covariate, an interaction gives each group its own slope (or its own difference). Report the effect **in each group**, using linear combinations of the coefficients.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 195, "end": 374}, {"i": 1, "kind": "Paragraph", "value": "Both examples use LDL cholesterol (`LDL`, mg/dL) in ⟦1: hersdata.csv⟧. They follow the book's Examples 4.6.1 and 4.6.2. The book uses `LDL1` (LDL at the first annual visit) in Example 4.6.1, so our numbers for that one differ from the book's.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 380, "end": 652, "tokens": [{"source": "`r dataset(\"hersdata\", label = \"hersdata.csv\")`", "visible": "hersdata.csv"}]}, {"i": 2, "kind": "Heading", "value": "Example 1: two binary covariates", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 658, "end": 690, "anchor": "example-1-two-binary-covariates"}, {"i": 3, "kind": "Paragraph", "value": "Does the association between statin use and LDL differ between women randomised to hormone therapy (HT) and placebo?", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 692, "end": 808}, {"i": 4, "kind": "Paragraph", "value": "With two binary covariates the model has exactly one parameter per group mean, so the four fitted means are the four observed means:", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 1793, "end": 1925}, {"i": 5, "kind": "Figure caption", "value": "Mean LDL by statin use, separately for women on hormone therapy and placebo (the four fitted means from the interaction model). The lines are almost parallel: statin users have LDL about 16–18 mg/dL lower in both treatment groups.", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 1972, "end": 2202}, {"i": 6, "kind": "Paragraph", "value": "The signs of the coefficients depend on the reference groups, which is why we made placebo the reference in R, as in Stata. The interaction $p$-value doesn't depend on that choice.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 3403, "end": 3583}, {"i": 7, "kind": "Paragraph", "value": "If one of the covariates has more than two categories, the interaction has several coefficients (one for each product of indicators). To get one $p$-value for the interaction, compare the models with and without it with an $F$-test, as for categorical covariates in Week 4: `anova(model_without, model_with)` in R, or `testparm i.x1#i.x2` after `regress` in Stata.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 3708, "end": 4072}, {"i": 8, "kind": "Heading", "value": "Example 2: a binary and a continuous covariate", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 4082, "end": 4128, "anchor": "example-2-a-binary-and-a-continuous-covariate"}, {"i": 9, "kind": "Paragraph", "value": "Does the association between BMI and LDL differ between statin users and non-users? The model adjusts for age, ethnicity (`nonwhite`), smoking and alcohol use. BMI is **centred** at its mean, ⟦1: 28.6⟧ kg/m², so that $\\text{BMIc} = 0$ means an average BMI rather than an impossible BMI of 0.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 4130, "end": 4432, "tokens": [{"source": "`r num(bmi_mean, 1)`", "visible": "28.6"}]}, {"i": 10, "kind": "List item", "value": "**`statins`** ($⟦1: -16.3⟧$): at the mean BMI (BMIc = 0), statin users had a mean LDL ⟦2: 16.3⟧ mg/dL lower than non-users, with the same age, ethnicity, smoking and alcohol use. Without centring, this coefficient would be the statin difference at a BMI of 0.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 5224, "end": 5517, "tokens": [{"source": "`r f1(b2[\"statinsyes\"])`", "visible": "-16.3"}, {"source": "`r f1(abs(b2[\"statinsyes\"]))`", "visible": "16.3"}]}, {"i": 11, "kind": "List item", "value": "**`BMIc`** ($⟦1: 0.58⟧$): **among non-users**, mean LDL increased by ⟦2: 0.58⟧ mg/dL per 1 kg/m² of BMI.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 5520, "end": 5642, "tokens": [{"source": "`r f2(b2[\"BMIc\"])`", "visible": "0.58"}, {"source": "`r f2(b2[\"BMIc\"])`", "visible": "0.58"}]}, {"i": 12, "kind": "List item", "value": "**`statins:BMIc`** ($⟦1: -0.70⟧$): the BMI slope is ⟦2: 0.70⟧ mg/dL per kg/m² lower in statin users. Equivalently, the statin difference grows by ⟦3: 0.70⟧ mg/dL for each extra kg/m² of BMI.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 5645, "end": 5904, "tokens": [{"source": "`r f2(b2[\"statinsyes:BMIc\"])`", "visible": "-0.70"}, {"source": "`r f2(abs(b2[\"statinsyes:BMIc\"]))`", "visible": "0.70"}, {"source": "`r f2(abs(b2[\"statinsyes:BMIc\"]))`", "visible": "0.70"}]}, {"i": 13, "kind": "Paragraph", "value": "The BMI slope in statin users is a linear combination, $\\beta_{\\text{BMIc}} + \\beta_{\\text{statins:BMIc}} = ⟦1: 0.58⟧ + (⟦2: -0.70⟧) = ⟦3: -0.12⟧$ mg/dL per kg/m². Its confidence interval needs `lincom` or `glht`, as in Week 4:", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 5906, "end": 6167, "tokens": [{"source": "`r f2(b2[\"BMIc\"])`", "visible": "0.58"}, {"source": "`r f2(b2[\"statinsyes:BMIc\"])`", "visible": "-0.70"}, {"source": "`r f2(slope_st)`", "visible": "-0.12"}]}, {"i": 14, "kind": "Paragraph", "value": "**Write:** Among non-users, mean LDL was 0.58 mg/dL higher per kg/m² of BMI; among statin users there was no evidence of a change (-0.12, 95% CI -0.55 to 0.31; interaction p = 0.009).", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 6543, "end": 6726}, {"i": 15, "kind": "Paragraph", "value": "**Not:** Statins reduce LDL by 16.3 mg/dL. With an interaction, that is true only at the average BMI.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 6728, "end": 6829}, {"i": 16, "kind": "Paragraph", "value": "Among statin users there was no evidence that LDL changes with BMI: ⟦1: -0.12⟧ mg/dL per kg/m² (95% CI ⟦2: -0.55⟧ to ⟦3: 0.31⟧).", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 6835, "end": 7008, "tokens": [{"source": "`r f2(slope_st)`", "visible": "-0.12"}, {"source": "`r f2(slope_st - tq * se_st)`", "visible": "-0.55"}, {"source": "`r f2(slope_st + tq * se_st)`", "visible": "0.31"}]}, {"i": 17, "kind": "Figure caption", "value": "Fitted mean LDL against BMI for statin users and non-users, for a woman of average age who is white, doesn't smoke and doesn't drink, with 95% confidence bands. The lines are not parallel: the gap between them, the statin difference, widens as BMI increases.", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 7055, "end": 7313}, {"i": 18, "kind": "Heading", "value": "Try it: interaction explorer", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 8561, "end": 8589, "anchor": "try-interaction"}, {"i": 19, "kind": "Paragraph", "value": "The model is $\\text{E}(\\text{LDL}) = \\beta_0 + \\beta_1\\,\\text{BMIc} + \\beta_2\\,\\text{statins} + \\beta_3\\,\\text{BMIc}\\times\\text{statins}$, starting from the HERS estimates (other covariates held at typical values). Change $\\beta_2$ and $\\beta_3$, and move the BMI at which the statin difference is measured.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 8610, "end": 8917}, {"i": 20, "kind": "Paragraph", "value": "Things to try:", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 10694, "end": 10708}, {"i": 21, "kind": "List item", "value": "Press **No interaction**. The lines are parallel: the statin difference is $\\beta_2$ at every BMI.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 10712, "end": 10810}, {"i": 22, "kind": "List item", "value": "Press **HERS estimates** and move the BMI slider. At the mean BMI the difference equals $\\beta_2$; elsewhere it is $\\beta_2 + \\beta_3(\\text{BMI} - \\text{mean})$.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 10813, "end": 10974}, {"i": 23, "kind": "List item", "value": "Press **Crossing lines**. With $\\beta_2 = 0$ there is no statin difference at the mean BMI, yet there are clear differences at low and high BMI, in opposite directions. Reporting \"no effect of statins\" from $\\beta_2$ alone would be wrong.", "mode": "text", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 10977, "end": 11215}, {"i": 24, "kind": "Quiz", "value": "The difference in LDL between statin users and non-users", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 11885, "end": 11941}, {"i": 25, "kind": "Quiz", "value": "The difference in LDL between statin users and non-users at the mean BMI", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 11962, "end": 12034}, {"i": 26, "kind": "Quiz", "value": "The average statin difference over all BMIs, so no centring was needed", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 12046, "end": 12116}, {"i": 27, "kind": "Quiz", "value": "With an interaction in the model there is no single statin difference: it depends on BMI.", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 12130, "end": 12219}, {"i": 28, "kind": "Quiz", "value": "With BMIc in the interaction, the statin coefficient is the difference when BMIc = 0, which centring made the mean BMI.", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 12233, "end": 12352}, {"i": 29, "kind": "Quiz", "value": "Without centring, the coefficient would be the difference at BMI = 0, a value no one has.", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 12366, "end": 12455}, {"i": 30, "kind": "Quiz", "value": "In Example 2, what does the `statins` coefficient estimate?", "mode": "quoted", "file": "site2/modules/06-interaction-collinearity/_examples.qmd", "start": 12474, "end": 12533}]}</script><script src="../../editor/editor.js"></script>
 </body></html>

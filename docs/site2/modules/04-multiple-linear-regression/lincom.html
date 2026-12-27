@@ -12,40 +12,42 @@
 <main>
 <section class="s pad" id="lincom"><div class="crumb"><a href="index.html">Module 4: Multiple linear regression</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>4.4</small>Linear combinations of coefficients</h2><div class="key"><p><span data-rm-edit="0">Any comparison that can be written as a sum of coefficients times constants, <span class="math inline">\(a'\beta\)</span>, can be estimated with a standard error, confidence interval and <span class="math inline">\(p\)</span>-value: <code>lincom</code> in Stata, <code>glht()</code> in R.</span></p></div></div><div class="row rt"><div class="tx stackd0"><p><span data-rm-edit="1">The model compares each activity category with the reference. Suppose we want to compare the much more active with the much less active. Since <span class="math inline">\(\beta_7 = \mu_{\text{MMA}} - \mu_{\text{ref}}\)</span> and <span class="math inline">\(\beta_4 = \mu_{\text{MLA}} - \mu_{\text{ref}}\)</span>, the reference mean cancels:</span></p><p><span data-rm-edit="2"><span class="math display">\[
 \beta_7 - \beta_4 = \mu_{\text{MMA}} - \mu_{\text{MLA}}.
-\]</span></span></p><p><span data-rm-edit="3">The estimate is easy: <span class="math inline">\(-5.5 - (-3.1) = -2.4\)</span> mmHg. Its standard error is not <span class="math inline">\(\text{SE}(\hat\beta_7) + \text{SE}(\hat\beta_4)\)</span>; it needs the covariance between the two estimates (Week 5 shows why). Software does this for you.</span></p></div><div class="stackd"><div class="code"><header><span data-l="r">R</span><span data-l="stata" hidden>Stata</span><button>Copy</button></header><div data-l="r"><pre class="" tabindex="0">library(multcomp)                <i> # for glht()</i>
+\]</span></span></p><p><span data-rm-edit="3">The estimate is easy: <span class="math inline">\(-5.5 - (-3.1) = -2.4\)</span> mmHg. Its standard error is not <span class="math inline">\(\text{SE}(\hat\beta_7) + \text{SE}(\hat\beta_4)\)</span>; it needs the covariance between the two estimates (Week 5 shows why). Software does this for you.</span></p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="r"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="9" aria-label="R code: live example">library(multcomp)                 # for glht()
 
-<i># One row with one entry per coefficient, in the order of coef(lm.multiple):</i>
-<i># (Intercept) age BMI drinkany MLA SLA SMA MMA  -&gt;  -1 x MLA + 1 x MMA</i>
+# One row with one entry per coefficient, in the order of coef(lm.multiple):
+# (Intercept) age BMI drinkany MLA SLA SMA MMA  -&gt;  -1 x MLA + 1 x MMA
 names(coef(lm.multiple))
-<b>[1] "(Intercept)"                 "age"                        </b>
-<b>[3] "BMI"                         "drinkanyyes"                </b>
-<b>[5] "physactmuch less active"     "physactsomewhat less active"</b>
-<b>[7] "physactsomewhat more active" "physactmuch more active"</b>
 comparison &lt;- matrix(c(0, 0, 0, 0, -1, 0, 0, 1), nrow = 1)
 lincom &lt;- glht(lm.multiple, linfct = comparison)
-summary(lincom)                  <i> # estimate, SE and p-value</i>
-<b></b>
-<b>  Simultaneous Tests for General Linear Hypotheses</b>
-<b></b>
-<b>Fit: lm(formula = SBP ~ age + BMI + drinkany + physact, data = hers_subset)</b>
-<b></b>
-<b>Linear Hypotheses:</b>
-<b>       Estimate Std. Error t value Pr(&gt;|t|)</b>
-<b>1 == 0   -2.391      5.577  -0.429    0.668</b>
-<b>(Adjusted p values reported -- single-step method)</b>
-confint(lincom)                  <i> # 95% CI</i>
-<b></b>
-<b>  Simultaneous Confidence Intervals</b>
-<b></b>
-<b>Fit: lm(formula = SBP ~ age + BMI + drinkany + physact, data = hers_subset)</b>
-<b></b>
-<b>Quantile = 1.9689</b>
-<b>95% family-wise confidence level</b>
-<b> </b>
-<b></b>
-<b>Linear Hypotheses:</b>
-<b>       Estimate lwr      upr     </b>
-<b>1 == 0  -2.3914 -13.3720   8.5891</b></pre></div><div data-l="stata" hidden><pre class="" tabindex="0">quietly regress SBP age BMI i.drinkany ib3.physact
+summary(lincom)                   # estimate, SE and p-value
+confint(lincom)                   # 95% CI</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"><pre tabindex="0">[1] "(Intercept)"                 "age"                        
+[3] "BMI"                         "drinkanyyes"                
+[5] "physactmuch less active"     "physactsomewhat less active"
+[7] "physactsomewhat more active" "physactmuch more active"
+
+  Simultaneous Tests for General Linear Hypotheses
+
+Fit: lm(formula = SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+
+Linear Hypotheses:
+       Estimate Std. Error t value Pr(&gt;|t|)
+1 == 0   -2.391      5.577  -0.429    0.668
+(Adjusted p values reported -- single-step method)
+
+  Simultaneous Confidence Intervals
+
+Fit: lm(formula = SBP ~ age + BMI + drinkany + physact, data = hers_subset)
+
+Quantile = 1.9689
+95% family-wise confidence level
+ 
+
+Linear Hypotheses:
+       Estimate lwr      upr     
+1 == 0  -2.3914 -13.3720   8.5891</pre></div><template class="su">hers_subset &lt;- read.csv(&quot;https://raw.githubusercontent.com/atpinto/Datasets/main/RM1/hers_subset.csv&quot;)
+hers_subset$physact &lt;- factor(hers_subset$physact, levels = c(&quot;about as active&quot;, &quot;much less active&quot;, 
+    &quot;somewhat less active&quot;, &quot;somewhat more active&quot;, &quot;much more active&quot;))
+lm.multiple &lt;- lm(SBP ~ age + BMI + drinkany + physact, data = hers_subset)</template></div><div class="code" data-l="stata" hidden><header><span>Stata</span><button>Copy</button></header><pre class="" tabindex="0">quietly regress SBP age BMI i.drinkany ib3.physact
 <i>* n.physact is the coefficient of category n: 5 = much more, 1 = much less active</i>
 lincom 5.physact - 1.physact
 <b> ( 1)  - 1.physact + 5.physact = 0</b>
@@ -58,6 +60,7 @@ lincom 5.physact - 1.physact
 </main>
 <footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a> <a class="btn nx rm1-lecturer" href="#edit">Lecturer editor</a></footer>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
-<script src="../../design/lib.js"></script><script src="../../design/app.js"></script>
-<script id="rm1-data" type="application/json">{"src": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "slug": "lincom", "moduleId": "04-multiple-linear-regression", "label": "Module 4", "version": "8ce9a6e668fa6e80671faf4beb08d7ff4302566ca2076a31f64ca6a0456d3b60", "blocks": [{"i": 0, "kind": "Paragraph", "value": "Any comparison that can be written as a sum of coefficients times constants, $a'\\beta$, can be estimated with a standard error, confidence interval and $p$-value: `lincom` in Stata, `glht()` in R.", "mode": "text", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 191, "end": 387}, {"i": 1, "kind": "Paragraph", "value": "The model compares each activity category with the reference. Suppose we want to compare the much more active with the much less active. Since $\\beta_7 = \\mu_{\\text{MMA}} - \\mu_{\\text{ref}}$ and $\\beta_4 = \\mu_{\\text{MLA}} - \\mu_{\\text{ref}}$, the reference mean cancels:", "mode": "text", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 393, "end": 664}, {"i": 2, "kind": "Equation", "value": "\\beta_7 - \\beta_4 = \\mu_{\\text{MMA}} - \\mu_{\\text{MLA}}.", "mode": "equation", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 669, "end": 725}, {"i": 3, "kind": "Paragraph", "value": "The estimate is easy: $⟦1: -5.5⟧ - (⟦2: -3.1⟧) = ⟦3: -2.4⟧$ mmHg. Its standard error is not $\\text{SE}(\\hat\\beta_7) + \\text{SE}(\\hat\\beta_4)$; it needs the covariance between the two estimates (Week 5 shows why). Software does this for you.", "mode": "text", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 730, "end": 980, "tokens": [{"source": "`r f1(b[8])`", "visible": "-5.5"}, {"source": "`r f1(b[5])`", "visible": "-3.1"}, {"source": "`r f1(est_L)`", "visible": "-2.4"}]}, {"i": 4, "kind": "Quiz", "value": "$\\beta_6 + \\beta_7$", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2237, "end": 2258}, {"i": 5, "kind": "Quiz", "value": "$\\beta_7 - \\beta_6$", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2271, "end": 2292}, {"i": 6, "kind": "Quiz", "value": "$\\beta_7 - \\beta_6 - \\beta_0$", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2296, "end": 2328}, {"i": 7, "kind": "Quiz", "value": "Adding them gives the sum of two differences from the reference, which isn't a comparison of two groups.", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2342, "end": 2446}, {"i": 8, "kind": "Quiz", "value": "$\\beta_7 - \\beta_6 = (\\mu_{\\text{MMA}} - \\mu_{\\text{ref}}) - (\\mu_{\\text{SMA}} - \\mu_{\\text{ref}}) = \\mu_{\\text{MMA}} - \\mu_{\\text{SMA}}$. In Stata: `lincom 5.physact - 4.physact`.", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2460, "end": 2654}, {"i": 9, "kind": "Quiz", "value": "The intercept is not involved: the reference mean cancels in the difference.", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2668, "end": 2744}, {"i": 10, "kind": "Quiz", "value": "Which combination gives the adjusted difference in mean SBP between the much more active and the **somewhat more** active?", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2759, "end": 2881}, {"i": 11, "kind": "Quiz", "value": "Using the estimates above, what is the estimated difference in mean SBP between the somewhat more active and the somewhat less active (somewhat more minus somewhat less)? Give one decimal place.", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2921, "end": 3115}]}</script><script src="../../editor/editor.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+<script id="rm1-data" type="application/json">{"src": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "slug": "lincom", "moduleId": "04-multiple-linear-regression", "label": "Module 4", "version": "49b263cf8b80738cfcf085841bebfdb9957b49928bd8cfb6f85f61fbb6b329e9", "blocks": [{"i": 0, "kind": "Paragraph", "value": "Any comparison that can be written as a sum of coefficients times constants, $a'\\beta$, can be estimated with a standard error, confidence interval and $p$-value: `lincom` in Stata, `glht()` in R.", "mode": "text", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 191, "end": 387}, {"i": 1, "kind": "Paragraph", "value": "The model compares each activity category with the reference. Suppose we want to compare the much more active with the much less active. Since $\\beta_7 = \\mu_{\\text{MMA}} - \\mu_{\\text{ref}}$ and $\\beta_4 = \\mu_{\\text{MLA}} - \\mu_{\\text{ref}}$, the reference mean cancels:", "mode": "text", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 393, "end": 664}, {"i": 2, "kind": "Equation", "value": "\\beta_7 - \\beta_4 = \\mu_{\\text{MMA}} - \\mu_{\\text{MLA}}.", "mode": "equation", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 669, "end": 725}, {"i": 3, "kind": "Paragraph", "value": "The estimate is easy: $⟦1: -5.5⟧ - (⟦2: -3.1⟧) = ⟦3: -2.4⟧$ mmHg. Its standard error is not $\\text{SE}(\\hat\\beta_7) + \\text{SE}(\\hat\\beta_4)$; it needs the covariance between the two estimates (Week 5 shows why). Software does this for you.", "mode": "text", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 730, "end": 980, "tokens": [{"source": "`r f1(b[8])`", "visible": "-5.5"}, {"source": "`r f1(b[5])`", "visible": "-3.1"}, {"source": "`r f1(est_L)`", "visible": "-2.4"}]}, {"i": 4, "kind": "Quiz", "value": "$\\beta_6 + \\beta_7$", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2253, "end": 2274}, {"i": 5, "kind": "Quiz", "value": "$\\beta_7 - \\beta_6$", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2287, "end": 2308}, {"i": 6, "kind": "Quiz", "value": "$\\beta_7 - \\beta_6 - \\beta_0$", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2312, "end": 2344}, {"i": 7, "kind": "Quiz", "value": "Adding them gives the sum of two differences from the reference, which isn't a comparison of two groups.", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2358, "end": 2462}, {"i": 8, "kind": "Quiz", "value": "$\\beta_7 - \\beta_6 = (\\mu_{\\text{MMA}} - \\mu_{\\text{ref}}) - (\\mu_{\\text{SMA}} - \\mu_{\\text{ref}}) = \\mu_{\\text{MMA}} - \\mu_{\\text{SMA}}$. In Stata: `lincom 5.physact - 4.physact`.", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2476, "end": 2670}, {"i": 9, "kind": "Quiz", "value": "The intercept is not involved: the reference mean cancels in the difference.", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2684, "end": 2760}, {"i": 10, "kind": "Quiz", "value": "Which combination gives the adjusted difference in mean SBP between the much more active and the **somewhat more** active?", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2775, "end": 2897}, {"i": 11, "kind": "Quiz", "value": "Using the estimates above, what is the estimated difference in mean SBP between the somewhat more active and the somewhat less active (somewhat more minus somewhat less)? Give one decimal place.", "mode": "quoted", "file": "site2/modules/04-multiple-linear-regression/_lincom.qmd", "start": 2937, "end": 3131}]}</script><script src="../../editor/editor.js"></script>
 </body></html>

@@ -181,7 +181,7 @@ function buildModule(m,foot){
     const rows=layout(M.section(content(folder+p.page+'.html'))),key=M.key
     body=`<section class="s pad" id="${p.page}"><div class="crumb"><a href="index.html">${label(m)}</a>${links}</div>`
       +`<div class="sh${key?'':' one'}"><h2><small>${p.no}</small>${p.title}</h2>${key?`<div class="key">${key}</div>`:''}</div>${rows}${pager(steps[j],steps[j+2]??after)}</section>`
-    const data=body.includes('class="ex')?{packages:R.packages,live:R.live,ex:Object.fromEntries([...R.ex].map(([k,e])=>[k,{setup:R.setup(k),check:e.check}]))}:null
+    const data=body.includes('class="ex')?{packages:R.packages,live:R.live,ex:Object.fromEntries([...R.ex].filter(([k])=>body.includes(`data-ex="${k}"`)).map(([k,e])=>[k,{setup:R.setup(k),check:e.check}]))}:null
     done.push({page:p.page,title:full(p),body:body+popups(body),data})
   })
   // figure numbers in the links to figures: the numbers run through the module

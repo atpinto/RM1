@@ -8,6 +8,7 @@ by anything here. Live at <https://atpinto.github.io/RM1/site2/>.
 site2/
   _quarto.yml          site config; the sidebar entries become the menus
   _setup.R             shared setup: data path, Stata path, figure theme, quiz helpers
+  _run-me.R            finds the earlier code that each live R example needs
   index.qmd            unit home
   modules/NN-name/     index.qmd (overview page and the PDF), one page per section
                        (x.qmd) and its text (_x.qmd), exercises, solutions (drafts)
@@ -87,13 +88,22 @@ The text beside the title.
 ```
 in a module's `index.qmd` is the band at the top of the overview page.
 
-```markdown
-::: {.panel-tabset .run-me group="language"}
+````markdown
+```{r}
+#| run-me: true
+#| code-fold: false
+#| collapse: true
+summary(lm.hers)
 ```
-makes the R code of a tab set live: readers edit it and press **Run me!**, and R runs in
-their browser (webR). The chunk is still an ordinary `{r}` chunk, with `collapse: true`, so
-the PDF prints its output, and the web page shows that output if R can't start. The code has
-to work on its own: load the data in it.
+````
+makes an R example live: readers edit it and press **Run me!**, and R runs in their browser
+(webR). The printed output stays on the page until they run the code. It works in an R/Stata
+tab set or on its own. The example can use objects made earlier on the page or in earlier
+sections: `_run-me.R` finds the code that makes them and runs it first, out of sight. The
+PDF is not affected.
+
+Leave the option out of examples that call `lrm()`, `val.prob()` or `validate()`: the logistic
+models in `rms` 8.1-1 crash in webR 0.6.0. `ols()` works.
 
 Colour has one meaning in Modules 9 to 12: `[text]{.cp}` blue is probability, `{.co}`
 orange is odds, `{.cl}` purple is log-odds, `{.cc}` raspberry is an event.
