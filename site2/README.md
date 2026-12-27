@@ -54,7 +54,7 @@ After changing only `design/` or `_design/`, there is no need to run R again:
 
 Edit the text in the partials (`_odds.qmd`), in ordinary Quarto Markdown, as in `site/`.
 Figures, call-outs, tab sets, margin readings, quick checks (`quiz_mcq()`, `quiz_num()`),
-`{webr}` exercises and derivations are written the same way. Four blocks are new:
+`{webr}` exercises and derivations are written the same way. Five blocks are new:
 
 ```markdown
 ::: {.concept-video name="three-scales" title="One chance, three scales"}
@@ -86,6 +86,14 @@ The text beside the title.
 :::
 ```
 in a module's `index.qmd` is the band at the top of the overview page.
+
+```markdown
+::: {.panel-tabset .run-me group="language"}
+```
+makes the R code of a tab set live: readers edit it and press **Run me!**, and R runs in
+their browser (webR). The chunk is still an ordinary `{r}` chunk, with `collapse: true`, so
+the PDF prints its output, and the web page shows that output if R can't start. The code has
+to work on its own: load the data in it.
 
 Colour has one meaning in Modules 9 to 12: `[text]{.cp}` blue is probability, `{.co}`
 orange is odds, `{.cl}` purple is log-odds, `{.cc}` raspberry is an event.
