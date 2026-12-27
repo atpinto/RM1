@@ -97,7 +97,9 @@ summary(lm.hers)
 ```
 ````
 makes an R example live: readers edit it and press **Run me!**, and R runs in their browser
-(webR). The printed output stays on the page until they run the code. It works in an R/Stata
+(webR). The output appears when they run it; the rendered output is shown only if R can't
+start. For examples that take more than about 15 seconds (`rms`, `boot`, `car`), use
+`#| run-me: slow`: their printed output stays on the page until the reader runs the code. It works in an R/Stata
 tab set or on its own. The example can use objects made earlier on the page or in earlier
 sections: `_run-me.R` finds the code that makes them and runs it first, out of sight. The
 PDF is not affected.

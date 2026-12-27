@@ -151,7 +151,8 @@ export class Module{
   }
 
   /** an R example that can be edited and run on the page (#| run-me: true). The output from
-      the render is shown until the reader runs the code */
+      the render is kept in a template, shown only if R can't start. For slow examples
+      (#| run-me: slow) it is on the page until the reader runs the code */
   runMe(p,head,lang=''){
     const code=[];let out='',text=[]
     const flush=()=>{if(text.join('').trim())out+=`<pre tabindex="0">${text.join('\n')}</pre>`;text=[]}
@@ -162,8 +163,8 @@ export class Module{
       for(const l of body.split('\n')){const b=l.match(/^<b>(.*)<\/b>$/);if(b)text.push(b[1]);else code.push(l)}
     }
     flush()
-    const r=decode(code.join('\n').replace(/<\/?i>/g,'').replace(/\n{3,}/g,'\n\n').trim()),setup=JSON.parse(p.first('script.run-me').text())
-    return `<div class="ex runme"${lang}><div class="code">${head}${codeBox(r,'live example')}</div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite">${out}</div><template class="su">${escAll(setup)}</template></div>`
+    const r=decode(code.join('\n').replace(/<\/?i>/g,'').replace(/\n{3,}/g,'\n\n').trim()),script=p.first('script.run-me'),slow=script.has('slow'),setup=JSON.parse(script.text())
+    return `<div class="ex runme"${lang}><div class="code">${head}${codeBox(r,'live example')}</div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.${slow?' The first run can take 30 seconds.':''}</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite">${slow?out:''}</div>${slow?'':`<template class="o">${out}</template>`}<template class="su">${escAll(setup)}</template></div>`
   }
 
   // ---- videos and simulations -----------------------------------------------------

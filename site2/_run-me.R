@@ -1,4 +1,4 @@
-# Live R examples: `#| run-me: true` on an {r} chunk (sourced by _setup.R).
+# Live R examples: `#| run-me: true` (or `slow`) on an {r} chunk (sourced by _setup.R).
 #
 # On the web page the chunk becomes a box the reader can edit and run (webR). It has to
 # work when it is the only one they run, so the page also carries the earlier code it
@@ -122,9 +122,10 @@
 }
 
 knitr::knit_hooks$set(`run-me` = function(before, options) {
-  if (before || is_pdf() || !isTRUE(options[["run-me"]])) return(NULL)
+  slow <- identical(options[["run-me"]], "slow")
+  if (before || is_pdf() || !(isTRUE(options[["run-me"]]) || slow)) return(NULL)
   s <- .rm_setup(options$label, options$code, seed = !isFALSE(options$eval))
-  paste0('\n\n```{=html}\n<script type="application/json" class="run-me">',
+  paste0('\n\n```{=html}\n<script type="application/json" class="run-me', if (slow) " slow", '">',
          gsub("<", "\\u003c", jsonlite::toJSON(s, auto_unbox = TRUE), fixed = TRUE),
          "</script>\n```\n\n")
 })
