@@ -19,7 +19,6 @@ import {layout} from './layout.js'
 
 const HERE=dirname(fileURLToPath(import.meta.url)),PROJECT=dirname(HERE)
 const RAW=join(PROJECT,'_site'),OUT=join(PROJECT,'..','docs','site2')
-const SOURCE='https://github.com/atpinto/RM1/'
 const KATEX='https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/'
 const read=f=>readFileSync(f,'utf8')
 const write=(f,text)=>{mkdirSync(dirname(f),{recursive:true});writeFileSync(f,text)}
@@ -51,7 +50,7 @@ function rawPage(rel){const f=marked&&join(marked,rel);return read(f&&existsSync
 /** keeps the passages that are on the finished page and adds the editor's data */
 function attachEditor(page,rel,root){
   const f=marked&&join(marked,rel.replace(/html$/,'json'))
-  if(!f||!existsSync(f))return page.replace(/<span data-rm-edit="\d+">/g,'<span>')
+  if(!f||!existsSync(f))return page.replace(EDIT,'').replace(/<span data-rm-edit="\d+">/g,'<span>')
   const data=JSON.parse(read(f)),tag=/data-rm-edit="(\d+)"/g
   const shown=[...new Set([...page.matchAll(tag)].map(m=>Number(m[1])))].sort((a,b)=>a-b)   // in the order of the source
   const place=new Map(shown.map((i,k)=>[i,k]))
@@ -150,7 +149,8 @@ function plan(main,m){
   const note=main.first('.column-margin')
   return `<div class="plan pad"><div><h2>By the end of this ${m.n?'week':'module'}</h2>${ob.inner}</div><div><h2>${m.n?'This week’s activities':'Activities'}</h2><ul class="steps" data-steps="${m.dir}">${steps}</ul>${note?`<div class="note book">${note.inner}</div>`:''}</div></div>`
 }
-const links=(m,page)=>`<div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a><a class="btn nx" href="${SOURCE}${page?`blob/main/site2/modules/${m.dir}/_${page}.qmd`:`tree/main/site2/modules/${m.dir}`}">Quarto source</a></div>`
+const EDIT='<a class="btn nx" href="#edit">Lecturer editor</a>'     // opens the editor on the page it is on
+const links=()=>`<div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a>${EDIT}</div>`
 const pager=(a,b)=>`<nav class="pager" aria-label="Previous and next page"><a class="pv" href="${a[0]}"><small>Previous</small>${a[1]}</a><a class="nt" href="${b[0]}"><small>Next</small>${b[1]}</a></nav>`
 
 // ---- a module: overview page and one page per section ----------------------------------
@@ -174,13 +174,13 @@ function buildModule(m,foot){
   const main=M.clean(content(folder+'index.html')),title=parse(rawPage(folder+'index.html')).first('h1.title').inner
   const moved=main.all('script').find(s=>s.text().includes('var moved'))??''
   let body=hero(title,main.first('.opening-picture'))+plan(main,m)+`<div class="toc pad"><h2>The notes for this ${m.n?'week':'module'}</h2><div class="cards">`
-    +pages.map(p=>`<a href="${p.page}.html"><b>${p.no}</b>${p.title}</a>`).join('')+`</div>${links(m)}</div><div class="pad">${pager(before,steps[1]??after)}</div>${moved}`
+    +pages.map(p=>`<a href="${p.page}.html"><b>${p.no}</b>${p.title}</a>`).join('')+`</div>${links()}</div><div class="pad">${pager(before,steps[1]??after)}</div>${moved}`
   done.push({page:'index',title,body:body+popups(body)})
   // sections
   pages.forEach((p,j)=>{
     M.dialogs=new Map()
     const rows=layout(M.section(content(folder+p.page+'.html'))),key=M.key
-    body=`<section class="s pad" id="${p.page}"><div class="crumb"><a href="index.html">${label(m)}</a>${links(m,p.no&&p.page)}</div>`
+    body=`<section class="s pad" id="${p.page}"><div class="crumb"><a href="index.html">${label(m)}</a>${links()}</div>`
       +`<div class="sh${key?'':' one'}"><h2><small>${p.no}</small>${p.title}</h2>${key?`<div class="key">${key}</div>`:''}</div>${rows}${pager(steps[j],steps[j+2]??after)}</section>`
     const data=body.includes('class="ex')?{packages:R.packages,live:R.live,ex:Object.fromEntries([...R.ex].map(([k,e])=>[k,{setup:R.setup(k),check:e.check}]))}:null
     done.push({page:p.page,title:full(p),body:body+popups(body),data})
