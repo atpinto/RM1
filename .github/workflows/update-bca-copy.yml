@@ -1,5 +1,6 @@
-# Tells BCA-units/RM1 to republish this site at https://bca-units.github.io/RM1/
-# whenever main changes here. It writes one small file there and changes nothing here.
+# Sends the finished site (docs/) to BCA-units/RM1 whenever main changes here.
+# That repository publishes it at https://bca-units.github.io/RM1/
+# Only docs/ is sent, so this also works when this repository is private.
 name: Update the BCA copy
 
 on:
@@ -11,32 +12,43 @@ on:
     types: [completed]
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 concurrency:
   group: update-bca-copy
   cancel-in-progress: false
 
 jobs:
-  notify:
+  send:
     if: github.repository == 'atpinto/RM1'
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: main
+          path: source
+          sparse-checkout: docs
+          persist-credentials: false
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
         with:
           repository: BCA-units/RM1
           ref: main
+          path: copy
           ssh-key: ${{ secrets.BCA_COPY_KEY }}
-      - name: Ask for the current version to be copied
+      - name: Send the finished site
         run: |
           set -euo pipefail
-          commit=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)
-          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Could not read the current version"; exit 1; }
-          printf '%s\n' "$commit" > requested-version.txt
-          git add requested-version.txt
-          if git diff --cached --quiet; then echo "Already requested $commit"; exit 0; fi
+          test -s source/docs/index.html
+          commit=$(git -C source rev-parse HEAD)
+          mkdir -p copy/site
+          rsync -a --delete --exclude .DS_Store source/docs/ copy/site/
+          printf '%s\n' "$commit" > copy/site/copied-version.txt
+          cd copy
+          git add -A site
+          if git diff --cached --quiet; then echo "The copy already has $commit"; exit 0; fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git commit -m "Copy RM1 version ${commit:0:7}"
+          git commit -q -m "Update to RM1 version ${commit:0:7}"
           git push origin HEAD:main
