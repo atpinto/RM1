@@ -1,0 +1,42 @@
+# Tells BCA-units/RM1 to republish this site at https://bca-units.github.io/RM1/
+# whenever main changes here. It writes one small file there and changes nothing here.
+name: Update the BCA copy
+
+on:
+  push:
+    branches: [main]
+  # Edits published by the lecturer editor don't trigger "push", so follow those workflows too
+  workflow_run:
+    workflows: [Publish RM1 edits, Publish RM1 alternative format edits]
+    types: [completed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: update-bca-copy
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: github.repository == 'atpinto/RM1'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: BCA-units/RM1
+          ref: main
+          ssh-key: ${{ secrets.BCA_COPY_KEY }}
+      - name: Ask for the current version to be copied
+        run: |
+          set -euo pipefail
+          commit=$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main | cut -f1)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::Could not read the current version"; exit 1; }
+          printf '%s\n' "$commit" > requested-version.txt
+          git add requested-version.txt
+          if git diff --cached --quiet; then echo "Already requested $commit"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Copy RM1 version ${commit:0:7}"
+          git push origin HEAD:main
