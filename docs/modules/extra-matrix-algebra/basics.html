@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>1 Vectors and matrices | RM1</title>
+<meta name="generator" content="Quarto, RM1 design">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="../../images/favicon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=Spectral:wght@500;600&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css"><link rel="stylesheet" href="../../assets/diag-widgets.css"><link rel="stylesheet" href="../../design/style.css"></head>
+<body data-root="../../" data-n="0" data-page="basics">
+<div class="bar pad"><a class="logo" href="../../index.html" aria-label="Unit home"><img src="../../images/bca-logo.png" width="440" height="435" alt="Biostatistics Collaboration of Australia"></a><button class="menu" id="menu"><i></i>Modules</button><nav aria-label="Sections in this module"><a href="index.html">Overview</a><a href="basics.html" class="on" aria-current="page">1 Vectors and matrices</a><a href="inverse.html">2 Inverse, rank, trace</a><a href="special.html">3 Special matrices</a><a href="expectation.html">4 Expected values</a><a href="variance.html">5 Variance</a><a href="quadratic.html">6 Quadratic forms</a><a href="mvn.html">7 Multivariate normal</a><a href="calculus.html">8 Differentiation</a><a href="summary-table.html">9 Summary table</a><a href="exercises.html">10 Exercises</a></nav><div class="seg" id="lang" role="group" aria-label="Software"><button data-k="r" aria-pressed="true">R</button><button data-k="stata" aria-pressed="false">Stata</button></div></div>
+<dialog class="draw" id="dlg" aria-label="All modules"><header><strong>Regression Modelling for Biostatistics 1</strong><button id="shut">Close</button></header><div class="find"><label for="find">Search the notes</label><input type="search" id="find" autocomplete="off"><div id="found" aria-live="polite"></div></div><ol id="mods"><li><a href="../../index.html"><b></b><span>Unit home</span></a></li><li><a href="../../modules/01-simple-linear-regression/index.html"><b>1</b><span>Simple linear regression</span></a></li><li><a href="../../modules/02-checking-assumptions/index.html"><b>2</b><span>Checking assumptions</span></a></li><li><a href="../../modules/03-binary-covariates-outliers/index.html"><b>3</b><span>Outliers and influential observations</span></a></li><li><a href="../../modules/04-multiple-linear-regression/index.html"><b>4</b><span>Multiple linear regression</span></a></li><li><a href="../../modules/05-multiple-regression-theory/index.html"><b>5</b><span>Multiple regression theory</span></a></li><li><a href="../../modules/06-interaction-collinearity/index.html"><b>6</b><span>Interaction and collinearity</span></a></li><li><a href="../../modules/07-non-linear-effects/index.html"><b>7</b><span>Non-linear effects</span></a></li><li><a href="../../modules/08-model-building/index.html"><b>8</b><span>Model building</span></a></li><li><a href="../../modules/09-logistic-regression/index.html"><b>9</b><span>Logistic regression</span></a></li><li><a href="../../modules/10-logistic-interaction-diagnostics/index.html"><b>10</b><span>Logistic: interaction and diagnostics</span></a></li><li><a href="../../modules/11-logistic-linearity-roc/index.html"><b>11</b><span>Logistic: linearity, ROC, calibration</span></a></li><li><a href="../../modules/12-logistic-model-building/index.html"><b>12</b><span>Building and validating models</span></a></li><li class="more"><strong>Extra material</strong></li><li><a href="../../modules/extra-matrix-algebra/index.html" class="on"><b></b><span>Matrix algebra for statisticians</span></a></li></ol></dialog>
+<dialog class="pop" id="zoom" aria-label="Enlarged figure"><header><strong>Figure</strong><button data-close>Close</button></header><div class="pb"></div></dialog>
+<main>
+<section class="s pad" id="basics"><div class="crumb"><a href="index.html">Matrix algebra for statisticians</a><div class="get"><a class="btn nx" href="index.pdf">Download the notes (PDF)</a></div></div><div class="sh"><h2><small>1</small>Vectors and matrices</h2><div class="key"><p><span data-rm-edit="0">A matrix is a rectangular table of numbers with <span class="math inline">\(r\)</span> rows and <span class="math inline">\(c\)</span> columns (<span class="math inline">\(r \times c\)</span>). Two matrices can be multiplied only when the number of <strong>columns</strong> of the first equals the number of <strong>rows</strong> of the second, and the order of multiplication matters.</span></p></div></div><div class="row"><div class="tx"><h3 id="notation"><span data-rm-edit="1">Notation</span></h3><p><span data-rm-edit="2">We write matrices with capital letters and vectors with lower-case letters, except that random vectors such as <span class="math inline">\(Y\)</span> and <span class="math inline">\(\varepsilon\)</span> keep the capital letters they have in the regression model. Element <span class="math inline">\((i, j)\)</span> of <span class="math inline">\(A\)</span>, in row <span class="math inline">\(i\)</span> and column <span class="math inline">\(j\)</span>, is <span class="math inline">\(a_{ij}\)</span>. A vector is a matrix with one column, so <span class="math inline">\(a\)</span> of length <span class="math inline">\(n\)</span> is <span class="math inline">\(n \times 1\)</span>. Its <strong>transpose</strong> <span class="math inline">\(a'\)</span> is the <span class="math inline">\(1 \times n\)</span> row <span class="math inline">\((a_1, \dots, a_n)\)</span>. The transpose of an <span class="math inline">\(r \times c\)</span> matrix <span class="math inline">\(A\)</span> is the <span class="math inline">\(c \times r\)</span> matrix <span class="math inline">\(A'\)</span> with <span class="math inline">\((A')_{ij} = a_{ji}\)</span>: rows become columns.</span></p></div></div><div class="row r2"><div class="tx stackd0"><h3 id="adding-and-multiplying"><span data-rm-edit="3">Adding and multiplying</span></h3><ul>
+<li><span data-rm-edit="4"><strong>Addition</strong>: <span class="math inline">\(A + B\)</span> adds element by element, so <span class="math inline">\(A\)</span> and <span class="math inline">\(B\)</span> must have the same dimensions.</span></li>
+<li><span data-rm-edit="5"><strong>Multiplying by a number</strong>: <span class="math inline">\(kA\)</span> multiplies every element by <span class="math inline">\(k\)</span>.</span></li>
+<li><strong>Matrix product</strong>: if <span class="math inline">\(A\)</span> is <span class="math inline">\(r \times m\)</span> and <span class="math inline">\(B\)</span> is <span class="math inline">\(m \times c\)</span>, then <span class="math inline">\(AB\)</span> is <span class="math inline">\(r \times c\)</span> with <span class="math display">\[
+(AB)_{ij} = \sum_{k=1}^m a_{ik} b_{kj},
+\]</span> row <span class="math inline">\(i\)</span> of <span class="math inline">\(A\)</span> times column <span class="math inline">\(j\)</span> of <span class="math inline">\(B\)</span>, element by element, summed (<a class="quarto-xref" href="#fig-product">Figure 1</a>).</li>
+</ul></div><div class="stackd"><figure class="fig" id="fig-product"><div class="wh"><button class="zoom" aria-label="Enlarge figure"><img alt="Three grids side by side: A with 3 rows and 3 columns, B with 3 rows and 2 columns, and the product AB with 3 rows and 2 columns. Row 2 of A and column 1 of B are highlighted in orange, and the matching element of AB, in row 2 column 1, is highlighted and contains 5." height="720" loading="lazy" src="basics_files/figure-html/fig-product-1.png" width="2100"/></button></div><figcaption><strong>Figure 1</strong> <span data-rm-edit="6">One element of a matrix product. Element (2, 1) of <span class="math inline">\(AB\)</span> uses row 2 of <span class="math inline">\(A\)</span> and column 1 of <span class="math inline">\(B\)</span>: <span class="math inline">\(3 \times 1 + 1 \times 2 + 0 \times 5 = 5\)</span>. <span class="math inline">\(A\)</span> is <span class="math inline">\(3 \times 3\)</span> and <span class="math inline">\(B\)</span> is <span class="math inline">\(3 \times 2\)</span>, so <span class="math inline">\(AB\)</span> is <span class="math inline">\(3 \times 2\)</span>: the inner dimensions (3 and 3) must match and the outer ones give the size of the result.</span></figcaption><details class="src"><summary>Code for this figure</summary><pre tabindex="0">Am &lt;- matrix(c(1, 3, 2, 0, 1, 1, 2, 0, 4), 3)
+Bm &lt;- matrix(c(1, 2, 5, 0, 1, 1), 3)
+ABm &lt;- Am %*% Bm
+grid_df &lt;- function(M, name, hi) {
+  d &lt;- expand.grid(row = seq_len(nrow(M)), col = seq_len(ncol(M)))
+  d$val &lt;- M[cbind(d$row, d$col)]
+  d$mat &lt;- name
+  d$hi &lt;- hi(d$row, d$col)
+  d
+}
+g &lt;- rbind(grid_df(Am, "A  (3 × 3)", function(r, c) r == 2),
+           grid_df(Bm, "B  (3 × 2)", function(r, c) c == 1),
+           grid_df(ABm, "AB  (3 × 2)", function(r, c) r == 2 &amp; c == 1))
+g$mat &lt;- factor(g$mat, levels = unique(g$mat))
+ggplot(g, aes(col, -row)) +
+  geom_tile(aes(fill = hi), colour = "white", linewidth = 1.2) +
+  geom_text(aes(label = val), size = 5) +
+  scale_fill_manual(values = c(`FALSE` = "#eceee6", `TRUE` = "#f6c39f"), guide = "none") +
+  facet_wrap(~mat, nrow = 1) +
+  coord_fixed() +
+  theme_void(base_size = 13) +
+  theme(strip.text = element_text(face = "bold", margin = margin(b = 6)))</pre></details></figure></div></div><div class="row"><div class="tx"><p><span data-rm-edit="7">Three consequences come up constantly:</span></p><ol type="1">
+<li><span data-rm-edit="8"><strong>Order matters.</strong> In general <span class="math inline">\(AB \neq BA\)</span>, and one of the two products may not even exist. With <span class="math inline">\(A = \begin{bmatrix} 2 &amp; 1 \\ 1 &amp; 3 \end{bmatrix}\)</span> and <span class="math inline">\(B = \begin{bmatrix} 1 &amp; 4 \\ 0 &amp; -1 \end{bmatrix}\)</span>, <span class="math inline">\(AB = \begin{bmatrix} 2 &amp; 7 \\ 1 &amp; 1 \end{bmatrix}\)</span> but <span class="math inline">\(BA = \begin{bmatrix} 6 &amp; 13 \\ -1 &amp; -3 \end{bmatrix}\)</span>.</span></li>
+<li><span data-rm-edit="9"><strong>Transpose of a product reverses the order</strong>: <span class="math inline">\((AB)' = B'A'\)</span>, and <span class="math inline">\((ABC)' = C'B'A'\)</span>.</span></li>
+<li><span data-rm-edit="10"><strong>Inner and outer products.</strong> For two vectors of length <span class="math inline">\(n\)</span>, <span class="math inline">\(a'b = \sum_i a_i b_i\)</span> is a single number (<span class="math inline">\(1 \times n\)</span> times <span class="math inline">\(n \times 1\)</span>), while <span class="math inline">\(ab'\)</span> is an <span class="math inline">\(n \times n\)</span> matrix with elements <span class="math inline">\(a_i b_j\)</span>.</span></li>
+</ol></div></div><div class="row rt"><div class="tx stackd0"><h3 id="sums-and-means-as-matrix-products"><span data-rm-edit="11">Sums and means as matrix products</span></h3><p><span data-rm-edit="12">Write <span class="math inline">\(1_n\)</span> (or just <span class="math inline">\(1\)</span>) for the vector of <span class="math inline">\(n\)</span> ones. Then</span></p><p><span data-rm-edit="13"><span class="math display">\[
+1'y = \sum_{i=1}^n y_i, \qquad \bar y = \tfrac{1}{n} 1'y, \qquad y'y = \sum_{i=1}^n y_i^2, \qquad X'y = \begin{bmatrix} \sum_i y_i \\ \sum_i x_i y_i \end{bmatrix} \text{ when } X = [1 \;\; x].
+\]</span></span></p><p><span data-rm-edit="14">Every sum in Week 1’s formulas for <span class="math inline">\(\hat\beta_0\)</span> and <span class="math inline">\(\hat\beta_1\)</span> is one of these products. The matrix <span class="math inline">\(J = 11'\)</span> is <span class="math inline">\(n \times n\)</span> and all ones.</span></p></div><div class="stackd"><div class="live"><div class="ex runme" data-l="r"><div class="code"><header><span>R</span><button>Copy</button></header><textarea class="rc" spellcheck="false" autocapitalize="off" autocomplete="off" rows="19" aria-label="R code: live example"># Build matrices column by column with matrix(); byrow = TRUE fills by rows
+A &lt;- matrix(c(2, 1,
+              1, 3), nrow = 2, byrow = TRUE)
+B &lt;- matrix(c(1, 4,
+              0, -1), nrow = 2, byrow = TRUE)
+
+A + B          # element by element
+3 * A          # every element times 3
+A %*% B        # matrix product: %*%, not * (which multiplies element by element)
+B %*% A        # a different answer: order matters
+t(A %*% B)     # transpose of a product ...
+t(B) %*% t(A)  # ... equals the product of the transposes in reverse order
+
+# Sums and means as products with a vector of ones
+y   &lt;- c(100, 130, 125, 98, 149, 89, 149)    # yy from test_data
+one &lt;- rep(1, length(y))
+drop(t(one) %*% y)                           # sum(y)
+drop(t(one) %*% y) / length(y)               # mean(y)
+crossprod(y)                                 # t(y) %*% y = sum of squares</textarea></div><div class="btns"><button data-r="run" class="go">Run me!</button><button data-r="x">Start over</button><span>Live R: change the code and run it again.</span></div><div class="res" aria-live="polite"></div><div class="rout" aria-live="polite"></div><template class="o"><pre tabindex="0">     [,1] [,2]
+[1,]    3    5
+[2,]    1    2
+     [,1] [,2]
+[1,]    6    3
+[2,]    3    9
+     [,1] [,2]
+[1,]    2    7
+[2,]    1    1
+     [,1] [,2]
+[1,]    6   13
+[2,]   -1   -3
+     [,1] [,2]
+[1,]    2    1
+[2,]    7    1
+     [,1] [,2]
+[1,]    2    1
+[2,]    7    1
+[1] 840
+[1] 120
+       [,1]
+[1,] 104452</pre></template><template class="su"></template></div><div class="code" data-l="stata" hidden><header><span>Stata</span><button>Copy</button></header><div class="pt"><p><span data-rm-edit="15">Stata’s matrix language, Mata, writes <code>,</code> between columns and <code>\</code> between rows. Code between <code>mata:</code> and <code>end</code> runs in Mata.</span></p></div><pre class="" tabindex="0">mata:
+A = (2, 1 \ 1, 3)         <i> // rows separated by \</i>
+B = (1, 4 \ 0, -1)
+A + B                     <i> // element by element</i>
+3 * A
+A * B                     <i> // matrix product</i>
+B * A                     <i> // a different answer: order matters</i>
+(A * B)'                  <i> // transpose of a product ...</i>
+B' * A'                   <i> // ... equals the product of the transposes in reverse order</i>
+
+<i>// Sums and means as products with a vector of ones</i>
+y   = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)  <i> // yy from test_data</i>
+one = J(rows(y), 1, 1)                         <i> // J(r, c, value): r x c matrix of value</i>
+one' * y                                       <i> // sum of y</i>
+one' * y / rows(y)                             <i> // mean of y</i>
+y' * y                                         <i> // sum of squares</i>
+end
+<b>------------------------------------------------- mata (type end to exit) ----------</b>
+<b>: A = (2, 1 \ 1, 3)          // rows separated by \</b>
+<b></b>
+<b>: B = (1, 4 \ 0, -1)</b>
+<b></b>
+<b>: A + B                      // element by element</b>
+<b>       1   2</b>
+<b>    +---------+</b>
+<b>  1 |  3   5  |</b>
+<b>  2 |  1   2  |</b>
+<b>    +---------+</b>
+<b></b>
+<b>: 3 * A</b>
+<b>[symmetric]</b>
+<b>       1   2</b>
+<b>    +---------+</b>
+<b>  1 |  6      |</b>
+<b>  2 |  3   9  |</b>
+<b>    +---------+</b>
+<b></b>
+<b>: A * B                      // matrix product</b>
+<b>       1   2</b>
+<b>    +---------+</b>
+<b>  1 |  2   7  |</b>
+<b>  2 |  1   1  |</b>
+<b>    +---------+</b>
+<b></b>
+<b>: B * A                      // a different answer: order matters</b>
+<b>        1    2</b>
+<b>    +-----------+</b>
+<b>  1 |   6   13  |</b>
+<b>  2 |  -1   -3  |</b>
+<b>    +-----------+</b>
+<b></b>
+<b>: (A * B)'                   // transpose of a product ...</b>
+<b>       1   2</b>
+<b>    +---------+</b>
+<b>  1 |  2   1  |</b>
+<b>  2 |  7   1  |</b>
+<b>    +---------+</b>
+<b></b>
+<b>: B' * A'                    // ... equals the product of the transposes in reverse </b>
+<b>&gt; order</b>
+<b>       1   2</b>
+<b>    +---------+</b>
+<b>  1 |  2   1  |</b>
+<b>  2 |  7   1  |</b>
+<b>    +---------+</b>
+<b></b>
+<b>: </b>
+<b>: // Sums and means as products with a vector of ones</b>
+<b>: y   = (100 \ 130 \ 125 \ 98 \ 149 \ 89 \ 149)   // yy from test_data</b>
+<b></b>
+<b>: one = J(rows(y), 1, 1)                          // J(r, c, value): r x c matrix of</b>
+<b>&gt;  value</b>
+<b></b>
+<b>: one' * y                                        // sum of y</b>
+<b>  840</b>
+<b></b>
+<b>: one' * y / rows(y)                              // mean of y</b>
+<b>  120</b>
+<b></b>
+<b>: y' * y                                          // sum of squares</b>
+<b>  104452</b>
+<b></b>
+<b>: end</b>
+<b>------------------------------------------------------------------------------------</b></pre><div class="pt"><p><span data-rm-edit="16">More on Mata: <a href="https://www.stata.com/manuals/m-0intro.pdf">Mata reference manual, introduction</a>.</span></p></div></div></div></div></div><div class="qc" data-qs><h3>Quick check</h3><div class="qs"><div class="q" data-i="0"><p><span data-rm-edit="25"><span class="math inline">\(A\)</span> is <span class="math inline">\(3 \times 4\)</span> and <span class="math inline">\(B\)</span> is <span class="math inline">\(4 \times 5\)</span>. What are the dimensions of <span class="math inline">\(AB\)</span>?</span></p><label data-ok="0" data-k="1"><input type="radio" name="q0-1" value="1"><span><span data-rm-edit="17"><span class="math inline">\(3 \times 4\)</span></span></span></label><label data-ok="1" data-k="2"><input type="radio" name="q0-1" value="2"><span><span data-rm-edit="18"><span class="math inline">\(3 \times 5\)</span></span></span></label><label data-ok="0" data-k="3"><input type="radio" name="q0-1" value="3"><span><span data-rm-edit="19"><span class="math inline">\(4 \times 4\)</span></span></span></label><label data-ok="0" data-k="4"><input type="radio" name="q0-1" value="4"><span><span data-rm-edit="20">The product doesn’t exist</span></span></label><template><span data-k="1"><span data-rm-edit="21">The inner dimensions (4 and 4) cancel; the result keeps the outer ones: the 3 rows of <span class="math inline">\(A\)</span> and the 5 columns of <span class="math inline">\(B\)</span>.</span></span><span data-k="2"><span data-rm-edit="22"><span class="math inline">\((3 \times 4)(4 \times 5)\)</span>: the inner 4s match, and the result is <span class="math inline">\(3 \times 5\)</span>.</span></span><span data-k="3"><span data-rm-edit="23">The inner dimensions cancel, so the 4s disappear from the result.</span></span><span data-k="4"><span data-rm-edit="24">It exists: <span class="math inline">\(A\)</span> has 4 columns and <span class="math inline">\(B\)</span> has 4 rows.</span></span></template><div class="why" aria-live="polite"></div></div><div class="q" data-i="1"><p><span data-rm-edit="32">For simple linear regression <span class="math inline">\(X = [1 \;\; x]\)</span> is <span class="math inline">\(n \times 2\)</span>. Which is right?</span></p><label data-ok="0" data-k="1"><input type="radio" name="q0-2" value="1"><span><span data-rm-edit="26"><span class="math inline">\(X'X\)</span> is <span class="math inline">\(n \times n\)</span></span></span></label><label data-ok="0" data-k="2"><input type="radio" name="q0-2" value="2"><span><span data-rm-edit="27"><span class="math inline">\(X'X\)</span> is <span class="math inline">\(2 \times n\)</span></span></span></label><label data-ok="1" data-k="3"><input type="radio" name="q0-2" value="3"><span><span data-rm-edit="28"><span class="math inline">\(X'X\)</span> is <span class="math inline">\(2 \times 2\)</span>, with elements <span class="math inline">\(n\)</span>, <span class="math inline">\(\sum x_i\)</span>, <span class="math inline">\(\sum x_i\)</span> and <span class="math inline">\(\sum x_i^2\)</span></span></span></label><template><span data-k="1"><span data-rm-edit="29"><span class="math inline">\(X'\)</span> is <span class="math inline">\(2 \times n\)</span> and <span class="math inline">\(X\)</span> is <span class="math inline">\(n \times 2\)</span>; the <span class="math inline">\(n\)</span>s cancel. <span class="math inline">\(XX'\)</span> is the <span class="math inline">\(n \times n\)</span> one.</span></span><span data-k="2"><span data-rm-edit="30"><span class="math inline">\((2 \times n)(n \times 2)\)</span> is <span class="math inline">\(2 \times 2\)</span>.</span></span><span data-k="3"><span data-rm-edit="31">Row 1 of <span class="math inline">\(X'\)</span> is <span class="math inline">\(1'\)</span> and row 2 is <span class="math inline">\(x'\)</span>, so the elements are <span class="math inline">\(1'1 = n\)</span>, <span class="math inline">\(1'x = \sum x_i\)</span> (twice) and <span class="math inline">\(x'x = \sum x_i^2\)</span>.</span></span></template><div class="why" aria-live="polite"></div></div></div></div><nav class="pager" aria-label="Previous and next page"><a class="pv" href="index.html"><small>Previous</small>Matrix algebra for statisticians</a><a class="nt" href="inverse.html"><small>Next</small>2 Inverse, determinant, rank and trace</a></nav></section>
+</main>
+<footer class="pad">Regression Modelling for Biostatistics 1 · <a href="https://profiles.sydney.edu.au/armando.teixeira-pinto">Teixeira-Pinto A</a>, <a href="https://research.monash.edu/en/persons/liz-ryan/">Ryan L</a>, <a href="https://profiles.sydney.edu.au/tim.schlub">Schlub T</a>, <a href="https://research.monash.edu/en/persons/stephane-heritier">Heritier S</a> <a class="btn nx rm1-lecturer" href="#edit">Lecturer editor</a></footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
+<script>const RX={"packages": [], "live": "", "ex": {}};</script>
+<script src="../../design/lib.js"></script><script src="../../design/rlive.js"></script><script src="../../design/app.js"></script>
+<script id="rm1-data" type="application/json">{"src": "modules/extra-matrix-algebra/_basics.qmd", "slug": "basics", "moduleId": "extra-matrix-algebra", "label": "Matrix algebra", "version": "d8cb58a8ca8220fc5d1457b89f36caaa901e4aa3d5b42591c0a0fc4a6e6a9e35", "blocks": [{"i": 0, "kind": "Paragraph", "value": "A matrix is a rectangular table of numbers with $r$ rows and $c$ columns ($r \\times c$). Two matrices can be multiplied only when the number of **columns** of the first equals the number of **rows** of the second, and the order of multiplication matters.", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 193, "end": 447}, {"i": 1, "kind": "Heading", "value": "Notation", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 457, "end": 465, "anchor": "notation"}, {"i": 2, "kind": "Paragraph", "value": "We write matrices with capital letters and vectors with lower-case letters, except that random vectors such as $Y$ and $\\varepsilon$ keep the capital letters they have in the regression model. Element $(i, j)$ of $A$, in row $i$ and column $j$, is $a_{ij}$. A vector is a matrix with one column, so $a$ of length $n$ is $n \\times 1$. Its **transpose** $a'$ is the $1 \\times n$ row $(a_1, \\dots, a_n)$. The transpose of an $r \\times c$ matrix $A$ is the $c \\times r$ matrix $A'$ with $(A')_{ij} = a_{ji}$: rows become columns.", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 467, "end": 992}, {"i": 3, "kind": "Heading", "value": "Adding and multiplying", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 998, "end": 1020, "anchor": "adding-and-multiplying"}, {"i": 4, "kind": "List item", "value": "**Addition**: $A + B$ adds element by element, so $A$ and $B$ must have the same dimensions.", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 1024, "end": 1116}, {"i": 5, "kind": "List item", "value": "**Multiplying by a number**: $kA$ multiplies every element by $k$.", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 1119, "end": 1185}, {"i": 6, "kind": "Figure caption", "value": "One element of a matrix product. Element (2, 1) of $AB$ uses row 2 of $A$ and column 1 of $B$: $3 \\times 1 + 1 \\times 2 + 0 \\times 5 = 5$. $A$ is $3 \\times 3$ and $B$ is $3 \\times 2$, so $AB$ is $3 \\times 2$: the inner dimensions (3 and 3) must match and the outer ones give the size of the result.", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 1459, "end": 1763}, {"i": 7, "kind": "Paragraph", "value": "Three consequences come up constantly:", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 2977, "end": 3015}, {"i": 8, "kind": "List item", "value": "**Order matters.** In general $AB \\neq BA$, and one of the two products may not even exist. With $A = \\begin{bmatrix} 2 & 1 \\\\ 1 & 3 \\end{bmatrix}$ and $B = \\begin{bmatrix} 1 & 4 \\\\ 0 & -1 \\end{bmatrix}$, $AB = \\begin{bmatrix} ⟦1: 2⟧ & ⟦2: 7⟧ \\\\ ⟦3: 1⟧ & ⟦4: 1⟧ \\end{bmatrix}$ but $BA = \\begin{bmatrix} ⟦5: 6⟧ & ⟦6: 13⟧ \\\\ ⟦7: -1⟧ & ⟦8: -3⟧ \\end{bmatrix}$.", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 3020, "end": 3453, "tokens": [{"source": "`r (A%*%B)[1,1]`", "visible": "2"}, {"source": "`r (A%*%B)[1,2]`", "visible": "7"}, {"source": "`r (A%*%B)[2,1]`", "visible": "1"}, {"source": "`r (A%*%B)[2,2]`", "visible": "1"}, {"source": "`r (B%*%A)[1,1]`", "visible": "6"}, {"source": "`r (B%*%A)[1,2]`", "visible": "13"}, {"source": "`r (B%*%A)[2,1]`", "visible": "-1"}, {"source": "`r (B%*%A)[2,2]`", "visible": "-3"}]}, {"i": 9, "kind": "List item", "value": "**Transpose of a product reverses the order**: $(AB)' = B'A'$, and $(ABC)' = C'B'A'$.", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 3457, "end": 3542}, {"i": 10, "kind": "List item", "value": "**Inner and outer products.** For two vectors of length $n$, $a'b = \\sum_i a_i b_i$ is a single number ($1 \\times n$ times $n \\times 1$), while $ab'$ is an $n \\times n$ matrix with elements $a_i b_j$.", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 3546, "end": 3746}, {"i": 11, "kind": "Heading", "value": "Sums and means as matrix products", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 3752, "end": 3785, "anchor": "sums-and-means-as-matrix-products"}, {"i": 12, "kind": "Paragraph", "value": "Write $1_n$ (or just $1$) for the vector of $n$ ones. Then", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 3787, "end": 3845}, {"i": 13, "kind": "Equation", "value": "1'y = \\sum_{i=1}^n y_i, \\qquad \\bar y = \\tfrac{1}{n} 1'y, \\qquad y'y = \\sum_{i=1}^n y_i^2, \\qquad X'y = \\begin{bmatrix} \\sum_i y_i \\\\ \\sum_i x_i y_i \\end{bmatrix} \\text{ when } X = [1 \\;\\; x].", "mode": "equation", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 3850, "end": 4042}, {"i": 14, "kind": "Paragraph", "value": "Every sum in Week 1's formulas for $\\hat\\beta_0$ and $\\hat\\beta_1$ is one of these products. The matrix $J = 11'$ is $n \\times n$ and all ones.", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 4047, "end": 4190}, {"i": 15, "kind": "Paragraph", "value": "Stata's matrix language, Mata, writes `,` between columns and `\\` between rows. Code between `mata:` and `end` runs in Mata.", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 5172, "end": 5296}, {"i": 16, "kind": "Paragraph", "value": "More on Mata: [Mata reference manual, introduction](https://www.stata.com/manuals/m-0intro.pdf).", "mode": "text", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6118, "end": 6214}, {"i": 17, "kind": "Quiz", "value": "$3 \\times 4$", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6316, "end": 6329}, {"i": 18, "kind": "Quiz", "value": "$3 \\times 5$", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6342, "end": 6355}, {"i": 19, "kind": "Quiz", "value": "$4 \\times 4$", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6359, "end": 6372}, {"i": 20, "kind": "Quiz", "value": "The product doesn't exist", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6376, "end": 6401}, {"i": 21, "kind": "Quiz", "value": "The inner dimensions (4 and 4) cancel; the result keeps the outer ones: the 3 rows of $A$ and the 5 columns of $B$.", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6415, "end": 6530}, {"i": 22, "kind": "Quiz", "value": "$(3 \\times 4)(4 \\times 5)$: the inner 4s match, and the result is $3 \\times 5$.", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6544, "end": 6626}, {"i": 23, "kind": "Quiz", "value": "The inner dimensions cancel, so the 4s disappear from the result.", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6640, "end": 6705}, {"i": 24, "kind": "Quiz", "value": "It exists: $A$ has 4 columns and $B$ has 4 rows.", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6719, "end": 6767}, {"i": 25, "kind": "Quiz", "value": "$A$ is $3 \\times 4$ and $B$ is $4 \\times 5$. What are the dimensions of $AB$?", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6782, "end": 6861}, {"i": 26, "kind": "Quiz", "value": "$X'X$ is $n \\times n$", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6893, "end": 6915}, {"i": 27, "kind": "Quiz", "value": "$X'X$ is $2 \\times n$", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6919, "end": 6941}, {"i": 28, "kind": "Quiz", "value": "$X'X$ is $2 \\times 2$, with elements $n$, $\\sum x_i$, $\\sum x_i$ and $\\sum x_i^2$", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 6954, "end": 7039}, {"i": 29, "kind": "Quiz", "value": "$X'$ is $2 \\times n$ and $X$ is $n \\times 2$; the $n$s cancel. $XX'$ is the $n \\times n$ one.", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 7053, "end": 7149}, {"i": 30, "kind": "Quiz", "value": "$(2 \\times n)(n \\times 2)$ is $2 \\times 2$.", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 7163, "end": 7209}, {"i": 31, "kind": "Quiz", "value": "Row 1 of $X'$ is $1'$ and row 2 is $x'$, so the elements are $1'1 = n$, $1'x = \\sum x_i$ (twice) and $x'x = \\sum x_i^2$.", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 7223, "end": 7345}, {"i": 32, "kind": "Quiz", "value": "For simple linear regression $X = [1 \\;\\; x]$ is $n \\times 2$. Which is right?", "mode": "quoted", "file": "modules/extra-matrix-algebra/_basics.qmd", "start": 7364, "end": 7445}]}</script><script src="../../editor/editor.js"></script>
+</body></html>

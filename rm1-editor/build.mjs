@@ -54,7 +54,7 @@ export function preserveStata(site,docs,{folder,pages}){
 }
 export async function build(dir,slugs,spec,report=()=>{}){
   const {folder,label}=spec
-  const site=dir+'/site/',docs=dir+'/docs/site/',out=site+'_site/'
+  const site=dir+'/alternative_format_2027/',docs=dir+'/docs/alternative_format_2027/',out=site+'_site/'
   // Quarto indexes later modules to resolve sidebar URLs.
   cpSync(new URL('./quarto-extensions/',import.meta.url),site+'_extensions/',{recursive:true})
   preserveStata(site,docs,spec)
@@ -89,7 +89,7 @@ export async function build(dir,slugs,spec,report=()=>{}){
       const generatedTheme=/^site_libs\/bootstrap\/bootstrap-[0-9a-f]+\.min\.css$/.test(name)
       if((name.startsWith(folder+slug+'_files/')||generatedTheme)&&existsSync(out+name)){
         mkdirSync(dirname(path),{recursive:true})
-        copyFileSync(out+name,path);files.push('docs/site/'+name)
+        copyFileSync(out+name,path);files.push('docs/alternative_format_2027/'+name)
       }else if(!existsSync(path)&&/\.(css|js|png|svg|woff2?)$/i.test(name))throw Error('Missing site resource '+name)
     }
     const entries=JSON.parse(read(out+'search.json')).filter(row=>row.href.split('#')[0]===relative)
@@ -98,13 +98,13 @@ export async function build(dir,slugs,spec,report=()=>{}){
     index=index.filter(row=>row.href.split('#')[0]!==relative)
     index.splice(at<0?index.length:at,0,...entries)
     copyFileSync(out+relative,docs+relative)
-    files.push('docs/site/'+relative)
+    files.push('docs/alternative_format_2027/'+relative)
   }
   writeFileSync(docs+'search.json',JSON.stringify(index,null,2))
-  if(spec.id==='home')return [...new Set([...files,'docs/site/search.json'])]
+  if(spec.id==='home')return [...new Set([...files,'docs/alternative_format_2027/search.json'])]
   await render('index','typst')
   const pdf=folder+'index.pdf',bytes=readFileSync(out+pdf)
   if(bytes.length<50000||bytes.subarray(0,5).toString()!=='%PDF-'||!bytes.subarray(-100).includes('%%EOF'))throw Error('The PDF did not finish rendering.')
   copyFileSync(out+pdf,docs+pdf)
-  return [...new Set([...files,'docs/site/search.json','docs/site/'+pdf])]
+  return [...new Set([...files,'docs/alternative_format_2027/search.json','docs/alternative_format_2027/'+pdf])]
 }

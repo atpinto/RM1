@@ -8,8 +8,8 @@ import {apply,install,model} from './model.mjs'
 function setup(t){
   const root=mkdtempSync(join(tmpdir(),'rm1-test-'))
   t.after(()=>rmSync(root,{recursive:true,force:true}))
-  for(const dir of ['docs/site','site'])mkdirSync(join(root,dir),{recursive:true})
-  const source=join(root,'site/index.qmd'),page=join(root,'docs/site/index.html')
+  for(const dir of ['docs/alternative_format_2027','alternative_format_2027'])mkdirSync(join(root,dir),{recursive:true})
+  const source=join(root,'alternative_format_2027/index.qmd'),page=join(root,'docs/alternative_format_2027/index.html')
   writeFileSync(source,'First paragraph.\n\nSecond paragraph.\n')
   writeFileSync(page,'<body><main><p>First paragraph.</p><p>Second paragraph.</p></main></body>')
   install(root,'index','home')

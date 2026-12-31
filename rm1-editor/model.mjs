@@ -9,10 +9,10 @@ export const strip=html=>html.replace(/<!-- RM1 editor -->[\s\S]*?<!-- end RM1 e
 export function model(root,slug,id){
   const {pages,folder}=select(root,id)
   if(!pages.includes(slug))throw Error('Unsupported page')
-  const wrapper='site/'+folder+slug+'.qmd'
-  const src=slug==='index'?wrapper:'site/'+folder+'_'+slug+'.qmd'
+  const wrapper='alternative_format_2027/'+folder+slug+'.qmd'
+  const src=slug==='index'?wrapper:'alternative_format_2027/'+folder+'_'+slug+'.qmd'
   const sources=Object.fromEntries([...new Set([wrapper,src])].map(f=>[f,read(join(root,f))]))
-  const file='docs/site/'+folder+slug+'.html'
+  const file='docs/alternative_format_2027/'+folder+slug+'.html'
   const html=strip(read(join(root,file)))
   const blocks=identify(sources,html)
   const version=hash(JSON.stringify([slug,sources,blocks.map(b=>[b.file,b.start,b.value])]))
