@@ -138,7 +138,7 @@ line and render the module again: a Solutions link appears in the strip at the t
 
 ## Concept videos
 
-23 videos of 30 to 45 seconds. The narration in Modules 1 to 10 was made with ElevenLabs
+24 videos of 20 to 55 seconds. The narration in Modules 1 to 10 was made with ElevenLabs
 (voice: Lee), which the home page credits. Check that the ElevenLabs plan it was made on
 allows the way the site is used.
 
