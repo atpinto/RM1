@@ -1,6 +1,6 @@
-// The lecturer editor for site2 (the full-width version of the course).
+// The lecturer editor for the main site (its folder used to be called site2).
 //
-//   node rm1-editor/site2.mjs mark RAW OUT   called by site2/_design/redesign.js: finds the
+//   node rm1-editor/site2.mjs mark RAW OUT   called by _design/redesign.js: finds the
 //                                            editable passages in the pages Quarto made (RAW),
 //                                            and writes marked copies and field lists to OUT
 //   RM1_DRAFT='{...}' node rm1-editor/site2.mjs   applies one draft and rebuilds its page
@@ -10,7 +10,7 @@
 // fingerprint of those files, so a draft is applied only to the source it was written for.
 import {readFileSync,writeFileSync,existsSync,mkdirSync,readdirSync,cpSync,copyFileSync,mkdtempSync,rmSync} from 'node:fs'
 import {createHash} from 'node:crypto'
-import {join,dirname} from 'node:path'
+import {join,dirname,relative} from 'node:path'
 import {tmpdir} from 'node:os'
 import {spawnSync} from 'node:child_process'
 import {identify,revise} from './fields.mjs'
@@ -20,7 +20,7 @@ const hash=s=>createHash('sha256').update(s).digest('hex')
 const HOME='home'
 
 function sourcesOf(root,id,slug){
-  const folder=id===HOME?'site2/':'site2/modules/'+id+'/'
+  const folder=id===HOME?'':'modules/'+id+'/'
   const wrapper=folder+slug+'.qmd',src=slug==='index'?wrapper:folder+'_'+slug+'.qmd'
   if(!existsSync(join(root,src)))return null
   return {src,files:Object.fromEntries([...new Set([wrapper,src])].map(f=>[f,read(join(root,f))]))}
@@ -57,9 +57,9 @@ export function mark(root,raw,out){
 export const pageData=html=>JSON.parse(html.match(/<script id="rm1-data" type="application\/json">([\s\S]*?)<\/script>/)?.[1]||'null')
 export function apply(root,draft){
   const {moduleId:id,slug,version,summary,changes}=draft
-  if(draft.site!=='site2')throw Error('These edits are not for site2.')
+  if(draft.site!=='site2')throw Error('These edits are not for this site.')
   if(id!==HOME&&!/^(?:0[1-9]|1[0-2]|extra)-[a-z-]+$/.test(id)||!/^[a-z0-9-]+$/.test(slug)||id===HOME&&slug!=='index')throw Error('Unsupported page')
-  const page='docs/site2/'+(id===HOME?'':'modules/'+id+'/')+slug+'.html'
+  const page='docs/'+(id===HOME?'':'modules/'+id+'/')+slug+'.html'
   const s=existsSync(join(root,page))&&sourcesOf(root,id,slug),data=s&&pageData(read(join(root,page)))
   if(!data)throw Error('Unsupported page')
   if(data.version!==version||fingerprint(s.files)!==version)throw Error('Page has changed. Refresh and reapply your edits to the latest version.')
@@ -96,25 +96,27 @@ const output=html=>[...html.matchAll(/<pre[^>]*>([\s\S]*?)<\/pre>/g)].map(m=>m[1
 export function publish(root,draft){
   const temp=mkdtempSync(join(tmpdir(),'rm1-site2-'))
   try{
-    for(const n of ['site2','docs/site2','rm1-editor'])cpSync(join(root,n),join(temp,n),{recursive:true,filter:p=>!/site2\/(_site|_freeze|\.quarto)(\/|$)/.test(p)})
+    // everything but the build folders and the other two versions of the course
+    const skip=/^((docs\/)?(material_2026|alternative_format_2027)|_site|_freeze|\.quarto|\.git|Data)(\/|$)/
+    for(const n of readdirSync(root).filter(n=>!skip.test(n)))cpSync(join(root,n),join(temp,n),{recursive:true,filter:p=>!skip.test(relative(root,p))})
     const {files,page,data}=apply(temp,draft)
     const home=data.moduleId===HOME,folder=home?'':'modules/'+data.moduleId+'/'
-    const before=read(join(root,page)),published=JSON.parse(read(join(root,'docs/site2/search.json')))
+    const before=read(join(root,page)),published=JSON.parse(read(join(root,'docs/search.json')))
     console.log('Rendering '+(home?'the home page':data.label)+'…')
     // the home page is always needed (its footer goes on every page); then the whole module
-    run('quarto',['render','index.qmd','--no-clean'],join(temp,'site2'))
-    if(!home)run('quarto',['render',folder.slice(0,-1),'--no-clean'],join(temp,'site2'))
+    run('quarto',['render','index.qmd','--no-clean'],temp)
+    if(!home)run('quarto',['render',folder.slice(0,-1),'--no-clean'],temp)
     const after=read(join(temp,page)),now=pageData(after)
     if(!now)throw Error('The editor could not be attached to the new page.')
     // the text edits must be there, and nothing else may have changed
     for(const {i,value} of draft.changes)for(const p of parts(value))
       if(!now.blocks.some(b=>b.kind===data.blocks[i].kind&&b.value===p))throw Error('An edited field is missing after rendering. Review the Markdown.')
-    if(output(before)!==output(after))throw Error('The R or Stata output on this page came out different from the published page, so nothing was published. Render site2 on your computer instead.')
-    const rows=JSON.parse(read(join(temp,'site2/_site/search.json'))),mine=r=>r.href.split('#')[0]===folder+data.slug+'.html'
+    if(output(before)!==output(after))throw Error('The R or Stata output on this page came out different from the published page, so nothing was published. Render the site on your computer instead.')
+    const rows=JSON.parse(read(join(temp,'_site/search.json'))),mine=r=>r.href.split('#')[0]===folder+data.slug+'.html'
     const entries=rows.filter(mine),at=published.findIndex(mine),index=published.filter(r=>!mine(r))
     if(entries.length)index.splice(at<0?index.length:at,0,...entries)
-    writeFileSync(join(root,'docs/site2/search.json'),JSON.stringify(entries.length?index:published,null,2))
-    const result=[...files,page,...(home?[]:['docs/site2/'+folder+'index.pdf'])]
+    writeFileSync(join(root,'docs/search.json'),JSON.stringify(entries.length?index:published,null,2))
+    const result=[...files,page,...(home?[]:['docs/'+folder+'index.pdf'])]
     if(!home){
       const pdf=readFileSync(join(temp,result.at(-1)))
       if(pdf.length<50000||pdf.subarray(0,5).toString()!=='%PDF-')throw Error('The PDF did not finish rendering.')

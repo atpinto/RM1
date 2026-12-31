@@ -18,17 +18,17 @@ const {pages,folder,id}=spec
 if(!pages.includes(slug))throw Error("Unsupported page")
 const temp=mkdtempSync(join(tmpdir(),'rm1-render-'))
 try{
-  for(const name of ['site','docs/site'])cpSync(name,join(temp,name),{recursive:true})
+  for(const name of ['alternative_format_2027','docs/alternative_format_2027'])cpSync(name,join(temp,name),{recursive:true})
   const before=model(root,slug,id)
   const files=apply(temp,draft)
   for(const p of pages){
-    const f=join(temp,'docs/site',folder,p+'.html')
+    const f=join(temp,'docs/alternative_format_2027',folder,p+'.html')
     writeFileSync(f,strip(readFileSync(f,'utf8')))
   }
   const output=await build(temp,[slug],spec,console.log)
   // Do not copy transient Quarto configuration or cached Stata wrappers back.
   for(const f of [...files,...output]){
-    if(!files.includes(f)&&!f.startsWith('docs/site/'+folder)&&f!=='docs/site/search.json'&&!/^docs\/site\/site_libs\/bootstrap\/bootstrap-[0-9a-f]+\.min\.css$/.test(f))throw Error('Unexpected output path')
+    if(!files.includes(f)&&!f.startsWith('docs/alternative_format_2027/'+folder)&&f!=='docs/alternative_format_2027/search.json'&&!/^docs\/alternative_format_2027\/site_libs\/bootstrap\/bootstrap-[0-9a-f]+\.min\.css$/.test(f))throw Error('Unexpected output path')
     mkdirSync(dirname(resolve(f)),{recursive:true})
     copyFileSync(join(temp,f),f)
   }

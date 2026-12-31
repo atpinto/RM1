@@ -1,0 +1,1199 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.11">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>1&nbsp; Simple Linear Regression – Regression Modelling for Biostatistics 1</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { display: inline-block; text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./002-checking_assumptions.html" rel="next">
+<link href="./index.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-73e053f00451a6823eaeab9714ac17cd.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-6d90ce357d03a3cacecb70eea96b5016.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+</head>
+
+<body class="nav-sidebar floating">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./001-simple_linear_regression.html"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Simple Linear Regression</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header sidebar-header-stacked">
+      <a href="./index.html" class="sidebar-logo-link">
+      <img src="./images/bca.png" alt="" class="sidebar-logo py-0 d-lg-inline d-none">
+      </a>
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">Regression Modelling for Biostatistics 1</a> 
+        <div class="sidebar-tools-main">
+    <a href="./Regression-Modelling-for-Biostatistics-1.pdf" title="Download PDF" class="quarto-navigation-tool px-1" aria-label="Download PDF"><i class="bi bi-file-pdf"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./001-simple_linear_regression.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Simple Linear Regression</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./002-checking_assumptions.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Checking Assumptions</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./003-binary_covariates_and_outliers.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Binary Covariates in Linear Regression, Outliers, and Influential Observations</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./004-multiple_linear_regression_application.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">Multiple Linear Regression Application</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./005-lin_reg_theory.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Multiple linear regression theory</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./006-interaction_collinearity.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Interaction and Collinearity</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./007-lin_reg_splines.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Violations of assumptions</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./008-model_building.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Regression model building and variable selection</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./009-logistic_regression_intro.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Logistic Regression</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./010-logistic_regression_conf_inter.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Interactions in Logistic Regression</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./011-logistic_regression_splines_validation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">11</span>&nbsp; <span class="chapter-title">Non-linearity in Logistic Regression</span></span></a>
+  </div>
+</li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./012-logistic_regression_model_building.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">12</span>&nbsp; <span class="chapter-title">Model building for Logistic Regression</span></span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#learn_obj_wk01" id="toc-learn_obj_wk01" class="nav-link active" data-scroll-target="#learn_obj_wk01">Learning objectives</a></li>
+  <li><a href="#learn_act_wk01" id="toc-learn_act_wk01" class="nav-link" data-scroll-target="#learn_act_wk01">Learning activities</a></li>
+  <li><a href="#video_wk01_into" id="toc-video_wk01_into" class="nav-link" data-scroll-target="#video_wk01_into">Introduction to regression</a>
+  <ul class="collapse">
+  <li><a href="#wk01_intro_lin_Reg" id="toc-wk01_intro_lin_Reg" class="nav-link" data-scroll-target="#wk01_intro_lin_Reg">Introduction to Simple Linear Regression</a></li>
+  <li><a href="#reading_wk01_intro" id="toc-reading_wk01_intro" class="nav-link" data-scroll-target="#reading_wk01_intro">Book Chapter 1. Introduction to section 1.3.3 (pages 1-4).</a></li>
+  <li><a href="#reading_wk01_sec3_3" id="toc-reading_wk01_sec3_3" class="nav-link" data-scroll-target="#reading_wk01_sec3_3">Book Chapter 3. Section 3.3 to 3.3.3 (pages 35-38).</a></li>
+  <li><a href="#reading_wk01_sec3_3_5" id="toc-reading_wk01_sec3_3_5" class="nav-link" data-scroll-target="#reading_wk01_sec3_3_5">Chapter 3. Section 3.3.5 to 3.3.9 (pages 39-42).</a></li>
+  </ul></li>
+  <li><a href="#regression-in-stata-and-r" id="toc-regression-in-stata-and-r" class="nav-link" data-scroll-target="#regression-in-stata-and-r">Regression in Stata and R</a></li>
+  <li><a href="#exercise_wk_01_01" id="toc-exercise_wk_01_01" class="nav-link" data-scroll-target="#exercise_wk_01_01">Exercises</a></li>
+  <li><a href="#live-tutorial-and-discussion" id="toc-live-tutorial-and-discussion" class="nav-link" data-scroll-target="#live-tutorial-and-discussion">Live tutorial and discussion</a></li>
+  <li><a href="#summary_wk01" id="toc-summary_wk01" class="nav-link" data-scroll-target="#summary_wk01">Summary</a></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title"><span id="slr" class="quarto-section-identifier"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">Simple Linear Regression</span></span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<section id="learn_obj_wk01" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="learn_obj_wk01">Learning objectives</h2>
+<p>By the end of this week you should be able to:</p>
+<ol type="1">
+<li><p>Describe the different motivations for regression modelling</p></li>
+<li><p>Formulate a simple linear regression model</p></li>
+<li><p>Understand the least squares method of parameter estimation and its equivalence to maximum likelihood</p></li>
+<li><p>Interpret statistical output for a simple linear regression model</p></li>
+<li><p>Calculate and interpret confidence intervals and prediction intervals for simple linear regression</p></li>
+</ol>
+</section>
+<section id="learn_act_wk01" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="learn_act_wk01">Learning activities</h2>
+<p>This week’s learning activities include:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th>Learning Activity</th>
+<th>Learning objectives</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Video 1</td>
+<td>1, 2, 3</td>
+</tr>
+<tr class="even">
+<td>Readings</td>
+<td>1, 2, 3, 4</td>
+</tr>
+<tr class="odd">
+<td>Video 2</td>
+<td>4, 5</td>
+</tr>
+<tr class="even">
+<td>Independent exercises</td>
+<td>2, 4, 5</td>
+</tr>
+<tr class="odd">
+<td>Live tutorial/discussion</td>
+<td>2, 4, 5</td>
+</tr>
+</tbody>
+</table>
+<p>In the notes below when we mention “Book Chapter”, the “Book” we are referring to is: <strong>Regression Methods in Biostatistics: Linear, Logistics, Survival, and Repeated Measures Models</strong>, by Vittinghoff et al.&nbsp;(Second Edition). You should be able to obtain a digital copy of the book from the library of your University.</p>
+</section>
+<section id="video_wk01_into" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="video_wk01_into">Introduction to regression</h2>
+<p>Regression modelling is one of the key tools that statisticians use to understand and quantify the relationship between an outcome variable, <span class="math inline">\(Y\)</span>, (also known as the “dependent” or “response” variable) and one or more covariates, <span class="math inline">\(\mathbf{x}\)</span> (also known as the “predictor”, “independent” or “explanatory” variables). It involves constructing a mathematical equation to describe the relationship between these variables, and aims to find the “best fit” to describe how the outcome variable <span class="math inline">\(Y\)</span> changes as a covariate <span class="math inline">\(x\)</span> changes in value. For example, we might be interested in studying how systolic blood pressure changes for every 1kg increase in body weight, or we might want to know how the average haemoglobin levels differ between males and females. Regression models are an extremely useful tool that can be used to answer a variety of research questions and for different purposes (outlined in the video below).</p>
+<p>The aim of this unit is to lay the foundation of “regression models” to analyse data from randomised or observational studies. “Regression” is a general term for measuring relationships between an outcome and one or multiple covariates at once, allowing adjustment for confounding (Week/Module 4) and examination of effect modification (Week/Module 6). Regression models are commonly used in health research and being able to implement these methods appropriately and interpret their results are vital skills for you to master to be an effective practitioner of biostatistics . A suite of common regression models will be taught across this unit (Regression Modelling 1 (RM1)) and in the subsequent Regression Modelling 2 (RM2) unit. The skills taught in this unit (and in RM2) will be used for the remainder of your BCA studies (and career in biostatistics).</p>
+<p>In RM1 we will be focussing on regression models where the outcome variables are either continuously distributed (linear regression models), or are binary (logistic regression models). RM2 will then expand the logistic regression concepts introduced in RM1 for multinomial and ordinal categorical data, and also include other regression models for count and rate data, and survival models in the framework of generalised linear models.</p>
+<!-- 
+
+In future use the following code to embed videos.
+
+<video width="512" height="380"  controls>
+    <source src="videos/RM1 Week 1 Lecture 1.mp4" type="video/mp4">
+</video>
+-->
+<section id="wk01_intro_lin_Reg" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="wk01_intro_lin_Reg">Introduction to Simple Linear Regression</h3>
+<div class="grid">
+<div class="g-col-9">
+<p>This lecture introduces you to the purpose of regression models, which can be used to answer three types of research questions: prediction; isolating the effect of a single predictor; and understanding multiple predictors. You will also learn what a simple linear regression looks like, how to interpret the parameters in the model, and learn about the method used to estimate its parameters.</p>
+</div>
+<div class="g-col-3">
+<p><a href="https://www.youtube.com/embed/xxqLq69THAQ" onclick="window.open(this.href, 'videoPopup', 'width=800,height=600'); return false;"> <img src="https://img.youtube.com/vi/xxqLq69THAQ/hqdefault.jpg" width="200"> </a></p>
+</div>
+</div>
+</section>
+<section id="reading_wk01_intro" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="reading_wk01_intro">Book Chapter 1. Introduction to section 1.3.3 (pages 1-4).</h3>
+<p>This reading (pages 1-4 of the textbook) supplements Lecture 1 with a similar motivation for the need for regression models (which they refer to as “multipredictor regression models”) to answer three types of research questions:</p>
+<ol type="1">
+<li><p>Prediction - when we want to use certain variables to predict a certain outcome</p></li>
+<li><p>Isolating the effect of a single predictor/exposure on the outcome (with or without the presence of confounders)</p></li>
+<li><p>Understanding the effect of multiple predictors/covariates on an outcome</p></li>
+</ol>
+<p>Nothing new is introduced in this reading, but it provides some further examples and its purpose is to allow you to become familiar with the writing style of the textbook that we follow in this course.</p>
+</section>
+<section id="reading_wk01_sec3_3" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="reading_wk01_sec3_3">Book Chapter 3. Section 3.3 to 3.3.3 (pages 35-38).</h3>
+<p>This reading (pages 35-38 of the textbook) introduces the simple linear regression model and describes how to interpret each parameter of the model. This will be further explored in Lecture 2. It also describes the error term between individual observations and the mean behaviour of the population – which is important as the <u>assumptions of linear regression are all about the error term</u> (you will learn more about this over the coming weeks). Stata and R code corresponding to the output in this reading can be found below.</p>
+<p><strong>Stata code and output</strong></p>
+<div class="cell" data-collectcode="true">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode stata code-with-copy"><code class="sourceCode stata"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="kw">use</span> hersdata, <span class="kw">clear</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="kw">set</span> <span class="dv">seed</span> 90896</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="kw">sample</span> 10</span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="kw">reg</span> SBP age</span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>## (2,487 observations deleted)</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a>##       Source |       SS           df       MS      Number <span class="kw">of</span> <span class="kw">obs</span>   =       276</span>
+<span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------   <span class="fu">F</span>(1, 274)       =     11.70</span>
+<span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a>##        Model |  4595.93381         1  4595.93381   Prob &gt; <span class="fu">F</span>        =    0.0007</span>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a>##     Residual |  107671.294       274  392.960929   R-squared       =    0.0409</span>
+<span id="cb1-12"><a href="#cb1-12" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------   Adj R-squared   =    0.0374</span>
+<span id="cb1-13"><a href="#cb1-13" aria-hidden="true" tabindex="-1"></a>##        Total |  112267.228       275  408.244466   Root MSE        =    19.823</span>
+<span id="cb1-14"><a href="#cb1-14" aria-hidden="true" tabindex="-1"></a>## </span>
+<span id="cb1-15"><a href="#cb1-15" aria-hidden="true" tabindex="-1"></a>## ------------------------------------------------------------------------------</span>
+<span id="cb1-16"><a href="#cb1-16" aria-hidden="true" tabindex="-1"></a>##          SBP | Coefficient  Std. err.      t    P&gt;|t|     [95% conf. interval]</span>
+<span id="cb1-17"><a href="#cb1-17" aria-hidden="true" tabindex="-1"></a>## -------------+----------------------------------------------------------------</span>
+<span id="cb1-18"><a href="#cb1-18" aria-hidden="true" tabindex="-1"></a>##          age |   .6411057   .1874638     3.42   0.001     .2720533    1.010158</span>
+<span id="cb1-19"><a href="#cb1-19" aria-hidden="true" tabindex="-1"></a>##        <span class="dt">_cons</span> |   93.87961   12.43407     7.55   0.000     69.40115    118.3581</span>
+<span id="cb1-20"><a href="#cb1-20" aria-hidden="true" tabindex="-1"></a>## ------------------------------------------------------------------------------</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<p><strong>R code and output</strong></p>
+<div class="cell">
+<details class="code-fold">
+<summary>Show the code</summary>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>hers_subset <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"hers_subset.csv"</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>lm.hers <span class="ot">&lt;-</span> <span class="fu">lm</span>(SBP <span class="sc">~</span> age, <span class="at">data =</span> hers_subset)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(lm.hers)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="do">## Call:</span></span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="do">## lm(formula = SBP ~ age, data = hers_subset)</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="do">## Residuals:</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="do">##     Min      1Q  Median      3Q     Max </span></span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="do">## -49.193 -14.346  -1.578  13.391  57.961 </span></span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="do">## Coefficients:</span></span>
+<span id="cb2-13"><a href="#cb2-13" aria-hidden="true" tabindex="-1"></a><span class="do">##             Estimate Std. Error t value Pr(&gt;|t|)    </span></span>
+<span id="cb2-14"><a href="#cb2-14" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept)  93.8796    12.4341    7.55 6.48e-13 ***</span></span>
+<span id="cb2-15"><a href="#cb2-15" aria-hidden="true" tabindex="-1"></a><span class="do">## age           0.6411     0.1875    3.42 0.000722 ***</span></span>
+<span id="cb2-16"><a href="#cb2-16" aria-hidden="true" tabindex="-1"></a><span class="do">## ---</span></span>
+<span id="cb2-17"><a href="#cb2-17" aria-hidden="true" tabindex="-1"></a><span class="do">## Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1</span></span>
+<span id="cb2-18"><a href="#cb2-18" aria-hidden="true" tabindex="-1"></a><span class="do">## </span></span>
+<span id="cb2-19"><a href="#cb2-19" aria-hidden="true" tabindex="-1"></a><span class="do">## Residual standard error: 19.82 on 274 degrees of freedom</span></span>
+<span id="cb2-20"><a href="#cb2-20" aria-hidden="true" tabindex="-1"></a><span class="do">## Multiple R-squared:  0.04094,    Adjusted R-squared:  0.03744 </span></span>
+<span id="cb2-21"><a href="#cb2-21" aria-hidden="true" tabindex="-1"></a><span class="do">## F-statistic:  11.7 on 1 and 274 DF,  p-value: 0.0007219</span></span>
+<span id="cb2-22"><a href="#cb2-22" aria-hidden="true" tabindex="-1"></a><span class="fu">confint</span>(lm.hers)</span>
+<span id="cb2-23"><a href="#cb2-23" aria-hidden="true" tabindex="-1"></a><span class="do">##                  2.5 %     97.5 %</span></span>
+<span id="cb2-24"><a href="#cb2-24" aria-hidden="true" tabindex="-1"></a><span class="do">## (Intercept) 69.4011476 118.358063</span></span>
+<span id="cb2-25"><a href="#cb2-25" aria-hidden="true" tabindex="-1"></a><span class="do">## age          0.2720533   1.010158</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+</div>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Note
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Here we do not use the complete HERS dataset; rather we take a random sample of 10% of the data. In Stata this is achieved by using <code>set seed 90896</code> and <code>sample 10</code>.</p>
+<p>Here the <code>set seed 90896</code> ensures that the random sample is reproducible. i.e.&nbsp;we draw the same random sample each time. As random sampling is hard to replicate across statistical programs, to get the same output in R we needed to take the random sample in Stata and then import this subset of the data into R. A copy of this subset is provided in the data resources titled <code>hers_subset.csv</code></p>
+</div>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Interpretation of results
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Based on the regression output above, we can see that among women with heart disease, for every one-year increase in age the mean SBP increases by 0.64 mmHg (95%CI: 0.27, 1.01).</p>
+<p>(See the video lectures below for a more detailed interpretation)</p>
+</div>
+</div>
+</div>
+<section id="notes_wk_01_notation" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="notes_wk_01_notation">Notation</h4>
+<p>Before continuing further with the theory of linear regression it is helpful to see some of the variations in notation around regression formula. In general greek letters are used for true population values, whereas the latin (or modern) alphabet is used to denote estimated values from a sample. The hat symbol (^) can also be used to indicated estimated or fitted values. Subscripts on the <span class="math inline">\(Y\)</span>’s and <span class="math inline">\(x\)</span>’s indicate the observation number. Some examples of the different ways regression notation is used in this course is shown below. Don’t worry if some of these terms are not familiar to you yet, they will be introduced to you in due course.</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 20%">
+<col style="width: 43%">
+<col style="width: 36%">
+</colgroup>
+<thead>
+<tr class="header">
+<th>Term</th>
+<th>True population</th>
+<th>Estimated from data/sample</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Regression line</td>
+<td><span class="math inline">\(\text{E}(Y) =\beta_0 +\beta_1 x\)</span><span class="math inline">\(Y_i = \beta_0 +\beta_1 x_i + \varepsilon_i\)</span></td>
+<td><span class="math inline">\(\bar {Y_x} = \hat{\beta_0 } + \hat{\beta_1} x\)</span><br>
+<span class="math inline">\(\bar {Y_x} = b_0 + b_1 x\)</span><br>
+<span class="math inline">\(\hat{Y}_i = b_0 + b_1 x_i +e_i\)</span></td>
+</tr>
+<tr class="even">
+<td>Expected values / means</td>
+<td><p><span class="math inline">\(\text{E}(Y)\)</span></p>
+<p><span class="math inline">\(\text{E}(x)\)</span></p></td>
+<td><p><span class="math inline">\(\bar{Y}\)</span></p>
+<p><span class="math inline">\(\bar{x}\)</span></p></td>
+</tr>
+<tr class="odd">
+<td>Parameters, regression coefficients</td>
+<td><span class="math inline">\(\beta\)</span></td>
+<td><span class="math inline">\(\hat{\beta}\)</span> , <span class="math inline">\(b\)</span></td>
+</tr>
+<tr class="even">
+<td>Error terms</td>
+<td><span class="math inline">\(\varepsilon\)</span> - called “error”</td>
+<td><span class="math inline">\(e\)</span> or <span class="math inline">\(\hat{\varepsilon}\)</span> called “residual” or “residual error”</td>
+</tr>
+<tr class="odd">
+<td>Variance of error</td>
+<td><span class="math inline">\(\sigma^2\)</span>, <span class="math inline">\(\text{Var}(\varepsilon)\)</span></td>
+<td>Mean square error, MSE, <span class="math inline">\(\hat{\sigma}^2\)</span>, <span class="math inline">\(\hat{\text{
+Var}}(\varepsilon)\)</span>, <span class="math inline">\(s^2\)</span></td>
+</tr>
+</tbody>
+</table>
+</section>
+<section id="notes_wk_01_ols" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="notes_wk_01_ols">Properties of ordinary least squares</h4>
+<p>There are many ways to fit a straight line to data in a scatterplot. Linear regression uses the principle of <em>ordinary least squares</em>, which finds the values of the parameters (<span class="math inline">\(\beta_0\)</span> and <span class="math inline">\(\beta_1\)</span>) of the regression line that minimise the sum of the squared <em>vertical</em> deviations of each point from the fitted line. That is, the line that minimises: <span class="math display">\[ \sum(Y_i - \bar{Y}_i)^2 = \sum(Y_i - (\hat{\beta}_0 + \hat{\beta}_1x_i))^2\]</span></p>
+<p>This principle is illustrated in the diagram below, where a line is shown passing near the value of <span class="math inline">\(Y\)</span> for six values of <span class="math inline">\(x\)</span>. Each choice of values for <span class="math inline">\(\hat{\beta}_0\)</span> and <span class="math inline">\(\hat{\beta}_1\)</span> would define a different line resulting in different values for the vertical deviations. There is however one pair of parameter values that produces the least possible value of the sum of the squared deviations called the least squares estimate.</p>
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="images/OLS.png" class="img-fluid figure-img" style="width:50.0%"></p>
+<figcaption>Ordinary least squares minimises the square of the vertical distance between data and the line</figcaption>
+</figure>
+</div>
+<p>In the scatterplot below, you can see how the line adjusts to points in the graph. Try <em>dragging</em> some of the points, or creating new points by clicking in an empty area of the plot, and see how the equation changes. In particular, notice how moving up and down a point at the extremes of the <span class="math inline">\(x\)</span> scale, affects the fitted line much more than doing the same to a point in the mid-range of the <span class="math inline">\(x\)</span> scale. We will see later that this is the reason for caution when we have outliers in the data.</p>
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Regression Plot</title>
+    <style>
+        canvas {
+            border: 2px solid #333;
+            background: #f9f9f9;
+            display: block;
+            margin: 20px auto;
+            cursor: crosshair;
+        }
+    </style>
+
+
+    <h4 class="anchored"><center>Interactive Regression Plot</center></h4>
+    <canvas id="canvas" width="640" height="400"></canvas>
+    <script>
+        window.onload = function() {
+            var n = 29;
+            var pointSize = 6;
+            var drag_point = -1;
+            var canvas = document.getElementById("canvas");
+            var ctx = canvas.getContext("2d");
+
+            var points = [
+                {x: 39*9, y: 144*2}, {x: 45*9, y: 138*2}, {x: 47*9, y: 145*2}, 
+                {x: 65*9, y: 162*2}, {x: 46*9, y: 142*2}, {x: 67*9, y: 170*2}, 
+                {x: 42*9, y: 124*2}, {x: 67*9, y: 158*2}, {x: 56*9, y: 154*2}, 
+                {x: 64*9, y: 162*2}, {x: 56*9, y: 150*2}, {x: 59*9, y: 140*2}, 
+                {x: 34*9, y: 110*2}, {x: 42*9, y: 128*2}, {x: 48*9, y: 130*2}, 
+                {x: 45*9, y: 135*2}, {x: 17*9, y: 114*2}, {x: 20*9, y: 116*2}, 
+                {x: 19*9, y: 124*2}, {x: 36*9, y: 136*2}, {x: 50*9, y: 142*2}, 
+                {x: 39*9, y: 120*2}, {x: 21*9, y: 120*2}, {x: 44*9, y: 160*2}, 
+                {x: 53*9, y: 158*2}, {x: 63*9, y: 144*2}, {x: 29*9, y: 130*2}, 
+                {x: 25*9, y: 125*2}, {x: 69*9, y: 175*2}
+            ];
+
+            canvas.onmousedown = function(e) {
+                var pos = getPosition(e);
+                drag_point = getPointAt(pos.x, pos.y);
+                if (drag_point == -1) {
+                    points.push(pos);
+                    n++;
+                    redraw();
+                }
+            };
+
+            canvas.onmousemove = function(e) {
+                if (drag_point !== -1) {
+                    var pos = getPosition(e);
+                    points[drag_point].x = pos.x;
+                    points[drag_point].y = pos.y;
+                    redraw();
+                }
+            };
+
+            canvas.onmouseup = function() {
+                drag_point = -1;
+            };
+
+            function getPosition(event) {
+                var rect = canvas.getBoundingClientRect();
+                return {x: event.clientX - rect.left, y: event.clientY - rect.top};
+            }
+
+            function getPointAt(x, y) {
+                for (var i = 0; i < points.length; i++) {
+                    if (Math.abs(points[i].x - x) < pointSize && Math.abs(points[i].y - y) < pointSize)
+                        return i;
+                }
+                return -1;
+            }
+
+            function redraw() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                drawRegressionLine();
+                drawPoints();
+            }
+
+            function drawRegressionLine() {
+                var sum_x = 0, sum_y = 0, sum_xy = 0, sum_xx = 0, sum_yy = 0;
+
+                for (var i = 0; i < n; i++) {
+                    sum_x += points[i].x;
+                    sum_y += points[i].y;
+                    sum_xy += points[i].x * points[i].y;
+                    sum_xx += points[i].x * points[i].x;
+                    sum_yy += points[i].y * points[i].y;
+                }
+
+                var slope = (n * sum_xy - sum_x * sum_y) / (n * sum_xx - sum_x * sum_x);
+                var intercept = (sum_y - slope * sum_x) / n;
+
+                ctx.lineWidth = 3;
+                ctx.strokeStyle = 'red';
+                ctx.beginPath();
+                ctx.moveTo(0, intercept);
+                ctx.lineTo(canvas.width, intercept + slope * canvas.width);
+                ctx.stroke();
+
+                ctx.fillStyle = "black";
+                ctx.font = "bold 18px Arial";
+                ctx.fillText(`y = ${intercept.toFixed(2)} + ${slope.toFixed(2)}x`, 20, 30);
+            }
+
+            function drawPoints() {
+                points.forEach((p, index) => {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, pointSize, 0, Math.PI * 2, true);
+                    ctx.fillStyle = (drag_point === index) ? "orange" : "blue";
+                    ctx.fill();
+                    ctx.strokeStyle = "black";
+                    ctx.stroke();
+                });
+            }
+
+            redraw();
+        };
+    </script>
+
+<p>Linear regression uses least squares to estimate parameters because when regression assumptions are met (more on this later) the estimator is the BLUE: the <em>Best Linear Unbiased Estimator</em>.</p>
+<ul>
+<li><p>Unbiased means that over many repetitions of sampling and fitting a model, the estimated parameter values average out to equal the true “population” parameter value (i.e.&nbsp;<span class="math inline">\(\text{E}[\hat{\beta}_1]=\beta_1\)</span>). Having an unbiased estimator does not mean that all parameter estimates are close to the true value—in fact it says nothing about the sample-to-sample variability in the parameter estimates, since that is a precision issue.</p></li>
+<li><p>The “linear” means that the class of estimators are those that can be written as linear combinations of the observations <span class="math inline">\(Y\)</span>. More specifically, any linear unbiased estimator of the slope parameter <span class="math inline">\(\beta_1\)</span> can be written as <span class="math inline">\(\sum_{i=1}^n a_iY_i\)</span> where the values of <span class="math inline">\((a_1,...a_n)\)</span> must be such that <span class="math inline">\(\text{E}(\sum_{i=1}^n a_iY_i)=\beta_1\)</span>. This was important when computational power was limited as linear estimators can be easily computed.</p></li>
+<li><p>The “best” component of BLUE says that least squares estimators are best in the sense of having the smallest variance of all linear unbiased estimators. That is, they have the best precision or they are the most efficient.</p></li>
+</ul>
+<p>The mathematical theorem and proof that the least squares estimator is the best linear unbiased estimator (BLUE) is called the <em>Gauss-Markov theorem</em>. The least squares estimator is also identical to the maximum likelihood estimator when the regression assumptions are met.</p>
+<p>The mathematical theorem and proof that the least squares estimator is the best linear unbiased estimator (BLUE) is called the <em>Gauss-Markov theorem</em>. The least squares estimator also identical to the maximum likelihood estimator when the regression assumptions are met.</p>
+</section>
+</section>
+<section id="reading_wk01_sec3_3_5" class="level3 unnumbered">
+<h3 class="unnumbered anchored" data-anchor-id="reading_wk01_sec3_3_5">Chapter 3. Section 3.3.5 to 3.3.9 (pages 39-42).</h3>
+<p>The reading describes the basic properties of regression coefficients including: their standard error; hypothesis testing; confidence intervals; and their involvement in the calculation of <span class="math inline">\(R^2\)</span>.</p>
+</section>
+</section>
+<section id="regression-in-stata-and-r" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="regression-in-stata-and-r">Regression in Stata and R</h2>
+<p>The lecture below (which you can watch for either Stata or R (or both if you are keen)) shows how to carry out and interpret the results of a simple linear regression in statistical software. It then shows how to calculate and interpret confidence and prediction intervals.</p>
+<div class="grid">
+<section id="stata-lecture" class="level3 unnumbered g-col-6">
+<h3 class="unnumbered anchored" data-anchor-id="stata-lecture">Stata Lecture</h3>
+<p><a href="https://sydney.instructuremedia.com/embed/ffe05595-d38b-441b-914b-f80c0c563e61" onclick="window.open(this.href, 'videoPopup', 'width=800,height=600'); return false;"> <img src="images/RM1_video.png" width="300"> </a></p>
+</section>
+<section id="r-lecture" class="level3 unnumbered g-col-6">
+<h3 class="unnumbered anchored" data-anchor-id="r-lecture">R Lecture</h3>
+<p><a href="https://sydney.instructuremedia.com/embed/8d25c66e-8446-42aa-8794-444b9438d115" onclick="window.open(this.href, 'videoPopup', 'width=800,height=600'); return false;"> <img src="images/RM1_video.png" width="300"> </a></p>
+</section>
+</div>
+<div class="callout callout-style-default callout-tip callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Interpretation of results
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Based on the regression output above, we can see that among this sample of post-menopausal women with coronary heart disease, there was strong evidence that age was significantly associated with systolic blood pressure (SBP) (p=0.0007). For every one-year increase in age, the mean SBP increases by 0.64 mmHg (95%CI: 0.27, 1.01 mmHg). However, age only accounts for a small proportion of the overall variability observed in SBP (<span class="math inline">\(R^2=0.04\)</span>)</p>
+<p>For a person aged 60 years, we expect the <strong>mean</strong> SBP to be 132mmHg (95%CI: 129.11, 135.58).</p>
+<p>We expect that, for a 60 year-old, their <strong>individual</strong> SBP measurement will fall between 93.19 to 171.50mmHg with 95% confidence.</p>
+</div>
+</div>
+</div>
+</section>
+<section id="exercise_wk_01_01" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="exercise_wk_01_01">Exercises</h2>
+<p>The following exercise will allow you to test yourself against what you have learned so far. The solutions will be released at the end of the week.</p>
+<p>Using the dataset <a href="https://raw.githubusercontent.com/atpinto/RM1/refs/heads/main/material_2026/Data/hers_subset.csv%22">hers_subset.csv</a> These data are a simple random sample of n=276 observations (10%) from the HERS study. The HERS study was a randomized clinical trial of hormone therapy (estrogen plus progestin) for the reduction of cardiovascular disease risk in post-menopausal women with established coronary disease. Study participants were n=2,763 post-menopausal women with coronary disease and with an intact uterus”) dataset, use simple linear regression in R or Stata to measure the association between diastolic blood pressure (DBP - the outcome) and body mass index (BMI - the exposure).</p>
+<ol type="a">
+<li><p>Summarise the important findings by interpreting the relevant parameter values, associated P-values and confidence intervals, and <span class="math inline">\(R^2\)</span> value. Three to four sentences is usually enough here.</p></li>
+<li><p>From your regression output, calculate by how much the mean DBP changes for a 5kgm<sup>-2</sup> increase in BMI? Can you verify this by modifying your data and re-running your regression?</p></li>
+<li><p>Manually calculate the <span class="math inline">\(\beta_1\)</span> standard error, the t-value, p-value and <span class="math inline">\(R^2\)</span></p></li>
+<li><p>Based on your regression, make a prediction for the mean diastolic blood pressure of people with a BMI of 28kgm<sup>-2</sup>.</p></li>
+<li><p>Calculate and interpret a confidence interval for this prediction.</p></li>
+<li><p>Calculate and interpret a prediction interval for this prediction.</p></li>
+</ol>
+</section>
+<section id="live-tutorial-and-discussion" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="live-tutorial-and-discussion">Live tutorial and discussion</h2>
+<p>The final learning activity for this week is the live tutorial and discussion. This tutorial is an opportunity for you to to interact with your teachers, ask questions about the course, and learn about biostatistics in practice. You are expected to attend these tutorials when possible for you to do so. For those that cannot attend, the tutorial will be recorded and made available on Canvas. We hope to see you there!</p>
+</section>
+<section id="summary_wk01" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="summary_wk01">Summary</h2>
+<div class="callout callout-style-default callout-tip callout-titled" title="This week’s key concepts are:">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+This week’s key concepts are:
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>Regression models have three main purposes: prediction; isolating the effect of a single exposure; and understanding multiple predictors. The purpose of a regression model will influence the procedures you follow to build a regression model, and this will be explored more in week 8.</li>
+<li>Simple linear regression measures the association between a continuous outcome and a single exposure. This exposure can be continuous, or binary (in which case simple linear regression is equivalent to a two-sample students t-test; See Week 3 notes).</li>
+<li>The relevant output to interpret and report from a simple linear regression includes:
+<ul>
+<li>The p-value for the exposure’s regression coefficient (slope)</li>
+<li>The effect size of the exposure regression coefficient and 95% confidence interval</li>
+<li>The amount of variation in the outcome explained by the exposure (<span class="math inline">\(R^2\)</span>)</li>
+</ul></li>
+<li>The confidence interval for a prediction represents the uncertainty associated with an estimated predicted mean. Conversely, the prediction interval represents the uncertainty associated with the spread of observations around the predicted mean.</li>
+</ul>
+</div>
+</div>
+
+
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+window.document.addEventListener("DOMContentLoaded", function (event) {
+  const toggleBodyColorMode = (bsSheetEl) => {
+    const mode = bsSheetEl.getAttribute("data-mode");
+    const bodyEl = window.document.querySelector("body");
+    if (mode === "dark") {
+      bodyEl.classList.add("quarto-dark");
+      bodyEl.classList.remove("quarto-light");
+    } else {
+      bodyEl.classList.add("quarto-light");
+      bodyEl.classList.remove("quarto-dark");
+    }
+  }
+  const toggleBodyColorPrimary = () => {
+    const bsSheetEl = window.document.querySelector("link#quarto-bootstrap");
+    if (bsSheetEl) {
+      toggleBodyColorMode(bsSheetEl);
+    }
+  }
+  toggleBodyColorPrimary();  
+  const icon = "";
+  const anchorJS = new window.AnchorJS();
+  anchorJS.options = {
+    placement: 'right',
+    icon: icon
+  };
+  anchorJS.add('.anchored');
+  const isCodeAnnotation = (el) => {
+    for (const clz of el.classList) {
+      if (clz.startsWith('code-annotation-')) {                     
+        return true;
+      }
+    }
+    return false;
+  }
+  const onCopySuccess = function(e) {
+    // button target
+    const button = e.trigger;
+    // don't keep focus
+    button.blur();
+    // flash "checked"
+    button.classList.add('code-copy-button-checked');
+    var currentTitle = button.getAttribute("title");
+    button.setAttribute("title", "Copied!");
+    let tooltip;
+    if (window.bootstrap) {
+      button.setAttribute("data-bs-toggle", "tooltip");
+      button.setAttribute("data-bs-placement", "left");
+      button.setAttribute("data-bs-title", "Copied!");
+      tooltip = new bootstrap.Tooltip(button, 
+        { trigger: "manual", 
+          customClass: "code-copy-button-tooltip",
+          offset: [0, -8]});
+      tooltip.show();    
+    }
+    setTimeout(function() {
+      if (tooltip) {
+        tooltip.hide();
+        button.removeAttribute("data-bs-title");
+        button.removeAttribute("data-bs-toggle");
+        button.removeAttribute("data-bs-placement");
+      }
+      button.setAttribute("title", currentTitle);
+      button.classList.remove('code-copy-button-checked');
+    }, 1000);
+    // clear code selection
+    e.clearSelection();
+  }
+  const getTextToCopy = function(trigger) {
+      const codeEl = trigger.previousElementSibling.cloneNode(true);
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+  }
+  const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+    text: getTextToCopy
+  });
+  clipboard.on('success', onCopySuccess);
+  if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+    const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+      text: getTextToCopy,
+      container: window.document.getElementById('quarto-embedded-source-code-modal')
+    });
+    clipboardModal.on('success', onCopySuccess);
+  }
+    var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+    var mailtoRegex = new RegExp(/^mailto:/);
+      var filterRegex = new RegExp('/' + window.location.host + '/');
+    var isInternal = (href) => {
+        return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+    }
+    // Inspect non-navigation links and adorn them if external
+ 	var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+    for (var i=0; i<links.length; i++) {
+      const link = links[i];
+      if (!isInternal(link.href)) {
+        // undo the damage that might have been done by quarto-nav.js in the case of
+        // links that we want to consider external
+        if (link.dataset.originalHref !== undefined) {
+          link.href = link.dataset.originalHref;
+        }
+      }
+    }
+  function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+    const config = {
+      allowHTML: true,
+      maxWidth: 500,
+      delay: 100,
+      arrow: false,
+      appendTo: function(el) {
+          return el.parentElement;
+      },
+      interactive: true,
+      interactiveBorder: 10,
+      theme: 'quarto',
+      placement: 'bottom-start',
+    };
+    if (contentFn) {
+      config.content = contentFn;
+    }
+    if (onTriggerFn) {
+      config.onTrigger = onTriggerFn;
+    }
+    if (onUntriggerFn) {
+      config.onUntrigger = onUntriggerFn;
+    }
+    window.tippy(el, config); 
+  }
+  const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+  for (var i=0; i<noterefs.length; i++) {
+    const ref = noterefs[i];
+    tippyHover(ref, function() {
+      // use id or data attribute instead here
+      let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+      try { href = new URL(href).hash; } catch {}
+      const id = href.replace(/^#\/?/, "");
+      const note = window.document.getElementById(id);
+      if (note) {
+        return note.innerHTML;
+      } else {
+        return "";
+      }
+    });
+  }
+  const xrefs = window.document.querySelectorAll('a.quarto-xref');
+  const processXRef = (id, note) => {
+    // Strip column container classes
+    const stripColumnClz = (el) => {
+      el.classList.remove("page-full", "page-columns");
+      if (el.children) {
+        for (const child of el.children) {
+          stripColumnClz(child);
+        }
+      }
+    }
+    stripColumnClz(note)
+    if (id === null || id.startsWith('sec-')) {
+      // Special case sections, only their first couple elements
+      const container = document.createElement("div");
+      if (note.children && note.children.length > 2) {
+        container.appendChild(note.children[0].cloneNode(true));
+        for (let i = 1; i < note.children.length; i++) {
+          const child = note.children[i];
+          if (child.tagName === "P" && child.innerText === "") {
+            continue;
+          } else {
+            container.appendChild(child.cloneNode(true));
+            break;
+          }
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(container);
+        }
+        return container.innerHTML
+      } else {
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        return note.innerHTML;
+      }
+    } else {
+      // Remove any anchor links if they are present
+      const anchorLink = note.querySelector('a.anchorjs-link');
+      if (anchorLink) {
+        anchorLink.remove();
+      }
+      if (window.Quarto?.typesetMath) {
+        window.Quarto.typesetMath(note);
+      }
+      if (note.classList.contains("callout")) {
+        return note.outerHTML;
+      } else {
+        return note.innerHTML;
+      }
+    }
+  }
+  for (var i=0; i<xrefs.length; i++) {
+    const xref = xrefs[i];
+    tippyHover(xref, undefined, function(instance) {
+      instance.disable();
+      let url = xref.getAttribute('href');
+      let hash = undefined; 
+      if (url.startsWith('#')) {
+        hash = url;
+      } else {
+        try { hash = new URL(url).hash; } catch {}
+      }
+      if (hash) {
+        const id = hash.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note !== null) {
+          try {
+            const html = processXRef(id, note.cloneNode(true));
+            instance.setContent(html);
+          } finally {
+            instance.enable();
+            instance.show();
+          }
+        } else {
+          // See if we can fetch this
+          fetch(url.split('#')[0])
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.getElementById(id);
+            if (note !== null) {
+              const html = processXRef(id, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      } else {
+        // See if we can fetch a full url (with no hash to target)
+        // This is a special case and we should probably do some content thinning / targeting
+        fetch(url)
+        .then(res => res.text())
+        .then(html => {
+          const parser = new DOMParser();
+          const htmlDoc = parser.parseFromString(html, "text/html");
+          const note = htmlDoc.querySelector('main.content');
+          if (note !== null) {
+            // This should only happen for chapter cross references
+            // (since there is no id in the URL)
+            // remove the first header
+            if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+              note.children[0].remove();
+            }
+            const html = processXRef(null, note);
+            instance.setContent(html);
+          } 
+        }).finally(() => {
+          instance.enable();
+          instance.show();
+        });
+      }
+    }, function(instance) {
+    });
+  }
+      let selectedAnnoteEl;
+      const selectorForAnnotation = ( cell, annotation) => {
+        let cellAttr = 'data-code-cell="' + cell + '"';
+        let lineAttr = 'data-code-annotation="' +  annotation + '"';
+        const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+        return selector;
+      }
+      const selectCodeLines = (annoteEl) => {
+        const doc = window.document;
+        const targetCell = annoteEl.getAttribute("data-target-cell");
+        const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+        const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+        const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+        const lineIds = lines.map((line) => {
+          return targetCell + "-" + line;
+        })
+        let top = null;
+        let height = null;
+        let parent = null;
+        if (lineIds.length > 0) {
+            //compute the position of the single el (top and bottom and make a div)
+            const el = window.document.getElementById(lineIds[0]);
+            top = el.offsetTop;
+            height = el.offsetHeight;
+            parent = el.parentElement.parentElement;
+          if (lineIds.length > 1) {
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+            height = bottom - top;
+          }
+          if (top !== null && height !== null && parent !== null) {
+            // cook up a div (if necessary) and position it 
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            div.style.top = top - 2 + "px";
+            div.style.height = height + 4 + "px";
+            div.style.left = 0;
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            gutterDiv.style.top = top - 2 + "px";
+            gutterDiv.style.height = height + 4 + "px";
+          }
+          selectedAnnoteEl = annoteEl;
+        }
+      };
+      const unselectCodeLines = () => {
+        const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+        elementsIds.forEach((elId) => {
+          const div = window.document.getElementById(elId);
+          if (div) {
+            div.remove();
+          }
+        });
+        selectedAnnoteEl = undefined;
+      };
+        // Handle positioning of the toggle
+    window.addEventListener(
+      "resize",
+      throttle(() => {
+        elRect = undefined;
+        if (selectedAnnoteEl) {
+          selectCodeLines(selectedAnnoteEl);
+        }
+      }, 10)
+    );
+    function throttle(fn, ms) {
+    let throttle = false;
+    let timer;
+      return (...args) => {
+        if(!throttle) { // first call gets through
+            fn.apply(this, args);
+            throttle = true;
+        } else { // all the others get throttled
+            if(timer) clearTimeout(timer); // cancel #2
+            timer = setTimeout(() => {
+              fn.apply(this, args);
+              timer = throttle = false;
+            }, ms);
+        }
+      };
+    }
+      // Attach click handler to the DT
+      const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+      for (const annoteDlNode of annoteDls) {
+        annoteDlNode.addEventListener('click', (event) => {
+          const clickedEl = event.target;
+          if (clickedEl !== selectedAnnoteEl) {
+            unselectCodeLines();
+            const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+            if (activeEl) {
+              activeEl.classList.remove('code-annotation-active');
+            }
+            selectCodeLines(clickedEl);
+            clickedEl.classList.add('code-annotation-active');
+          } else {
+            // Unselect the line
+            unselectCodeLines();
+            clickedEl.classList.remove('code-annotation-active');
+          }
+        });
+      }
+  const findCites = (el) => {
+    const parentEl = el.parentElement;
+    if (parentEl) {
+      const cites = parentEl.dataset.cites;
+      if (cites) {
+        return {
+          el,
+          cites: cites.split(' ')
+        };
+      } else {
+        return findCites(el.parentElement)
+      }
+    } else {
+      return undefined;
+    }
+  };
+  var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+  for (var i=0; i<bibliorefs.length; i++) {
+    const ref = bibliorefs[i];
+    const citeInfo = findCites(ref);
+    if (citeInfo) {
+      tippyHover(citeInfo.el, function() {
+        var popup = window.document.createElement('div');
+        citeInfo.cites.forEach(function(cite) {
+          var citeDiv = window.document.createElement('div');
+          citeDiv.classList.add('hanging-indent');
+          citeDiv.classList.add('csl-entry');
+          var biblioDiv = window.document.getElementById('ref-' + cite);
+          if (biblioDiv) {
+            citeDiv.innerHTML = biblioDiv.innerHTML;
+          }
+          popup.appendChild(citeDiv);
+        });
+        return popup.innerHTML;
+      });
+    }
+  }
+});
+</script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./index.html" class="pagination-link" aria-label="Preface">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text">Preface</span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./002-checking_assumptions.html" class="pagination-link" aria-label="Checking Assumptions">
+        <span class="nav-page-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Checking Assumptions</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+<footer class="footer">
+  <div class="nav-footer">
+    <div class="nav-footer-left">
+<p>Regression Modeling for Biostatistics</p>
+</div>   
+    <div class="nav-footer-center">
+      &nbsp;
+    </div>
+    <div class="nav-footer-right">
+      &nbsp;
+    </div>
+  </div>
+</footer>
+
+
+
+
+</body></html>
