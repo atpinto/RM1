@@ -22,18 +22,23 @@ async function need(w,code,say,packages=RX.packages){
   if(p.length){say(`Getting the R package${p.length>1?'s':''} ${p.join(', ')}. This happens once per visit…`);await w.installPackages(p,{quiet:true});p.forEach(x=>have.add(x))}}
 let rq=Promise.resolve(); /* one run at a time */
 /* A "Run me!" example works on its own: R starts with an empty workspace, runs the earlier code
-   that the example needs (template.su, found by _run-me.R; its result is kept), then the example. */
+   that the example needs (template.su, found by _run-me.R; its result is kept), then the example.
+   Until the reader changes the code, its messages and warnings are left out, as they are in the
+   printed output, so that both show the same. */
 async function runMe(w,box,code,say){
+  const same=code===$('textarea',box).defaultValue;
   const su=$('template.su',box).content.textContent,id='s'+$$('.runme').indexOf(box),libs=[...(su+'\n'+code).matchAll(/^[ \t]*library\((\w[\w.]*)\)/gm)].map(m=>m[1]);
   await need(w,su+'\n'+code,say,[]);say('Running…');
   const sh=await new w.Shelter();try{
     await w.objs.globalEnv.bind('.src',su);
-    await w.evalRVoid(`local({options(width=80);g<-globalenv();mine<-function()grep("^[.](src|setup|tools)",ls(g,all.names=TRUE),value=TRUE,invert=TRUE);rm(list=mine(),envir=g)
+    await w.evalRVoid(`local({options(width=80,useFancyQuotes=FALSE);g<-globalenv();mine<-function()grep("^[.](src|setup|tools)",ls(g,all.names=TRUE),value=TRUE,invert=TRUE);rm(list=mine(),envir=g)
       suppressWarnings(suppressPackageStartupMessages({${libs.map(l=>`library(${l})`).join(';')}}))
       if(is.null(.tools$${id})){utils::capture.output(suppressWarnings(suppressMessages(eval(parse(text=g$.src),g))));assign("${id}",mget(mine(),envir=g),envir=.tools)}
       else list2env(.tools$${id},g)})`);
     const c=await sh.captureR(code,{env:w.objs.globalEnv,withAutoprint:true,captureStreams:true,captureConditions:false,captureGraphics:{width:560,height:420}});
-    return{text:c.output.map(o=>o.data).filter(t=>!t.startsWith('Waiting for profiling')).join('\n'),img:c.images,ck:null}}finally{sh.purge()}}
+    /* an error that the code catches with try() is part of the printed output */
+    const hide=same&&!c.output.some(o=>o.type==='stderr'&&/^Error/.test(o.data));
+    return{text:c.output.filter(o=>!(hide&&o.type==='stderr')).map(o=>o.data).filter(t=>!t.startsWith('Waiting for profiling')).join('\n'),img:c.images,ck:null}}finally{sh.purge()}}
 function runR(box,code,say){const go=async()=>{const w=await getR(say);say('Running…');if(box.matches('.runme'))return runMe(w,box,code,say);const X=RX.ex[box.dataset.ex]||{setup:RX.live,check:''};await need(w,X.setup+'\n'+code+'\n'+X.check,say);say('Running…');
   const sh=await new w.Shelter();try{
     const su='.setup'+(box.dataset.ex||'');await w.objs.globalEnv.bind('.src',X.setup);
