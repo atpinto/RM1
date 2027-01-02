@@ -36,7 +36,9 @@ async function runMe(w,box,code,say){
       if(is.null(.tools$${id})){utils::capture.output(suppressWarnings(suppressMessages(eval(parse(text=g$.src),g))));assign("${id}",mget(mine(),envir=g),envir=.tools)}
       else list2env(.tools$${id},g)})`);
     const c=await sh.captureR(code,{env:w.objs.globalEnv,withAutoprint:true,captureStreams:true,captureConditions:false,captureGraphics:{width:560,height:420}});
-    return{text:c.output.filter(o=>!(same&&o.type==='stderr')).map(o=>o.data).filter(t=>!t.startsWith('Waiting for profiling')).join('\n'),img:c.images,ck:null}}finally{sh.purge()}}
+    /* an error that the code catches with try() is part of the printed output */
+    const hide=same&&!c.output.some(o=>o.type==='stderr'&&/^Error/.test(o.data));
+    return{text:c.output.filter(o=>!(hide&&o.type==='stderr')).map(o=>o.data).filter(t=>!t.startsWith('Waiting for profiling')).join('\n'),img:c.images,ck:null}}finally{sh.purge()}}
 function runR(box,code,say){const go=async()=>{const w=await getR(say);say('Running…');if(box.matches('.runme'))return runMe(w,box,code,say);const X=RX.ex[box.dataset.ex]||{setup:RX.live,check:''};await need(w,X.setup+'\n'+code+'\n'+X.check,say);say('Running…');
   const sh=await new w.Shelter();try{
     const su='.setup'+(box.dataset.ex||'');await w.objs.globalEnv.bind('.src',X.setup);
